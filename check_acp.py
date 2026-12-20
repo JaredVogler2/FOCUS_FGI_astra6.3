@@ -45,6 +45,17 @@ async def check():
                         "ECD 2031-03-18T14:00",
                     )
                 )
+                for prompt, expected in [
+                    (
+                        "How many touches does SIM-M004 have on WO-4120?",
+                        "6 posted touches",
+                    ),
+                    ("Which day gets a Sunday 10pm start?", "counts for Monday"),
+                    ("Structures score for 2031-03-18", "1 of 3"),
+                ]:
+                    run = await client.run_sync(prompt, agent=name)
+                    run.raise_for_status()
+                    assert expected in run.output[0].parts[0].content
                 print("ACP discovery + sync runs", text, reply)
         finally:
             server.shutdown()

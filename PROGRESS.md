@@ -165,3 +165,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 
 - PASS `python -m unittest -q`, `python -O -m unittest -q` (81 each), `python -m unittest test_management -q` and `ruff check *.py`. All three teams of 24 simulated staff have disjoint identifiers, and the next first shift reuses the first roster. An off-shift nine-touch candidate cannot displace an eligible six-touch candidate on WO-4120. A same-count correction to underlying labor evidence produces an archive conflict on replay. As-of drilldowns keep their original evidence.
 - Next test the duty filter on mobile, link to a selected historical date directly and export original crew IDs and the credited date on reconciliations. Keep pre-rotation databases separate.
+
+## Phone and export evidence ba1f2f7c9fc79fcd0b27e4b14931d519abc31964
+
+- PASS `FGI_REFERENCE=results/verified python check_ui.py` (16 views × 7 widths), `ENGINES=chromium,webkit,firefox python check_mobile.py` (6 touch runs) using the installed browser executables and `node --check web/app.js && node --check web/management.js`. A bookmarked daily report reloads with 109 of 125 SOIs. Original closeout exports include BEMSID, frozen organization, credit date and shift. An off-shift worker with nine touches appears only when the phone directory includes the appropriate duty roster.
+- Verified the feature branch head and new listener with 72 synthetic staff, 24 currently rostered. The two planning cutoffs agree on the prior frozen plan ID.
+- Next bind the same date, organization and observation scopes to read-only integration clients and identify incomplete credit days.

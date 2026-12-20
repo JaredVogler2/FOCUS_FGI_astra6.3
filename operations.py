@@ -17,6 +17,7 @@ from shift_cycle import grade as grade
 from verify import verify
 
 SOURCES = {
+    "calendar": "Site-local shift credit • 22:00 third shift belongs to the following day. Physical time controls 744 entry.",
     "scope": "Synthetic event ledger • scheduled 744, open work and active holds",
     "plan": "FGI solve + independent verification • named next-shift assignments",
     "forecast": "Verified finite-horizon simulation • conditional on unchanged facts",
@@ -183,7 +184,7 @@ def snapshot(
             )
             for i, key in enumerate(SHIFTS)
         },
-        frozen=baseline.public(),
+        frozen=baseline.public() | credit(utc(case.cutoff), case.zone),
         etracs=etrac.current(case.cutoff, history=True),
         completed={
             k: stamp(anchor[1]) for k, anchor in case.completed.items() if k in index
@@ -271,4 +272,9 @@ def observe(data, frozen, elapsed, handoffs=()):
         materials,
         {j["id"]: j["parents"] for j in data["jobs"]},
     )
-    return {**progress, "revision": data["revision"], "materials": materials}
+    return {
+        **progress,
+        "revision": data["revision"],
+        "materials": materials,
+        **credit(utc(start), data["zone"]),
+    }

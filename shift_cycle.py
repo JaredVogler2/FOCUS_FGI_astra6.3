@@ -282,6 +282,25 @@ def compare(frozen, closing):
     )
 
 
+def progress_summary(items):
+    due = [x for x in items if x["due"]]
+    confirmed = [x for x in items if x["state"] == "Confirmed"]
+    return dict(
+        planned=len(items),
+        due=len(due),
+        confirmed=len(confirmed),
+        confirmed_due=sum(x["state"] == "Confirmed" for x in due),
+        late=sum(x["state"] != "Confirmed" for x in due),
+        blocked=sum(x["state"] == "Blocked" for x in items),
+        due_minutes=sum(x["minutes"] for x in due),
+        earned_minutes=sum(x["minutes"] for x in confirmed),
+        gap_minutes=sum(x["minutes"] for x in due if x["state"] != "Confirmed"),
+        on_time=sum(
+            x["state"] == "Confirmed" and x["finished"] <= x["end"] for x in due
+        ),
+    )
+
+
 def track(frozen, asof, observations, reports, shortages, parents):
     """Read-only as-of projection. Local reports cannot supply source confirmation."""
     if not frozen.source.at <= asof < frozen.until:
@@ -332,32 +351,14 @@ def track(frozen, asof, observations, reports, shortages, parents):
             }
         )
 
-    def summary(items):
-        due = [x for x in items if x["due"]]
-        confirmed = [x for x in items if x["state"] == "Confirmed"]
-        return dict(
-            planned=len(items),
-            due=len(due),
-            confirmed=len(confirmed),
-            confirmed_due=sum(x["state"] == "Confirmed" for x in due),
-            late=sum(x["state"] != "Confirmed" for x in due),
-            blocked=sum(x["state"] == "Blocked" for x in items),
-            due_minutes=sum(x["minutes"] for x in due),
-            earned_minutes=sum(x["minutes"] for x in confirmed),
-            gap_minutes=sum(x["minutes"] for x in due if x["state"] != "Confirmed"),
-            on_time=sum(
-                x["state"] == "Confirmed" and x["finished"] <= x["end"] for x in due
-            ),
-        )
-
     return dict(
         plan_id=frozen.id,
         asof=stamp(asof),
         provisional=True,
         rows=rows,
-        summary=summary(rows),
+        summary=progress_summary(rows),
         teams=[
-            {"team": team, **summary([x for x in rows if x["team"] == team])}
+            {"team": team, **progress_summary([x for x in rows if x["team"] == team])}
             for team in sorted(set(x["team"] for x in rows))
         ],
     )

@@ -215,3 +215,79 @@ class ManagementTest(unittest.TestCase):
         self.assertEqual(p.crew_choices["WO-4120"]["touches"], [6])
         self.assertEqual(p.crew_choices["WO-4126"]["slack_minutes"], 315)
         self.assertEqual(p.crew_choices["WO-4126"]["touches"], [0])
+
+    def test_credit_and_partial_days_over_rest(self):
+        for at, date in (
+            ("2026-12-20T22:00:00Z", "2026-12-21"),
+            ("2026-12-23T22:00:00Z", "2026-12-24"),
+            ("2026-12-23T14:00:00-08:00", "2026-12-24"),
+        ):
+            identity = self.read("calendar", at=at)
+            self.assertEqual(
+                (identity["credit_date"], identity["shift_number"]), (date, 3)
+            )
+            self.assertEqual(identity["end"], date + "T06:00+00:00")
+            self.assertEqual(identity["elapsed_minutes"], 480)
+        for at in ("2026-12-20T22:00", " ", "2026-12-21", "9999-12-31T22:00Z"):
+            with self.assertRaises(ValueError):
+                self.read("calendar", at=at)
+        for shift, count in (("day", 1), ("second", 2), ("night", 3), ("following", 3)):
+            result = self.read("rollup", period="day", shift=shift, date="2031-03-18")
+            self.assertEqual(
+                result["coverage"], dict(closed=count, expected=3, complete=count == 3)
+            )
+        for api in ("tracker", "baseline", "priorities"):
+            x = self.read(api, shift="night")
+            self.assertEqual((x["credit_date"], x["shift_number"]), ("2031-03-19", 3))
+
+    def test_asof_priorities_and_scoped_tracker(self):
+        criteria = dict(level="superintendent", unit="Position A")
+        roster = self.read("mechanics", duty="on", **criteria)["items"]
+        self.assertEqual(len(roster), 6)
+        self.assertTrue(all(m["on_shift"] for m in roster))
+        active = self.read("tracker", elapsed=360, **criteria)
+        self.assertEqual({t["team"] for t in active["teams"]}, {"Structures"})
+        self.assertEqual(active["summary"]["planned"], len(active["rows"]))
+        self.assertEqual(
+            active["summary"]["confirmed"],
+            sum(r["state"] == "Confirmed" for r in active["rows"]),
+        )
+        self.assertTrue(
+            all(r["superintendent"] == "Position A" for r in active["rows"])
+        )
+        items = self.read("priorities", view="attention", elapsed=360, **criteria)
+        self.assertEqual(items["plan_id"], active["plan_id"])
+        self.assertTrue(items["provisional"])
+        self.assertEqual(
+            {j["id"] for j in items["items"]},
+            {r["soi"] for r in active["rows"] if r["state"] in ("Blocked", "Overdue")},
+        )
+        self.assertIn("WO-4186", {j["soi"] for j in items["items"]})
+        self.assertTrue(
+            all(
+                r["observation"]["state"] in ("Blocked", "Overdue")
+                for r in items["items"]
+            )
+        )
+        for api, q in (
+            ("tracker", dict(level="bad")),
+            ("priorities", dict(view="attention")),
+            ("priorities", dict(elapsed=480)),
+            ("mechanics", dict(duty="bad")),
+        ):
+            with self.assertRaises(ValueError):
+                self.read(api, **q)
+
+    def test_explain_without_promising_expertise(self):
+        words = self.app.net.ask("Why assigned WO-4120?")["answer"]
+        self.assertIn("60 min slack", words)
+        self.assertIn("6 touches", words)
+        words = self.app.net.ask("Touches for SIM-M028 on WO-4120")["answer"]
+        self.assertIn("9 posted touches", words)
+        self.assertIn("off shift", words)
+        net = self.app.view("following").net
+        self.assertIn("86.7/100", net.ask("FGI score for 2031-03-18")["answer"])
+        self.assertIn("89.3/100", net.ask("3rd shift score 2031-03-18")["answer"])
+        self.assertIn("withheld", net.ask("1st shift score 2031-03-20")["answer"])
+        self.assertIn("Monday", net.ask("Sunday 10pm credit date")["answer"])
+        self.assertIn("Thursday", net.ask("Wednesday 10pm credit date")["answer"])

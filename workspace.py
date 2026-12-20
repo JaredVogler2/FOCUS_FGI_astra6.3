@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
@@ -12,9 +13,16 @@ import etrac
 import workforce
 from demo_shifts import SHIFTS, SPAN
 from knowledge import Network
-from management import rollup, scope, selected_close
+from management import (
+    rollup,
+    mechanic_records,
+    priority_records,
+    scoped_progress,
+    selected_close,
+)
 from operations import customer, observe, snapshot
 from reference_view import ReferenceView
+from shift_calendar import describe
 from shift_cycle import Archive
 from worklog import ROUTES, TRANSITIONS, Conflict, Log
 
@@ -29,6 +37,7 @@ PATHS = [
     "reference",
     "reference/closure",
     "snapshot",
+    "calendar",
     "etracs",
     "baseline",
     "tracker",
@@ -56,7 +65,8 @@ def schema():
     params = {
         "reference": ["scene", "status", "q", "offset"],
         "reference/closure": ["scene"],
-        "tracker": ["elapsed"],
+        "tracker": ["elapsed", "level", "unit"],
+        "calendar": ["at"],
         "closure": ["plan_id", "level", "unit"],
         "rollup": [
             "period",
@@ -69,9 +79,9 @@ def schema():
             "unit",
             "group",
         ],
-        "mechanics": ["bemsid", "soi", "team"],
+        "mechanics": ["bemsid", "soi", "team", "duty", "level", "unit"],
         "labor": ["bemsid", "soi"],
-        "priorities": ["level", "unit", "status"],
+        "priorities": ["level", "unit", "status", "view", "elapsed"],
         "etracs": ["line_number", "soi", "part_number", "etrac_id", "elapsed"],
         "jobs": [
             "person",
@@ -129,11 +139,36 @@ def schema():
                 for k in params.get(name, ())
             ]
             for param in get["parameters"]:
-                if param["name"] == "elapsed":
+                key = param["name"]
+                if name == "calendar" and key == "at":
+                    param["schema"]["format"] = "date-time"
+                if name == "labor":
+                    param["required"] = True
+                if key in ("level", "group"):
+                    param["schema"]["enum"] = (["fgi"] if key == "level" else []) + [
+                        "team",
+                        "superintendent",
+                        "mbu",
+                    ]
+                if key == "duty":
+                    param["schema"]["enum"] = ["1", "2", "3", "all"] + (
+                        ["on"] if name == "mechanics" else []
+                    )
+                if key == "period":
+                    param["schema"]["enum"] = ["shift", "day", "range"]
+                if key == "view":
+                    param["schema"]["enum"] = ["cutoff", "open", "attention"]
+                if key in ("date", "start", "end"):
+                    param["schema"]["format"] = "date"
+                if key == "elapsed":
                     param["schema"].update(
                         minimum=0,
                         maximum=SPAN - 1,
-                        default=360 if name == "tracker" else 0,
+                        **(
+                            {}
+                            if name == "priorities"
+                            else {"default": 360 if name == "tracker" else 0}
+                        ),
                     )
             if "{id}" in name:
                 get["parameters"].append(
@@ -238,29 +273,13 @@ class App:
             )
         if name == "rollup":
             return rollup(d, q)
+        if name == "calendar":
+            at = q.get("at", d["cutoff"])
+            if not isinstance(at, str) or "T" not in at:
+                raise ValueError("Use an offset-aware ISO timestamp")
+            return describe(datetime.fromisoformat(at), d["zone"])
         if name == "mechanics":
-            records = []
-            for m in d["mechanics"]:
-                if not all(m[x] == q[x] for x in ("bemsid", "team") if x in q):
-                    continue
-                if "soi" in q:
-                    h = [r for r in m["history"] if r["soi"] == q["soi"]]
-                    m = {
-                        **m,
-                        "history": h,
-                        "soi_touches": h[0]["touches"]
-                        if h
-                        else 0
-                        if q["soi"] in self.net.jobs or q["soi"] in d["completed"]
-                        else None,
-                    }
-                records.append(m)
-            return dict(
-                revision=d["revision"],
-                cutoff=d["cutoff"],
-                policy=d["crew_policy"],
-                items=records,
-            )
+            return mechanic_records(d, q)
         if name == "labor":
             people = {m["bemsid"] for m in d["mechanics"]}
             if (
@@ -283,22 +302,19 @@ class App:
                 touches=len(clocks),
                 labor_revision=self.frozen.labor,
             )
-        if name == "priorities":
-            include = scope(d["organization"], q)
-            rows = [
-                j
-                for j in d["jobs"]
-                if include(j)
-                and j["status"] != "Forecast"
-                and ("status" not in q or j["status"] == q["status"])
-            ]
-            return dict(revision=d["revision"], cutoff=d["cutoff"], items=rows)
-        if name in ("etracs", "tracker"):
+        if name == "priorities" and "elapsed" not in q:
+            return priority_records(d, q)
+        if name in ("etracs", "tracker", "priorities"):
             raw = q.get("elapsed", "360" if name == "tracker" else "0")
             if isinstance(raw, str) and raw.isascii() and raw.isdecimal():
                 raw = int(raw)
-            if name == "tracker":
-                return observe(d, self.frozen, raw, self.log.handoffs())
+            if name in ("tracker", "priorities"):
+                progress = observe(d, self.frozen, raw, self.log.handoffs())
+                return (
+                    scoped_progress(d, progress, q)
+                    if name == "tracker"
+                    else priority_records(d, q, progress)
+                )
             if type(raw) is not int or not 0 <= raw < SPAN:
                 raise ValueError("Outside shift")
             t = observe(d, self.frozen, raw) if raw else None

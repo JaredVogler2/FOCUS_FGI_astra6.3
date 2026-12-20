@@ -2,6 +2,8 @@
 
 import re
 
+from management import mechanic_records, rollup
+
 
 class Network:
     def __init__(self, data):
@@ -74,6 +76,96 @@ class Network:
                 else self.data["cutoff"],
             )
 
+        employee = re.search(r"\bsim-m\d+\b", q)
+        if employee:
+            eid = employee[0].upper()
+            query = {"bemsid": eid}
+            if key.startswith("WO-"):
+                query["soi"] = key
+            staff = mechanic_records(self.data, query)["items"]
+            if not staff:
+                return answer(
+                    "No matching synthetic BEMSID at this cutoff.", [], "labor"
+                )
+            person = staff[0]
+            duty = "on shift" if person["on_shift"] else "off shift"
+            prefix = f"{eid} · {person['name']} · {person['team']} · {duty}. "
+            if "soi" in query:
+                touches = person["soi_touches"]
+                count = (
+                    "History unknown"
+                    if touches is None
+                    else f"{touches} posted touches"
+                )
+                assigned = key in person["assignments"]
+                return answer(
+                    prefix
+                    + f"{count} on SOI {key}. "
+                    + (
+                        "On this frozen assignment."
+                        if assigned
+                        else "No frozen assignment on this SOI."
+                    )
+                    + " Touches measure exposure only.",
+                    [key] if touches is not None else [],
+                    "labor",
+                )
+            return answer(
+                prefix
+                + f"{len(person['assignments'])} frozen assignments and {len(person['history'])} SOIs with posted time.",
+                person["assignments"] or [h["soi"] for h in person["history"]],
+                "labor",
+            )
+        if key in self.jobs and any(
+            term in q
+            for term in (
+                "touch",
+                "slack",
+                "crew selection",
+                "experience",
+                "why assigned",
+            )
+        ):
+            j = self.jobs[key]
+            pick = j["choice"]
+            if not pick:
+                return answer(
+                    f"No frozen crew choice on SOI {key}. {j['status']}.", [key], "plan"
+                )
+            margin = pick["slack_minutes"]
+            counts = ", ".join(
+                f"{b} · {n} touches" if n is not None else f"{b} · history unknown"
+                for b, n in zip(pick["bemsids"], pick["touches"], strict=True)
+            )
+            return answer(
+                f"SOI {key} · {pick['mode']}. "
+                + ("Slack unknown. " if margin is None else f"{margin} min slack. ")
+                + f"{counts}. Team, shift, task credentials and verified times take precedence.",
+                [key],
+                "labor",
+            )
+        if (
+            not match
+            and any(
+                term in q
+                for term in (
+                    "credit date",
+                    "22:00",
+                    "10pm",
+                    "10 pm",
+                    "third shift",
+                    "3rd shift",
+                )
+            )
+            and not any(term in q for term in ("score", "performance"))
+        ):
+            f = self.data["frozen"]
+            return answer(
+                "Third shift starts at 22:00 site time the prior evening. Sunday at 22:00 counts for Monday and Wednesday at 22:00 counts for Thursday. "
+                + f"This snapshot opens {f['start']} and credits shift {f['shift_number']} on {f['credit_date']}. The physical cutoff governs 744 eligibility.",
+                [],
+                "calendar",
+            )
         if (
             progress
             and not match
@@ -162,38 +254,69 @@ class Network:
             elif "aircraft" in q or "goal" in q:
                 key = current["aircraft"]
         if "score" in q or "performance" in q:
-            for team in self.data["teams"]:
-                if team["name"].lower() in q:
-                    r = next(
-                        r
-                        for r in reversed(self.data["history"])
-                        if r["team"] == team["name"]
-                    )
-                    if team["score"] is None:
-                        return answer(
-                            "Score withheld. Review evidence for " + team["name"] + ".",
-                            [],
-                            "performance",
-                        )
-                    ids = [
-                        j["id"]
-                        for j in self.jobs.values()
-                        if j["team"] == team["name"] and j["status"] == "This shift"
-                    ]
-                    return answer(
-                        f"{team['name']} scored {team['score']}/100 last shift. {r['B'] - r['E'] - r['P']} planned minutes remained unearned. Linked current priorities are separate from the prior grade.",
-                        ids,
-                        "performance",
-                    )
-            if self.data["trend"][-1]["score"] is None:
+            criteria = {}
+            chosen = ""
+            for dimension in ("team", "superintendent", "mbu"):
+                for unit in sorted({r[dimension] for r in self.data["organization"]}):
+                    if re.search(r"\b" + re.escape(unit.lower()) + r"\b", q):
+                        criteria.update(level=dimension, unit=unit)
+                        chosen = unit
+                        break
+                if chosen:
+                    break
+            dates = re.findall(r"\b\d{4}-\d{2}-\d{2}\b", q)
+            if len(dates) > 2:
                 return answer(
-                    "Score withheld. Review the closed shift and source evidence.",
+                    "Use one credit date or an inclusive pair of dates.",
                     [],
                     "performance",
                 )
+            duty = re.search(r"\b(first|second|third|1st|2nd|3rd) shift\b", q)
+            if duty:
+                criteria["duty"] = {
+                    "first": "1",
+                    "second": "2",
+                    "third": "3",
+                    "1st": "1",
+                    "2nd": "2",
+                    "3rd": "3",
+                }[duty[1]]
+            if len(dates) == 2:
+                criteria.update(period="range", start=dates[0], end=dates[1])
+            elif dates or duty:
+                criteria.update(
+                    period="day",
+                    date=dates[0] if dates else self.data["trend"][-1]["credit_date"],
+                )
+            try:
+                result = rollup(self.data, criteria)
+            except ValueError:
+                return answer(
+                    "Use valid, ascending YYYY-MM-DD credit dates.", [], "performance"
+                )
+            r = result["summary"]
+            name = chosen or "All FGI"
+            if r["score"] is None:
+                return answer(
+                    f"Score withheld for {name}. Check the selected credit dates and closed evidence.",
+                    [],
+                    "performance",
+                )
+            ids = [
+                j["id"]
+                for j in self.jobs.values()
+                if j["status"] == "This shift"
+                and (not chosen or j[criteria["level"]] == chosen)
+            ]
+            coverage = result["coverage"]
+            period = (
+                "last shift"
+                if result["period"] == "shift"
+                else f"across {coverage['closed']} of {coverage['expected']} closed shifts"
+            )
             return answer(
-                f"Last closed shift: {self.data['trend'][-1]['score']}/100. Throughput carries 60 points and plan adherence 40, less the sequence deduction. See Performance for the minutes.",
-                [],
+                f"{name} scored {r['score']}/100 {period}. {r['P']} of {r['B']} planned person-minutes earned, {r['gap']} unearned. Linked current priorities are separate from the grade.",
+                ids,
                 "performance",
             )
         if key in evidence:

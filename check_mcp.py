@@ -16,7 +16,18 @@ async def check():
     async with stdio_client(config) as streams, ClientSession(*streams) as client:
         await client.initialize()
         tools = (await client.list_tools()).tools
-        assert len(tools) == 3 and all(t.annotations.readOnlyHint for t in tools)
+        assert {t.name for t in tools} == {
+            "lead_assignments",
+            "trace_job",
+            "ask_focus",
+            "mechanic_history",
+            "closed_performance",
+            "priority_work",
+        }
+        assert all(
+            t.annotations.readOnlyHint and not t.annotations.destructiveHint
+            for t in tools
+        )
         resources = (await client.list_resources()).resources
         assert len(resources) == 2
         reply = await client.call_tool("trace_job", {"job_id": "WO-4111"})
@@ -54,7 +65,38 @@ async def check():
             "lead_assignments", dict(soi="WO-4101", line_number="0201", shift="second")
         )
         assert not result.isError and "WO-4101" in result.content[0].text
-        print("MCP stdio • 3 tools, 2 resources, 3 templates •", revision)
+
+        async def tool(name, **params):
+            result = await client.call_tool(name, params)
+            assert not result.isError
+            return result.structuredContent
+
+        crew = await tool("lead_assignments", bemsid="SIM-M004", soi="WO-4120")
+        assert crew["items"][0]["choice"]["touches"] == [6]
+        worker = await tool("mechanic_history", bemsid="SIM-M028", soi="WO-4120")
+        assert (
+            worker["items"][0]["soi_touches"] == 9
+            and not worker["items"][0]["on_shift"]
+        )
+        priority = await tool(
+            "priority_work",
+            level="team",
+            unit="Structures",
+            elapsed=360,
+            view="attention",
+        )
+        assert priority["plan_id"] == plan["id"] and any(
+            j["soi"] == "WO-4186" and j["observation"]["state"] == "Blocked"
+            for j in priority["items"]
+        )
+        night = await resource("night/baseline")
+        assert night["credit_date"] == "2031-03-19" and night["shift_number"] == 3
+        day = await tool(
+            "closed_performance", shift="following", period="day", date="2031-03-18"
+        )
+        assert day["summary"]["score"] == 86.7 and day["coverage"]["complete"]
+        assert [r["shift_number"] for r in day["trend"]] == [3, 1, 2]
+        print("MCP stdio • 6 tools, 2 resources, 3 templates •", revision)
 
 
 if __name__ == "__main__":

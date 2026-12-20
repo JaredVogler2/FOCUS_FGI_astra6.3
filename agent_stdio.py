@@ -9,6 +9,7 @@ from mcp.types import ToolAnnotations
 
 from knowledge import Network
 from operations import customer, observe, snapshot
+from management import mechanic_records, priority_records, rollup
 from shift_cycle import Archive
 
 mcp = FastMCP("FOCUS FGI • synthetic")
@@ -48,22 +49,81 @@ def lead_assignments(
     shift: Shift = "day",
     soi: str = "",
     line_number: str = "",
+    bemsid: str = "",
 ) -> dict:
-    """Find verified next-shift bookings by aircraft or full crew name."""
+    """Find verified next-shift bookings by aircraft, SOI, line, BEMSID or full crew name."""
     network, baseline = model(shift)
     return {
         "revision": network.data["revision"],
         "plan_id": baseline.id,
+        "credit_date": network.data["frozen"]["credit_date"],
+        "shift_number": network.data["frozen"]["shift_number"],
         "items": [
             j
             for j in network.data["jobs"]
             if j["status"] == "This shift"
             and (not aircraft or j["aircraft"] == aircraft.upper())
             and (not person or person in j["crew"])
+            and (not bemsid or bemsid.upper() in j["bemsids"])
             and (not soi or j["soi"] == soi.upper())
             and (not line_number or j["line_number"] == line_number)
         ],
     }
+
+
+@mcp.tool(annotations=read)
+def mechanic_history(bemsid: str, soi: str = "", shift: Shift = "day") -> dict:
+    """Read posted touches on exact SOIs. Off-shift history cannot qualify a mechanic."""
+    data = model(shift)[0].data
+    if not bemsid.strip():
+        raise ValueError("Choose a synthetic BEMSID")
+    return mechanic_records(
+        data, {"bemsid": bemsid.upper(), **({"soi": soi.upper()} if soi else {})}
+    )
+
+
+@mcp.tool(annotations=read)
+def closed_performance(
+    shift: Shift = "day",
+    period: Literal["shift", "day", "range"] = "shift",
+    date: str = "",
+    start: str = "",
+    end: str = "",
+    duty: str = "all",
+    level: str = "fgi",
+    unit: str = "",
+    group: str = "team",
+    plan_id: str = "",
+) -> dict:
+    """Pool only closed shifts by credit date or inclusive range. Duty 3 starts the prior day at 22:00."""
+    data = model(shift)[0].data
+    q = dict(period=period, duty=duty, level=level, unit=unit, group=group)
+    q.update(
+        {
+            k: v
+            for k, v in dict(date=date, start=start, end=end, plan_id=plan_id).items()
+            if v
+        }
+    )
+    result = rollup(data, q)
+    result["trend"] = [r for r in result["trend"] if r["selected"]]
+    return result
+
+
+@mcp.tool(annotations=read)
+def priority_work(
+    shift: Shift = "day",
+    elapsed: int | None = None,
+    view: Literal["cutoff", "open", "attention"] = "cutoff",
+    level: str = "fgi",
+    unit: str = "",
+) -> dict:
+    """Review cutoff priorities or provisional open/attention rows for a team, position or MBU."""
+    network, baseline = model(shift)
+    progress = observe(network.data, baseline, elapsed) if elapsed is not None else None
+    return priority_records(
+        network.data, dict(view=view, level=level, unit=unit), progress
+    )
 
 
 @mcp.resource("fgi://snapshot/customer", mime_type="application/json")
