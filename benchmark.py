@@ -13,7 +13,7 @@ from model import Booking, Plan, eligible
 from planner import solve
 from refresh import Store, InvalidCache
 from verify import verify
-from workload import SCENES, capture, encode, digest
+from workload import BASE, SCENES, capture, encode, digest
 
 MODES = ("full","delta","reuse")
 
@@ -114,7 +114,7 @@ def cycle(root, out, store, mode, scene, prior, pins=(),cut_clock=None):
                   planned=len(p.work),blocked=dict(Counter(p.blocked.values())),
                   covered=sum(v is not None for v in p.finish.values()),
                   penalty=p.total,known_subtotal=sum(x for x in p.penalties.values() if x is not None),
-                  next_shift=len(current),protected=len(c.locks),
+                  next_shift=len(current),protected=sum(b in c.locks for b in current),
                   churn=changes(prior,current) if prior is not None else None,
                   peak_day=max(daily.values(),default=0),
                   days=max(daily,default=-1)+1)
@@ -130,9 +130,9 @@ def run(size=50000,directory="results"):
     prior = None
     report = {"python":platform.python_version(),"size":size,"rows":[]}
     for i,scene in enumerate(SCENES):
-        # Carry a real incumbent on an unaffected aircraft where available.
-        pins = [b for b in prior or [] if b.key.startswith("A00-") and
-                int(b.key.split("-")[1])>=16][:1]
+        # Exact reservations are input facts, independent of candidate selection.
+        pins = [Booking(f"A00-{20+10*j:04}",BASE+720*j+15,("P001",))
+                for j in range(i,len(SCENES)) if (size+29)//30 > 80]
         if scene=="recovery":
             stores = {m:Store() for m in MODES}
         if scene=="fallback":

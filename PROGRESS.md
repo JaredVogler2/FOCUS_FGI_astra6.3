@@ -13,3 +13,8 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python -m unittest -v` (14), `python replay.py`. Checked three cuts and validator mutations. Two fully costed aircraft: count-first 900 versus selected 90. With the held third aircraft the total remains unknown.
 - Initial manual run exposed a fixture inconsistency: an observed completion used a window reserved to external work. Moved that reservation to shift two before committing and repeated both commands. Standalone checks cover the removed and carried stops, a missing goal and an external dependency.
 - Gaps remain in CONSTRAINTS.md. Next exercise the whole pipeline on matched 50k snapshots and fault injection.
+
+## Failed trial 24f7bbe6307767150dabc7ba6d3621af36e557a4
+
+- FAIL `python benchmark.py --jobs 1500 --out results/smoke`: initial modes matched, quiet rejected an unmet protected commitment. A tentative future operation was selected as a lock without evidence its prior chain had completed. The safety rejection is correct and remains enforced.
+- Next supply independent exact protected inputs with explicit follow-up completion observations. Compare the entire previous projection separately for churn. Re-run at 3k and 50k.

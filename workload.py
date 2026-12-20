@@ -44,6 +44,8 @@ def capture(root, size=50000):
             changes.add(a)
             events = histories[a][1]
             events.append([at,100000+30*len(events)+int(a[1:]),kind,value])
+        if i and len(histories["A00"][0]) > 80:
+            event("A00","complete_job",f"A00-{10+i*10:04}",cut-500)
         if scene == "quiet":
             event("A29","add_constraint","review")
         if scene == "busy":
