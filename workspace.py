@@ -54,6 +54,7 @@ PATHS = [
     "mechanics",
     "labor",
     "priorities",
+    "miss-impact",
     "sources",
     "reviews",
     "events",
@@ -84,6 +85,7 @@ def schema():
         "mechanics": ["bemsid", "soi", "team", "duty", "level", "unit"],
         "labor": ["bemsid", "soi"],
         "priorities": ["level", "unit", "status", "view", "elapsed"],
+        "miss-impact": ["level", "unit", "soi"],
         "etracs": ["line_number", "soi", "part_number", "etrac_id", "elapsed"],
         "jobs": [
             "person",
@@ -240,7 +242,7 @@ class App:
         self._clocks = tuple(workforce.clocks()) if clocks is None else tuple(clocks)
         self.data = snapshot(shift=shift, archive=self.archive, clocks=self._clocks)
         self.frozen = self.archive.baselines[-1]
-        self.net = Network(self.data)
+        self.net = Network(self.data, self._clocks)
         self.log = Log(path, self.data)
 
     def view(self, name):
@@ -311,6 +313,8 @@ class App:
                 touches=len(clocks),
                 labor_revision=self.frozen.labor,
             )
+        if name == "miss-impact":
+            return self.net.misses(q)
         if name == "priorities" and "elapsed" not in q:
             return priority_records(d, q)
         if name in ("etracs", "tracker", "priorities"):

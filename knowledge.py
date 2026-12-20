@@ -1,16 +1,66 @@
 """Deterministic read-only traversal with explicit evidence references."""
 
 import re
+from functools import cached_property
 
-from management import mechanic_records, rollup
+from management import mechanic_records, rollup, scope
+from sensitivity import evaluate_misses
 
 
 class Network:
-    def __init__(self, data):
+    def __init__(self, data, clocks=None):
         self.data = data
+        self.clocks = clocks
         self.jobs = {r["id"]: r for r in data["jobs"]}
         self.parts = {r["id"]: r for r in data["parts"]}
         self.fleet = {r["id"]: r for r in data["fleet"]}
+
+    @cached_property
+    def _misses(self):
+        from demo_shifts import bundle
+
+        c, _, _, plan, sequence = bundle(self.data["shift"], self.clocks)
+        if sequence[-1].id != self.data["frozen"]["id"]:
+            raise ValueError(
+                "Sensitivity inputs changed. Reload the original exercise."
+            )
+        return evaluate_misses(c, plan, sequence[-1])
+
+    def misses(self, query):
+        """Verified scenarios use only facts known at the opening."""
+        include = scope(self.data["organization"], query)
+        f = self.data["frozen"]
+        rows = [
+            self._misses[a["soi"]]
+            for a in f["assignments"]
+            if include(a) and ("soi" not in query or query["soi"] == a["soi"])
+        ]
+        if "soi" in query and not rows:
+            raise ValueError("Select an assigned SOI in this scope.")
+        rows.sort(
+            key=lambda r: (
+                {
+                    "Protected commitment": 0,
+                    "No verified recovery": 1,
+                    "Release at risk": 2,
+                    "Later release": 3,
+                    "Unpriced": 4,
+                    "No modeled delay": 5,
+                }[r["outcome"]],
+                r["largest_increase"] is None,
+                -r["largest_increase"]["delta"] if r["largest_increase"] else None,
+                self.jobs[r["soi"]]["rank"],
+            )
+        )
+        return dict(
+            cutoff=self.data["cutoff"],
+            plan_id=f["id"],
+            revision=self.data["revision"],
+            shift_number=f["shift_number"],
+            credit_date=f["credit_date"],
+            assumption="Miss one SOI and defer its current-shift dependents until the next cutoff. Preserve every independent current booking.",
+            items=rows,
+        )
 
     def trace(self, key):
         if key not in self.jobs:
@@ -74,6 +124,39 @@ class Network:
                 asof=asof
                 if source in ("materials", "intrashift")
                 else self.data["cutoff"],
+            )
+
+        if key in self.jobs and re.search(
+            r"\b(miss(?:ed|es)?|slips?|slipped|defer(?:red)?)\b", q
+        ):
+            if self.jobs[key]["status"] != "This shift":
+                return answer(
+                    f"{key} is outside this shift's frozen assignments.", [key], "plan"
+                )
+            impact = self._misses[key]
+            text = f"At cutoff, missing {key} affects {len(impact['deferred'])} shift jobs. "
+            if not impact["verified"]:
+                return answer(
+                    text
+                    + impact["outcome"]
+                    + ". The frozen plan stands. Escalate to the lead.",
+                    impact["deferred"],
+                    "plan",
+                )
+            text += f"{impact['unaffected']} other assignments stay fixed. "
+            hit = impact["largest_increase"]
+            if hit:
+                text += f"The largest modeled increase is {hit['aircraft']} at +{hit['delta']:,} units and {hit['delay_minutes']} minutes later. "
+            else:
+                text += impact["outcome"] + ". "
+            if impact["fleet_delta"] is None:
+                text += "Fleet change unknown. "
+            else:
+                text += f"Fleet change {impact['fleet_delta']:+,} units. "
+            return answer(
+                text + "Isolated scenario only. Dispatch stays frozen.",
+                impact["deferred"] + [r["aircraft"] for r in impact["effects"]],
+                "plan",
             )
 
         employee = re.search(r"\bsim-m\d+\b", q)

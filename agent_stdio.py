@@ -27,9 +27,15 @@ read = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=F
 
 
 @mcp.tool(annotations=read, structured_output=True)
-def trace_job(job_id: str, shift: Shift = "day") -> dict[str, Any]:
-    """Trace a SOI (job ID) to its aircraft, predecessors, shortages and downstream work."""
-    return model(shift)[0].trace(job_id.upper())
+def trace_job(
+    job_id: str, shift: Shift = "day", include_miss: bool = False
+) -> dict[str, Any]:
+    """Trace a SOI to its aircraft, predecessors and shortages. Optionally model a missed shift assignment."""
+    network = model(shift)[0]
+    result = network.trace(job_id.upper())
+    if include_miss:
+        result["miss_impact"] = network.misses({"soi": job_id.upper()})
+    return result
 
 
 @mcp.tool(annotations=read, structured_output=True)

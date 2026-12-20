@@ -74,6 +74,10 @@ async def check():
 
         crew = await tool("lead_assignments", bemsid="SIM-M004", soi="WO-4120")
         assert crew["items"][0]["choice"]["touches"] == [6]
+        missed = await tool("trace_job", job_id="WO-4120", include_miss=True)
+        assert missed["miss_impact"]["plan_id"] == plan["id"]
+        (impact,) = missed["miss_impact"]["items"]
+        assert impact["target_delta"] == 3360 and impact["fleet_delta"] is None
         worker = await tool("mechanic_history", bemsid="SIM-M028", soi="WO-4120")
         assert (
             worker["items"][0]["soi_touches"] == 9
