@@ -7,6 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import etrac
+import workforce
 from fgi_scope import Event, evaluate
 from model import Booking, Case, Edge, Holding, Job, Person, Rule, Slot
 from planner import solve
@@ -71,7 +72,9 @@ def fixture():
     roster = {
         name: Person(
             TEAMS[i // 6],
-            holdings=(Holding("inspect", START, START + 30000),) if i >= 18 else (),
+            team=TEAMS[i // 6],
+            bemsid=f"SIM-M{i + 1:03}",
+            holdings=(Holding(workforce.CERTS[TEAMS[i // 6]], START, START + 30000),),
         )
         for i, name in enumerate(NAMES)
     }
@@ -104,7 +107,8 @@ def fixture():
                 "Test cart" if n == 7 else "",
                 rework=n in [6, 8],
                 hold=(i, n) in [(2, 2), (7, 6)],
-                requirements=(("inspect",),) if pool == 3 else (),
+                team=TEAMS[pool],
+                requirements=((workforce.CERTS[TEAMS[pool]],),),
             )
             labels[k] = title
     slots = tuple(
@@ -180,7 +184,14 @@ def advance(c, labels, observed):
         for x in r.active_constraints:
             add(c.cutoff, r.aircraft, "add_constraint", x)
     if at == START + SPAN:
-        jobs["WO-4340"] = Job("AC-201", 90, ("Structures",), rework=True)
+        jobs["WO-4340"] = Job(
+            "AC-201",
+            90,
+            ("Structures",),
+            rework=True,
+            team="Structures",
+            requirements=((workforce.CERTS["Structures"],),),
+        )
         labels["WO-4340"] = "Recheck aft trim attachment"
         add(at - 45, "AC-201", "open_job", "WO-4340")
     completed = c.completed.copy()
@@ -290,7 +301,14 @@ def historical_inputs(template):
             completed={d.job: (d.finished - 90, d.finished) for d in previous},
         )
         plan = solve(case)
-        frozen = freeze(case, plan, at + SPAN, previous, lines=etrac.demo_index())
+        frozen = freeze(
+            case,
+            plan,
+            at + SPAN,
+            previous,
+            lines=etrac.demo_index(),
+            organization=workforce.ORG,
+        )
         yield frozen
         # An explicit group of unfinished work rolls into the next source census.
         if i == 13:
@@ -327,7 +345,7 @@ def bundle(shift):
         if i:
             prev = incoming(c.cutoff)
             c, labels, parts = advance(c, labels, prev)
-        plan = solve(c)
+        plan = solve(c, experience=workforce.history(c))
         sequence.append(
             freeze(
                 c,
@@ -336,6 +354,7 @@ def bundle(shift):
                 prev,
                 etrac.current(c.cutoff),
                 lines=etrac.demo_index(),
+                organization=workforce.ORG,
             )
         )
     return c, labels, parts, plan, sequence
@@ -344,4 +363,4 @@ def bundle(shift):
 def reports(sequence):
     return [
         compare(before, after.source) for before, after in zip(sequence, sequence[1:])
-    ][-14:]
+    ]

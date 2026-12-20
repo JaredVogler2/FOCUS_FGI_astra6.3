@@ -1,0 +1,148 @@
+"""Shift-level authorization boundaries for the synthetic management projections."""
+
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from demo_shifts import bundle
+from experience import verify_schedule_priority
+from management import aggregate
+from planner import solve
+from workspace import App
+
+
+class ManagementTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.app = App(Path(tmp.name) / "management.db")
+
+    def read(self, name, **query):
+        return self.app.read("/api/v1/" + name, query)
+
+    def test_pool_closed_shifts_by_local_start_date(self):
+        day = dict(period="day", date="2031-03-18")
+        self.assertIsNone(self.read("rollup", **day)["summary"]["score"])
+        evening = self.read("rollup", shift="night", **day)
+        self.assertEqual(evening["summary"]["score"], 86)
+        report = self.read("rollup", shift="following", **day)
+        self.assertEqual(
+            [
+                report["summary"][k]
+                for k in ("count", "planned", "earned", "B", "P", "score")
+            ],
+            [2, 97, 84, 8325, 7155, 85.9],
+        )
+        self.assertEqual(
+            self.read("rollup", shift="following", duty="night", **day)["summary"][
+                "earned"
+            ],
+            39,
+        )
+        r = self.read(
+            "rollup",
+            period="range",
+            start="2031-03-17",
+            end="2031-03-18",
+            shift="following",
+        )
+        self.assertEqual(r["summary"]["count"], 4)
+        self.assertEqual(sum(g["P"] for g in r["groups"]), r["summary"]["P"])
+        self.assertIsNone(aggregate([])["score"])
+        self.assertIsNone(
+            aggregate([self.app.data["history"][0] | dict(P=None)])["gap"]
+        )
+
+    def test_organization_and_position(self):
+        q = dict(shift="following", period="day", date="2031-03-18")
+        assembly = self.read(
+            "rollup", level="mbu", unit="Assembly", group="superintendent", **q
+        )
+        self.assertEqual(
+            {g["name"] for g in assembly["groups"]}, {"Position A", "Position B"}
+        )
+        position = self.read("rollup", level="superintendent", unit="Position C", **q)
+        self.assertEqual(
+            {g["name"] for g in position["groups"]}, {"Interiors", "Quality"}
+        )
+        self.assertEqual(assembly["summary"]["P"] + position["summary"]["P"], 7155)
+        team = self.read("rollup", level="team", unit="Systems", shift="night")
+        self.assertEqual(team["summary"]["score"], 80)
+        close = self.read("closure", level="team", unit="Systems", shift="night")
+        self.assertEqual(close["score"], 80)
+        self.assertEqual(close["planned"], team["summary"]["planned"])
+        self.assertTrue(all(r["team"] == "Systems" for r in close["outcomes"]))
+        rows = self.read("priorities", level="superintendent", unit="Position C")[
+            "items"
+        ]
+        self.assertTrue(
+            rows and all(r["team"] in ("Interiors", "Quality") for r in rows)
+        )
+        self.assertEqual([r["rank"] for r in rows], sorted(r["rank"] for r in rows))
+        self.assertNotIn("Forecast", [r["status"] for r in rows])
+
+    def test_bad_query(self):
+        for q in (
+            dict(level="team", unit="Missing"),
+            dict(level="superintendent", unit="Assembly"),
+            dict(level="person"),
+            dict(period="range", start="2031-03-18"),
+            dict(period="range", start="2031-03-18", end="2031-03-17"),
+            dict(period="day", date="2031-02-31"),
+            dict(period="other"),
+            dict(plan_id="invalid"),
+            dict(group="person"),
+            dict(duty="other"),
+        ):
+            with self.assertRaises(ValueError):
+                self.read("rollup", **q)
+        with self.assertRaises(ValueError):
+            self.read("labor", soi="WO-4100", bemsid="unknown")
+
+    def test_mechanic_directory_and_clocks(self):
+        records = self.read("mechanics")["items"]
+        self.assertEqual(len({r["bemsid"] for r in records}), len(records))
+        for j in self.read("dispatch")["items"]:
+            for name, b in zip(j["crew"], j["bemsids"], strict=True):
+                (m,) = self.read("mechanics", bemsid=b)["items"]
+                self.assertEqual((m["name"], m["team"]), (name, j["team"]))
+                self.assertIn(j["soi"], m["assignments"])
+                self.assertTrue(
+                    all(
+                        any(q["name"] in alternatives for q in m["qualifications"])
+                        for alternatives in j["qualifications"]
+                    )
+                )
+        q = dict(soi="WO-4120", bemsid="SIM-M004")
+        r = self.read("labor", **q)
+        self.assertEqual(r["touches"], 6)
+        self.assertEqual(len({x["transaction_id"] for x in r["items"]}), 6)
+        self.assertEqual(self.read("mechanics", **q)["items"][0]["soi_touches"], 6)
+        self.assertEqual(
+            self.read("dispatch", **q)["items"][0]["choice"]["touches"], [6]
+        )
+        self.assertIsNone(
+            self.read("mechanics", soi="unknown")["items"][0]["soi_touches"]
+        )
+        q = dict(soi="WO-4141", bemsid="SIM-M008")
+        self.assertEqual(self.read("labor", **q)["touches"], 3)
+        self.assertEqual(self.read("labor", shift="night", **q)["touches"], 4)
+
+    def test_control_comparison_for_all_three_shifts(self):
+        for shift in ("day", "night", "following"):
+            c, _, _, p, captures = bundle(shift)
+            control = solve(c)
+            verify_schedule_priority(c, control, p)
+            self.assertEqual(
+                {a.job for a in captures[-1].assignments}, set(p.crew_choices)
+            )
+            self.assertEqual(set(c.locks) - set(p.work), set())
+            for a in captures[-1].assignments:
+                self.assertEqual(
+                    a.bemsids, tuple(c.slots[0].roster[x].bemsid for x in a.crew)
+                )
+            if shift == "day":
+                self.assertEqual(sum(r["changed"] for r in p.crew_choices.values()), 8)
+                self.assertEqual(p.crew_choices["WO-4120"]["touches"], [6])
+                self.assertEqual(p.crew_choices["WO-4126"]["touches"], [0])

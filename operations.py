@@ -6,6 +6,7 @@ from dataclasses import asdict, replace
 from hashlib import sha256
 
 import etrac
+import workforce
 from demo_shifts import SHIFTS, SPAN, TEAMS, bundle, incoming, reports
 from demo_shifts import fixture as fixture
 from planner import solve
@@ -19,6 +20,7 @@ SOURCES = {
     "forecast": "Verified finite-horizon simulation • conditional on unchanged facts",
     "materials": "Synthetic ETRAC history • line number, SOI (job), part and ECD. Only confirmed receipts release work.",
     "performance": "Original frozen assignments reconciled with the next source cutoff • standard person-minutes",
+    "labor": "Synthetic posted clock transactions • unique mechanic ID and SOI • exposure only",
     "feedback": "Local review log • reported exceptions and dispositions, never an approved network edit",
     "intrashift": "Read-only observation replay • verified evidence and self-reports remain separate",
     "policy": "Synthetic escalation rates in units per hour of additional late time • final release milestone",
@@ -37,7 +39,7 @@ def snapshot(case=None, labels=None, shortages=None, *, shift="day", archive=Non
     else:
         if case.cutoff != initial.cutoff:
             raise ValueError("wrong synthetic date")
-        plan = solve(case)
+        plan = solve(case, experience=workforce.history(case))
 
         sequence[-1] = freeze(
             case,
@@ -45,6 +47,7 @@ def snapshot(case=None, labels=None, shortages=None, *, shift="day", archive=Non
             case.cutoff + SPAN,
             materials=shortages,
             lines=etrac.demo_index(),
+            organization=workforce.ORG,
         )
     shortages = [dict(p) for p in shortages or []]
     verify(case, plan)
@@ -86,7 +89,12 @@ def snapshot(case=None, labels=None, shortages=None, *, shift="day", archive=Non
                 id=k,
                 title=labels.get(k, k),
                 **(asdict(index[k]) if k in index else {}),
-                team=j.roles[0],
+                **workforce.department(j.team or j.roles[0]),
+                qualifications=j.requirements,
+                choice=plan.crew_choices.get(k),
+                bemsids=plan.crew_choices[k]["bemsids"]
+                if k in plan.crew_choices
+                else [],
                 aircraft=a,
                 rate=rate,
                 status=status,
@@ -143,6 +151,13 @@ def snapshot(case=None, labels=None, shortages=None, *, shift="day", archive=Non
     data = dict(
         cutoff=stamp(case.cutoff),
         jobs=jobs,
+        mechanics=workforce.directory(case, plan, labels),
+        organization=[workforce.department(team) for team in TEAMS],
+        crew_policy=dict(
+            critical_minutes=workforce.POLICY.critical_minutes,
+            pools=sorted(workforce.POLICY.pools),
+            changed=sum(r["changed"] for r in plan.crew_choices.values()),
+        ),
         fleet=fleet,
         parts=shortages or [],
         history=ledger,
@@ -186,7 +201,7 @@ def customer(data):
 def receipt_impact(c, baseline, part):
     """Verified scenario with one additional receipt and the same protected slots."""
     proposed = replace(c, receipts=c.receipts | {part["id"]})
-    alternative = solve(proposed)
+    alternative = solve(proposed, experience=workforce.history(proposed))
     verify(proposed, alternative)
     a = part["aircraft"]
     lead = {s.start for s in c.slots if s.shift == c.slots[0].shift}

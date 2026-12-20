@@ -26,6 +26,9 @@ class Assignment:
     end: int
     protected: bool
     line_number: str | None = None
+    bemsids: tuple[str, ...] = ()
+    superintendent: str | None = None
+    mbu: str | None = None
 
     @property
     def effort(self):
@@ -85,6 +88,13 @@ class Frozen:
                 known.get(a.job) != a.aircraft
                 or not a.crew
                 or len(set(a.crew)) != len(a.crew)
+                or (
+                    a.bemsids
+                    and (
+                        len(a.bemsids) != len(a.crew)
+                        or len(set(a.bemsids)) != len(a.crew)
+                    )
+                )
                 or not self.source.at <= a.start < a.end <= self.until
             ):
                 raise ValueError("invalid assignment")
@@ -104,7 +114,9 @@ class Frozen:
         )
 
 
-def freeze(case, plan, until, observations=(), materials=(), *, lines=None):
+def freeze(
+    case, plan, until, observations=(), materials=(), *, lines=None, organization=None
+):
     """Freeze only after independent verification. Future placements never become obligations."""
     verify(case, plan)
     opened = tuple(sorted((k, r.aircraft) for r in case.rows for k in r.open_jobs))
@@ -120,16 +132,24 @@ def freeze(case, plan, until, observations=(), materials=(), *, lines=None):
     for b in plan.work:
         if b.start in shift:
             j = case.jobs[b.key]
+            team = j.team or j.roles[0]
+            position, unit = (
+                organization[team] if organization is not None else (None, None)
+            )
+            ids = tuple(case.slots[0].roster[name].bemsid for name in b.crew)
             assignments.append(
                 Assignment(
                     b.key,
                     j.aircraft,
-                    j.roles[0],
+                    team,
                     b.crew,
                     b.start,
                     b.start + j.minutes,
                     b in case.locks,
                     index[b.key].line_number if b.key in index else None,
+                    ids if all(ids) else (),
+                    position,
+                    unit,
                 )
             )
     return Frozen(
@@ -178,6 +198,8 @@ def compare(frozen, closing):
             a.team,
             dict(
                 team=a.team,
+                superintendent=a.superintendent,
+                mbu=a.mbu,
                 at=stamp(opening.at),
                 B=0,
                 P=0,
@@ -189,6 +211,8 @@ def compare(frozen, closing):
                 unresolved=0,
             ),
         )
+        if (a.superintendent, a.mbu) != (t["superintendent"], t["mbu"]):
+            raise ValueError("inconsistent organization for team at cutoff")
         t["B"] += a.effort
         t["planned"] += 1
         c = done.get(a.job)
@@ -330,7 +354,10 @@ def restore(raw):
         tuple(Completion(**row) for row in s["done"]),
     )
     assignments = tuple(
-        Assignment(**{**a, "crew": tuple(a["crew"])}) for a in data["assignments"]
+        Assignment(
+            **{**a, "crew": tuple(a["crew"]), "bemsids": tuple(a.get("bemsids", ()))}
+        )
+        for a in data["assignments"]
     )
     return Frozen(source, data["until"], assignments, data["materials"])
 

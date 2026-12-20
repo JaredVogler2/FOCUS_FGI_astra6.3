@@ -8,8 +8,11 @@ from threading import Lock
 from urllib.parse import parse_qs, unquote, urlsplit
 from uuid import uuid4
 
+import etrac
+import workforce
 from demo_shifts import SHIFTS, SPAN
 from knowledge import Network
+from management import rollup, scope, selected_close
 from operations import customer, observe, snapshot
 from reference_view import ReferenceView
 from shift_cycle import Archive
@@ -37,6 +40,10 @@ PATHS = [
     "customer",
     "shortages",
     "performance",
+    "rollup",
+    "mechanics",
+    "labor",
+    "priorities",
     "sources",
     "reviews",
     "events",
@@ -50,9 +57,31 @@ def schema():
         "reference": ["scene", "status", "q", "offset"],
         "reference/closure": ["scene"],
         "tracker": ["elapsed"],
-        "closure": ["plan_id"],
+        "closure": ["plan_id", "level", "unit"],
+        "rollup": [
+            "period",
+            "date",
+            "start",
+            "end",
+            "duty",
+            "plan_id",
+            "level",
+            "unit",
+            "group",
+        ],
+        "mechanics": ["bemsid", "soi", "team"],
+        "labor": ["bemsid", "soi"],
+        "priorities": ["level", "unit", "status"],
         "etracs": ["line_number", "soi", "part_number", "etrac_id", "elapsed"],
-        "jobs": ["person", "aircraft", "team", "status", "soi", "line_number"],
+        "jobs": [
+            "person",
+            "aircraft",
+            "team",
+            "status",
+            "soi",
+            "line_number",
+            "bemsid",
+        ],
         "events": ["after"],
     }
     params["dispatch"] = params["jobs"]
@@ -203,7 +232,60 @@ class App:
         if name == "baseline":
             return d["frozen"]
         if name == "closure":
-            return self.archive.closure(q.get("plan_id", d["last_close"]["plan_id"]))
+            return selected_close(
+                d, self.archive.closure(q.get("plan_id", d["last_close"]["plan_id"])), q
+            )
+        if name == "rollup":
+            return rollup(d, q)
+        if name == "mechanics":
+            records = []
+            for m in d["mechanics"]:
+                if not all(m[x] == q[x] for x in ("bemsid", "team") if x in q):
+                    continue
+                if "soi" in q:
+                    h = [r for r in m["history"] if r["soi"] == q["soi"]]
+                    m = {
+                        **m,
+                        "history": h,
+                        "soi_touches": h[0]["touches"]
+                        if h
+                        else 0
+                        if q["soi"] in self.net.jobs or q["soi"] in d["completed"]
+                        else None,
+                    }
+                records.append(m)
+            return dict(
+                revision=d["revision"],
+                cutoff=d["cutoff"],
+                policy=d["crew_policy"],
+                items=records,
+            )
+        if name == "labor":
+            people = {m["bemsid"] for m in d["mechanics"]}
+            if (
+                q.get("bemsid") not in people
+                or q.get("soi") not in self.net.jobs.keys() | d["completed"].keys()
+            ):
+                raise ValueError("Choose a synthetic BEMSID and SOI in this revision")
+            clocks = workforce.posted(
+                self.frozen.source.at, q["bemsid"], q["soi"], people, etrac.demo_index()
+            )
+            return dict(
+                revision=d["revision"],
+                cutoff=d["cutoff"],
+                items=clocks,
+                touches=len(clocks),
+            )
+        if name == "priorities":
+            include = scope(d["organization"], q)
+            rows = [
+                j
+                for j in d["jobs"]
+                if include(j)
+                and j["status"] != "Forecast"
+                and ("status" not in q or j["status"] == q["status"])
+            ]
+            return dict(revision=d["revision"], cutoff=d["cutoff"], items=rows)
         if name in ("etracs", "tracker"):
             raw = q.get("elapsed", "360" if name == "tracker" else "0")
             if isinstance(raw, str) and raw.isascii() and raw.isdecimal():
@@ -269,6 +351,7 @@ class App:
                     if k in q
                 )
                 and ("person" not in q or q["person"] in j["crew"])
+                and ("bemsid" not in q or q["bemsid"] in j["bemsids"])
             ]
         elif name == "fleet":
             records = d["fleet"]

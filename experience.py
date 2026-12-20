@@ -194,7 +194,12 @@ def prefer_crews(c, plan, history):
         # Replay all duties in this shift, including outside work, travel, activation and budgets.
         ledger = Ledger(roster)
         for slot in slots:
-            ledger.begin(slot)
+            try:
+                ledger.begin(slot)
+            except ValueError as exc:
+                if str(exc) == "external duty":
+                    return False
+                raise
             for k in grouped[slot.start]:
                 j = c.jobs[k]
                 if not ledger.book(
