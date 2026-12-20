@@ -58,6 +58,7 @@ For complete readiness testing, install the optional browser tools described in 
 ```sh
 python check_readiness.py --out results/render-verified
 python audit_report.py results/render-verified/report.json --files
+python audit_pulls.py results/render-verified | cmp - evidence/source-pulls.json
 python check_readiness.py --out results/render-1 --order-offset 1
 python check_readiness.py --out results/render-2 --order-offset 2
 python audit_series.py results/render-verified/report.json results/render-1/report.json results/render-2/report.json --files

@@ -48,6 +48,30 @@ An empty database and a fresh browser start after the benchmark. Both clients us
 
 Recheck the [raw run](evidence/complete-run.json) and [client receipt](evidence/complete-delivery.json) with `python audit_delivery.py evidence/complete-run.json evidence/complete-delivery.json`. See [the guide](WORKSPACE.md) for the fresh-run command and on-disk file checks. The reports are local observations and the digests are consistency checks. They do not certify production performance.
 
+### How to read the dashboard
+
+The [mobile timing panel](evidence/mobile-ready.png) and desktop view summarize the one selected trial, followed by the current cut. The default three-shift sample is the first of the three order rotations. The count covers five ordinary cuts times three methods. Initial builds and exceptional recovery appear in the cut table with a separate timing label. The file control says **Display unmeasured**.
+
+![Timing panel showing 15 of 15 ordinary paths in the selected trial and separate initial-build times](evidence/ready.png)
+
+## Independent source audit
+
+[Source reconciliation](evidence/source-pulls.json) rebuilds the open census and active holds directly from the raw event files. It verifies content addresses and compares visible events, aircraft eligibility, baseline and rework counts, changed inputs, reuse, final successful pull size and fallback status against each of the three paths.
+
+|Cut|Changed aircraft files|Eligible for reuse if warm|Fetched by the successful reuse path|Actually reused|
+|---|---:|---:|---:|---:|
+|Initial|30|0|30|0|
+|Quiet|2|28|2|28|
+|Busy|29|0|29|0|
+|Late correction|3|27|3|27|
+|Removal|3|27|3|27|
+|Forced rebuild|2|0|30|0|
+|Cold recovery|1|29|30|0|
+
+Crossing a physical site day requires reevaluating eligibility, including the single unchanged aircraft on the busy cut. Late corrections invalidate changed files regardless of the event date. Recovery discards the cache. File counts refer to the successful pull. The timed fallback includes all work in the failed attempt. The labor file is checked separately and the scheduler still rebuilds the shared resource problem on every path.
+
+Reproduce the source audit with `python audit_pulls.py results/render-verified | cmp - evidence/source-pulls.json`. The unit test generates fresh shards and compares the same receipts with `python -m unittest test_pulls -q`.
+
 ## Three-shift exercise
 
 All measurements use synthetic local sources with Python 3.12.14. [Browser receipts](evidence/render-verified.json) contain four-decimal timings, counts, source hashes, output hashes and fallback records. [Progress](PROGRESS.md) pins each tested commit. Use `python audit_report.py evidence/render-verified.json` to check the receipts. Regenerate the run and add `--files` to verify the actual files, including the complete cell digest.

@@ -329,3 +329,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - FAIL `ENGINES=chromium,webkit,firefox python check_mobile.py` on Firefox at 390 px after four Chromium and WebKit passes. Inspecting the three refresh rows for the fallback cut at 390 and 320 px showed one text line on all 15 cells and no overflow. The screenshot showed all labels. Firefox returned the CSS expression `attr(data-stage)` instead of a resolved quoted string for the generated label.
 - Next resolve that exact token, require the text to match the column heading, measure enough visible height above each value, retain the one-line and overflow requirements and run all six again.
 - Started `python check_delivery.py --out results/dashboard-delivery` at this revision with comparisons to all displayed readiness measurements enabled.
+
+## Narrow browser evidence 7008f3c2c62d9b75452e4a78094ef289bf96c8f0
+
+- PASS `ENGINES=firefox,chromium,webkit python check_mobile.py`. All six phone journeys passed including 15 fallback-cut values per device. Labels agree with their table headings and occupy their own space above the unbroken values. The earlier Firefox result remains in the log.
+- PASS `FGI_REFERENCE=results/verified python check_ui.py` at 16 views and seven widths. The 12-hour file control correctly withholds a display verdict. The clear timing captures in RESULTS.md came from the earlier `FGI_SCREENSHOTS=results/ready-screens python check_ui.py` on the same interface.
+- Added an offline source census using the original event bytes, independent of the eligibility fold, cache and planner. Next rerun its corruption and visibility cases and compare all matched trial sources and the latest complete application traversal.

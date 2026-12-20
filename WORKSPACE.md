@@ -42,6 +42,12 @@ The role replay has 42 historical training shifts followed by four selectable op
 |Performance|Review the most recent closed score, pooled periods, trends, position and team contributions and original SOI outcomes. The daily grade and intrashift observations have separate purposes.|
 |Scale replay and Data sources|Inspect the matched runs, coverage, blocked counts, measured readiness and prior-board reconciliation. Open the source catalog and contracts.|
 
+### Is the board ready within 15 minutes?
+
+Open **Scale replay** and check **15-minute test**. The badge counts the ordinary refresh paths in the selected synthetic trial. The two maxima are measured independently. The same path need not be slowest for both. Choose a replay cut to compare input pull, verified file, desktop, phone and forecast times. Each value is cumulative. The phone column follows the complete desktop check. Tap **How is readiness measured?** for the clock and coverage rules. The file-only control withholds the display verdict.
+
+The `/api/v1/reference` response includes `pull_timing` in seconds per mode and `readiness` for the whole selected trial. Use `measured_display` before reading `passed` and `slowest_display_s`. These values are null when only the file was verified. A successful board check says nothing about unresolved aircraft finishes. Check release coverage and the known subtotal separately.
+
 ### How assignments use experience
 
 The task schedule comes first. The planner selects a verified fleet schedule using the configured milestone and penalty curve. A separate deterministic pass can change named crew on the lead shift before freeze. It cannot move a task, change forecast personnel, lose a placement, change a release or penalty, or move protected commitments. It retries substitutions and same-slot swaps, rechecks the affected shift ledger and independently verifies the result. This is a bounded preference search, with no claim of finding every possible crew combination.
