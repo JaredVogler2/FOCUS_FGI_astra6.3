@@ -9,6 +9,7 @@ from threading import Lock
 from urllib.parse import parse_qs, unquote, urlsplit
 from uuid import uuid4
 
+import contracts
 import etrac
 import workforce
 from demo_shifts import SHIFTS, SPAN
@@ -154,7 +155,7 @@ def schema():
                         enum=["current", "control"], default="control"
                     )
                 if name == "calendar" and key == "at":
-                    param["schema"]["format"] = "date-time"
+                    param["schema"] = contracts.instant
                 if name == "labor":
                     param["required"] = True
                 if key in ("level", "group"):
@@ -225,9 +226,11 @@ def schema():
                     "content": {"application/json": {"schema": body}},
                 },
             }
+    contracts.describe(paths)
     return {
         "openapi": "3.1.0",
-        "info": {"title": "Synthetic FGI", "version": "1.0.0"},
+        "info": {"title": "Synthetic FGI", "version": "1.1.0"},
+        "components": {"schemas": contracts.shapes()},
         "paths": paths,
     }
 
@@ -371,11 +374,7 @@ class App:
                 raise ValueError("Invalid event cursor")
             return self.log.events(cursor)
         if name == "sources":
-            return {
-                "revision": d["revision"],
-                "cutoff": d["cutoff"],
-                "sources": d["sources"],
-            }
+            return contracts.catalog(d)
         if name == "performance":
             return {
                 k: d[k] for k in ("trend", "history", "teams", "revision", "last_close")
@@ -399,7 +398,14 @@ class App:
             records = d["parts"]
         else:
             raise KeyError
-        return {"revision": d["revision"], "cutoff": d["cutoff"], "items": records}
+        return dict(
+            revision=d["revision"],
+            cutoff=d["cutoff"],
+            items=records,
+            plan_id=self.frozen.id,
+            credit_date=d["frozen"]["credit_date"],
+            shift_number=d["frozen"]["shift_number"],
+        )
 
     def write(self, path, p):
         if path == "/api/v1/ask":
@@ -457,6 +463,19 @@ class App:
         raise KeyError
 
 
+def query_fields(query):
+    """Do not let duplicate or empty date and shift inputs silently select another cut."""
+    fields = parse_qs(query, keep_blank_values=True, max_num_fields=64)
+    if any(len(values) != 1 for values in fields.values()):
+        raise ValueError("Each filter must have one value")
+    if any(
+        values[0] == "" and key not in ("unit", "status", "q")
+        for key, values in fields.items()
+    ):
+        raise ValueError("A filter is missing its value")
+    return {key: values[0] for key, values in fields.items()}
+
+
 class Handler(BaseHTTPRequestHandler):
     def send(self, value, status=200, ctype="application/json"):
         buf = (
@@ -492,7 +511,7 @@ class Handler(BaseHTTPRequestHandler):
                 data = json.loads(self.rfile.read(n))
                 if not isinstance(data, dict):
                     raise ValueError("Expected object")
-                shift = parse_qs(url.query).get("shift", ["day"])[0]
+                shift = query_fields(url.query).get("shift", "day")
                 return self.send(self.server.app.view(shift).write(path, data))
             if path == "/favicon.ico":
                 return self.send(b"", 204, "image/x-icon")
@@ -509,9 +528,7 @@ class Handler(BaseHTTPRequestHandler):
                         ".js": "text/javascript",
                     }[f.suffix],
                 )
-            result = self.server.app.read(
-                path, {k: v[0] for k, v in parse_qs(url.query).items()}
-            )
+            result = self.server.app.read(path, query_fields(url.query))
             return self.send(
                 result,
                 ctype="text/html"

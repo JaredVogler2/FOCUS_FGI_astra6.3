@@ -7,6 +7,7 @@ from typing import Any, Literal
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
+from contracts import catalog
 from knowledge import Network
 from operations import customer, observe, snapshot
 from management import mechanic_records, priority_records, rollup
@@ -143,9 +144,7 @@ def outlook() -> str:
 @mcp.resource("fgi://snapshot/sources", mime_type="application/json")
 def authorities() -> str:
     """Revision, simulated cutoff and owners of the evidence."""
-    return json.dumps(
-        {key: model("day")[0].data[key] for key in ["cutoff", "revision", "sources"]}
-    )
+    return json.dumps(catalog(model("day")[0].data))
 
 
 @mcp.resource("fgi://shift/{shift}/baseline", mime_type="application/json")

@@ -1,0 +1,85 @@
+"""Integration identifiers remain bound to a single verified cutoff."""
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from demo_shifts import SHIFTS
+from workspace import App, query_fields, schema
+
+
+class ContractTests(unittest.TestCase):
+    def test_urls(self):
+        for arg in (
+            "date=",
+            "period=day&period=range",
+            "shift=&elapsed=0",
+            "level=team&unit=A&unit=B",
+            "elapsed=",
+            "duty=1&duty=2",
+        ):
+            with self.assertRaises(ValueError):
+                query_fields(arg)
+        self.assertEqual(
+            query_fields("shift=night&elapsed=0&unit="),
+            dict(shift="night", elapsed="0", unit=""),
+        )
+
+    def test_authorities(self):
+        with TemporaryDirectory() as tmp:
+            app = App(Path(tmp) / "contracts.db")
+            last = None
+            for shift in SHIFTS:
+                q = {"shift": shift}
+                sources = app.read("/api/v1/sources", q)
+                opening = app.read("/api/v1/baseline", q)
+                self.assertEqual(sources["plan_id"], opening["id"])
+                self.assertEqual(
+                    sources["revisions"]["labor"], opening["labor_revision"]
+                )
+                self.assertEqual(
+                    sources["revisions"]["materials"], opening["material_revision"]
+                )
+                if last:
+                    self.assertEqual(app.read("/api/v1/closure", q)["plan_id"], last)
+                last = opening["id"]
+                for name in (
+                    "jobs",
+                    "dispatch",
+                    "shortages",
+                    "priorities",
+                    "fleet",
+                    "tracker",
+                ):
+                    view = app.read("/api/v1/" + name, q)
+                    for k in ("plan_id", "revision", "credit_date", "shift_number"):
+                        self.assertEqual(sources[k], view[k], (name, k))
+
+    def test_complete_api_contract(self):
+        api = schema()
+        ids = set()
+        for path, item in api["paths"].items():
+            for method in ("get", "post"):
+                if method not in item:
+                    continue
+                op = item[method]
+                ids.add(op["operationId"])
+                content = op["responses"]["200"]["content"]
+                if path.endswith("reference/board"):
+                    self.assertIn("text/html", content)
+                else:
+                    self.assertIn("schema", content["application/json"])
+        self.assertEqual(len(ids), 28)
+
+        def visit(value):
+            if isinstance(value, dict):
+                if "$ref" in value:
+                    name = value["$ref"].removeprefix("#/components/schemas/")
+                    self.assertIn(name, api["components"]["schemas"])
+                for v in value.values():
+                    visit(v)
+            if isinstance(value, list):
+                for v in value:
+                    visit(v)
+
+        visit(api)

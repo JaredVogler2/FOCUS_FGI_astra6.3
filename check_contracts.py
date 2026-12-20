@@ -1,0 +1,99 @@
+"""Optional validation of serialized responses against the served OpenAPI 3.1 schemas."""
+
+import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from jsonschema import Draft202012Validator, FormatChecker
+
+from demo_shifts import SHIFTS
+from workspace import App, schema
+
+
+def check(app):
+    api = schema()
+    checks = 0
+
+    def validator(method, route):
+        content = api["paths"]["/api/v1/" + route][method]["responses"]["200"][
+            "content"
+        ]
+        definitions = {
+            "components": api["components"],
+            **content["application/json"]["schema"],
+        }
+        Draft202012Validator.check_schema(definitions)
+        return Draft202012Validator(definitions, format_checker=FormatChecker())
+
+    def inspect(method, route, body):
+        nonlocal checks
+        data = json.loads(json.dumps(body, allow_nan=False))
+        error = next(validator(method, route).iter_errors(data), None)
+        if error is not None:
+            raise ValueError(
+                f"{method} {route} {error.json_path}: {error.message[:180]}"
+            )
+        checks += 1
+        return data
+
+    for item in api["components"]["schemas"].values():
+        Draft202012Validator.check_schema(item)
+    for name in SHIFTS:
+        active = app.view(name)
+        (job, *_) = active.data["frozen"]["assignments"]
+        fields = dict(
+            job=job["soi"], actor=job["crew"][0], revision=active.data["revision"]
+        )
+        for resource, payload in (
+            (
+                "reviews",
+                dict(
+                    fields, kind="Duration", observed=105, note="Check standard time."
+                ),
+            ),
+            ("handoffs", dict(fields, state="Acknowledged", version=0)),
+            ("ask", dict(question="How is this shift doing?", elapsed=150)),
+        ):
+            inspect("post", resource, active.write("/api/v1/" + resource, payload))
+        for path, item in api["paths"].items():
+            route = path.removeprefix("/api/v1/")
+            if "get" not in item or route.startswith("reference/"):
+                continue
+            q = (
+                {"bemsid": job["bemsids"][0], "soi": job["soi"]}
+                if route == "labor"
+                else {}
+            )
+            inspect("get", route, active.read(path.replace("{id}", job["soi"]), q))
+        for route, q in (
+            ("tracker", dict(elapsed="479", level="mbu", unit="Assembly")),
+            ("priorities", dict(elapsed="360", view="attention")),
+            ("closure", dict(level="team", unit="Structures")),
+            ("rollup", dict(period="day", date="2031-03-13", duty="3")),
+            ("rollup", dict(period="day", date="2031-04-05")),
+            ("etracs", dict(elapsed=359)),
+            ("reference", dict(sample="current", scene="quiet")),
+        ):
+            inspect("get", route, active.read("/api/v1/" + route, q))
+    if app.reference.home:
+        inspect(
+            "get",
+            "reference/closure",
+            app.read("/api/v1/reference/closure", {"scene": "quiet"}),
+        )
+    dispatch = inspect("get", "dispatch", app.read("/api/v1/dispatch", {}))
+    dispatch["items"][0]["crew"] = []
+    if validator("get", "dispatch").is_valid(dispatch):
+        raise ValueError("An empty dispatch crew passed")
+    customer = app.read("/api/v1/customer", {})
+    customer["fleet"][0]["cost"] = 0
+    if validator("get", "customer").is_valid(customer):
+        raise ValueError("The customer schema admitted internal costs")
+    print(
+        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and two rejected mutations"
+    )
+
+
+if __name__ == "__main__":
+    with TemporaryDirectory() as tmp:
+        check(App(Path(tmp) / "api.db", os.getenv("FGI_REFERENCE")))
