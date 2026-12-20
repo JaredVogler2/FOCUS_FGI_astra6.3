@@ -1516,6 +1516,32 @@ function teamInfo(name) {
 
 const ref = { scene: "initial", q: "", status: "This shift", offset: 0 };
 let generation = 0;
+function readiness(r) {
+  const { receipt, display_timing, fallback_paths = [] } = r;
+  const timings = display_timing || r.timing;
+  const columns = display_timing
+    ? ["Verified file", "Desktop", "Phone", "Forecast"]
+    : ["Verified file", "Forecast"];
+  const note = display_timing
+    ? `Verified all ${fmt(receipt.rendered.verified_rows)} assignments on desktop, then phone. The phone time includes both checks.`
+    : "File readiness only. This trial did not measure a browser.";
+  const noteFallback = fallback_paths.length
+    ? " The affected paths include the full rebuild in the original timer."
+    : "";
+  return `<section class="panel tablepanel mb" id="readiness">
+    <div class="between toolbar"><h2>Verified readiness</h2>${badge(receipt.ordinary ? "Ordinary cycle · 900 s limit" : "Separate timing", "blue")}</div>
+    ${table(
+      ["Refresh path", ...columns],
+      ["full", "delta", "reuse"].map(
+        (k, i) =>
+          `<tr><td>${["Full rebuild", "Incremental", "Verified reuse"][i]}${fallback_paths.includes(k) ? "<small>Fallback included</small>" : ""}</td>${timings[k].map((t) => `<td>${t.toFixed(3)} s</td>`).join("")}</tr>`,
+      ),
+    )}
+    <div class="paging small muted">Elapsed since cutoff or first pull, whichever came first. ${note}${noteFallback}</div>
+    <div class="paging small muted">${fmt(receipt.planned)} placed · ${fmt(receipt.open - receipt.planned)} blocked · ${receipt.protected} protected · ${receipt.forecast.slice(0, 12)} · Synthetic benchmark, separate from the role demo</div>
+  </section>`;
+}
+
 function reference() {
   const id = ++generation;
   api("reference?" + new URLSearchParams(ref))
@@ -1528,19 +1554,13 @@ function reference() {
         `<div class="notice evidenceClock">${ico("calendar")}<span>${receipt.shift ? creditLabel(receipt.shift) + " · Physical start " + date(receipt.shift.opening, true) + " UTC · Peak " + fmt(receipt.shift.peak_credited_day) + " jobs per credited day" : "12-hour synthetic control · Separate from the three-shift roster"}${receipt.experience ? " · " + fmt(receipt.experience.transactions) + " clocks · " + receipt.experience.changed + " crew changes, no task moved" : ""}</span></div>
     <div class="grid metrics">
   ${summary("Open jobs", receipt.open)}${summary("Assigned this shift", receipt.next_shift)}${summary("Releases modeled", receipt.covered + " / " + receipt.eligible)}${summary("Penalty units", receipt.penalty)}</div>
-  <section class="panel tablepanel mb"><div class="between toolbar"><h2>Verified readiness</h2>${badge(receipt.ordinary ? "Ordinary cycle" : "Separate timing", "blue")}</div>` +
-        table(
-          ["Refresh path", "Lead board", "Through completion"],
-          ["full", "delta", "reuse"].map(
-            (k, i) =>
-              `<tr><td>${["Full rebuild", "Incremental", "Verified reuse"][i]}</td><td>${r.timing[k][0].toFixed(3)} s</td><td>${r.timing[k][1].toFixed(3)} s</td></tr>`,
-          ),
-        ) +
-        `<div class="paging small muted">${fmt(receipt.planned)} placed · ${fmt(receipt.open - receipt.planned)} blocked · ${receipt.protected} protected · ${receipt.forecast.slice(0, 12)} · Synthetic benchmark, separate from the role demo</div></section>` +
+  ` +
+        readiness(r) +
         (r.attached
           ? `<div class="between mb"><div><b>Verified plan ${r.plan_id.slice(0, 8)}</b><small class="muted"> · ${date(r.cutoff, true)} UTC</small></div>
- ${ref.scene !== "initial" ? act("Review prior shift", "scaledelta:" + ref.scene, "btn", "list") : "<small>Select a later cut to review this shift.</small>"}</div><form id="replay" class="filters"><input name="q" value="${esc(ref.q)}" placeholder="Aircraft, SOI or person ID" aria-label="Replay search" maxlength="64" style="max-width:300px">${choose("Replay state", ["This shift", "Forecast", "Blocked"], ref.status, "All work")}<button class="btn primary">Search replay</button></form>
-  <section class="panel tablepanel"><div class="between toolbar"><h2>${fmt(r.count)} matching jobs</h2><small>Cutoff · ${date(r.cutoff, true)} UTC</small></div>` +
+ <div class="row boardLinks"><a id="completeBoard" target="_blank" rel="noopener" class="btn primary" href="/api/v1/reference/board?scene=${encodeURIComponent(ref.scene)}">Open all ${fmt(receipt.next_shift)} assignments ${ico("arrow", 15)}</a>
+ ${ref.scene !== "initial" ? act("Review prior shift", "scaledelta:" + ref.scene, "btn", "list") : ""}</div></div><form id="replay" class="filters"><input name="q" value="${esc(ref.q)}" placeholder="Aircraft, SOI or person ID" aria-label="Replay search" maxlength="64" style="max-width:300px">${choose("Replay state", ["This shift", "Forecast", "Blocked"], ref.status, "All work")}<button class="btn primary">Search replay</button></form>
+  <section class="panel tablepanel"><div class="between toolbar"><h2>${fmt(r.count)} matching ${r.count === 1 ? "job" : "jobs"}</h2><small>Cutoff · ${date(r.cutoff, true)} UTC</small></div>` +
             table(
               [
                 "Job",

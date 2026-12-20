@@ -35,6 +35,7 @@ AGENT = dict(
 )
 PATHS = [
     "reference",
+    "reference/board",
     "reference/closure",
     "snapshot",
     "calendar",
@@ -64,6 +65,7 @@ def schema():
     """Versioned input contract for synthetic adapters."""
     params = {
         "reference": ["scene", "status", "q", "offset"],
+        "reference/board": ["scene"],
         "reference/closure": ["scene"],
         "tracker": ["elapsed", "level", "unit"],
         "calendar": ["at"],
@@ -126,6 +128,11 @@ def schema():
             get = item["get"] = {
                 "responses": {"200": {"description": "Synthetic " + name}}
             }
+            if name == "reference/board":
+                get["responses"]["200"].update(
+                    description="Verified complete lead board from the attached experiment",
+                    content={"text/html": {"schema": {"type": "string"}}},
+                )
             get["parameters"] = [
                 dict(
                     name=k,
@@ -263,6 +270,8 @@ class App:
         name = path[8:]
         if name == "reference":
             return self.reference.page(q)
+        if name == "reference/board":
+            return self.reference.board(q.get("scene", "initial"))
         if name == "reference/closure":
             return self.reference.closure(q.get("scene"))
         if name == "baseline":
@@ -492,10 +501,14 @@ class Handler(BaseHTTPRequestHandler):
                         ".js": "text/javascript",
                     }[f.suffix],
                 )
+            result = self.server.app.read(
+                path, {k: v[0] for k, v in parse_qs(url.query).items()}
+            )
             return self.send(
-                self.server.app.read(
-                    path, {k: v[0] for k, v in parse_qs(url.query).items()}
-                )
+                result,
+                ctype="text/html"
+                if path == "/api/v1/reference/board"
+                else "application/json",
             )
         except Conflict as e:
             self.send({"error": str(e)}, 409)
@@ -503,6 +516,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send({"error": "Not found"}, 404)
         except ValueError as e:
             self.send({"error": str(e)}, 400)
+        except FileNotFoundError:
+            self.send({"error": "Source files unavailable"}, 503)
 
     def do_GET(self):
         self.handle_api(False)

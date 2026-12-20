@@ -198,12 +198,27 @@ def exercise(browser, url):
     go("reference")
     expect(loc("#reference")).to_contain_text("50,000", timeout=15000)
     if os.getenv("FGI_REFERENCE"):
-        three_shift = (
-            json.loads(
-                (Path(os.environ["FGI_REFERENCE"]) / "report.json").read_bytes()
-            ).get("shift_minutes")
-            == 480
+        report = json.loads(
+            (Path(os.environ["FGI_REFERENCE"]) / "report.json").read_bytes()
         )
+        three_shift = report.get("shift_minutes") == 480
+        if report.get("display_check"):
+            expect(loc("#readiness")).to_contain_text("Verified all 365 assignments")
+            expect(loc("#readiness thead")).to_contain_text("Phone")
+            for i, mode in enumerate(("full", "delta", "reuse")):
+                record = next(
+                    r
+                    for r in report["rows"]
+                    if r["scene"] == "initial" and r["mode"] == mode
+                )
+                for j, key in enumerate(
+                    ("file_s", "desktop_s", "board_s", "forecast_s"), 1
+                ):
+                    expect(
+                        loc("#readiness tbody tr").nth(i).locator("td").nth(j)
+                    ).to_have_text(f"{record[key]:.3f} s")
+        else:
+            expect(loc("#readiness")).to_contain_text("File readiness only")
         if three_shift:
             expect(loc(".evidenceClock")).to_contain_text("Jan 1 · 2nd shift")
             expect(loc(".evidenceClock")).to_contain_text("1,157 jobs per credited day")
@@ -222,6 +237,14 @@ def exercise(browser, url):
         click("#replay button")
         expect(loc("#reference")).to_contain_text("A00-0020")
         expect(loc("#reference")).to_contain_text("P001")
+        expect(loc("#reference")).to_contain_text("1 matching job")
+        with page.expect_popup(timeout=15000) as other:
+            click("#completeBoard")
+        full = other.value
+        expect(full.locator("tbody tr")).to_have_count(365 if three_shift else 425)
+        if three_shift:
+            expect(full.locator("body")).to_contain_text("Credited 2031-01-01")
+        full.close()
         loc('[data-select="Replay cut"]').select_option("late")
         expect(loc("#reference")).to_contain_text("49,512", timeout=15000)
         click('[data-action="scaledelta:late"]')
@@ -235,6 +258,9 @@ def exercise(browser, url):
             "720 / 33,210" if three_shift else "720 / 38,610"
         )
         page.keyboard.press("Escape")
+        loc('[data-select="Replay cut"]').select_option("fallback")
+        expect(loc("#readiness tbody small")).to_have_count(2, timeout=15000)
+        expect(loc("#readiness")).to_contain_text("original timer")
     for w in [1440, 1024, 768, 428, 390, 360, 320]:
         page.set_viewport_size({"width": w, "height": 870})
         for view in [
@@ -262,6 +288,8 @@ def exercise(browser, url):
                 expect(loc("#performanceResults .closed")).to_be_visible()
             if view == "priorities":
                 expect(loc(".priorityCard").first).to_be_visible()
+            if view == "reference":
+                expect(loc("#readiness")).to_be_visible(timeout=15000)
             if view == "mechanics":
                 expect(loc("#mechanicRows tbody tr")).to_have_count(24)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (

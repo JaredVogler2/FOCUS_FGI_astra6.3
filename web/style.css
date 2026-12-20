@@ -633,6 +633,13 @@ td small {
   border-top: 1px solid var(--line);
   padding: 14px 20px;
 }
+.boardLinks,
+#reference .mb.between {
+  flex-wrap: wrap;
+}
+#readiness .paging {
+  line-height: 1.55;
+}
 .filters {
   display: flex;
   flex-wrap: wrap;

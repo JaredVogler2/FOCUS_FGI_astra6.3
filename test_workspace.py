@@ -213,6 +213,13 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(summary["receipt"]["open"], 50000)
         self.assertEqual(summary["receipt"]["penalty"], 6040740)
         self.assertEqual(set(summary["timing"]), {"full", "delta", "reuse"})
+        self.assertNotIn("display_timing", summary)
+        fallback = self.app.read("/api/v1/reference", {"scene": "fallback"})
+        self.assertCountEqual(fallback["fallback_paths"], ["delta", "reuse"])
+        with self.assertRaisesRegex(ValueError, "attached"):
+            self.app.read("/api/v1/reference/board", {"scene": "initial"})
+        with self.assertRaisesRegex(ValueError, "attached"):
+            self.app.read("/api/v1/reference/board", {"scene": "../initial"})
         with self.assertRaises(ValueError):
             self.app.read("/api/v1/reference", {"scene": "invalid"})
 

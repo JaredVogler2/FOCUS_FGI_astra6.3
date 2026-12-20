@@ -212,3 +212,8 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python audit_crews.py results/rotation-control results/render-verified > results/render-comparison.json && cmp results/render-comparison.json evidence/rotation-comparison.json` and `python audit_closures.py results/render-verified > results/render-closures.json && cmp results/render-closures.json evidence/rotation-closures.json`. All earlier staffed results, including board and forecast hashes, match on every path.
 - The slowest ordinary file, desktop, phone and forecast cumulative times were 18.2258, 19.4300, 20.4922 and 21.9438 seconds. This includes local HTTP, checks of all 365 jobs in both browser layouts and phone scrolling to the final crew. The injected fallback took at most 15.5341 seconds through both displays. One observation per cell on a local synthetic source is insufficient for any production guarantee.
 - Next reject damaged display receipts in the regression suite and link to the complete board from the filtered scale view.
+
+## Rendered evidence c0d1bea9b217f59c00660530af2a371f34b35df3
+
+- PASS `python -m unittest test_rotations test_benchmark -q` (12) and `ruff check *.py`. A truncated row count, wrong phone dimensions or incorrect timing on all three refresh paths fails the audit even if the paths match.
+- Next exercise the complete-board link from a single-job search, reproduce the legacy control in the browser and inspect the explicit in-cycle fallback indicator.

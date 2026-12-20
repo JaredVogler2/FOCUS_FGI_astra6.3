@@ -78,7 +78,7 @@ class ReferenceView:
         if self.baselines.setdefault(scene, captured) != captured:
             raise ValueError("Reference baseline changed")
         if not include_rows:
-            return
+            return board
         rows = []
         for b in plan.work:
             j = c.jobs[b.key]
@@ -100,6 +100,15 @@ class ReferenceView:
         self.rows = rows
         self.cutoff = stamp(c.cutoff)
         self.scene = scene
+
+    def board(self, scene):
+        """Return the complete, verified static document, independent of page filters."""
+        if not self.home or scene not in SCENES:
+            raise ValueError("Choose a cut from an attached reference run")
+        with self.lock:
+            # Reopen the original files and validate the census and every booking.
+            # The filtered view could be stale and only contains the requested page.
+            return self._load(scene, self._receipt(scene), include_rows=False)
 
     def closure(self, scene):
         """Reconcile verified artifacts separately from offline readiness measurement."""
@@ -139,7 +148,13 @@ class ReferenceView:
             receipt=receipt,
             attached=bool(self.home),
             timing={r["mode"]: [r["board_s"], r["forecast_s"]] for r in receipts},
+            fallback_paths=[r["mode"] for r in receipts if r["fallback"]],
         )
+        if "rendered" in receipt:
+            response["display_timing"] = {
+                r["mode"]: [r["file_s"], r["desktop_s"], r["board_s"], r["forecast_s"]]
+                for r in receipts
+            }
         if not self.home:
             return response
         skip = int(q.get("offset", "0"))
