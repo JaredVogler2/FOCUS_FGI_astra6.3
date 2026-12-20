@@ -633,15 +633,11 @@ function scoreDetails() {
   return `<h3>How the score works</h3><p>Pool frozen standard person-minutes. Subtract verified relief once. Throughput credits eligible extra work, while adherence counts only earned planned work.</p>
  <div class="formula">60 × throughput + 40 × adherence<br>− 10 × out-of-sequence / frozen</div><p>Throughput = (planned earned + eligible extra) / net plan, capped at 100%. Adherence = planned earned / net plan. Clamp to 0–100 and round once. Incomplete evidence or no net obligation withholds a score.</p><p>Target 90 is illustrative. Investigate blockers and evidence before attributing a shortfall. This synthetic measure is for teams, never individual appraisal.</p>`;
 }
+let reviewFilter = "All reviews";
 function ticketPanel(scope) {
-  const rows = reviews
+  const available = reviews
     .filter(
-      (t) => !["supply", "support"].includes(page) || inScopeRow(job(t.job)),
-    )
-    .sort(
-      (a, b) =>
-        Number(a.state === "Closed") - Number(b.state === "Closed") ||
-        job(a.job).rank - job(b.job).rank,
+      (t) => !["supply", "support"].includes(page) || inScopeRow(t.evidence),
     )
     .filter((t) =>
       scope === "My reports"
@@ -652,17 +648,38 @@ function ticketPanel(scope) {
             ? t.owner.endsWith("engineering")
             : t.owner === scope,
     );
+  const rows = available
+    .filter((t) => {
+      if (reviewFilter === "Open") return t.state !== "Closed";
+      if (reviewFilter === "Carried over")
+        return t.carried && t.state !== "Closed";
+      if (reviewFilter === "Closed") return t.state === "Closed";
+      return true;
+    })
+    .sort(
+      (a, b) =>
+        Number(a.state === "Closed") - Number(b.state === "Closed") ||
+        (job(a.job)?.rank ?? Infinity) - (job(b.job)?.rank ?? Infinity) ||
+        a.evidence.rank - b.evidence.rank ||
+        a.id - b.id,
+    );
+  const carried = available.filter(
+    (t) => t.carried && t.state !== "Closed",
+  ).length;
   return (
-    `<section class="panel tablepanel mt"><div class="between toolbar"><h2>${scope === "My reports" ? scope : "Issue reviews"} <span class="count">${rows.length}</span></h2>${act("New report", "report", "btn", "plus")}</div>` +
+    `<section class="reviewPanel panel tablepanel mt"><div class="between toolbar"><h2>${scope === "My reports" ? scope : "Issue reviews"} <span class="count">${rows.length}</span></h2>
+    ${choose("Review status", ["All reviews", "Open", "Carried over", "Closed"], reviewFilter)}
+    ${act("New report", "report", "btn", "plus")}</div>
+    ${carried ? `<div class="paging small muted">${carried} open from earlier shifts · Original job evidence stays with each review.</div>` : ""}` +
     (rows.length
       ? table(
-          ["Issue", "Job", "Rate", "Owner", "Status", "Last response"],
+          ["Issue", "SOI", "Original rate", "Owner", "Status", "Last response"],
           rows.map(
             (t) =>
-              `<tr><td>${act("#" + t.id + " · " + t.kind, "ticket:" + t.id, "plain")}</td><td>${t.job}</td><td>${job(t.job).rate} u/h</td><td>${t.owner}</td><td>${badge(t.state, t.state === "Closed" ? "green" : "orange")}</td><td>${esc(t.history.at(-1).note.slice(0, 44))}</td></tr>`,
+              `<tr><td>${act("#" + t.id + " · " + esc(t.kind), "ticket:" + t.id, "plain")}<small>${creditLabel(t.origin)}</small></td><td>${esc(t.job)}<small>${D.completed[t.job] ? "Completed" : esc(job(t.job)?.status || "Outside current work")}</small></td><td>${t.evidence.rate == null ? "Unknown" : fmt(t.evidence.rate) + " u/h"}</td><td>${esc(t.owner)}</td><td>${badge(t.state, t.state === "Closed" ? "green" : "orange")}</td><td>${esc(t.history.at(-1).note.slice(0, 44))}</td></tr>`,
           ),
         )
-      : '<div class="empty">No reports in this queue yet. Submit a job issue to start a review.</div>') +
+      : `<div class="empty">${available.length ? "No matching reviews. Try another status." : "No reports in this queue yet. Submit a job issue to start a review."}</div>`) +
     "</section>"
   );
 }
@@ -902,14 +919,16 @@ function updateRoute() {
 function ticket(id) {
   const t = reviews.find((r) => r.id === +id);
   if (!t) return;
-  let steps = D.steps[t.state] || [];
+  const steps = D.steps[t.state] || [],
+    original = t.evidence;
   openPanel(
     "Issue #" + t.id + " · " + t.kind,
     `<div class="between mt">${badge(t.state, "blue")}<strong>${t.owner}</strong></div>
- ${t.relation ? details({ Change: t.relation, "Related → target": t.related + " → " + t.job, "Current parents": job(t.job).parents.join(", ") || "None", "Downstream jobs": job(t.job).downstream.length }) : ""}
- ${t.observed ? details({ Planned: job(t.job).minutes + " min", Observed: t.observed + " min", Difference: (t.variance > 0 ? "+" : "") + t.variance + " min" }) : ""}
+ <div class="notice mt">${ico("calendar")}<span>${t.carried ? "Carried over from " : "Reported in "}${creditLabel(t.origin)} · Plan ${esc(t.origin.plan_id.slice(0, 8))}<br>Line ${esc(original.line_number)} · ${esc(original.team)} · ${esc(original.title)}</span></div>
+ ${t.relation ? details({ Change: t.relation, "Related → target": t.related + " → " + t.job, "Original parents": esc(original.parents.join(", ") || "None"), "Original downstream jobs": original.downstream.length }) : ""}
+ ${t.observed ? details({ Planned: original.minutes + " min", Observed: t.observed + " min", Difference: (t.variance > 0 ? "+" : "") + t.variance + " min" }) : ""}
  ${chain([t.job, ...(t.related ? [t.related] : [])])}
- ${t.history.map((e) => `<div class="entry"><b>${esc(e.actor)} · ${e.state}</b><small>${e.created.slice(0, 16).replace("T", " ")} UTC</small><p>${esc(e.note)}</p></div>`).join("")}
+ ${t.history.map((e) => `<div class="entry"><b>${esc(e.actor)} · ${e.state}</b><small>${creditLabel(e)} · Recorded ${e.created.slice(0, 16).replace("T", " ")} UTC</small><p>${esc(e.note)}</p></div>`).join("")}
  ${
    steps.length
      ? `<form id="reply"><input type="hidden" name="ticket" value="${t.id}"><input type="hidden" name="version" value="${t.version}">
@@ -1285,6 +1304,10 @@ document.addEventListener("change", (e) => {
   if (s === "Shift snapshot") {
     location.href = shiftPath(t.value, page);
     return;
+  }
+  if (s === "Review status") {
+    reviewFilter = t.value;
+    return render();
   }
   if (s === "Tracker team") {
     trackTeam = t.value;

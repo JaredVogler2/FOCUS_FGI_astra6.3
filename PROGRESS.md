@@ -223,3 +223,8 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `FGI_REFERENCE=results/render-verified python check_ui.py` and `FGI_REFERENCE=results/verified python check_ui.py`. Each checked 16 views at seven widths. A search narrowed to one matching SOI opened the complete, independently revalidated board with all 365 or 425 assignments. Verified the rendered timing columns on the new run, the file-only label on the original control and both fallback markers.
 - PASS `python -m unittest test_workspace -q` (9), `node --check web/app.js` and `ruff check *.py`. No unattached board can be returned. Updated the 33-group crosswalk, the scale tables and the synthetic source contract.
 - Next carry a mechanic's report forward even if the original job closes. Preserve the original context, reject stale replies and keep future review events off earlier shifts.
+
+## Review continuity trial a36330498b639b14e937e1042fc401378a2418ae
+
+- FAIL `python -m unittest test_workspace.WorkspaceTest.test_review_follows_closed_job_without_backdating -q`. The second shift saw zero reviews instead of one after the SOI left the open census. The journal filtered by just the current revision.
+- Next retain the original plan, duration, parents and reporting organization with the review and restrict reads to the selected archive prefix. Keep the dispatch handoff log shift-specific. Reconcile through third shift and the next first shift.

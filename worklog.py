@@ -1,5 +1,6 @@
 """Append-only local coordination log. Does not update the frozen source facts."""
 
+import json
 import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
@@ -29,6 +30,20 @@ class Log:
         self.path = path
         self.data = data
         self.jobs = {j["id"]: j for j in data["jobs"]}
+        cut = data["frozen"]
+        self.windows = {
+            r["plan_id"]: dict(
+                cutoff=r["at"],
+                credit_date=r["credit_date"],
+                shift_number=r["shift_number"],
+            )
+            for r in data["trend"]
+        }
+        self.windows[cut["id"]] = dict(
+            cutoff=cut["start"],
+            credit_date=cut["credit_date"],
+            shift_number=cut["shift_number"],
+        )
         with closing(sqlite3.connect(path)) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS events
               (id INTEGER PRIMARY KEY, revision TEXT, ticket INTEGER, job TEXT, kind TEXT,
@@ -39,16 +54,62 @@ class Log:
               (ticket INTEGER PRIMARY KEY, relation TEXT, observed INTEGER)""")
             db.execute("""CREATE TABLE IF NOT EXISTS handoff_time
               (event INTEGER PRIMARY KEY, elapsed INTEGER NOT NULL)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS review_sources
+              (revision TEXT PRIMARY KEY, plan_id TEXT NOT NULL)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS review_facts
+              (ticket INTEGER PRIMARY KEY, evidence TEXT NOT NULL)""")
+            db.execute(
+                "INSERT OR IGNORE INTO review_sources VALUES (?,?)",
+                (data["revision"], cut["id"]),
+            )
+            if db.execute(
+                "SELECT plan_id FROM review_sources WHERE revision=?",
+                (data["revision"],),
+            ).fetchone() != (cut["id"],):
+                raise Conflict("Review source does not match this plan.")
+            # A pre-existing journal can be upgraded only by its own original revision.
+            for ticket, job in db.execute(
+                """SELECT e.ticket,e.job FROM events e
+                LEFT JOIN review_facts f ON f.ticket=e.ticket
+                WHERE e.revision=? AND e.id=e.ticket AND f.ticket IS NULL""",
+                (data["revision"],),
+            ):
+                self._capture(db, ticket, job)
             db.commit()
+
+    def _capture(self, db, ticket, job):
+        # Save the proposed change's context before the SOI leaves the open census.
+        keys = (
+            "soi",
+            "title",
+            "aircraft",
+            "line_number",
+            "team",
+            "superintendent",
+            "mbu",
+            "rate",
+            "rank",
+            "minutes",
+            "parents",
+            "downstream",
+        )
+        facts = {k: self.jobs[job][k] for k in keys}
+        db.execute(
+            "INSERT INTO review_facts VALUES (?,?)",
+            (ticket, json.dumps(facts, sort_keys=True)),
+        )
 
     def events(self, after=0):
         with closing(sqlite3.connect(self.path)) as db:
             db.row_factory = sqlite3.Row
+            placeholders = ",".join("?" for _ in self.windows)
             return [
-                dict(e)
+                dict(e) | self.windows[e["plan_id"]]
                 for e in db.execute(
-                    "SELECT * FROM events WHERE revision=? AND id>? ORDER BY id",
-                    (self.data["revision"], after),
+                    f"""SELECT e.*,s.plan_id FROM events e JOIN review_sources s
+                        ON s.revision=e.revision WHERE e.id>? AND s.plan_id IN
+                        ({placeholders}) ORDER BY e.id""",
+                    (after, *self.windows),
                 )
             ]
 
@@ -63,21 +124,34 @@ class Log:
                     kind=e["kind"],
                     related=e["related"],
                     owner=ROUTES.get(e["kind"], "Shift lead"),
+                    carried=e["plan_id"] != self.data["frozen"]["id"],
+                    origin=dict(
+                        plan_id=e["plan_id"],
+                        revision=e["revision"],
+                        **self.windows[e["plan_id"]],
+                    ),
                     history=[],
                 ),
             )
             t["history"].append(e)
             t.update(state=e["state"], version=e["id"])
         with closing(sqlite3.connect(self.path)) as db:
-            for number, relation, observed in db.execute(
-                "SELECT ticket,relation,observed FROM proposals"
-            ):
-                if number in items:
-                    t = items[number]
-                    t["relation"] = relation
-                    t["observed"] = observed
-                    if observed is not None:
-                        t["variance"] = observed - self.jobs[t["job"]]["minutes"]
+            for number, t in items.items():
+                row = db.execute(
+                    """SELECT f.evidence,p.relation,p.observed FROM review_facts f
+                        LEFT JOIN proposals p ON p.ticket=f.ticket WHERE f.ticket=?""",
+                    (number,),
+                ).fetchone()
+                if not row:
+                    raise Conflict("Original review evidence unavailable.")
+                evidence, relation, observed = row
+                t["evidence"] = json.loads(evidence)
+                if t["evidence"]["soi"] != t["job"]:
+                    raise Conflict("Original review SOI changed.")
+                t["relation"] = relation
+                t["observed"] = observed
+                if observed is not None:
+                    t["variance"] = observed - t["evidence"]["minutes"]
         return list(reversed(items.values()))
 
     def append(self, p):
@@ -98,13 +172,20 @@ class Log:
             db.row_factory = sqlite3.Row
             if "ticket" in p:
                 ticket = p["ticket"]
-                if type(ticket) is not int:
+                if type(ticket) is not int or not 0 < ticket < 2**63:
                     raise ValueError("Invalid ticket")
                 prev = db.execute(
-                    "SELECT * FROM events WHERE revision=? AND ticket=? ORDER BY id DESC LIMIT 1",
-                    (rev, ticket),
+                    """SELECT e.*,s.plan_id FROM events e
+                       LEFT JOIN review_sources s ON s.revision=e.revision
+                       WHERE ticket=? ORDER BY id DESC LIMIT 1""",
+                    (ticket,),
                 ).fetchone()
-                if not prev or prev["id"] != p.get("version"):
+                if (
+                    not prev
+                    or prev["plan_id"] not in self.windows
+                    or type(p.get("version")) is not int
+                    or prev["id"] != p["version"]
+                ):
                     raise Conflict("Review changed. Reload before replying.")
                 state = field("state", 24)
                 if state not in TRANSITIONS.get(prev["state"], set()):
@@ -156,6 +237,7 @@ class Log:
                         "INSERT INTO proposals VALUES(?,?,?)",
                         (ticket, relation, observed),
                     )
+                self._capture(db, ticket, job)
             cur = db.execute(
                 "INSERT INTO events VALUES(NULL,?,?,?,?,?,?,?,?,?)",
                 (
