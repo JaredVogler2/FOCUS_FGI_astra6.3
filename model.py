@@ -1,0 +1,145 @@
+"""Synthetic normalized facts. Integer minutes since epoch, half-open intervals."""
+from dataclasses import dataclass, field
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from fgi_scope import Result
+
+
+@dataclass(frozen=True)
+class Edge:
+    parent: str
+    kind: str = "FS"
+    lag: int = 0
+
+
+@dataclass(frozen=True)
+class Job:
+    aircraft: str
+    minutes: int = 90
+    roles: tuple[str, ...] = ("work",)
+    parents: tuple[Edge, ...] = ()
+    parts: tuple[str, ...] = ()
+    tool: str = ""
+    earliest: int = 0
+    latest: int | None = None
+    rework: bool = False
+    hold: bool = False
+
+
+@dataclass(frozen=True)
+class Person:
+    pool: str
+    valid_from: int = 0
+    valid_until: int = 10**10
+    budget: int = 430
+
+
+@dataclass(frozen=True)
+class Slot:
+    start: int
+    end: int
+    shift: int
+    allowed: frozenset[str]
+    roster: dict[str, Person]
+    tools: dict[str, int] = field(default_factory=dict)
+    external: tuple[tuple[str, str], ...] = ()  # person, aircraft
+    last_start: int | None = None
+
+
+@dataclass(frozen=True)
+class Rule:
+    # Marginal units per elapsed minute, changing at lateness offsets.
+    curve: tuple[tuple[int, int], ...]
+    milestone: str
+    lag: int = 0
+
+
+@dataclass(frozen=True)
+class Booking:
+    key: str
+    start: int
+    crew: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Case:
+    rows: tuple[Result, ...]
+    jobs: dict[str, Job]
+    slots: tuple[Slot, ...]
+    cutoff: int
+    zone: str
+    rules: dict[str, Rule]
+    receipts: frozenset[str] = frozenset()
+    completed: dict[str, tuple[int, int]] = field(default_factory=dict)
+    locks: tuple[Booking, ...] = ()
+
+
+@dataclass
+class Plan:
+    work: list[Booking]
+    blocked: dict[str, str]
+    finish: dict[str, int | None]
+    penalties: dict[str, int | None]
+
+    @property
+    def total(self):
+        if None not in self.penalties.values():
+            return sum(self.penalties.values())
+
+
+def goal(row, zone):
+    # Synthetic 744 target at end of local goal date, even on DST days.
+    day = row.scheduled_date + timedelta(days=1)
+    return int(datetime.combine(day, time(), ZoneInfo(zone)).timestamp() // 60)
+
+
+def eligible(case):
+    return {k: case.jobs[k] for r in case.rows if r.status == "in_scope"
+            for k in r.open_jobs}
+
+
+def admit(c):
+    def require(ok, why):
+        if not ok:
+            raise ValueError(why)
+
+    day = datetime.fromtimestamp(c.cutoff * 60, ZoneInfo(c.zone)).date()
+    seen = set()
+    aircraft = set()
+    for r in c.rows:
+        require(r.aircraft not in aircraft, "duplicate aircraft")
+        aircraft.add(r.aircraft)
+        status = ("no_open_work" if not r.open_jobs else
+                  "unknown_date" if r.scheduled_date is None else
+                  "in_scope" if r.scheduled_date <= day else "pre_gate")
+        require(status == r.status, "scope mismatch")
+        for k in r.open_jobs:
+            require(k not in seen and k in c.jobs and c.jobs[k].aircraft == r.aircraft,
+                    "job identity")
+            seen.add(k)
+    for k, (start, end) in c.completed.items():
+        require(k not in seen and start <= end <= c.cutoff, "invalid completion")
+    for j in c.jobs.values():
+        require(type(j.minutes) is int and j.minutes > 0 and j.roles and all(j.roles),
+                "demand")
+        for e in j.parents:
+            require(e.kind in {"FS","SS","FF","SF","SAME","OVERLAP","AFTER"}
+                    and (len(e.kind) == 2 or not e.lag), "edge")
+    for rule in c.rules.values():
+        require(rule.milestone in {"release", "handoff"} and rule.lag >= 0
+                and (rule.milestone != "release" or rule.lag == 0), "milestone")
+        require(rule.curve and rule.curve[0][0] == 0
+                and all(type(x) is int and x >= 0 for pair in rule.curve for x in pair)
+                and all(a[0] < b[0] for a,b in zip(rule.curve,rule.curve[1:])), "curve")
+    end = c.cutoff
+    shifts = {}
+    last = -1
+    for s in c.slots:
+        require(end <= s.start < s.end and last <= s.shift, "calendar")
+        end, last = s.end, s.shift
+        require(shifts.setdefault(last, s.roster) == s.roster, "mixed roster")
+        require(all(p.pool and p.budget >= 0 and p.valid_from <= p.valid_until
+                    for p in s.roster.values()), "person")
+        require(all(type(n) is int and n >= 0 for n in s.tools.values()), "tool")
+    require(len({b.key for b in c.locks}) == len(c.locks), "duplicate lock")

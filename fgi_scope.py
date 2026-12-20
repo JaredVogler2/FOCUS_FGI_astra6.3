@@ -1,6 +1,6 @@
 """Synthetic FGI eligibility reference. This module does not schedule jobs."""
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Iterable
 from zoneinfo import ZoneInfo
 
@@ -32,18 +32,20 @@ def evaluate(events: Iterable[Event], cutoff: datetime, site_zone: str) -> tuple
     for event in events:
         if event.at.utcoffset() is None:
             raise ValueError("event timestamps require a timezone")
-        if event.at <= cutoff:
+        if event.at.astimezone(timezone.utc) <= cutoff.astimezone(timezone.utc):
             visible.append(event)
     states = {}
     seen = set()
-    for e in sorted(visible, key=lambda x: (x.at, x.sequence)):
-        key = (e.at, e.sequence)
+    for e in sorted(visible, key=lambda x: (x.at.astimezone(timezone.utc), x.sequence)):
+        key = (e.at.astimezone(timezone.utc), e.sequence)
         if key in seen:
             raise ValueError("ambiguous event ordering")
         seen.add(key)
         due, jobs, constraints = states.setdefault(e.aircraft, (None, set(), set()))
         if e.kind == "scheduled_date":
-            due = date.fromisoformat(e.value)
+            due = date.fromisoformat(e.value) if e.value else None
+        elif e.kind == "actual_unload":
+            continue
         elif e.kind == "open_job":
             jobs.add(e.value)
         elif e.kind == "complete_job":

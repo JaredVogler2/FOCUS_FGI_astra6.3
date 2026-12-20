@@ -1,0 +1,151 @@
+import unittest
+from dataclasses import replace
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from fgi_scope import Event, evaluate
+from model import Booking, Edge, Job, Person, Rule, Slot
+from planner import decode, solve
+from replay import example
+from verify import verify
+
+
+def pair():
+    c = example(0)
+    return replace(c, rows=tuple(r for r in c.rows if r.aircraft in "AB"))
+
+
+class Replay(unittest.TestCase):
+    def test_history(self):
+        before, entry, after = map(example,[-1,0,1])
+        self.assertFalse(solve(before).work)
+        self.assertEqual(entry.rows[0].open_jobs, ("a1","a2"))
+        self.assertFalse(entry.rows[0].active_constraints)
+        self.assertEqual(entry.rows[2].active_constraints, ("stop",))
+        p = solve(entry)
+        self.assertEqual(p.blocked["c"],"hold")
+        self.assertIsNone(p.total)
+        self.assertFalse([b for b in p.work if b.start == entry.slots[1].start])
+        q = solve(after)
+        self.assertEqual(q.blocked, {"waiting":"external or missing predecessor"})
+        self.assertNotIn("a1",[b.key for b in q.work])
+        self.assertEqual(after.rows[3].status,"unknown_date")
+
+    def test_economics(self):
+        c = pair()
+        other = decode(c,["B","A"])
+        verify(c,other)
+        p = solve(c)
+        self.assertEqual((other.total,p.total),(900,90))
+        self.assertEqual([b.key for b in p.work],["a1","a2","b"])
+        rules = dict(c.rules,B=Rule(((0,1),(60,3)),"handoff",30))
+        self.assertEqual(solve(replace(c,rules=rules)).total,240)
+        self.assertIsNone(solve(replace(c,rules={})).total)
+        p.penalties["B"] = 0
+        with self.assertRaisesRegex(ValueError,"economics"):
+            verify(c,p)
+
+    def test_fold(self):
+        t = datetime(2030,11,3,1,30,tzinfo=ZoneInfo("America/New_York"))
+        events = [Event(t,1,"A","open_job","j"),
+                  Event(t.replace(fold=1),1,"A","complete_job","j")]
+        self.assertEqual(evaluate(events,t,"UTC")[0].open_jobs,("j",))
+        self.assertFalse(evaluate(events,t.replace(fold=1),"UTC")[0].open_jobs)
+
+    def test_input(self):
+        c = pair()
+        for bad in [replace(c,rows=c.rows*2),replace(c,jobs={}),
+                    replace(c,slots=c.slots*2),replace(c,rules={"A":Rule((),"release")}),
+                    replace(c,completed={"a1":(0,1)})]:
+            with self.assertRaises(ValueError):
+                solve(bad)
+
+    def test_lock(self):
+        c = pair()
+        first = Booking("b",c.cutoff,("two",))
+        locked = replace(c,locks=(first,))
+        self.assertEqual(solve(locked).work[0],first)
+        with self.assertRaisesRegex(ValueError,"protected"):
+            verify(locked,solve(c))
+        with self.assertRaisesRegex(ValueError,"protected"):
+            solve(replace(locked,jobs=dict(c.jobs,b=Job("B",hold=True))))
+
+    def test_parts(self):
+        c = pair()
+        d = replace(c,jobs=dict(c.jobs,a1=Job("A",parts=("p","q"))),
+                    receipts=frozenset({"p"}))
+        self.assertEqual(solve(d).blocked["a1"],"parts")
+        with self.assertRaisesRegex(ValueError,"parts"):
+            verify(d,solve(c))
+        self.assertFalse(solve(replace(d,receipts=frozenset("pq"))).blocked)
+
+    def test_graph(self):
+        c = pair()
+        for kind in ["FS","SS","FF","SF","AFTER"]:
+            e = Edge("a1",kind,-10 if len(kind)==2 else 0)
+            d = replace(c,jobs=dict(c.jobs,a2=Job("A",parents=(e,))))
+            self.assertFalse(solve(d).blocked)
+        for kind in ["SAME","OVERLAP"]:
+            d = replace(c,jobs=dict(c.jobs,a2=Job("A",parents=(Edge("a1",kind),))))
+            self.assertIn("a2",solve(d).blocked)
+            with self.assertRaisesRegex(ValueError,"edge"):
+                verify(d,solve(c))
+        cyclic = replace(c,jobs=dict(c.jobs,a1=Job("A",parents=(Edge("a2"),))))
+        self.assertEqual(set(solve(cyclic).blocked),{"a1","a2"})
+
+    def test_calendar(self):
+        c = pair()
+        s = c.slots[0]
+        for bad in [replace(s,allowed=frozenset()),replace(s,last_start=s.start-1),
+                    replace(s,end=s.start+89)]:
+            d = replace(c,slots=(bad,))
+            self.assertFalse(solve(d).work)
+            with self.assertRaisesRegex(ValueError,"calendar"):
+                verify(d,solve(c))
+        d = replace(c,slots=(replace(s,last_start=s.start),))
+        self.assertEqual(len(solve(d).work),1)
+
+    def test_crew(self):
+        c = pair()
+        for n in [0,1,2,10]:
+            r = {str(i):Person("work") for i in range(n)}
+            s = replace(c.slots[0], roster=r)
+            d = replace(c,slots=(s,))
+            self.assertEqual(len(solve(d).work), min(2,n*85//100))
+        bad = {x:Person("work",valid_until=c.cutoff+89) for x in ["one","two"]}
+        d = replace(c,slots=(replace(c.slots[0],roster=bad),))
+        self.assertFalse(solve(d).work)
+        with self.assertRaisesRegex(ValueError,"qualification"):
+            verify(d,solve(c))
+        j = Job("A",roles=("work","work"))
+        self.assertIn("a1",solve(replace(c,jobs=dict(c.jobs,a1=j))).blocked)
+
+    def test_travel(self):
+        c = pair()
+        def scenario(duration,budget):
+            r = {k:Person("work",budget=budget) for k in ["one","two"]}
+            slots = tuple(Slot(c.cutoff+i*120,c.cutoff+(i+1)*120,0,
+                               frozenset("AB"),r) for i in range(3))
+            locks = tuple(Booking(k,s.start,("one",)) for k,s in
+                          zip(["a1","b","a2"],slots))
+            return replace(c,slots=slots,locks=locks,
+                           jobs=dict(c.jobs,a1=Job("A",duration)))
+        p = solve(scenario(105,315))
+        for bad in [scenario(106,430),scenario(105,314)]:
+            with self.assertRaises(ValueError):
+                solve(bad)
+            with self.assertRaisesRegex(ValueError,"transfer|budget"):
+                verify(bad,p)
+
+    def test_tool_and_inspector(self):
+        c = pair()
+        jobs = dict(c.jobs,b=Job("B",45,("qa",),tool="gauge"),
+                    a2=Job("A",parents=(Edge("a1"),Edge("b"))))
+        roster = dict(c.slots[0].roster,q=Person("qa"),r=Person("qa"))
+        d = replace(c,jobs=jobs,slots=tuple(replace(s,roster=roster) for s in c.slots))
+        self.assertEqual(set(solve(d).blocked),{"a2","b"})
+        good = replace(d,slots=(replace(d.slots[0],tools={"gauge":1}),*d.slots[1:]))
+        p = solve(good)
+        self.assertFalse(p.blocked)
+        with self.assertRaisesRegex(ValueError,"tool"):
+            verify(d,p)
