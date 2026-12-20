@@ -178,6 +178,70 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(reopened.log.tickets()[0]["owner"], "Industrial engineering")
         self.assertEqual(reopened.data, self.data)
 
+    def test_review_follows_closed_job_without_backdating(self):
+        with TemporaryDirectory() as temp:
+            path = Path(temp) / "issues.db"
+            day = App(path)
+            fact = day.net.jobs["WO-4103"]
+            source = day.data["frozen"]
+            ticket = day.log.append(
+                dict(
+                    job=fact["id"],
+                    kind="Precedence",
+                    related="WO-4100",
+                    relation="Remove predecessor",
+                    note="Check the sequence.",
+                    actor=fact["crew"][0],
+                    revision=day.data["revision"],
+                )
+            )
+            second = App(path, shift="second")
+            self.assertIn(fact["id"], second.data["completed"])
+            reviews = second.read("/api/v1/reviews", {})
+            self.assertEqual(len(reviews), 1)
+            row = reviews[0]
+            self.assertTrue(row["carried"])
+            self.assertEqual(row["origin"]["plan_id"], source["id"])
+            self.assertEqual(row["origin"]["credit_date"], "2031-03-18")
+            self.assertEqual(row["origin"]["shift_number"], 1)
+            self.assertEqual(row["evidence"]["parents"], ["WO-4100"])
+            self.assertEqual(row["evidence"]["line_number"], "0201")
+            self.assertEqual(row["evidence"]["minutes"], fact["minutes"])
+
+            def reply(app, last, state):
+                return app.log.append(
+                    dict(
+                        last,
+                        actor="Engineer",
+                        note="Follow up",
+                        revision=app.data["revision"],
+                        state=state,
+                    )
+                )
+
+            reviewed = reply(second, ticket, "In review")
+            self.assertEqual(day.log.tickets()[0]["state"], "Reported")
+            self.assertFalse(day.log.tickets()[0]["carried"])
+            self.assertEqual(day.log.events(ticket["version"]), [])
+            for stale in (ticket, reviewed, dict(ticket, version=True)):
+                with self.assertRaises(Conflict):
+                    reply(day, stale, "Accepted")
+            night = App(path, shift="night")
+            accepted = reply(night, reviewed, "Accepted")
+            events = night.log.events(ticket["version"])
+            self.assertEqual([e["shift_number"] for e in events], [2, 3])
+            self.assertEqual(events[-1]["credit_date"], "2031-03-19")
+            self.assertEqual(second.log.tickets()[0]["state"], "In review")
+            following = App(path, shift="following")
+            reply(following, accepted, "Closed")
+            closed = App(path, shift="following").log.tickets()[0]
+            self.assertEqual(len(closed["history"]), 4)
+            self.assertEqual(closed["state"], "Closed")
+            self.assertEqual(closed["evidence"], row["evidence"])
+            self.assertEqual(day.data["frozen"], source)
+            self.assertEqual(day.net.jobs["WO-4103"]["parents"], ["WO-4100"])
+            self.assertEqual(day.data, App(path).data)
+
     def test_handoff_guards(self):
         def post(k, s, v=0, actor=None):
             person = actor or self.app.net.jobs[k]["crew"][0]
