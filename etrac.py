@@ -71,7 +71,7 @@ def materialize(records,index,cutoff):
             job=k, status=r["status"],active=active,recorded_at=stamp(observed),effective_at=stamp(at),
             need=stamp(need) if need is not None else None,
             late=round(max(0,cutoff-need)/60,1) if active and need is not None else None,
-            ecd=stamp(ecd) if ecd is not None else None,
+            ecd=stamp(ecd) if ecd is not None else None,eta=stamp(ecd) if ecd is not None else None,
             ecd_state=("Received" if r["status"]=="received" else "Removed") if not active else
               "Unknown" if ecd is None else "Past ECD" if ecd<cutoff else "Due now" if ecd==cutoff else "Expected"))
     return rows

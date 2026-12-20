@@ -5,7 +5,8 @@ from collections import defaultdict
 from dataclasses import replace, asdict
 import etrac
 from datetime import datetime, timezone
-from decimal import ROUND_HALF_UP, Decimal
+from shift_cycle import grade as grade
+from demo_shifts import SHIFTS,SPAN,bundle,reports
 from hashlib import sha256
 
 from fgi_scope import Event, evaluate
@@ -62,8 +63,9 @@ SOURCES = {
     "plan": "FGI solve + independent verification • named next-shift assignments",
     "forecast": "Verified finite-horizon simulation • conditional on unchanged facts",
     "materials": "Synthetic ETRAC history • exact line, shop order, SOI task, part and ECD. Only confirmed receipts release work.",
-    "performance": "Synthetic frozen shift ledger • standard person-minutes, verified earnings and relief",
+    "performance": "Original frozen assignments reconciled with the next source cutoff • standard person-minutes",
     "feedback": "Local review log • reported exceptions and dispositions, never an approved network edit",
+    "intrashift":"Read-only observation replay • verified evidence and self-reports remain separate",
     "policy": "Synthetic escalation rates in units per hour of additional late time • final release milestone",
 }
 
@@ -146,57 +148,22 @@ def fixture():
     return case, labels, shortages
 
 
-def grade(rows):
-    """Pool standard minutes before rounding. Incomplete evidence withholds score."""
-    if not rows or any(r.get(k) is None for r in rows for k in "BEPXS"):
-        return None
-    for row in rows:
-        b, e, p, x, s = (row[k] for k in "BEPXS")
-        if (
-            any(type(v) is not int or v < 0 for v in (b, e, p, x, s))
-            or p + e > b
-            or s > b
-        ):
-            raise ValueError("inconsistent minute ledger")
-    b, e, p, x, s = (sum(row[k] for row in rows) for k in "BEPXS")
-    if b == e:
-        return None
-    net = Decimal(b - e)
-    v = 60 * min(1, Decimal(p + x) / net) + 40 * Decimal(p) / net - 10 * Decimal(s) / b
-    return float(
-        max(Decimal(0), min(Decimal(100), v)).quantize(
-            Decimal("0.1"), rounding=ROUND_HALF_UP
-        )
-    )
-
-
-def history():
-    rows = []
-    for i, level in enumerate([66, 71, 69, 76, 79, 74, 73, 78, 83, 80, 86, 82, 84, 88]):
-        for j, team in enumerate(TEAMS):
-            b = 2400 - 180 * j
-            e = 30 * ((i + j) % 5)
-            p = int((b - e) * (level + [3, -9, -2, 4][j] + (i * j) % 4) / 100)
-            rows.append(
-                dict(
-                    team=team,
-                    at=stamp(CUT - (14 - i) * 720),
-                    B=b,
-                    E=e,
-                    P=p,
-                    X=25 * ((i + j) % 4),
-                    S=30 * ((i + 2 * j) % 3),
-                )
-            )
-    return rows
-
-
-def snapshot(case=None, labels=None, shortages=None):
-    if case is None:
-        case, labels, shortages = fixture()
-    shortages = [dict(p) for p in shortages or []]
-    plan = solve(case)
-    verify(case, plan)
+def snapshot(case=None,labels=None,shortages=None,*,shift="day",archive=None):
+    original=case
+    initial,titles,materials,plan,sequence=bundle(shift)
+    if original is None:
+        case,labels,shortages=initial,titles,materials
+    else:
+        if case.cutoff!=initial.cutoff:raise ValueError("wrong synthetic date")
+        plan=solve(case)
+        from shift_cycle import freeze
+        sequence[-1]=freeze(case,plan,case.cutoff+SPAN,materials=shortages)
+    shortages=[dict(p) for p in shortages or []]
+    verify(case,plan)
+    if archive is not None:
+        sequence=archive.record(sequence)
+    closes=reports(sequence)
+    baseline=sequence[-1]
     bookings = {b.key: b for b in plan.work}
     lead = {s.start for s in case.slots if s.shift == case.slots[0].shift}
     children = defaultdict(list)
@@ -280,17 +247,19 @@ def snapshot(case=None, labels=None, shortages=None):
     # Keep confirmed-receipt scenarios isolated from the accepted plan.
     for p in shortages or []:
         p["scenario"] = receipt_impact(case, plan, p)
-    ledger = history()
+    ledger=[next(r for r in close["teams"] if r["team"]==team) for close in closes for team in TEAMS]
     data = dict(
         cutoff=stamp(case.cutoff),
         jobs=jobs,
         fleet=fleet,
         parts=shortages or [],
         history=ledger,
-        trend=[
-            dict(at=ledger[n]["at"], score=grade(ledger[n : n + 4]))
-            for n in range(0, len(ledger), 4)
-        ],
+        shift=shift,
+        shifts=SHIFTS,
+        frozen=baseline.public(),
+        etracs=etrac.current(case.cutoff),
+        last_close=closes[-1],
+        trend=[dict(at=r["start"],score=r["score"],plan_id=r["plan_id"]) for r in closes],
         teams=[
             dict(name=t, score=grade([r for r in ledger[-4:] if r["team"] == t]))
             for t in TEAMS
