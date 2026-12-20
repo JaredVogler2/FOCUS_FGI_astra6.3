@@ -76,3 +76,8 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS at 6f5b31e3b0e5292a92cbfbc89b32acd724058d36 with `python -m unittest -q` (44). Restored ETA as a compatibility alias for ECD. Verified the opening assignments before capture. Separate source completion records now determine outcomes against the previous cutoff.
 - PASS at b7fefe75a8d11976b881e03621cb66083b725520 with `python -m unittest -q` (44) and `FGI_REFERENCE=results/verified python check_ui.py` (14 views × 4 widths). The replay showed 31 confirmed by noon, 44 by 17:59 and 45 at the next cutoff. The earlier implementation mistakenly treated the shop order and SOI as distinct identifiers. Those results cannot validate the corrected source contract.
 - Next use one Shop Order Identifier per task, retain the line number with leading zeros, rerun the workflow, and exercise duplicate, missing, late and conflicting evidence. Keep synthetic input and local reports separate.
+
+## SOI identity 701cc1fa1509bb414139b7e94856f35ec83e422d
+
+- PASS `python -m unittest -q` (44), `node --check web/app.js`, `ruff check *.py` and `FGI_REFERENCE=results/verified python check_ui.py` (14 views × 4 widths). Inspected desktop and mobile views using a temporary journal. Line 0205 and SOI WO-4186 identify the same job on the lead board and in the PK-613 intervention. No separate shop-order field is needed.
+- Next exercise all three cutoff snapshots, including a midshift impact which keeps a task open even when absent from the next dispatch. Confirm report isolation and rejection of changed baselines.
