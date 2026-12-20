@@ -1,5 +1,6 @@
 """Deterministic, synthetic read models for the FGI workspace."""
 from collections import defaultdict
+from dataclasses import replace
 from datetime import datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from hashlib import sha256
@@ -110,6 +111,7 @@ def history():
 def snapshot(case=None,labels=None,shortages=None):
     if case is None:
         case,labels,shortages=fixture()
+    shortages=[dict(p) for p in shortages or []]
     plan=solve(case)
     verify(case,plan)
     bookings={b.key:b for b in plan.work}
@@ -155,6 +157,9 @@ def snapshot(case=None,labels=None,shortages=None):
             cost=plan.penalties[a],rate=group[0]["rate"],open=len(group),
             blocked=sum(j["status"]=="Blocked" for j in group),
             shift=sum(j["status"]=="This shift" for j in group)))
+    # Keep confirmed-receipt scenarios isolated from the accepted plan.
+    for p in shortages or []:
+        p["scenario"]=receipt_impact(case,plan,p)
     ledger=history()
     data=dict(cutoff=stamp(case.cutoff),jobs=jobs,fleet=fleet,parts=shortages or [],
         history=ledger,trend=[dict(at=ledger[n]["at"],score=grade(ledger[n:n+4])) for n in range(0,len(ledger),4)],
@@ -167,3 +172,23 @@ def snapshot(case=None,labels=None,shortages=None):
 def customer(data):
     return dict(cutoff=data["cutoff"],revision=data["revision"],synthetic=True,
         fleet=[{key:r[key] for key in ("id","goal","finish","open","blocked")} for r in data["fleet"]])
+
+
+def receipt_impact(c,baseline,part):
+    """Verified scenario with one additional receipt and the same protected slots."""
+    proposed=replace(c,receipts=c.receipts|{part["id"]})
+    alternative=solve(proposed)
+    verify(proposed,alternative)
+    a=part["aircraft"]
+    lead={s.start for s in c.slots if s.shift==c.slots[0].shift}
+    before={b.key:b for b in baseline.work if b.start in lead}
+    after={b.key:b for b in alternative.work if b.start in lead}
+    newly_placed=sorted(set(baseline.blocked)-set(alternative.blocked))
+    # Do not claim fleet savings when the population with known costs changes.
+    return dict(assumption="Confirmed receipt at cutoff",verified=True,
+        release=stamp(alternative.finish[a]),cost=alternative.penalties[a],
+        newly_placed=newly_placed,displaced=sorted(k for k,b in before.items() if after.get(k)!=b),
+        moved_later=sorted(k for k,t in baseline.finish.items()
+                           if t is not None and (alternative.finish[k] is None or alternative.finish[k]>t)),
+        protected_kept=len(set(c.locks)&set(alternative.work)),
+        coverage=sum(t is not None for t in alternative.finish.values()))

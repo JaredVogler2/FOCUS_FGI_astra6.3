@@ -8,7 +8,7 @@ const navs={
  quality:['Quality','shield'],supply:['Supply chain','box'],support:['Support desk','headset'],engineering:['Engineering','network'],
  performance:['Performance','bars'],sources:['Data sources','database']
 };
-let handoffs=[],D, reviews=[], page, filters={}, segment='All',offset=0,chartRange=14,person='',team='',historyRange='Last shift',chat=[],context='',focusBefore;
+let handoffs=[],D, reviews=[], page, filters={}, segment='All',offset=0,chartRange=14,person='',team='',chat=[],context='';
 const drawer=$('#drawer'),finder=$('#finder');
 const badge=(s,c='')=>`<span class="badge ${c}"><i class="dot"></i>${esc(s)}</span>`;
 const info=(s)=>`<button class="info" aria-label="${esc(s)}" data-tip="${esc(s)}">${ico('info',15)}</button>`;
@@ -142,7 +142,7 @@ function fleetPage(){
 function supply(){
  return title('Supply chain','Late parts · Synthetic shortage records ranked by affected aircraft rate',act('How impact works','help','btn','help'))+
  `<div class="notice">${ico('box')} A supplier estimate never clears a shortage. Check the receiving record before requesting replanning.</div><section class="panel tablepanel"><div class="between toolbar"><h2>Late part impact</h2>${badge(D.parts.length+' unresolved','red')}</div>`+
- table(['Part','Aircraft','Required UTC','Overdue','ETA · UTC','Jobs affected','Late rate',''],D.parts.slice().sort((a,b)=>job(b.job).rate-job(a.job).rate).map(p=>`<tr data-job="${p.job}"><td><button class="jobtitle" data-job="${p.job}">${p.name}</button><small>${p.id} · ${p.job}</small></td><td>${p.aircraft}</td><td>${date(p.need,true)}</td><td>${badge(p.late+' h','red')}</td><td>${date(p.eta,true)}</td><td>${1+job(p.job).downstream.length}</td><td>${job(p.job).rate} u/h</td><td>${ico('right',15)}</td></tr>`))+'</section>'+ticketPanel('Supply chain')
+ table(['Part','Aircraft','Required UTC','Overdue','ETA · UTC','Jobs affected','Late rate','What if?'],D.parts.slice().sort((a,b)=>job(b.job).rate-job(a.job).rate).map(p=>`<tr data-job="${p.job}"><td><button class="jobtitle" data-job="${p.job}">${p.name}</button><small>${p.id} · ${p.job}</small></td><td>${p.aircraft}</td><td>${date(p.need,true)}</td><td>${badge(p.late+' h','red')}</td><td>${date(p.eta,true)}</td><td>${1+job(p.job).downstream.length}</td><td>${job(p.job).rate} u/h</td><td>${act('Receipt now','scenario:'+p.id,'plain','trend')}</td></tr>`))+'</section>'+ticketPanel('Supply chain')
 }
 function scoreDetails(){
  return `<h3>How the score works</h3><p>Pool frozen standard person-minutes. Subtract verified relief once. Throughput credits eligible extra work, while adherence counts only earned planned work.</p>
@@ -156,9 +156,9 @@ function performance(){
  table(['Team','Frozen','Relief','Net','Earned','Extra','Out of sequence','Score'],rows.map((r,i)=>`<tr><td>${act(r.team,'team:'+r.team,'plain')}</td><td>${r.B}</td><td>${r.E}</td><td>${r.B-r.E}</td><td>${r.P}</td><td>${r.X}</td><td>${r.S}</td><td>${badge(D.teams[i].score,D.teams[i].score>=90?'green':'orange')}</td></tr>`))+'</section><p class="muted mt">Select a team for shift history. Validated relief is excluded from the net plan. Current reports never change the frozen score.</p>'
 }
 function ticketPanel(scope){
- const rows=reviews.filter(t=>scope==='My reports'?t.history[0].actor===person:scope==='Support'?true:scope==='Engineering'?t.owner.endsWith('engineering'):t.owner===scope)
+ const rows=reviews.slice().sort((a,b)=>Number(a.state==='Closed')-Number(b.state==='Closed')||job(a.job).rank-job(b.job).rank).filter(t=>scope==='My reports'?t.history[0].actor===person:scope==='Support'?true:scope==='Engineering'?t.owner.endsWith('engineering'):t.owner===scope)
  return `<section class="panel tablepanel mt"><div class="between toolbar"><h2>${scope==='My reports'?scope:'Issue reviews'} <span class="count">${rows.length}</span></h2>${act('New report','report','btn','plus')}</div>`+
- (rows.length?table(['Issue','Job','Owner','Status','Last response'],rows.map(t=>`<tr><td>${act('#'+t.id+' · '+t.kind,'ticket:'+t.id,'plain')}</td><td>${t.job}</td><td>${t.owner}</td><td>${badge(t.state,t.state==='Closed'?'green':'orange')}</td><td>${esc(t.history.at(-1).note.slice(0,44))}</td></tr>`)):'<div class="empty">No reports in this queue yet. Submit a job issue to start a review.</div>')+'</section>'
+ (rows.length?table(['Issue','Job','Rate','Owner','Status','Last response'],rows.map(t=>`<tr><td>${act('#'+t.id+' · '+t.kind,'ticket:'+t.id,'plain')}</td><td>${t.job}</td><td>${job(t.job).rate} u/h</td><td>${t.owner}</td><td>${badge(t.state,t.state==='Closed'?'green':'orange')}</td><td>${esc(t.history.at(-1).note.slice(0,44))}</td></tr>`)):'<div class="empty">No reports in this queue yet. Submit a job issue to start a review.</div>')+'</section>'
 }
 function engineering(){
  return title('Engineering feedback','Mechanic observations · Manufacturing and industrial engineering',act('Report issue','report','btn primary','flag'))+
@@ -169,7 +169,7 @@ function engineering(){
 function sources(){
  return title('Data sources','Synthetic snapshot · '+D.revision,`<a class="btn" href="/openapi.json" target="_blank" rel="noopener">OpenAPI ${ico('arrow',16)}</a>`)+
  `<section class="panel"><h2>Authority by record</h2>${Object.entries(D.sources).map(([k,v])=>`<div class="source"><strong>${k}</strong><span>${v}</span></div>`).join('')}</section>
- <section class="panel mt"><h2>Integration access</h2><p class="muted mt">REST v1 · Read-only MCP tools over stdio · Synchronous Agent Communication Protocol discovery and runs. All use this synthetic revision. Write access is limited to the local coordination log.</p><div class="row mt"><a class="plain" href="/api/v1/sources" target="_blank" rel="noopener">Provenance JSON</a> · <a class="plain" href="/agents" target="_blank" rel="noopener">Agent catalog</a></div></section>`
+ <section class="panel mt"><h2>Integration access</h2><p class="muted mt">REST v1 · Read-only MCP tools over stdio · Synchronous Agent Communication Protocol discovery and runs. All use this synthetic revision. Write access is limited to the local coordination and handoff logs.</p><div class="row mt"><a class="plain" href="/api/v1/sources" target="_blank" rel="noopener">Provenance JSON</a> · <a class="plain" href="/agents" target="_blank" rel="noopener">Agent catalog</a></div></section>`
 }
 
 
@@ -188,7 +188,7 @@ function openPanel(name,body,subtitle=''){
  if(!drawer.open)drawer.showModal();drawer.scrollTop=0;drawer.querySelector('button').focus()
 }
 function partDetail(p){
- return `<div class="issue"><h3>${ico('box')} ${p.id} · ${p.name}</h3><p>${p.late} h overdue. ETA: ${date(p.eta,true)}. No confirmed receipt.</p></div>`
+ return `<div class="issue"><h3>${ico('box')} ${p.id} · ${p.name}</h3><p>${p.late} h overdue. ETA: ${date(p.eta,true)}. No confirmed receipt.</p>${act('Simulate receipt now','scenario:'+p.id,'btn','trend')}</div>`
 }
 async function inspect(k){
  const j=job(k);if(!j)return;
@@ -302,6 +302,7 @@ async function action(s){
  else if(k==='pins'){offset=0;filters.protected=!filters.protected}
  else if(k==='reset'){offset=0;filters={}}
  else if(k==='team')return openPanel(v+' · Closed shifts',table(['UTC','Net min','Earned','Extra','Sequence'],D.history.filter(x=>x.team===v).reverse().map(x=>`<tr><td>${date(x.at,true)}</td><td>${x.B-x.E}</td><td>${x.P}</td><td>${x.X}</td><td>${x.S}</td></tr>`)))
+ else if(k==='scenario')return scenario(v)
  else if(k==='part')return inspect(part(v).job)
  else if(k==='print')return window.print()
  else if(k==='ticket'){reviews=await api('reviews');return ticket(v)}
@@ -361,13 +362,14 @@ function showTip(t){
 }
 for(const ev of ['mouseover','focusin'])document.addEventListener(ev,e=>{const t=e.target.closest('[data-tip]');if(t)showTip(t)})
 for(const ev of ['mouseout','focusout','scroll'])document.addEventListener(ev,()=>$('#tip').hidden=true,true);
-window.addEventListener('hashchange',()=>{if(D&&location.pathname!=='/customer')route()});
+window.addEventListener('hashchange',()=>{if(D&&location.pathname!=='/customer'){route();refreshLog().catch(()=>toast('Journal unavailable'))}});
 async function init(){
  if(location.pathname==='/customer'){
    D=await api('customer');page='customer';document.body.className='customer';$('#main').innerHTML=fleetPage();return
  }
  [D,reviews,handoffs]=await Promise.all([api('snapshot'),api('reviews'),api('handoffs')]);
  person=next()[0].crew[0];route();
+ setInterval(()=>{if(!document.hidden&&!drawer.open&&!finder.open)refreshLog().catch(()=>toast("Journal unavailable. Refresh before acting."))},15000);
 }
 init().catch(e=>$('#main').innerHTML='<div class="empty">Unable to load the verified board. '+esc(e.message)+' <a href="/">Retry</a></div>');
 
@@ -383,5 +385,23 @@ function handoffPanel(j){
  <p class="error" role="alert"></p>
  <button class="btn">${done?'Retract completion report':h?'Report completion':'Acknowledge assignment'}</button></form>
  <small>Simulation log only. A report cannot release work or change the score.</small></section>`
+}
+
+
+function scenario(k){
+ const p=part(k), s=p.scenario
+ openPanel('If '+k+' arrived now',`<div class="notice">${ico('shield')} Independently verified simulation · Frozen plan unchanged</div>
+ <h3>${p.name} · ${p.aircraft}</h3><p>Assume one confirmed receipt at 06:00 and solve the fleet again with the same protected commitments. The supplier ETA is not a receipt.</p>
+ ${details({'Current release':'Unknown','Simulated release · UTC':date(s.release,true),'Simulated aircraft cost':fmt(s.cost)+' units','Known releases':s.coverage+' of '+D.fleet.length,'Protected assignments kept':s.protected_kept,'Changed shift bookings':s.displaced.length})}
+ <p>Coverage changed, so fleet savings cannot be calculated.</p>
+ <h3>Other releases delayed or lost</h3>${chain(s.moved_later)}
+ <h3>Newly placed jobs · ${s.newly_placed.length}</h3><p class="muted small">Links below show the original plan.</p>${chain(s.newly_placed)}
+ ${s.displaced.length?`<details class="mt"><summary>Displaced or reassigned shift work (${s.displaced.length})</summary>${chain(s.displaced)}</details>`:''}`)
+}
+async function refreshLog(){
+ const [r,h]=await Promise.all([api('reviews'),api('handoffs')]);
+ if(JSON.stringify(r)===JSON.stringify(reviews)&&JSON.stringify(h)===JSON.stringify(handoffs))return;
+ reviews=r;handoffs=h;
+ if(!drawer.open&&!finder.open)render()
 }
 

@@ -47,3 +47,8 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - Before work, the branch at ca89680091c8ce7c45af99f73f1eda90503afd72 contained static HTML lead output only. Read the old role dashboard notes and grading demonstration at the baseline reference revision without running it. Use the documented 60/40 team demonstration score with separate closed-shift evidence.
 - PASS `python -m unittest -q` (35 scheduler regressions), `node --check web/app.js`, `python workspace.py --port 3210 --db results/testui.sqlite3` and headless Chromium inspection at 1420×985 and 390×860. Initial server bind required local network permission. Observed missing favicon (404). Synthetic fixture gives 52 assigned jobs and 29 blocked. New workflow paths still need end-to-end tests.
 - Next add handoff records, a customer-only presentation, read-only agent transports and workflow regressions. No production integrations or live data.
+
+## Workflow and agent checkpoint e30a0e6fc78ef518e27c0246ff42bb0633de1e73
+
+- PASS `python check_ui.py` (Playwright, Chromium, temporary SQLite database, 12 screens × 4 widths), `python check_mcp.py` with mcp 1.29.0 (3 read tools, 2 resources), `python check_acp.py` with acp-sdk 1.0.3 (discovery and synchronous question). Both returned a path from WO-4111 to PK-108. MCP emitted a Pydantic lifespan settings warning. The restricted stdio test stalled and was stopped, then the same client passed with local socket access. The first isolated ACP import without dependencies lacked obstore. Installing the SDK dependencies resolved it.
+- Next isolate hypothetical receipt solves, test delayed aircraft and immutable locks, strengthen input validation and document the APIs. No live receipts or external actions.
