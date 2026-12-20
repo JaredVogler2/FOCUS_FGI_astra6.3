@@ -8,7 +8,7 @@ from pathlib import Path
 
 import etrac
 from fgi_scope import Event, evaluate
-from model import Booking, Case, Job, Rule
+from model import Booking, Case, Edge, Holding, Job, Person, Rule, Slot
 from planner import solve
 from shift_cycle import Completion, compare, freeze
 
@@ -21,6 +21,118 @@ CARRY = ("WO-4120", "WO-4141", "WO-4162")
 
 def utc(t):
     return datetime.fromtimestamp(t * 60, timezone.utc)
+
+
+NAMES = [
+    "Alex Morgan",
+    "Sam Vega",
+    "Jordan Lee",
+    "Drew Park",
+    "Taylor Gray",
+    "Kai Rivera",
+    "Cameron Bell",
+    "Eden Ford",
+    "Jamie Ross",
+    "Skyler Brooks",
+    "Casey Grant",
+    "Robin Cole",
+    "Emery Hall",
+    "Dana Ellis",
+    "Jules West",
+    "Reese Lin",
+    "Ari Chen",
+    "Blair King",
+    "Riley Lane",
+    "Remy Cruz",
+    "Avery Quinn",
+    "Parker Young",
+    "Jesse Wells",
+    "Finley Reed",
+]
+# Operation, pool, zero-based predecessors. Explicit QA and release branches.
+TEMPLATE = [
+    ("Fit forward access panel", 0, ()),
+    ("Route power harness", 1, ()),
+    ("Align cabin rails", 2, ()),
+    ("Inspect panel clearance", 3, (0,)),
+    ("Terminate power leads", 1, (1,)),
+    ("Install cabin partitions", 2, (2,)),
+    ("Verify structural fasteners", 0, (3,)),
+    ("Test power continuity", 3, (4,)),
+    ("Fit aisle trim", 2, (5,)),
+    ("Close equipment bay", 0, (6, 7)),
+    ("Inspect cabin finish", 3, (8,)),
+    ("Complete release inspection", 3, (9, 10)),
+]
+
+
+def fixture():
+    fleet = [f"AC-{201 + i}" for i in range(12)]
+    roster = {
+        name: Person(
+            TEAMS[i // 6],
+            holdings=(Holding("inspect", START, START + 30000),) if i >= 18 else (),
+        )
+        for i, name in enumerate(NAMES)
+    }
+    events, jobs, rules, labels = [], {}, {}, {}
+    shortages = [p for p in etrac.current(START) if p["active"]]
+
+    def event(a, k, v):
+        events.append(Event(utc(START - 1440), len(events), a, k, v))
+
+    def key(i, n):
+        return f"WO-{4100 + i * 20 + n}"
+
+    for i, a in enumerate(fleet):
+        event(a, "scheduled_date", f"2031-03-{18 - (i * 3) % 5:02}")
+        rate = [12, 7, 9, 10, 4, 6, 8, 7, 5, 3, 2, 4][i]
+        rules[a] = Rule(((0, rate),), "release")
+        for n, (title, pool, parents) in enumerate(TEMPLATE):
+            k = key(i, n)
+            event(a, "open_job", k)
+            parts = tuple(p["id"] for p in shortages if p["job"] == k)
+            for p in shortages:
+                if p["job"] == k:
+                    p["aircraft"] = a
+            jobs[k] = Job(
+                a,
+                45 if pool == 3 else 90,
+                (TEAMS[pool],) * (2 if n == 5 else 1),
+                tuple(Edge(key(i, p)) for p in parents),
+                parts,
+                "Test cart" if n == 7 else "",
+                rework=n in [6, 8],
+                hold=(i, n) in [(2, 2), (7, 6)],
+                requirements=(("inspect",),) if pool == 3 else (),
+            )
+            labels[k] = title
+    slots = tuple(
+        Slot(
+            START + SPAN * s + offset,
+            START + SPAN * s + offset + 120,
+            s,
+            frozenset(fleet),
+            roster,
+            {"Test cart": 2},
+        )
+        for s in range(16)
+        for offset in (15, 165, 330)
+    )
+    rows = evaluate(events, utc(START), "UTC")
+    case = Case(
+        rows,
+        jobs,
+        slots,
+        START,
+        "UTC",
+        rules,
+        locks=(
+            Booking(key(0, 0), START + 15, (NAMES[0],)),
+            Booking(key(1, 1), START + 15, (NAMES[6],)),
+        ),
+    )
+    return case, labels, shortages
 
 
 def observations():
@@ -178,7 +290,7 @@ def historical_inputs(template):
             completed={d.job: (d.finished - 90, d.finished) for d in previous},
         )
         plan = solve(case)
-        frozen = freeze(case, plan, at + SPAN, previous)
+        frozen = freeze(case, plan, at + SPAN, previous, lines=etrac.demo_index())
         yield frozen
         # An explicit group of unfinished work rolls into the next source census.
         if i == 13:
@@ -200,15 +312,11 @@ def historical_inputs(template):
 
 @lru_cache(maxsize=1)
 def training():
-    from operations import fixture
-
     *baselines, previous = historical_inputs(fixture()[0])
     return tuple(baselines), previous
 
 
 def bundle(shift):
-    from operations import fixture
-
     if shift not in SHIFTS:
         raise ValueError("Unknown synthetic shift")
     c, labels, parts = fixture()
@@ -220,7 +328,16 @@ def bundle(shift):
             prev = incoming(c.cutoff)
             c, labels, parts = advance(c, labels, prev)
         plan = solve(c)
-        sequence.append(freeze(c, plan, c.cutoff + SPAN, prev, etrac.current(c.cutoff)))
+        sequence.append(
+            freeze(
+                c,
+                plan,
+                c.cutoff + SPAN,
+                prev,
+                etrac.current(c.cutoff),
+                lines=etrac.demo_index(),
+            )
+        )
     return c, labels, parts, plan, sequence
 
 

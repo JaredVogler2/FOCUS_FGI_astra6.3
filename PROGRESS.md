@@ -81,3 +81,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 
 - PASS `python -m unittest -q` (44), `node --check web/app.js`, `ruff check *.py` and `FGI_REFERENCE=results/verified python check_ui.py` (14 views × 4 widths). Inspected desktop and mobile views using a temporary journal. Line 0205 and SOI WO-4186 identify the same job on the lead board and in the PK-613 intervention. No separate shop-order field is needed.
 - Next exercise all three cutoff snapshots, including a midshift impact which keeps a task open even when absent from the next dispatch. Confirm report isolation and rejection of changed baselines.
+
+## Adjacent-cut regressions 66051ab3609613c94590fc7f3aa9164ab1790bbf
+
+- PASS `python -m unittest test_shift_cycle -v` (14) and both `python -m unittest -q` and `python -O -m unittest -q` (58 each). Reopening SQLite reproduces the original plan. Conflicting captures, corrupt payloads, duplicate observations, future evidence and invalid cutoffs fail. Missing or mismatched completion evidence withholds the score. Self-reports cannot change it.
+- PASS `python audit_report.py results/verified/report.json --files` (21 matched paths). This audits the earlier benchmark, without remeasuring it or including the new dashboard in its timing.
+- Next expose as-of ETRAC history, support day-only estimates, keep multiple blocking parts visible, and replay the same shift IDs through agent clients.

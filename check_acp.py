@@ -31,7 +31,21 @@ async def check():
                 run.raise_for_status()
                 text = run.output[0].parts[0].content
                 assert "PK-108" in text and server.app.data["revision"] in text
-                print("ACP discovery + sync run", text)
+                run = await client.run_sync(
+                    "Which SOI is impacted by PN-8108 on line 0201?", agent=name
+                )
+                run.raise_for_status()
+                reply = run.output[0].parts[0].content
+                assert all(
+                    x in reply
+                    for x in (
+                        "SOI WO-4101",
+                        "Line 0201",
+                        "PK-108",
+                        "ECD 2031-03-18T14:00",
+                    )
+                )
+                print("ACP discovery + sync runs", text, reply)
         finally:
             server.shutdown()
 

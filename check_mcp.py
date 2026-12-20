@@ -29,7 +29,32 @@ async def check():
         ]:
             result = await client.call_tool(tool, args)
             assert not result.isError and revision in result.content[0].text
-        print("MCP stdio • 3 tools, 2 resources •", revision)
+        templates = (await client.list_resource_templates()).resourceTemplates
+        assert len(templates) == 3
+
+        async def resource(uri):
+            return json.loads(
+                (await client.read_resource("fgi://shift/" + uri)).contents[0].text
+            )
+
+        plan = await resource("day/baseline")
+        tracker = await resource("day/tracker/360")
+        close = await resource("night/closure")
+        assert tracker["plan_id"] == close["plan_id"] == plan["id"]
+        assert (
+            tracker["summary"]["confirmed"] == 31
+            and close["earned"] == 45
+            and close["score"] == 86
+        )
+        result = await client.call_tool(
+            "ask_focus", dict(question="PN-8613", elapsed=360)
+        )
+        assert not result.isError and "SOI WO-4186" in result.content[0].text
+        result = await client.call_tool(
+            "lead_assignments", dict(soi="WO-4101", line_number="0201", shift="night")
+        )
+        assert not result.isError and "WO-4101" in result.content[0].text
+        print("MCP stdio • 3 tools, 2 resources, 3 templates •", revision)
 
 
 if __name__ == "__main__":

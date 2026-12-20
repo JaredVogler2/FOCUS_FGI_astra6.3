@@ -46,7 +46,7 @@ class Network:
             revision=self.data["revision"],
         )
 
-    def ask(self, question, context=""):
+    def ask(self, question, context="", *, progress=None):
         if (
             not isinstance(question, str)
             or not 0 < len(question.strip()) <= 500
@@ -54,8 +54,13 @@ class Network:
         ):
             raise ValueError("Enter a question up to 500 characters")
         q = question.lower()
-        match = re.search(r"\b(?:wo|ac|pk)-\d+\b", question, re.I)
-        key = match[0].upper() if match else context
+        match = re.search(r"\b(?:wo|ac|pk|pn)-\d+\b", question, re.I)
+        line = re.search(r"\bline(?: number)?[ #:-]*(\d+)\b", q)
+        key = match[0].upper() if match else "" if line else context
+        materials = progress["materials"] if progress else self.data["etracs"]
+        asof = progress["asof"] if progress else self.data["cutoff"]
+        observations = {r["soi"]: r for r in progress["rows"]} if progress else {}
+        evidence = {p["id"]: p for p in materials}
 
         def answer(text, ids, source):
             return dict(
@@ -64,11 +69,88 @@ class Network:
                 context=key,
                 source=source,
                 revision=self.data["revision"],
+                asof=asof
+                if source in ("materials", "intrashift")
+                else self.data["cutoff"],
             )
+
+        if (
+            progress
+            and not match
+            and not line
+            and any(
+                term in q
+                for term in (
+                    "progress",
+                    "intrashift",
+                    "tracker",
+                    "past due",
+                    "behind",
+                    "doing",
+                    "interven",
+                )
+            )
+        ):
+            summary = progress["summary"]
+            affected = [
+                j
+                for j in self.jobs
+                if j in observations
+                and observations[j]["state"] in ("Overdue", "Blocked")
+            ]
+            return answer(
+                f"Provisional at {asof}. {summary['confirmed']} confirmed, {summary['due']} due, {summary['late']} past due and {summary['blocked']} blocked. "
+                f"{summary['gap_minutes']} due person-minutes remain unconfirmed. The plan is frozen.",
+                affected,
+                "intrashift",
+            )
+
+        if line:
+            selected = [
+                p
+                for p in materials
+                if p["line_number"] == line[1]
+                and (not key or key in (p["id"], p["soi"], p["part_number"]))
+            ]
+            if not selected and (
+                key not in self.jobs or self.jobs[key]["line_number"] != line[1]
+            ):
+                return answer(
+                    f"No matching ETRAC evidence for line {line[1]} at {asof}.",
+                    [],
+                    "materials",
+                )
+        else:
+            selected = [
+                p for p in materials if key in (p["id"], p["soi"], p["part_number"])
+            ]
+        wants_material = any(
+            w in q
+            for w in (
+                "part",
+                "receipt",
+                "ecd",
+                "etrac",
+                "supply",
+                "shortage",
+                "arrival",
+            )
+        )
+        if selected and (line or key.startswith(("PK-", "PN-")) or wants_material):
+            if len(selected) > 1:
+                return answer(
+                    "Matching ETRAC impacts at "
+                    + asof
+                    + ". "
+                    + ", ".join(p["id"] + " → SOI " + p["soi"] for p in selected),
+                    [p["soi"] for p in selected],
+                    "materials",
+                )
+            key = selected[0]["id"]
 
         if not match and key in self.jobs:
             current = self.jobs[key]
-            if "part" in q or "receipt" in q:
+            if wants_material:
                 paths = self.trace(key)["causes"]
                 found = [p["path"][-1] for p in paths if p["path"][-1] in self.parts]
                 if found:
@@ -87,6 +169,12 @@ class Network:
                         for r in reversed(self.data["history"])
                         if r["team"] == team["name"]
                     )
+                    if team["score"] is None:
+                        return answer(
+                            "Score withheld. Review evidence for " + team["name"] + ".",
+                            [],
+                            "performance",
+                        )
                     ids = [
                         j["id"]
                         for j in self.jobs.values()
@@ -97,26 +185,82 @@ class Network:
                         ids,
                         "performance",
                     )
+            if self.data["trend"][-1]["score"] is None:
+                return answer(
+                    "Score withheld. Review the closed shift and source evidence.",
+                    [],
+                    "performance",
+                )
             return answer(
                 f"Last closed shift: {self.data['trend'][-1]['score']}/100. Throughput carries 60 points and plan adherence 40, less the sequence deduction. See Performance for the minutes.",
                 [],
                 "performance",
             )
-        if key in self.parts:
-            p = self.parts[key]
-            j = self.jobs[p["job"]]
-            if any(word in q for word in ("what if", "now", "arrived", "simulate")):
-                sim = p["scenario"]
+        if key in evidence:
+            p = evidence[key]
+            j = self.jobs.get(p["soi"])
+            details = (
+                f"ETRAC {key} · {p['part_number']} {p['name']} · Line {p['line_number']} · SOI {p['soi']}. "
+                f"ECD {p['ecd'] or 'unknown'}. {p['ecd_state']} as of {asof}. "
+            )
+            if not p["active"]:
+                return answer(
+                    details
+                    + f"Status {p['status']} recorded at {p['recorded_at']}. The opening plan stays fixed.",
+                    [p["soi"]],
+                    "materials",
+                )
+            if any(word in q for word in ("what if", "simulate", "hypothetical")):
+                if key not in self.parts:
+                    return answer(
+                        details
+                        + "This impact arrived after cutoff. No receipt scenario is available on the frozen plan.",
+                        [p["soi"]],
+                        "materials",
+                    )
+                sim = self.parts[key]["scenario"]
                 other = ", ".join(sim["moved_later"]) or "none"
                 return answer(
-                    f"Verified simulation only. With {key} received at cutoff, {j['aircraft']} would release at {sim['release'] or 'unknown'}. Other releases delayed or lost: {other}. No real receipt recorded.",
+                    f"Verified simulation only. With {key} received at cutoff, {j['aircraft']} would release at {sim['release'] or 'unknown'}. Other releases delayed or lost include {other}. No real receipt recorded.",
                     [key, j["aircraft"], *sim["moved_later"]],
                     "forecast",
                 )
+            affected = j["downstream"] if j else []
+            late = f"{p['late']} hours past need. " if p["late"] else ""
             return answer(
-                f"{key} · {p['name']} is {p['late']} hours late. It gates SOI {j['id']} and {len(j['downstream'])} downstream jobs on {j['aircraft']}. Line {p['line_number']} · {p['part_number']} · ECD: {p['ecd'] or 'unknown'}. Receipt remains unconfirmed.",
-                [j["id"], *j["downstream"]],
+                details
+                + late
+                + f"Receipt remains unconfirmed. {len(affected)} downstream jobs on this path.",
+                [p["soi"], *affected],
                 "materials",
+            )
+        if key in observations and (
+            wants_material
+            or any(
+                w in q
+                for w in ("progress", "status", "blocked", "confirmed", "late", "trace")
+            )
+        ):
+            r = observations[key]
+            return answer(
+                f"SOI {key} on line {r['line_number']} at {asof} · {r['state']}. "
+                + (
+                    r["reason"]
+                    or (
+                        "Confirmed at " + r["observed"]
+                        if r["observed"]
+                        else "No confirmed completion yet."
+                    )
+                )
+                + f" Frozen crew · {', '.join(r['crew'])}.",
+                [key, *r["waiting_for"]],
+                "intrashift",
+            )
+        if key in self.data["completed"]:
+            return answer(
+                f"SOI {key} completed at {self.data['completed'][key]} and is closed at this cutoff.",
+                [key],
+                "scope",
             )
         if key in self.fleet:
             r = self.fleet[key]
@@ -162,10 +306,16 @@ class Network:
                 [],
                 "scope",
             )
-        if "part" in q or "material" in q:
+        if wants_material or "material" in q:
             return answer(
-                "Open shortages ranked by affected aircraft rate. Choose a part to trace its impact.",
-                list(self.parts),
+                "Open ETRAC impacts as of "
+                + asof
+                + ". Choose a SOI to trace its impact.",
+                [
+                    j
+                    for j in self.jobs
+                    if any(p["active"] and p["soi"] == j for p in materials)
+                ],
                 "materials",
             )
         if any(w in q for w in ("block", "risk", "priority", "penalty", "late")):

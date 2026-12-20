@@ -3,61 +3,16 @@
 import json
 from collections import defaultdict
 from dataclasses import asdict, replace
-from datetime import datetime, timezone
 from hashlib import sha256
 
 import etrac
-from demo_shifts import SHIFTS, SPAN, bundle, reports
-from fgi_scope import Event, evaluate
-from model import Booking, Case, Edge, Holding, Job, Person, Rule, Slot
+from demo_shifts import SHIFTS, SPAN, TEAMS, bundle, incoming, reports
+from demo_shifts import fixture as fixture
 from planner import solve
+from shift_cycle import freeze, track
 from shift_cycle import grade as grade
 from verify import verify
 
-UTC = timezone.utc
-CUT = int(datetime(2031, 3, 18, 6, tzinfo=UTC).timestamp() / 60)
-TEAMS = ["Structures", "Systems", "Interiors", "Quality"]
-NAMES = [
-    "Alex Morgan",
-    "Sam Vega",
-    "Jordan Lee",
-    "Drew Park",
-    "Taylor Gray",
-    "Kai Rivera",
-    "Cameron Bell",
-    "Eden Ford",
-    "Jamie Ross",
-    "Skyler Brooks",
-    "Casey Grant",
-    "Robin Cole",
-    "Emery Hall",
-    "Dana Ellis",
-    "Jules West",
-    "Reese Lin",
-    "Ari Chen",
-    "Blair King",
-    "Riley Lane",
-    "Remy Cruz",
-    "Avery Quinn",
-    "Parker Young",
-    "Jesse Wells",
-    "Finley Reed",
-]
-# Operation, pool, zero-based predecessors. Explicit QA and release branches.
-TEMPLATE = [
-    ("Fit forward access panel", 0, ()),
-    ("Route power harness", 1, ()),
-    ("Align cabin rails", 2, ()),
-    ("Inspect panel clearance", 3, (0,)),
-    ("Terminate power leads", 1, (1,)),
-    ("Install cabin partitions", 2, (2,)),
-    ("Verify structural fasteners", 0, (3,)),
-    ("Test power continuity", 3, (4,)),
-    ("Fit aisle trim", 2, (5,)),
-    ("Close equipment bay", 0, (6, 7)),
-    ("Inspect cabin finish", 3, (8,)),
-    ("Complete release inspection", 3, (9, 10)),
-]
 SOURCES = {
     "scope": "Synthetic event ledger • scheduled 744, open work and active holds",
     "plan": "FGI solve + independent verification • named next-shift assignments",
@@ -71,82 +26,7 @@ SOURCES = {
 
 
 def stamp(t):
-    return (
-        datetime.fromtimestamp(t * 60, UTC).isoformat(timespec="minutes")
-        if t is not None
-        else None
-    )
-
-
-def fixture():
-    fleet = [f"AC-{201 + i}" for i in range(12)]
-    roster = {
-        name: Person(
-            TEAMS[i // 6],
-            holdings=(Holding("inspect", CUT, CUT + 30000),) if i >= 18 else (),
-        )
-        for i, name in enumerate(NAMES)
-    }
-    events, jobs, rules, labels = [], {}, {}, {}
-    shortages = [p for p in etrac.current(CUT) if p["active"]]
-
-    def event(a, k, v):
-        events.append(
-            Event(datetime.fromtimestamp((CUT - 1440) * 60, UTC), len(events), a, k, v)
-        )
-
-    def key(i, n):
-        return f"WO-{4100 + i * 20 + n}"
-
-    for i, a in enumerate(fleet):
-        event(a, "scheduled_date", f"2031-03-{18 - (i * 3) % 5:02}")
-        rate = [12, 7, 9, 10, 4, 6, 8, 7, 5, 3, 2, 4][i]
-        rules[a] = Rule(((0, rate),), "release")
-        for n, (title, pool, parents) in enumerate(TEMPLATE):
-            k = key(i, n)
-            event(a, "open_job", k)
-            parts = tuple(p["id"] for p in shortages if p["job"] == k)
-            for p in shortages:
-                if p["job"] == k:
-                    p["aircraft"] = a
-            jobs[k] = Job(
-                a,
-                45 if pool == 3 else 90,
-                (TEAMS[pool],) * (2 if n == 5 else 1),
-                tuple(Edge(key(i, p)) for p in parents),
-                parts,
-                "Test cart" if n == 7 else "",
-                rework=n in [6, 8],
-                hold=(i, n) in [(2, 2), (7, 6)],
-                requirements=(("inspect",),) if pool == 3 else (),
-            )
-            labels[k] = title
-    slots = tuple(
-        Slot(
-            CUT + 720 * s + offset,
-            CUT + 720 * s + offset + 120,
-            s,
-            frozenset(fleet),
-            roster,
-            {"Test cart": 2},
-        )
-        for s in range(16)
-        for offset in (15, 165, 330)
-    )
-    rows = evaluate(events, datetime.fromtimestamp(CUT * 60, UTC), "UTC")
-    case = Case(
-        rows,
-        jobs,
-        slots,
-        CUT,
-        "UTC",
-        rules,
-        locks=(
-            Booking(key(0, 0), CUT + 15, (NAMES[0],)),
-            Booking(key(1, 1), CUT + 15, (NAMES[6],)),
-        ),
-    )
-    return case, labels, shortages
+    return etrac.stamp(t) if t is not None else None
 
 
 def snapshot(case=None, labels=None, shortages=None, *, shift="day", archive=None):
@@ -158,9 +38,14 @@ def snapshot(case=None, labels=None, shortages=None, *, shift="day", archive=Non
         if case.cutoff != initial.cutoff:
             raise ValueError("wrong synthetic date")
         plan = solve(case)
-        from shift_cycle import freeze
 
-        sequence[-1] = freeze(case, plan, case.cutoff + SPAN, materials=shortages)
+        sequence[-1] = freeze(
+            case,
+            plan,
+            case.cutoff + SPAN,
+            materials=shortages,
+            lines=etrac.demo_index(),
+        )
     shortages = [dict(p) for p in shortages or []]
     verify(case, plan)
     if archive is not None:
@@ -264,7 +149,7 @@ def snapshot(case=None, labels=None, shortages=None, *, shift="day", archive=Non
         shift=shift,
         shifts=SHIFTS,
         frozen=baseline.public(),
-        etracs=etrac.current(case.cutoff),
+        etracs=etrac.current(case.cutoff, history=True),
         completed={
             k: stamp(anchor[1]) for k, anchor in case.completed.items() if k in index
         },
@@ -325,3 +210,23 @@ def receipt_impact(c, baseline, part):
         protected_kept=len(set(c.locks) & set(alternative.work)),
         coverage=sum(t is not None for t in alternative.finish.values()),
     )
+
+
+def observe(data, frozen, elapsed, handoffs=()):
+    """Bound all projections to the same clock, verified plan, and evidence cutoff."""
+    start = frozen.source.at
+    if type(elapsed) is not int or not 0 <= elapsed < frozen.until - start:
+        raise ValueError("Outside shift")
+    if data["frozen"]["id"] != frozen.id:
+        raise ValueError("Tracker and dispatch must share a baseline")
+    now = start + elapsed
+    materials = etrac.current(now, history=True)
+    progress = track(
+        frozen,
+        now,
+        incoming(start),
+        [r for r in handoffs if r["elapsed"] <= elapsed],
+        materials,
+        {j["id"]: j["parents"] for j in data["jobs"]},
+    )
+    return {**progress, "revision": data["revision"], "materials": materials}

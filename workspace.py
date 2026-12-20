@@ -8,12 +8,11 @@ from threading import Lock
 from urllib.parse import parse_qs, unquote, urlsplit
 from uuid import uuid4
 
-import etrac
-from demo_shifts import SHIFTS, incoming
+from demo_shifts import SHIFTS, SPAN
 from knowledge import Network
-from operations import customer, snapshot
+from operations import customer, observe, snapshot
 from reference_view import ReferenceView
-from shift_cycle import Archive, track
+from shift_cycle import Archive
 from worklog import ROUTES, TRANSITIONS, Conflict, Log
 
 WEB = Path(__file__).parent / "web"
@@ -50,13 +49,13 @@ def schema():
         "reference": ["scene", "status", "q", "offset"],
         "tracker": ["elapsed"],
         "closure": ["plan_id"],
-        "etracs": ["line_number", "soi", "part_number"],
+        "etracs": ["line_number", "soi", "part_number", "etrac_id", "elapsed"],
         "jobs": ["person", "aircraft", "team", "status", "soi", "line_number"],
         "events": ["after"],
     }
     params["dispatch"] = params["jobs"]
     payloads = {
-        "ask": [["question"], ["context"]],
+        "ask": [["question"], ["context", "elapsed"]],
         "handoffs": [["revision", "job", "actor", "state", "version"], ["elapsed"]],
         "reviews": [
             ["revision", "actor", "note"],
@@ -98,6 +97,13 @@ def schema():
                 )
                 for k in params.get(name, ())
             ]
+            for param in get["parameters"]:
+                if param["name"] == "elapsed":
+                    param["schema"].update(
+                        minimum=0,
+                        maximum=SPAN - 1,
+                        default=360 if name == "tracker" else 0,
+                    )
             if "{id}" in name:
                 get["parameters"].append(
                     {
@@ -121,6 +127,8 @@ def schema():
                     for k in required + extra
                 },
             }
+            if "elapsed" in extra:
+                body["properties"]["elapsed"].update(minimum=0, maximum=SPAN - 1)
             if name == "reviews":
                 body["oneOf"] = [
                     {"required": ["job", "kind"]},
@@ -192,36 +200,31 @@ class App:
             return d["frozen"]
         if name == "closure":
             return self.archive.closure(q.get("plan_id", d["last_close"]["plan_id"]))
-        if name == "etracs":
+        if name in ("etracs", "tracker"):
+            raw = q.get("elapsed", "360" if name == "tracker" else "0")
+            if isinstance(raw, str) and raw.isascii() and raw.isdecimal():
+                raw = int(raw)
+            if name == "tracker":
+                return observe(d, self.frozen, raw, self.log.handoffs())
+            if type(raw) is not int or not 0 <= raw < SPAN:
+                raise ValueError("Outside shift")
+            t = observe(d, self.frozen, raw) if raw else None
             return dict(
                 revision=d["revision"],
+                plan_id=self.frozen.id,
                 cutoff=d["cutoff"],
+                asof=t["asof"] if t else d["cutoff"],
+                provisional=bool(raw),
                 items=[
                     r
-                    for r in d["etracs"]
+                    for r in (t["materials"] if t else d["etracs"])
                     if all(
                         r[k] == q[k]
-                        for k in ("line_number", "soi", "part_number")
+                        for k in ("line_number", "soi", "part_number", "etrac_id")
                         if k in q
                     )
                 ],
             )
-        if name == "tracker":
-            elapsed = int(q.get("elapsed", "360"))
-            start = self.frozen.source.at
-            if not 0 <= elapsed < self.frozen.until - start:
-                raise ValueError("Outside shift")
-            materials = etrac.current(start + elapsed)
-            reports = [r for r in self.log.handoffs() if r["elapsed"] <= elapsed]
-            progress = track(
-                self.frozen,
-                start + elapsed,
-                incoming(start),
-                reports,
-                materials,
-                {k: j["parents"] for k, j in self.net.jobs.items()},
-            )
-            return {**progress, "revision": d["revision"], "materials": materials}
         if name == "customer":
             return customer(d)
         if name == "snapshot":
@@ -273,7 +276,14 @@ class App:
 
     def write(self, path, p):
         if path == "/api/v1/ask":
-            return self.net.ask(p.get("question"), p.get("context", ""))
+            progress = (
+                observe(self.data, self.frozen, p["elapsed"])
+                if "elapsed" in p
+                else None
+            )
+            return self.net.ask(
+                p.get("question"), p.get("context", ""), progress=progress
+            )
         if path == "/api/v1/handoffs":
             return self.log.handoff(p)
         if path == "/api/v1/reviews":

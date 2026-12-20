@@ -49,6 +49,25 @@ class MaterialTest(unittest.TestCase):
             )
         self.assertEqual((rows[0]["line_number"], rows[0]["soi"]), ("0201", "WO-4101"))
 
+    def test_day_only_estimate_uses_site_calendar(self):
+        record = etrac.read_feed()[0] | dict(ecd="2031-03-18")
+
+        def estimated(t):
+            return etrac.materialize(
+                [record],
+                etrac.demo_index(),
+                etrac.minute(t),
+                zone="America/Los_Angeles",
+            )[0]
+
+        self.assertEqual(estimated("2031-03-18T06:59Z")["ecd_state"], "Expected")
+        self.assertEqual(estimated("2031-03-19T06:59Z")["ecd_state"], "Due today")
+        later = estimated("2031-03-19T07:00Z")
+        self.assertEqual(
+            (later["ecd_state"], later["ecd"], later["active"]),
+            ("Past ECD", "2031-03-18", True),
+        )
+
     def test_bad_impact_or_revision_refused(self):
         r = etrac.read_feed()[0]
         for bad in (
@@ -181,6 +200,18 @@ class CloseTest(unittest.TestCase):
         for t in (99, 200):
             with self.assertRaises(ValueError):
                 report(t, [])
+
+    def test_all_active_shortages_on_one_soi(self):
+        rows = [
+            dict(id="T-1", job=self.a.job, active=True, name="First"),
+            dict(id="T-2", job=self.a.job, active=True, name="Second"),
+            dict(id="T-3", job=self.a.job, active=False, name="Removed"),
+        ]
+        r = track(self.plan, 125, [], [], rows, {})["rows"][0]
+        self.assertEqual((r["state"], r["etracs"]), ("Blocked", ["T-1", "T-2"]))
+        self.assertIn("First", r["reason"])
+        self.assertIn("Second", r["reason"])
+        self.assertNotIn("Removed", r["reason"])
 
     def test_archive_conflict_corruption_and_rollback(self):
         with TemporaryDirectory() as tmp:
@@ -342,6 +373,50 @@ class ReplayTest(unittest.TestCase):
         self.assertEqual(self.night["last_close"]["earned"], 45)
         self.assertEqual(frozen, json.dumps(self.read("baseline")))
         self.assertEqual(0, at(0)["summary"]["confirmed"])
+
+    def test_history_visible_at_observation_time_only(self):
+        for minute, n in ((249, 1), (250, 2)):
+            r = self.read("etracs", elapsed=str(minute), etrac_id="PK-317")
+            self.assertEqual(r["plan_id"], self.day["frozen"]["id"])
+            self.assertTrue(r["provisional"])
+            self.assertEqual(r["asof"], etrac.stamp(START + minute))
+            self.assertEqual(len(r["items"][0]["history"]), n)
+            self.assertEqual(
+                r["items"][0],
+                keyed(self.read("tracker", elapsed=str(minute))["materials"])["PK-317"],
+            )
+        r = self.read("etracs", part_number="PN-8613", elapsed="240")
+        self.assertEqual(r["items"][0]["soi"], "WO-4186")
+        self.assertFalse(self.read("etracs")["provisional"])
+        for minute in (-1, True, 5.1, None, "", "720"):
+            for endpoint in ("tracker", "etracs"):
+                with self.assertRaises(ValueError):
+                    self.read(endpoint, elapsed=minute)
+
+    def test_assistant_distinguishes_cutoff_tracker_and_estimate(self):
+        def ask(question, **options):
+            return self.app.write("/api/v1/ask", dict(question=question, **options))
+
+        r = ask("Which SOI is affected by PN-8108 on line 0201?")
+        self.assertEqual(r["source"], "materials")
+        self.assertIn("SOI WO-4101", r["answer"])
+        self.assertIn("ECD 2031-03-18T14:00", r["answer"])
+        self.assertIn("No matching", ask("PN-8108 on line 0202")["answer"])
+        self.assertIn("No matching", ask("PN-8613", elapsed=239)["answer"])
+        self.assertIn("WO-4186", ask("PN-8613", elapsed=240)["links"])
+        self.assertIn(
+            "PK-613", ask("What parts impact WO-4186?", elapsed=360)["answer"]
+        )
+        self.assertIn("unconfirmed", ask("Has PK-108 arrived?", elapsed=539)["answer"])
+        self.assertIn(
+            "received recorded", ask("Has PK-108 arrived?", elapsed=540)["answer"]
+        )
+        r = ask("What needs intervention?", elapsed=360)
+        self.assertEqual(r["source"], "intrashift")
+        self.assertIn("31 confirmed", r["answer"])
+        self.assertIn("WO-4186", r["links"])
+        with self.assertRaises(ValueError):
+            ask("How are we doing?", elapsed=720)
 
     def test_reports_separate_and_no_backdating(self):
         k = "WO-4141"

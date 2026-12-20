@@ -5,7 +5,7 @@ from dataclasses import asdict, dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from hashlib import sha256
 
-from etrac import demo_index, stamp
+from etrac import stamp
 from verify import verify
 
 
@@ -83,6 +83,7 @@ class Frozen:
             if (
                 known.get(a.job) != a.aircraft
                 or not a.crew
+                or len(set(a.crew)) != len(a.crew)
                 or not self.source.at <= a.start < a.end <= self.until
             ):
                 raise ValueError("invalid assignment")
@@ -102,7 +103,7 @@ class Frozen:
         )
 
 
-def freeze(case, plan, until, observations=(), materials=()):
+def freeze(case, plan, until, observations=(), materials=(), *, lines=None):
     """Freeze only after independent verification. Future placements never become obligations."""
     verify(case, plan)
     opened = tuple(sorted((k, r.aircraft) for r in case.rows for k in r.open_jobs))
@@ -111,7 +112,7 @@ def freeze(case, plan, until, observations=(), materials=()):
         if d.job not in case.completed or case.completed[d.job][1] != d.finished:
             raise ValueError("observation does not match cutoff anchor")
     assignments = []
-    index = demo_index()
+    index = lines or {}
     shift = {s.start for s in case.slots if s.shift == case.slots[0].shift}
     if any((s.start < until) != (s.start in shift) for s in case.slots):
         raise ValueError("cut must separate shifts")
@@ -242,7 +243,10 @@ def track(frozen, asof, observations, reports, shortages, parents):
     """Read-only as-of projection. Local reports cannot supply source confirmation."""
     if not frozen.source.at <= asof < frozen.until:
         raise ValueError("tracker outside frozen shift")
-    active = {p["job"]: p for p in shortages if p["active"]}
+    active = {}
+    for p in shortages:
+        if p["active"]:
+            active.setdefault(p["job"], []).append(p)
     signals = {r["job"]: r["state"] for r in reports}
     visible = [c for c in observations if c.observed <= asof]
     # Fail closed on impossible observations or duplicates even in provisional tracking.
@@ -260,7 +264,7 @@ def track(frozen, asof, observations, reports, shortages, parents):
             state = "Confirmed"
         elif a.job in active:
             state = "Blocked"
-            reason = active[a.job]["id"] + " · " + active[a.job]["name"]
+            reason = ", ".join(p["id"] + " · " + p["name"] for p in active[a.job])
         elif a.start <= asof and pending:
             state = "Blocked"
             reason = "Waiting for " + ", ".join(pending)
@@ -276,6 +280,8 @@ def track(frozen, asof, observations, reports, shortages, parents):
                 "state": state,
                 "due": a.end <= asof,
                 "reason": reason,
+                "etracs": [p["id"] for p in active.get(a.job, ())],
+                "waiting_for": pending,
                 "reported": signals.get(a.job),
                 "finished": stamp(c.finished) if c else None,
                 "observed": stamp(c.observed) if c else None,
@@ -290,6 +296,7 @@ def track(frozen, asof, observations, reports, shortages, parents):
             planned=len(items),
             due=len(due),
             confirmed=len(confirmed),
+            confirmed_due=sum(x["state"] == "Confirmed" for x in due),
             late=sum(x["state"] != "Confirmed" for x in due),
             blocked=sum(x["state"] == "Blocked" for x in items),
             due_minutes=sum(x["minutes"] for x in due),

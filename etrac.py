@@ -2,8 +2,9 @@
 
 import csv
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 FEED = Path(__file__).with_name("fixtures") / "synthetic_etrac.csv"
 
@@ -39,13 +40,39 @@ def read_feed():
         return tuple(csv.DictReader(f))
 
 
-def materialize(records, index, cutoff):
+def estimate(value, cutoff, zone):
+    """Keep a calendar-date ECD at day precision. It implies no receipt or arrival time."""
+    if not value:
+        return None, "Unknown"
+    if len(value) == 10:
+        expected = date.fromisoformat(value)
+        today = datetime.fromtimestamp(cutoff * 60, ZoneInfo(zone)).date()
+        state = (
+            "Due today"
+            if expected == today
+            else "Past ECD"
+            if expected < today
+            else "Expected"
+        )
+        return expected.isoformat(), state
+    expected = minute(value)
+    state = (
+        "Due now"
+        if expected == cutoff
+        else "Past ECD"
+        if expected < cutoff
+        else "Expected"
+    )
+    return stamp(expected), state
+
+
+def materialize(records, index, cutoff, *, zone="UTC", history=False):
     """Latest effective state known by the cut. A receipt is per impact, never per part."""
     lut = {loc: k for k, loc in index.items()}
     if len(lut) != len(index) or any(loc.soi != k for k, loc in index.items()):
         raise ValueError("ambiguous operation key")
     seen = set()
-    winners = {}
+    revisions = {}
     identities = {}
     for r in records:
         observed = minute(r["recorded_at"])
@@ -68,45 +95,47 @@ def materialize(records, index, cutoff):
         seen.add((rid, at, observed))
         if r["status"] not in {"open", "received", "reopened", "removed"}:
             raise ValueError("unknown ETRAC status")
-        if rid not in winners or (at, observed) > winners[rid][:2]:
-            winners[rid] = (at, observed, r, lut[loc])
+        revisions.setdefault(rid, []).append((at, observed, r))
     rows = []
-    for rid, (at, observed, r, k) in sorted(winners.items()):
+    for rid, entries in sorted(revisions.items()):
+        entries.sort(key=lambda t: t[:2])
+        at, observed, r = entries[-1]
         need = minute(r["need_at"]) if r["need_at"] else None
-        ecd = minute(r["ecd"]) if r["ecd"] else None
+        ecd, state = estimate(r["ecd"], cutoff, zone)
         active = r["status"] in {"open", "reopened"}
-        rows.append(
-            dict(
-                id=rid,
-                etrac_id=rid,
-                part_number=r["part_number"],
-                name=r["part_name"],
-                line_number=r["line_number"],
-                soi=r["soi"],
-                job=k,
-                status=r["status"],
-                active=active,
-                recorded_at=stamp(observed),
-                effective_at=stamp(at),
-                need=stamp(need) if need is not None else None,
-                late=round(max(0, cutoff - need) / 60, 1)
-                if active and need is not None
-                else None,
-                ecd=stamp(ecd) if ecd is not None else None,
-                eta=stamp(ecd) if ecd is not None else None,
-                ecd_state=("Received" if r["status"] == "received" else "Removed")
-                if not active
-                else "Unknown"
-                if ecd is None
-                else "Past ECD"
-                if ecd < cutoff
-                else "Due now"
-                if ecd == cutoff
-                else "Expected",
-            )
+        row = dict(
+            id=rid,
+            etrac_id=rid,
+            part_number=r["part_number"],
+            name=r["part_name"],
+            line_number=r["line_number"],
+            soi=r["soi"],
+            job=r["soi"],
+            status=r["status"],
+            active=active,
+            recorded_at=stamp(observed),
+            effective_at=stamp(at),
+            need=stamp(need) if need is not None else None,
+            late=round(max(0, cutoff - need) / 60, 1)
+            if active and need is not None
+            else None,
+            ecd=ecd,
+            eta=ecd,  # Legacy read alias only.
+            ecd_state=state if active else r["status"].capitalize(),
         )
+        if history:
+            row["history"] = [
+                dict(
+                    effective_at=stamp(t),
+                    recorded_at=stamp(o),
+                    status=event["status"],
+                    ecd=estimate(event["ecd"], cutoff, zone)[0],
+                )
+                for t, o, event in entries
+            ]
+        rows.append(row)
     return rows
 
 
-def current(cutoff):
-    return materialize(read_feed(), demo_index(), cutoff)
+def current(cutoff, *, history=False):
+    return materialize(read_feed(), demo_index(), cutoff, history=history)
