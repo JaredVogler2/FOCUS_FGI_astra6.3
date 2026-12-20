@@ -33,7 +33,8 @@ async def check():
         reply = await client.call_tool("trace_job", {"job_id": "WO-4111"})
         assert not reply.isError and "PK-108" in reply.content[0].text
         evidence = await client.read_resource("fgi://snapshot/sources")
-        revision = json.loads(evidence.contents[0].text)["revision"]
+        source = json.loads(evidence.contents[0].text)
+        revision = source["revision"]
         for tool, args in [
             ("lead_assignments", {"aircraft": "AC-201"}),
             ("ask_focus", {"question": "late parts"}),
@@ -49,6 +50,14 @@ async def check():
             )
 
         plan = await resource("day/baseline")
+        assert source["plan_id"] == plan["id"]
+        assert source["revisions"] == {
+            "labor": plan["labor_revision"],
+            "materials": plan["material_revision"],
+            "opening": plan["source"],
+        }
+        assert source["credit_date"] == plan["credit_date"]
+        assert source["shift_number"] == plan["shift_number"]
         tracker = await resource("day/tracker/360")
         close = await resource("second/closure")
         assert tracker["plan_id"] == close["plan_id"] == plan["id"]

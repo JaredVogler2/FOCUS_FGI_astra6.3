@@ -101,6 +101,8 @@ Bookmark a replay time with `?shift=night&elapsed=0#tracker`. Priority links acc
 
 OpenAPI is served at `/openapi.json`. All paths in the table use the `/api/v1` prefix. The four selectable role snapshots are `?shift=day` (default), `second`, `night` and `following`. The lookup key is a replay selector. Use the returned `shift_number` and `credit_date` for reporting. Match responses by revision and frozen plan ID before combining facts. Send JSON bodies for writes. Writes are confined to the exercise journal.
 
+The OpenAPI 3.1 document describes the success payloads for all 28 versioned operations. `contracts.catalog` supplies the same source manifest over REST and MCP. Match `plan_id` and `revisions.opening`, `revisions.materials` and `revisions.labor` to the frozen plan. Check the reporting date against `credit_date`. The catalog names the authority for each fact and the keys used to join records. A source revision is evidence of which synthetic inputs were used. Real systems must also establish freshness and authorization.
+
 |Path|Contract|
 |---|---|
 |GET /snapshot, /sources|Verified view and revision or the catalog of synthetic source responsibilities.|
@@ -161,6 +163,9 @@ python workspace.py --reference results/rotation-crew
 python check_readiness.py --out results/render-verified
 python audit_report.py results/render-verified/report.json --files
 FGI_REFERENCE=results/render-verified python check_ui.py
+# Optional response validation using jsonschema 4.26.0
+python check_contracts.py
+FGI_REFERENCE=results/render-verified python check_contracts.py
 # Optional SDK checks
 python check_mcp.py
 python check_acp.py

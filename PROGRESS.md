@@ -286,3 +286,8 @@ Each entry pins the tested revision before the log update. Run from the checkout
 
 - PASS `python -c 'from check_delivery import inspect, Path; inspect(Path("results/render-verified"),lambda:0)'` on the saved three-shift files. This was an untimed navigation check. Each layout checked the full 52-SOI roster and CSV, tracker, priorities, supply, closed score and every cell of seven 365-assignment lead boards.
 - Started `python check_delivery.py --out results/complete-delivery` at the same revision. Next audit the additional wall clock from source generation through the last application check, independently of the ordinary cycle results.
+
+## Reproduce reported statistics e5882126ae1f4baff818396e56a690166b551d15
+
+- PASS `python -m unittest test_series -q` (4), `python audit_series.py evidence/render-verified.json evidence/render-1.json evidence/render-2.json | cmp - evidence/render-series.json` and `git diff --check`. The regression uses all three real browser reports and the stored distribution.
+- Added source verification instructions and stronger MCP assertions for the opening, labor, materials, plan and reporting day. Next exercise the SDKs, then check the separate batch receipt and reject corrupt delivery evidence.
