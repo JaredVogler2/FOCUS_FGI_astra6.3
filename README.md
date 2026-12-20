@@ -2,6 +2,16 @@
 
 Synthetic-only scheduling research. No operational data, connectors, runner configuration, or dispatch authorization belongs in this public repository.
 
+## Interactive workspace
+
+Run `python workspace.py` and open [FOCUS FGI](http://127.0.0.1:3000/). This local simulation includes dispatch, mechanic handoffs, a customer lookahead, supply-chain receipt scenarios, QA, support, engineering feedback, team performance and a graph-based assistant. Use only synthetic entries. The role selector and actor names are for demonstration. No sign-in, access controls, outbound messages or operational writes are implemented.
+
+To browse the 50,000-job run, first run the reference benchmark below, then use `python workspace.py --reference results/reference`. Without that directory the scale view shows the checked-in measurements. The 12-aircraft interactive example is a separate verified plan.
+
+See [workspace guide and API contract](WORKSPACE.md) for the score, tradeoffs, optional MCP and ACP checks and reproducible browser tests.
+
+![Synthetic FGI shift overview with score, priority work and aircraft at risk](evidence/overview.png)
+
 ## Run locally
 
 Use Python 3.12 and system IANA time zones. No package install, network access or services are needed.
