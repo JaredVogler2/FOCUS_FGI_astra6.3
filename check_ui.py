@@ -30,6 +30,8 @@ def exercise(browser, url):
             "name=>document.title.startsWith(name)",
             arg={
                 "dispatch": "Lead dispatch",
+                "priorities": "Priority work",
+                "mechanics": "Mechanic history",
                 "tracker": "Shift tracker",
                 "mechanic": "My work",
                 "engineering": "Engineering",
@@ -203,12 +205,14 @@ def exercise(browser, url):
         expect(loc(".deltaRow")).to_have_count(8)
         expect(loc("#drawer")).to_contain_text("720 / 38,610")
         page.keyboard.press("Escape")
-    for w in [1440, 1024, 390, 360]:
+    for w in [1440, 1024, 768, 428, 390, 360, 320]:
         page.set_viewport_size({"width": w, "height": 870})
         for view in [
             "overview",
             "dispatch",
             "tracker",
+            "mechanics",
+            "priorities",
             "mechanic",
             "fleet",
             "customer",
@@ -224,6 +228,12 @@ def exercise(browser, url):
             go(view)
             if view == "tracker":
                 expect(loc("#tracking")).to_contain_text("Confirmed")
+            if view == "performance":
+                expect(loc("#performanceResults .closed")).to_be_visible()
+            if view == "priorities":
+                expect(loc(".priorityCard").first).to_be_visible()
+            if view == "mechanics":
+                expect(loc("#mechanicRows tbody tr")).to_have_count(24)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (
                 w,
                 view,
@@ -241,7 +251,7 @@ def exercise(browser, url):
     assert "u/h" not in loc("body").inner_text()
     assert not errors, errors
     print(
-        "PASS • 14 views × 4 widths, handoff, report + reply, export, search, chat, score, customer isolation"
+        "PASS • 16 views × 7 widths, handoff, report + reply, export, search, chat, score, customer isolation"
     )
 
 

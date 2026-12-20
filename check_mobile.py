@@ -1,0 +1,186 @@
+"""Optional phone-browser checks on isolated synthetic cutoffs and a temporary journal."""
+
+import csv
+import re
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+from workspace import serve
+
+
+def mobile(browser, url, engine, width):
+    page = browser.new_page(
+        viewport={"width": width, "height": 740},
+        device_scale_factor=2,
+        is_mobile=engine != "firefox",
+        has_touch=True,
+        # A user's phone time zone cannot change the credited site day.
+        timezone_id="America/Los_Angeles",
+    )
+    page.set_default_timeout(6500)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
+    loc = page.locator
+
+    def fits():
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (
+            page.url
+        )
+        assert page.evaluate("innerWidth") == width
+        assert page.evaluate(
+            """() => [...document.querySelectorAll('dialog[open], .panel, .priorityCard')]
+                .every(n=>n.scrollWidth<=n.clientWidth+1)"""
+        ), page.url
+
+    def tap(selector):
+        loc(selector).first.tap()
+
+    def select(key, value):
+        loc(f'[data-manage="{key}"]').select_option(value)
+
+    def view(name):
+        tap(f'#dock a[href="#{name}"]')
+        expect(loc('#dock [aria-current="page"]')).to_have_attribute("href", "#" + name)
+
+    def close():
+        tap('#drawer [data-action="close"]')
+        expect(loc("#drawer")).to_be_hidden()
+
+    page.goto(url)
+    expect(loc("h1")).to_have_text("Shift overview")
+    fits()
+    view("priorities")
+    expect(loc(".priorityCard")).to_have_count(12)
+    select("organization", "superintendent|Position A")
+    select("priorityStatus", "Needs attention")
+    loc("#prioritySearch").fill("SIM-M004")
+    expect(loc("#priorities")).to_contain_text("WO-4186")
+    fits()
+    tap('[data-action="intervene:WO-4186"]')
+    expect(loc("#route")).to_contain_text("Supply chain")
+    expect(loc("#report textarea")).to_have_value(re.compile(".*PN-8613.*"))
+    fits()
+    close()
+    view("tracker")
+    expect(loc('[data-manage="organization"]')).to_have_value(
+        "superintendent|Position A"
+    )
+    expect(loc("#tracking .paceTeam")).to_have_count(1)
+    expect(loc("#tracking .paceTeam")).to_contain_text("Structures")
+    loc('[data-select="Tracker crew"]').select_option("Drew Park")
+    expect(loc('#tracking tr[data-job="WO-4186"]')).to_be_visible()
+    fits()
+    select("organization", "fgi|")
+    expect(loc("#tracking .paceTeam")).to_have_count(4)
+    expect(loc("#tracking")).to_contain_text("180 minutes outstanding")
+    tap("#dock [data-action=menu]")
+    tap('#nav a[href="#mechanics"]')
+    loc("#mechanicSearch").fill("SIM-M004")
+    expect(loc("#mechanicRows tr:has(td)")).to_have_count(1)
+    tap('[data-action="worker:SIM-M004"]')
+    expect(loc("#drawer")).to_contain_text("Drew Park")
+    fits()
+    tap('#drawer [data-action="labor:SIM-M004|WO-4120"]')
+    expect(loc("#drawer")).to_contain_text("6 touches")
+    expect(loc("#drawer tbody tr")).to_have_count(6)
+    fits()
+    close()
+    view("performance")
+    expect(loc(".closed")).to_contain_text("25 of 28")
+    loc(".shiftpick").select_option("second")
+    expect(loc(".closed")).to_contain_text("45 of 52")
+    select("organization", "team|Systems")
+    expect(loc(".gauge strong")).to_have_text("80.0")
+    tap(".closed button")
+    expect(loc("#drawer")).to_contain_text("Systems")
+    assert all("Systems" in s for s in loc(".deltaRow").all_inner_texts())
+    fits()
+    close()
+    loc(".shiftpick").select_option("night")
+    expect(loc(".closed")).to_contain_text("39 of 45")
+    view("tracker")
+    expect(loc(".title")).to_contain_text("Mar 19 · 3rd shift")
+    expect(loc(".title")).to_contain_text("Starts Mar 18 (prior day)")
+    expect(loc("#when")).to_have_text("04:00 UTC")
+    fits()
+    tap('.title a[href*="shift=following"]')
+    expect(loc(".closed")).to_contain_text("21 of 28")
+    expect(loc(".closed")).to_contain_text("Physical start Mar 18 · 22:00")
+    expect(loc(".closed")).to_contain_text("Mar 19 · 3rd shift")
+    expect(loc(".gauge strong")).to_have_text("77.4")
+    tap('[data-action="period:day"]')
+    loc('[data-manage="date"]').fill("2031-03-18")
+    expect(loc(".closed")).to_contain_text("109 of 125")
+    expect(loc(".gauge strong")).to_have_text("86.7")
+    expect(loc("#selectedCloses tbody tr")).to_have_count(3)
+    fits()
+    with page.expect_download() as dl:
+        tap("[data-action=periodexport]")
+    with dl.value.path().open() as f:
+        rows = list(csv.DictReader(f))
+    assert [(r["Credit date"], r["Shift"]) for r in rows] == [
+        ("2031-03-18", "3"),
+        ("2031-03-18", "1"),
+        ("2031-03-18", "2"),
+    ]
+    assert rows[0]["Actual opening UTC"].startswith("2031-03-17T22:00")
+    assert sum(int(r["Earned min"]) for r in rows) == 9405
+    assert len({r["Plan ID"] for r in rows}) == 3
+    select("organization", "mbu|Assembly")
+    select("group", "superintendent")
+    expect(loc("#performanceResults")).to_contain_text("Position A")
+    expect(loc("#performanceResults")).to_contain_text("Position B")
+    expect(loc("#performanceResults")).not_to_contain_text("Position C")
+    select("organization", "superintendent|Position C")
+    select("group", "team")
+    expect(loc("#performanceResults")).to_contain_text("Interiors")
+    expect(loc("#performanceResults")).to_contain_text("Quality")
+    expect(loc("#performanceResults")).not_to_contain_text("Systems")
+    fits()
+    select("organization", "fgi|")
+    select("duty", "3")
+    expect(loc(".closed")).to_contain_text("25 of 28")
+    tap('[data-action="period:range"]')
+    loc('[data-manage="start"]').fill("2031-03-17")
+    loc('[data-manage="end"]').fill("2031-03-18")
+    expect(loc("#selectedCloses tbody tr")).to_have_count(2)
+    select("duty", "all")
+    expect(loc("#selectedCloses tbody tr")).to_have_count(6)
+    fits()
+    tap('[data-action="period:day"]')
+    loc('[data-manage="date"]').fill("2031-03-20")
+    expect(loc("#performanceResults")).to_contain_text("No closed shift")
+    expect(loc(".gauge")).to_have_count(0)
+    assert not errors, errors
+    page.close()
+    print(
+        f"PASS {engine} {width}px • touch navigation, urgency, crew, third shift, date and organization filters, export",
+        flush=True,
+    )
+
+
+if __name__ == "__main__":
+    with (
+        TemporaryDirectory() as tmp,
+        serve("127.0.0.1", 0, Path(tmp) / "test.db") as server,
+        sync_playwright() as pw,
+    ):
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            for name in os.getenv("ENGINES", "chromium").split(","):
+                args = (
+                    {"executable_path": os.getenv("CHROMIUM", "/usr/bin/chromium")}
+                    if name == "chromium"
+                    else {}
+                )
+                browser = getattr(pw, name).launch(**args)
+                for w in (390, 320):
+                    mobile(browser, f"http://127.0.0.1:{server.server_port}/", name, w)
+                browser.close()
+        finally:
+            server.shutdown()
