@@ -7,3 +7,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python -m unittest -v` (3). Optional probe `python -m pytest -q` failed, pytest absent. No third-party test dependency required.
 - Inspected the previous project's scheduling reference, engine ledger, validation modules and cycle tooling read-only at 99169b0f31034dbac62d20c24ec18779a8e9902c. No legacy runs. Preserve the 33-group checklist, independent reconstruction and whole-cycle timing. Its full census dispatch and economic date offsets are superseded here.
 - Next implement the normalized synthetic subset, replay and adversarial checks. No claim of legacy parity.
+
+## Inventory abb70ff67601ca435cbf8195971d5648410121c8 and replay 8b9dc32570e28fbe90923f8f9580dc197ed77aad
+
+- PASS `python -m unittest -v` (14), `python replay.py`. Checked three cuts and validator mutations. Two fully costed aircraft: count-first 900 versus selected 90. With the held third aircraft the total remains unknown.
+- Initial manual run exposed a fixture inconsistency: an observed completion used a window reserved to external work. Moved that reservation to shift two before committing and repeated both commands. Standalone checks cover the removed and carried stops, a missing goal and an external dependency.
+- Gaps remain in CONSTRAINTS.md. Next exercise the whole pipeline on matched 50k snapshots and fault injection.
