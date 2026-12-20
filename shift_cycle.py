@@ -76,6 +76,7 @@ class Frozen:
     until: int
     assignments: tuple[Assignment, ...]
     materials: str
+    labor: str | None = None
 
     def __post_init__(self):
         known = dict(self.source.open_work)
@@ -99,13 +100,21 @@ class Frozen:
             ):
                 raise ValueError("invalid assignment")
 
+    def payload(self):
+        result = asdict(self)
+        if self.labor is None:
+            # Keep the canonical representation of archival plans without a labor feed.
+            result.pop("labor")
+        return result
+
     @cached_property
     def id(self):
-        return fingerprint(asdict(self))
+        return fingerprint(self.payload())
 
     def public(self):
         return dict(
             id=self.id,
+            labor_revision=self.labor,
             source=self.source.id,
             start=stamp(self.source.at),
             end=stamp(self.until),
@@ -115,7 +124,15 @@ class Frozen:
 
 
 def freeze(
-    case, plan, until, observations=(), materials=(), *, lines=None, organization=None
+    case,
+    plan,
+    until,
+    observations=(),
+    materials=(),
+    *,
+    lines=None,
+    organization=None,
+    labor=None,
 ):
     """Freeze only after independent verification. Future placements never become obligations."""
     verify(case, plan)
@@ -157,6 +174,7 @@ def freeze(
         until,
         tuple(sorted(assignments, key=lambda a: (a.start, a.job))),
         fingerprint(materials),
+        labor,
     )
 
 
@@ -359,7 +377,9 @@ def restore(raw):
         )
         for a in data["assignments"]
     )
-    return Frozen(source, data["until"], assignments, data["materials"])
+    return Frozen(
+        source, data["until"], assignments, data["materials"], data.get("labor")
+    )
 
 
 class Archive:
@@ -379,7 +399,7 @@ class Archive:
                 "CREATE TABLE IF NOT EXISTS frozen_shifts (cutoff INTEGER PRIMARY KEY, plan_id TEXT UNIQUE, payload TEXT)"
             )
             for candidate in sequence:
-                raw = json.dumps(asdict(candidate), sort_keys=True)
+                raw = json.dumps(candidate.payload(), sort_keys=True)
                 db.execute(
                     "INSERT OR IGNORE INTO frozen_shifts VALUES(?,?,?)",
                     (candidate.source.at, candidate.id, raw),

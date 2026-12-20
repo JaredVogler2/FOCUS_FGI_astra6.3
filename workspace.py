@@ -185,7 +185,7 @@ def schema():
 
 
 class App:
-    def __init__(self, path, reference=None, shift="day"):
+    def __init__(self, path, reference=None, shift="day", clocks=None):
         self.reference = (
             reference
             if isinstance(reference, ReferenceView)
@@ -195,7 +195,8 @@ class App:
         self._lock = Lock()
         self._views = {shift: self}
         self.archive = Archive(path)
-        self.data = snapshot(shift=shift, archive=self.archive)
+        self._clocks = tuple(workforce.clocks()) if clocks is None else tuple(clocks)
+        self.data = snapshot(shift=shift, archive=self.archive, clocks=self._clocks)
         self.frozen = self.archive.baselines[-1]
         self.net = Network(self.data)
         self.log = Log(path, self.data)
@@ -205,7 +206,7 @@ class App:
             raise ValueError("Unknown shift")
         with self._lock:
             if name not in self._views:
-                self._views[name] = App(self.path, self.reference, name)
+                self._views[name] = App(self.path, self.reference, name, self._clocks)
             return self._views[name]
 
     def read(self, path, q):
@@ -268,13 +269,19 @@ class App:
             ):
                 raise ValueError("Choose a synthetic BEMSID and SOI in this revision")
             clocks = workforce.posted(
-                self.frozen.source.at, q["bemsid"], q["soi"], people, etrac.demo_index()
+                self.frozen.source.at,
+                q["bemsid"],
+                q["soi"],
+                people,
+                etrac.demo_index(),
+                self._clocks,
             )
             return dict(
                 revision=d["revision"],
                 cutoff=d["cutoff"],
                 items=clocks,
                 touches=len(clocks),
+                labor_revision=self.frozen.labor,
             )
         if name == "priorities":
             include = scope(d["organization"], q)
@@ -498,7 +505,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", default=3000, type=int)
-    parser.add_argument("--db", default="results/shift-workspace.sqlite3")
+    parser.add_argument("--db", default="results/roster-workspace.sqlite3")
     parser.add_argument("--reference", type=Path, help="Matched 50k run directory")
     args = parser.parse_args()
     Path(args.db).parent.mkdir(exist_ok=True, parents=True)

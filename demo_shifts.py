@@ -51,6 +51,62 @@ NAMES = [
     "Jesse Wells",
     "Finley Reed",
 ]
+# Distinct synthetic duty rosters. A name is the UI label. BEMSID anchors history.
+ROSTERS = (
+    NAMES,
+    [
+        "Avery Stone",
+        "Jesse Gale",
+        "Sam Blake",
+        "Sage Quinn",
+        "Cory Hart",
+        "Kai York",
+        "Sky Reed",
+        "Ellis Lee",
+        "Eden Hope",
+        "Mel Stone",
+        "Lou Allen",
+        "Casey Young",
+        "Blair Vega",
+        "Kris Lane",
+        "Pat Moore",
+        "Jess Hall",
+        "Val Hill",
+        "Flynn Ray",
+        "Jamie Kent",
+        "Alex Reese",
+        "Morgan Lake",
+        "Max Taylor",
+        "Dale Gray",
+        "Vic Cross",
+    ],
+    [
+        "Ari Perry",
+        "Kim Moore",
+        "Cameron Finch",
+        "Lynn Star",
+        "Alix Tate",
+        "Jay West",
+        "Max Dean",
+        "Marley Dale",
+        "Asa Park",
+        "Ali Shaw",
+        "Elliot Key",
+        "Lee Carter",
+        "Robin Ray",
+        "Ren Jones",
+        "Sky Lane",
+        "Casey Neal",
+        "River West",
+        "Sam Hale",
+        "Jules Kim",
+        "Kendall Lake",
+        "Remi Avery",
+        "Alex King",
+        "Dylan Nash",
+        "Reese Hill",
+    ],
+)
 # Operation, pool, zero-based predecessors. Explicit QA and release branches.
 TEMPLATE = [
     ("Fit forward access panel", 0, ()),
@@ -70,15 +126,20 @@ TEMPLATE = [
 
 def fixture():
     fleet = [f"AC-{201 + i}" for i in range(12)]
-    roster = {
-        name: Person(
-            TEAMS[i // 6],
-            team=TEAMS[i // 6],
-            bemsid=f"SIM-M{i + 1:03}",
-            holdings=(Holding(workforce.CERTS[TEAMS[i // 6]], START, START + 30000),),
-        )
-        for i, name in enumerate(NAMES)
-    }
+    rosters = [
+        {
+            name: Person(
+                TEAMS[i // 6],
+                team=TEAMS[i // 6],
+                bemsid=f"SIM-M{24 * duty + i + 1:03}",
+                holdings=(
+                    Holding(workforce.CERTS[TEAMS[i // 6]], START, START + 30000),
+                ),
+            )
+            for i, name in enumerate(names)
+        }
+        for duty, names in enumerate(ROSTERS)
+    ]
     events, jobs, rules, labels = [], {}, {}, {}
     shortages = [p for p in etrac.current(START) if p["active"]]
 
@@ -118,7 +179,7 @@ def fixture():
             START + SPAN * s + offset + 120,
             s,
             frozenset(fleet),
-            roster,
+            rosters[s % 3],
             {"Test cart": 2},
         )
         for s in range(16)
@@ -226,8 +287,8 @@ def advance(c, labels, observed):
     # Second shift reservations are new input facts, never promotions from the forecast.
     locks = (
         (
-            Booking("WO-4101", at + 15, ("Cameron Bell",)),
-            Booking("WO-4141", at + 15, ("Eden Ford",)),
+            Booking("WO-4101", at + 15, (ROSTERS[1][6],)),
+            Booking("WO-4141", at + 15, (ROSTERS[1][7],)),
         )
         if at == START + SPAN
         else ()
@@ -252,10 +313,15 @@ def historical_inputs(template):
     """Build small training shifts with actual bookings, carryover and separate completion evidence."""
     first = START - PAST_SHIFTS * SPAN
     slots = template.slots[:3]
-    roster = {
-        name: replace(p, holdings=tuple(replace(h, start=first) for h in p.holdings))
-        for name, p in slots[0].roster.items()
-    }
+    rosters = [
+        {
+            name: replace(
+                p, holdings=tuple(replace(h, start=first) for h in p.holdings)
+            )
+            for name, p in s.roster.items()
+        }
+        for s in template.slots[:9:3]
+    ]
     waiting = {}
     previous = ()
     for i in range(PAST_SHIFTS):
@@ -271,7 +337,8 @@ def historical_inputs(template):
                     "TRAIN",
                     90,
                     (team,),
-                    requirements=(("inspect",),) if team == "Quality" else (),
+                    team=team,
+                    requirements=((workforce.CERTS[team],),),
                 )
         aircraft = frozenset(j.aircraft for j in jobs.values())
         windows = tuple(
@@ -280,7 +347,7 @@ def historical_inputs(template):
                 start=at + s.start - START,
                 end=at + s.end - START,
                 allowed=aircraft,
-                roster=roster,
+                roster=rosters[i % 3],
             )
             for s in slots
         )
@@ -335,7 +402,7 @@ def training():
     return tuple(baselines), previous
 
 
-def bundle(shift):
+def bundle(shift, clocks=None):
     if shift not in SHIFTS:
         raise ValueError("Unknown synthetic shift")
     c, labels, parts = fixture()
@@ -346,7 +413,8 @@ def bundle(shift):
         if i:
             prev = incoming(c.cutoff)
             c, labels, parts = advance(c, labels, prev)
-        plan = solve(c, experience=workforce.history(c))
+        labor = workforce.history(c, records=clocks)
+        plan = solve(c, experience=labor)
         sequence.append(
             freeze(
                 c,
@@ -356,6 +424,7 @@ def bundle(shift):
                 etrac.current(c.cutoff),
                 lines=etrac.demo_index(),
                 organization=workforce.ORG,
+                labor=workforce.revision(labor),
             )
         )
     return c, labels, parts, plan, sequence

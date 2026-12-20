@@ -4,6 +4,7 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import workforce
 from demo_shifts import bundle
@@ -133,6 +134,49 @@ class ManagementTest(unittest.TestCase):
         q = dict(soi="WO-4141", bemsid="SIM-M008")
         self.assertEqual(self.read("labor", **q)["touches"], 3)
         self.assertEqual(self.read("labor", shift="night", **q)["touches"], 4)
+
+    def test_off_shift_history_cannot_cover_a_critical_job(self):
+        schedules = []
+        for name, number in (("day", 1), ("second", 2), ("night", 3), ("following", 1)):
+            people = self.read("mechanics", shift=name)["items"]
+            active = {r["bemsid"] for r in people if r["on_shift"]}
+            self.assertEqual(len(people), 72)
+            self.assertEqual(len(active), 24)
+            self.assertEqual(
+                active, {r["bemsid"] for r in people if r["shift_numbers"] == [number]}
+            )
+            schedules.append(active)
+            self.assertTrue(
+                all(
+                    set(a["bemsids"]) <= active
+                    for a in self.read("baseline", shift=name)["assignments"]
+                )
+            )
+        self.assertEqual(len(set.union(*schedules)), 72)
+        self.assertEqual(schedules[0], schedules[-1])
+        (off,) = self.read("mechanics", bemsid="SIM-M028", soi="WO-4120")["items"]
+        self.assertEqual((off["soi_touches"], off["on_shift"]), (9, False))
+        self.assertFalse(off["assignments"])
+        (selected,) = self.read("dispatch", soi="WO-4120")["items"]
+        self.assertEqual(
+            (selected["bemsids"], selected["choice"]["touches"]), (["SIM-M004"], [6])
+        )
+
+    def test_preserve_clock_evidence(self):
+        # Subsequent requests are served from this cutoff's captured labor facts.
+        q = dict(soi="WO-4120", bemsid="SIM-M004")
+        with patch(
+            "workforce.clocks", side_effect=AssertionError("labor feed reopened")
+        ):
+            r = self.read("labor", **q)
+        self.assertEqual(r["labor_revision"], self.read("baseline")["labor_revision"])
+        self.assertEqual((r["touches"], len(r["labor_revision"])), (6, 64))
+        clocks = list(workforce.clocks())
+        # Correction to a prior entry with the same touch count must still be detectable.
+        clocks[0] = replace(clocks[0], start=clocks[0].start - 1)
+        with self.assertRaisesRegex(ValueError, "frozen plan conflict"):
+            App(self.app.path, clocks=clocks)
+        self.assertEqual(self.read("labor", **q), r)
 
     def test_control_comparison_for_all_four_snapshots(self):
         for shift in ("day", "second", "night", "following"):

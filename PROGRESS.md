@@ -154,3 +154,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 
 - PASS `ENGINES=webkit python check_mobile.py` with Playwright WebKit 26.5 and its WPE headless libraries available via the optional WEBKIT executable override. Both 390 and 320 pixels passed the same assertions as Chromium and Firefox. On a supported host install the official WebKit runtime with its documented dependencies. No checks on physical devices.
 - Next measure both controls for the three-shift calendar. Compare all task times and outputs, verify first and third assignments cannot use each other's shift roster, and independently recompute each credit date.
+
+## Three-shift scale harness ebdb8f02c9df3a39e9548225edbec07d38544b23
+
+- PASS `python -m unittest -q` (79), `ruff check *.py`. The new negative cases reject a 22:00 assignment to the earlier shift's mechanic and a rendered board with a wrong credit date, shift number or end. The 3,000-job trial during this build passed all paths with `python benchmark.py --three-shift --experience --jobs 3000 --out results/night-smoke`.
+- Started `python benchmark.py --three-shift --out results/rotation-control` followed by `python benchmark.py --three-shift --experience --out results/rotation-crew`. Each cycle uses three disjoint duty rosters, 480-minute physical cuts, protected work across scenes and no daily completion cap. The original 720-minute flag-free control remains available.
+- Next validate all 42 paths, re-open the saved boards and compare exact crew, slot, coverage and penalty outcomes. Carry this rotation through the role exercise too.

@@ -1,10 +1,14 @@
 """Synthetic workforce directory, organizational positions and clock fixture."""
 
 import csv
+from dataclasses import asdict
+from datetime import datetime, timezone
 from pathlib import Path
 
 from etrac import minute, stamp
 from experience import Clock, History, TouchPolicy
+from shift_calendar import credit
+from shift_cycle import fingerprint
 
 # These are illustrative positions, with no managers or production crosswalk.
 ORG = {
@@ -42,26 +46,57 @@ def clocks():
             )
 
 
-def history(case, policy=POLICY):
+def census(case):
+    # Membership in this history census never authorizes work in any particular slot.
+    return {name: p for slot in case.slots for name, p in slot.roster.items()}
+
+
+def history(case, policy=POLICY, *, records=None):
     # Complete coverage is an explicit synthetic assumption for this roster and SOI census.
-    roster = case.slots[0].roster
+    roster = census(case)
     if not all(p.bemsid for p in roster.values()):
         raise ValueError("synthetic roster missing mechanic ID")
     return History(
-        case.cutoff, clocks(), [p.bemsid for p in roster.values()], case.jobs, policy
+        case.cutoff,
+        clocks() if records is None else records,
+        [p.bemsid for p in roster.values()],
+        case.jobs,
+        policy,
     )
 
 
-def directory(case, plan, labels):
-    h = history(case)
+def revision(h):
+    """Bind the decision to the as-of labor evidence, its coverage and its policy."""
+    return fingerprint(
+        dict(
+            cutoff=h.cutoff,
+            employees=sorted(h.employees),
+            sois=sorted(h.sois),
+            pools=sorted(h.policy.pools),
+            critical_minutes=h.policy.critical_minutes,
+            records=[asdict(r) for key in sorted(h.records) for r in h.records[key]],
+        )
+    )
+
+
+def directory(case, plan, labels, h):
     by_person = {}
-    roster = case.slots[0].roster
+    roster = census(case)
+    duties = {n: set() for n in roster}
+    for s in case.slots:
+        number = credit(datetime.fromtimestamp(s.start * 60, timezone.utc), case.zone)[
+            "shift_number"
+        ]
+        for n in s.roster:
+            duties[n].add(number)
     for name, p in roster.items():
         by_person[p.bemsid] = dict(
             name=name,
             bemsid=p.bemsid,
             **department(p.team or p.pool),
             role=p.pool,
+            on_shift=name in case.slots[0].roster,
+            shift_numbers=sorted(duties[name]),
             qualifications=[
                 dict(name=x.name, start=stamp(x.start), end=stamp(x.end))
                 for x in p.holdings
@@ -87,8 +122,8 @@ def directory(case, plan, labels):
     return list(by_person.values())
 
 
-def posted(cutoff, bemsid, soi, employees, sois):
-    h = History(cutoff, clocks(), employees, sois)
+def posted(cutoff, bemsid, soi, employees, sois, records):
+    h = History(cutoff, records, employees, sois)
     return [
         dict(
             transaction_id=r.transaction,

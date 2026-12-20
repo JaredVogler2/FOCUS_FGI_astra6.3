@@ -33,15 +33,19 @@ def stamp(t):
     return etrac.stamp(t) if t is not None else None
 
 
-def snapshot(case=None, labels=None, shortages=None, *, shift="day", archive=None):
+def snapshot(
+    case=None, labels=None, shortages=None, *, shift="day", archive=None, clocks=None
+):
     original = case
-    initial, titles, materials, plan, sequence = bundle(shift)
+    clocks = tuple(workforce.clocks()) if clocks is None else tuple(clocks)
+    initial, titles, materials, plan, sequence = bundle(shift, clocks)
+    labor = workforce.history(case or initial, records=clocks)
     if original is None:
         case, labels, shortages = initial, titles, materials
     else:
         if case.cutoff != initial.cutoff:
             raise ValueError("wrong synthetic date")
-        plan = solve(case, experience=workforce.history(case))
+        plan = solve(case, experience=labor)
 
         sequence[-1] = freeze(
             case,
@@ -50,6 +54,7 @@ def snapshot(case=None, labels=None, shortages=None, *, shift="day", archive=Non
             materials=shortages,
             lines=etrac.demo_index(),
             organization=workforce.ORG,
+            labor=workforce.revision(labor),
         )
     shortages = [dict(p) for p in shortages or []]
     verify(case, plan)
@@ -59,6 +64,8 @@ def snapshot(case=None, labels=None, shortages=None, *, shift="day", archive=Non
     for close in closes:
         close.update(credit(datetime.fromisoformat(close["start"]), case.zone))
     baseline = sequence[-1]
+    if workforce.revision(labor) != baseline.labor:
+        raise ValueError("clock history differs from the frozen assignment evidence")
     bookings = {b.key: b for b in plan.work}
     lead = {s.start for s in case.slots if s.shift == case.slots[0].shift}
     children = defaultdict(list)
@@ -146,7 +153,7 @@ def snapshot(case=None, labels=None, shortages=None, *, shift="day", archive=Non
         )
     # Keep confirmed-receipt scenarios isolated from the accepted plan.
     for p in shortages or []:
-        p["scenario"] = receipt_impact(case, plan, p)
+        p["scenario"] = receipt_impact(case, plan, p, labor)
     ledger = [
         next(r for r in close["teams"] if r["team"] == team)
         for close in closes
@@ -155,7 +162,7 @@ def snapshot(case=None, labels=None, shortages=None, *, shift="day", archive=Non
     data = dict(
         cutoff=stamp(case.cutoff),
         jobs=jobs,
-        mechanics=workforce.directory(case, plan, labels),
+        mechanics=workforce.directory(case, plan, labels, labor),
         organization=[workforce.department(team) for team in TEAMS],
         crew_policy=dict(
             critical_minutes=workforce.POLICY.critical_minutes,
@@ -218,10 +225,10 @@ def customer(data):
     )
 
 
-def receipt_impact(c, baseline, part):
+def receipt_impact(c, baseline, part, labor=None):
     """Verified scenario with one additional receipt and the same protected slots."""
     proposed = replace(c, receipts=c.receipts | {part["id"]})
-    alternative = solve(proposed, experience=workforce.history(proposed))
+    alternative = solve(proposed, experience=labor or workforce.history(proposed))
     verify(proposed, alternative)
     a = part["aircraft"]
     lead = {s.start for s in c.slots if s.shift == c.slots[0].shift}
