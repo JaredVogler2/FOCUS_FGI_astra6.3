@@ -79,6 +79,36 @@ class Rotations(unittest.TestCase):
 
 
 class ReferenceEvidence(unittest.TestCase):
+    def test_complete_displays_serve_the_same_three_shift_schedule(self):
+        import json
+        from audit_report import audit
+        from copy import deepcopy
+
+        root = Path(__file__).parent / "evidence"
+        staffed = json.loads((root / "rotation-crew.json").read_bytes())
+        rendered = json.loads((root / "render-verified.json").read_bytes())
+        self.assertLessEqual(audit(rendered), 900)
+        times = {"pull_s", "board_s", "forecast_s"}
+        for before, after in zip(staffed["rows"], rendered["rows"], strict=True):
+            for k in before.keys() - times:
+                self.assertEqual(before[k], after[k], k)
+            self.assertEqual(after["rendered"]["verified_rows"], 365)
+        for field, damaged, reason in (
+            ("verified_rows", 364, "partial display"),
+            ("phone", 1440, "partial display"),
+            ("cells", "", "partial display"),
+            ("file_s", 0, "render clock"),
+            ("desktop_s", 901, "render clock"),
+        ):
+            # Challenge all three paths at once. Matched outputs alone cannot pass.
+            bad = deepcopy(rendered)
+            for r in bad["rows"]:
+                if r["scene"] == "quiet":
+                    target = r if field.endswith("_s") else r["rendered"]
+                    target[field] = damaged
+            with self.assertRaisesRegex(ValueError, reason):
+                audit(bad)
+
     def test_three_shift_control_and_staffing_evidence(self):
         import json
         from audit_report import audit

@@ -205,3 +205,10 @@ Each entry pins the tested revision before the log update. Run from the checkout
 
 - PASS `python -m unittest -q` (87) and `ruff check *.py`. In the named staffing model a matching trade no longer substitutes for missing team membership or BEMSID. The anonymous pool control remains explicit. Even an independently feasible change to a future crew now fails the assignment preference comparison.
 - Next time the complete board in clean desktop and mobile browser contexts and reject an incomplete display. Recheck all previous 50k output hashes.
+
+## Browser readiness 77efe79b10a23ae0b0924b7e93754daa2431bfe6
+
+- PASS `python -m unittest test_benchmark -q` (9), including injected desktop truncation, reversed phone order and an earlier cutoff. PASS `python check_readiness.py --out results/render-trial --jobs 3000` and `python check_readiness.py --out results/render-verified` (21 paths each). PASS `python audit_report.py results/render-verified/report.json --files`. Save the 50,000-job receipt as `evidence/render-verified.json`.
+- PASS `python audit_crews.py results/rotation-control results/render-verified > results/render-comparison.json && cmp results/render-comparison.json evidence/rotation-comparison.json` and `python audit_closures.py results/render-verified > results/render-closures.json && cmp results/render-closures.json evidence/rotation-closures.json`. All earlier staffed results, including board and forecast hashes, match on every path.
+- The slowest ordinary file, desktop, phone and forecast cumulative times were 18.2258, 19.4300, 20.4922 and 21.9438 seconds. This includes local HTTP, checks of all 365 jobs in both browser layouts and phone scrolling to the final crew. The injected fallback took at most 15.5341 seconds through both displays. One observation per cell on a local synthetic source is insufficient for any production guarantee.
+- Next reject damaged display receipts in the regression suite and link to the complete board from the filtered scale view.
