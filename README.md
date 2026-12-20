@@ -24,6 +24,12 @@ Open [Shift overview](http://127.0.0.1:3000/). The 12-aircraft role exercise sta
 |Across shifts|[Daily performance](http://127.0.0.1:3000/?shift=following&period=day&date=2031-03-18#performance) pools earned and planned minutes for a single score, with shift, date range, team, superintendent position and MBU filters. Incomplete periods show coverage.|
 |When support is needed|[Supply chain](http://127.0.0.1:3000/#supply) shows synthetic ETRAC impacts by part, line number and SOI with estimated arrival (ECD). [Quality](http://127.0.0.1:3000/#quality), [support](http://127.0.0.1:3000/#support) and [engineering](http://127.0.0.1:3000/#engineering) can review issues across shifts. [Customer lookahead](http://127.0.0.1:3000/customer) omits internal economics and personnel.|
 
+<p>
+  <img src="evidence/mobile-priorities.png" alt="Unconfirmed priority SOIs and modeled release impact" width="30%">
+  <img src="evidence/mobile-tracker.png" alt="Intrashift tracker with evidence time and overdue work" width="30%">
+  <img src="evidence/mobile-performance.png" alt="Mobile scorecard pooled by reporting day" width="30%">
+</p>
+
 **Third shift opens at 22:00 site time on the prior day.** [Sunday 22:00 counts for Monday](http://127.0.0.1:3000/?period=day&date=2031-03-17&duty=3#performance). [Wednesday 22:00 counts for Thursday](http://127.0.0.1:3000/?period=day&date=2031-03-13&duty=3#performance). In the synthetic first and second shift calendar, 06:00 and 14:00 are the other openings. Reporting credit never advances the physical 744 gate.
 
 A Shop Order Identifier (SOI) is the job itself. Match the assigned team, shift roster, full-window task certifications and all other hard rules before considering touches. A separate preference pass may favor more touches below 90 minutes of estimated slack and fewer at or above that threshold. The threshold is synthetic. Every task time, protected assignment, forecast crew, release and cost must survive verification. A touch measures exposure only.

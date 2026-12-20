@@ -261,5 +261,11 @@ Each entry pins the tested revision before the log update. Run from the checkout
 ## Weekday credit on mobile d1f1106b7688f137427e0b346396f2b62a37ec10
 
 - PASS `ENGINES=chromium,webkit,firefox python check_mobile.py`. All six journeys passed the existing document and panel width checks. Verified the Sunday 22:00 and Wednesday 22:00 scorecards on phones configured for a different local time zone. Verified the 22:00 third-shift opening on reload, the protected-work escalation, the opening WO-4120 case and the unconfirmed WO-4126 case.
-- Added a walkthrough, reproducible screenshot option, command sets for all three calendars and staffing comparisons, and the closed and provisional performance boundaries.
+- Added a walkthrough, reproducible screenshot option, command sets for both calendars and staffing comparisons, and the closed and provisional performance boundaries.
 - Next check the unattached three-shift summary, capture the role exercise and confirm the matched order replicates.
+
+## Reproducible role views 40c46b9dd654239fbaf47e5ac5a02448ea013ecd
+
+- PASS `FGI_SCREENSHOTS=results/screens python check_ui.py`. Checked the default three-shift summary, switched to the 12-hour control and back, and exercised all 16 layouts across seven widths. The four screenshots in the README are direct Chromium captures of this temporary synthetic exercise.
+- PASS `python audit_report.py results/render-1/report.json --files` for the first order rotation at b9cb41f34103817bc5ec85d611e3538485a9fd3f. The highest observed board time was 32.9601 seconds on an ordinary fallback. Other local browser work overlapped this run. The second rotation is in progress.
+- Next confirm equality across all three sets of 21 paths. Document the distribution including the slowest ordinary fallback, initial builds and exceptional recoveries.
