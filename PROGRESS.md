@@ -291,3 +291,8 @@ Each entry pins the tested revision before the log update. Run from the checkout
 
 - PASS `python -m unittest test_series -q` (4), `python audit_series.py evidence/render-verified.json evidence/render-1.json evidence/render-2.json | cmp - evidence/render-series.json` and `git diff --check`. The regression uses all three real browser reports and the stored distribution.
 - Added source verification instructions and stronger MCP assertions for the opening, labor, materials, plan and reporting day. Next exercise the SDKs, then check the separate batch receipt and reject corrupt delivery evidence.
+
+## Protocol evidence 8b6cd4248c1036496eed45d9f85c85d1da040c68
+
+- PASS `python check_mcp.py` and `python check_acp.py` using their separate SDK environments. All six MCP tools, two resources and three templates were available. The source manifest matched the frozen plan, credit, opening, materials and labor. ACP handled discovery and synchronous graph queries.
+- Added an independent receipt checker and corruption fixtures for the cold traversal. Next run `python -m unittest test_delivery -q`, validate the measured receipt with its actual files, then publish both receipts and compare with the earlier trials.

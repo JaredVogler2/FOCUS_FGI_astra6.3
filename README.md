@@ -65,6 +65,13 @@ FGI_REFERENCE=results/render-verified python check_ui.py
 python workspace.py --reference results/render-verified
 ```
 
+For an extra test of delivery through the actual workspace, use a fresh directory. This deliberately runs the entire 21-path experiment before opening both clients, including the initial build, fallback and separate recovery paths.
+
+```sh
+python check_delivery.py --out results/complete-delivery
+python audit_delivery.py results/complete-delivery/report.json results/complete-delivery/delivery.json --files
+```
+
 Inspect [Scale replay](http://127.0.0.1:3000/#reference) with the results attached. Search the forecast, open the entire lead board, and reconcile consecutive cutoffs. The full documents are in `initial/full/lead.html` and `initial/full/forecast.json` under the output directory. Without an attachment the scale view displays archived measurements. The original 12-hour control remains reproducible with `python benchmark.py --out results/verified`.
 
 ## Scope and evidence

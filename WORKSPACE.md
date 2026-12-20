@@ -163,6 +163,9 @@ python workspace.py --reference results/rotation-crew
 python check_readiness.py --out results/render-verified
 python audit_report.py results/render-verified/report.json --files
 FGI_REFERENCE=results/render-verified python check_ui.py
+# Additional end-to-end check from generation through a fresh app and both clients
+python check_delivery.py --out results/complete-delivery
+python audit_delivery.py results/complete-delivery/report.json results/complete-delivery/delivery.json --files
 # Optional response validation using jsonschema 4.26.0
 python check_contracts.py
 FGI_REFERENCE=results/render-verified python check_contracts.py
@@ -172,3 +175,7 @@ python check_acp.py
 ```
 
 The scale view checks matched hashes, reconstructs normalized facts and verifies the saved forecast and lead board before exposing a page. Comparing successive sources is extra diagnostic work. No partial page stops a readiness timer. Browser simulations test small viewports and touch interactions, with Firefox using its touch-enabled narrow desktop viewport. They do not certify physical phones or external-network latency.
+
+The extra application batch starts a single monotonic clock before generating the synthetic sources. It runs all 21 paths in sequence, checks the published files, starts a new workspace with an empty journal, then navigates desktop and phone through the application. Each client reads all 52 assignments across pages, checks the corresponding CSV, visits the tracker, supply, intervention priorities and closed performance, and opens all seven full-scale lead boards. The role exercise and scale exercise have separate job populations.
+
+In `delivery.json`, all timestamps ending in `_s` except `worst_ordinary_s` are elapsed from this batch start. `benchmark_done_s` includes initial builds and exceptional recovery. Each `role_s` marks the role checks and each `elapsed_s` marks a complete 365-row board reached through the workspace. `complete_s` includes the final phone check. `charged_s` includes teardown. The 900-second batch check is additional stress testing. The ordinary shift gate still uses each path's original cutoff or first pull through its verified board. An audit can compare digests and reported clocks. Reproducing elapsed time requires a fresh measured run.
