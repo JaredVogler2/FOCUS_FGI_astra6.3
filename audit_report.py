@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from workload import SCENES, digest
@@ -16,6 +17,26 @@ def audit(report, home=None):
             raise ValueError(message)
 
     require(report["size"] == 50000 and len(rows) == 21, "reference dimensions")
+    if "shift_minutes" in report or any("shift" in r for r in rows):
+        require(report.get("shift_minutes") == 480, "unexpected shift calendar")
+        first = datetime(2031, 1, 1, 14, tzinfo=timezone.utc)
+        for r in rows:
+            require(r["scene"] in SCENES and "shift" in r, "missing shift")
+            start = first + timedelta(hours=8 * SCENES.index(r["scene"]))
+            number = {6: 1, 14: 2, 22: 3}[start.hour]
+            day = start.date() + timedelta(days=int(number == 3))
+            s = r["shift"]
+            require(
+                s["minutes"] == 480
+                and s["opening"] == start.isoformat(timespec="minutes")
+                and s["shift_number"] == number
+                and s["credit_date"] == day.isoformat()
+                and r["next_shift"] <= s["peak_credited_day"] <= r["planned"],
+                "incorrect shift attribution",
+            )
+            if home:
+                actual = json.loads((home / "source" / r["scene"]).read_bytes())[0]
+                require(actual * 60 == start.timestamp(), "wrong cutoff")
     controls = {
         "mode",
         "fetched",

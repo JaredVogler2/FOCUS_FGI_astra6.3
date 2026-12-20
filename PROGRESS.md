@@ -149,3 +149,8 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `FGI_REFERENCE=results/verified python check_ui.py` (16 views × 7 widths from 320 to 1440 px). PASS `ENGINES=chromium python check_mobile.py` and `ENGINES=firefox python check_mobile.py` at 320 and 390 px. The browser was set to Los Angeles, the synthetic site to UTC. The Mar 18 CSV included shift 3 starting Mar 17 at 22:00 and shifts 1 and 2 on Mar 18. Three plan IDs and 9,405 verified person-minutes matched.
 - FAIL `ENGINES=webkit python check_mobile.py` at startup. Playwright reported missing shared libraries on the host. An isolated headless runtime with the missing text libraries started the process but the first browser page also required GLES. No application assertions ran on those attempts.
 - Next try an isolated headless WebKit runtime with its graphics library and exercise a separate three-shift scale benchmark with staff rotating at the shift boundary. Keep the original matched 12-hour control unchanged.
+
+## Third mobile engine 1ff20db19427fb12cbd09a0ab09f6f1beceabef5
+
+- PASS `ENGINES=webkit python check_mobile.py` with Playwright WebKit 26.5 and its WPE headless libraries available via the optional WEBKIT executable override. Both 390 and 320 pixels passed the same assertions as Chromium and Firefox. On a supported host install the official WebKit runtime with its documented dependencies. No checks on physical devices.
+- Next measure both controls for the three-shift calendar. Compare all task times and outputs, verify first and third assignments cannot use each other's shift roster, and independently recompute each credit date.

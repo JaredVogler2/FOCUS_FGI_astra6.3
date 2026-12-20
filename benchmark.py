@@ -14,8 +14,9 @@ from experience_benchmark import capture_labor, evidence, load_labor
 from model import Booking, Plan, eligible
 from planner import solve
 from refresh import InvalidCache, Store
+from shift_calendar import credit
 from verify import verify, verify_board
-from workload import SCENES, capture, digest, encode, protected
+from workload import SCENES, Calendar, capture, digest, encode, protected
 
 MODES = ("full", "delta", "reuse")
 
@@ -31,7 +32,7 @@ def lead(c, p):
     )
 
 
-def board(c, p):
+def board(c, p, calendar=Calendar.CONTROL):
     work = lead(c, p)
     missing = ", ".join(
         escape(r.aircraft) for r in c.rows if r.status == "unknown_date"
@@ -53,6 +54,34 @@ def board(c, p):
         "<table><thead><tr><th>UTC start<th>End<th>Aircraft<th>Operation<th>Type"
         "<th>Crew (role)<th>Tool<th>Parts<th>Protected</tr></thead><tbody>",
     ]
+    if calendar is Calendar.THREE_SHIFT:
+        credited = credit(datetime.fromtimestamp(c.cutoff * 60, timezone.utc), c.zone)
+        lines.insert(
+            1, '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        )
+        lines.insert(
+            4,
+            "<style>body{margin:1rem}tr{break-inside:avoid} @media screen and (max-width:780px){body{margin:.5rem}thead{position:static;display:none}table,tbody,tr,td{display:block}tr{border:1px solid #bcc;margin:.7rem 0}td{overflow-wrap:anywhere}td:before{content:attr(data-label);display:inline-block;width:39%;font-weight:600}td:empty{display:none}}</style>",
+        )
+        lines[-3] = (
+            f"<p>{stamp(c.cutoff)} – {stamp(c.cutoff + calendar.value)} UTC · {len(work)} assignments"
+            f" · {len(p.blocked)} unplaced in horizon</p>"
+        )
+        lines.insert(
+            -1,
+            f"<p>Credited {credited['credit_date']} · Shift {credited['shift_number']}</p>",
+        )
+    labels = (
+        "Start UTC",
+        "End UTC",
+        "Aircraft",
+        "SOI",
+        "Type",
+        "Crew (role)",
+        "Tool",
+        "Parts",
+        "Protected",
+    )
     for b in work:
         j = c.jobs[b.key]
         values = [
@@ -66,9 +95,17 @@ def board(c, p):
             ", ".join(j.parts) or "—",
             "Yes" if b in c.locks else "",
         ]
-        lines.append(
-            "<tr>" + "".join("<td>" + escape(x) + "</td>" for x in values) + "</tr>"
+        cells = "".join(
+            (
+                f'<td data-label="{label}">'
+                if calendar is Calendar.THREE_SHIFT
+                else "<td>"
+            )
+            + escape(value)
+            + "</td>"
+            for label, value in zip(labels, values, strict=True)
         )
+        lines.append("<tr>" + cells + "</tr>")
     lines.append("</tbody></table></html>")
     return "\n".join(lines).encode()
 
@@ -108,6 +145,7 @@ def cycle(
     start = perf_counter()
     if cut_clock is not None:
         start = min(cut_clock, start)
+    calendar = store.calendar
     fallback = False
     try:
         c, fetched, reused = store.pull(root, scene, mode, pins)
@@ -138,13 +176,13 @@ def cycle(
     data = serialize(p)
     detached = restore(data)
     verify(c, detached)
-    html = board(c, detached)
+    html = board(c, detached, calendar)
     page = out / "lead.html"
     pending = out / "lead.pending"
     pending.write_bytes(html)
     rendered = pending.read_bytes()
-    verify_board(c, p, rendered)
-    if rendered != board(c, p) or html.count(b"<tr>") != len(lead(c, p)) + 1:
+    verify_board(c, p, rendered, three_shift=calendar is Calendar.THREE_SHIFT)
+    if rendered != board(c, p, calendar) or html.count(b"<tr>") != len(lead(c, p)) + 1:
         raise ValueError("board readback")
     pending.replace(page)
     ready = perf_counter() - start
@@ -197,23 +235,38 @@ def cycle(
     )
     if history is not None:
         record["experience"] = evidence(history, p, labor_hash)
-    next_work = [b for b in p.work if c.cutoff + 720 <= b.start < c.cutoff + 1440]
+    span = calendar.value
+    if calendar is Calendar.THREE_SHIFT:
+        opening = datetime.fromtimestamp(c.cutoff * 60, timezone.utc)
+        # In this UTC workload a reporting day starts at 22:00 of the prior day.
+        credited_days = Counter((b.start + 120) // 1440 for b in p.work)
+        record["shift"] = dict(
+            **credit(opening, c.zone),
+            opening=opening.isoformat(timespec="minutes"),
+            minutes=span,
+            peak_credited_day=max(credited_days.values(), default=0),
+        )
+    next_work = [b for b in p.work if c.cutoff + span <= b.start < c.cutoff + 2 * span]
     return record, next_work
 
 
-def run(size=50000, directory="results", *, experience=False):
+def run(
+    size=50000, directory="results", *, experience=False, calendar=Calendar.CONTROL
+):
     home = Path(directory)
     root = home / "source"
-    capture(root, size)
-    labor_hash = capture_labor(root, size) if experience else None
-    stores = {m: Store() for m in MODES}
+    capture(root, size, calendar)
+    labor_hash = capture_labor(root, size, calendar) if experience else None
+    stores = {m: Store(calendar) for m in MODES}
     prior = None
     report = {"python": platform.python_version(), "size": size, "rows": []}
+    if calendar is Calendar.THREE_SHIFT:
+        report["shift_minutes"] = calendar.value
     for i, scene in enumerate(SCENES):
         # Exact reservations are input facts, independent of candidate selection.
-        pins = [b for j in range(i, len(SCENES)) for b in protected(size, j)]
+        pins = [b for j in range(i, len(SCENES)) for b in protected(size, j, calendar)]
         if scene == "recovery":
-            stores = {m: Store() for m in MODES}
+            stores = {m: Store(calendar) for m in MODES}
         if scene == "fallback":
             for m in ("delta", "reuse"):
                 store = stores[m]
@@ -291,5 +344,15 @@ if __name__ == "__main__":
         action="store_true",
         help="Include clock history, credential checks and schedule-preserving crew preference",
     )
+    parser.add_argument(
+        "--three-shift",
+        action="store_true",
+        help="Run consecutive 14:00, 22:00, 06:00 UTC openings with distinct shift rosters",
+    )
     args = parser.parse_args()
-    run(args.jobs, args.out, experience=args.experience)
+    run(
+        args.jobs,
+        args.out,
+        experience=args.experience,
+        calendar=Calendar.THREE_SHIFT if args.three_shift else Calendar.CONTROL,
+    )

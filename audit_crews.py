@@ -6,7 +6,7 @@ from pathlib import Path
 
 from audit_report import audit
 from benchmark import restore
-from workload import SCENES, protected
+from workload import SCENES, Calendar, protected
 
 
 def compare_runs(control, alternative):
@@ -18,8 +18,10 @@ def compare_runs(control, alternative):
     results = []
     for i, scene in enumerate(SCENES):
         before, after = [r[scene] for r in reports]
+        calendar = Calendar(before.get("shift", {}).get("minutes", 720))
         if (
-            "experience" in before
+            before.get("shift") != after.get("shift")
+            or "experience" in before
             or "experience" not in after
             or any(
                 before[key] != after[key]
@@ -52,11 +54,11 @@ def compare_runs(control, alternative):
             if a.key != b.key or a.start != b.start:
                 raise ValueError("Changed task or time")
             if a.crew != b.crew:
-                if b.start >= start + 720:
+                if b.start >= start + calendar.value:
                     raise ValueError("Changed a forecast crew outside the lead shift")
                 changes += 1
         if (
-            not set(protected(50000, i)).issubset(right.work)
+            not set(protected(50000, i, calendar)).issubset(right.work)
             or changes != after["experience"]["changed"]
         ):
             raise ValueError("Crew or lock discrepancy")

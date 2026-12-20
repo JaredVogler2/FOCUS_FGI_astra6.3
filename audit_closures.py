@@ -2,7 +2,7 @@
 
 import argparse
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from xml.etree.ElementTree import fromstring
@@ -57,6 +57,16 @@ def check(report, prior, after, case, board):
 
     if (report["start"], report["end"]) != (stamp(t0), stamp(t1)):
         raise ValueError("Wrong shift")
+    if "shift" in case:
+        moment = datetime.fromtimestamp(t0 * 60, timezone.utc)
+        number = {6: 1, 14: 2, 22: 3}[moment.hour]
+        credited = moment.date() + timedelta(days=int(number == 3))
+        if (
+            t1 - t0 != 480
+            or report.get("shift_number") != number
+            or report.get("credit_date") != credited.isoformat()
+        ):
+            raise ValueError("Incorrect performance credit date")
     for row in report["outcomes"]:
         k = row["soi"]
         if k in seen or k not in opening or opening[k] != (row["aircraft"], None):
@@ -122,24 +132,32 @@ def check(report, prior, after, case, board):
         or any(report[k] != v for k, v in expected.items())
     ):
         raise ValueError("Closeout totals disagree with independent source evidence")
-    return {
-        k: report[k]
-        for k in (
-            "scene",
-            "previous_scene",
-            "plan_id",
-            "next_plan_id",
-            "board",
-            "earned",
-            "planned",
-            "still_open",
-            "unresolved",
-            "earned_minutes",
-            "planned_minutes",
-            "protected_earned",
-            "score",
+    return (
+        {
+            k: report[k]
+            for k in (
+                "scene",
+                "previous_scene",
+                "plan_id",
+                "next_plan_id",
+                "board",
+                "earned",
+                "planned",
+                "still_open",
+                "unresolved",
+                "earned_minutes",
+                "planned_minutes",
+                "protected_earned",
+                "score",
+            )
+        }
+        | {"other_completions": len(extras)}
+        | (
+            {k: report[k] for k in ("credit_date", "shift_number")}
+            if "shift" in case
+            else {}
         )
-    } | {"other_completions": len(extras)}
+    )
 
 
 def audit_closures(home):

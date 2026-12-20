@@ -170,7 +170,7 @@ def verify(c, plan):
     return True
 
 
-def verify_board(c, plan, data):
+def verify_board(c, plan, data, *, three_shift=False):
     """Read rendered cells back independently, including crew, timing and protection."""
     from html.parser import HTMLParser
 
@@ -229,3 +229,12 @@ def verify_board(c, plan, data):
             ]
         )
     check(parser.rows == expected, "board projection")
+    if three_shift:
+        # Independently derive the physical and credited intervals from the cutoff.
+        local = datetime.fromtimestamp(c.cutoff * 60, ZoneInfo(c.zone))
+        number = {6: 1, 14: 2, 22: 3}.get(local.hour)
+        check(number is not None and local.minute == 0, "shift cutoff")
+        day = local.date() + timedelta(days=int(number == 3))
+        check(f"<p>Credited {day} · Shift {number}</p>".encode() in data, "credit date")
+        window = f"<p>{minute(c.cutoff)} – {minute(c.cutoff + 480)} UTC · {len(expected)} assignments"
+        check(window.encode() in data, "physical window")

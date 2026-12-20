@@ -11,7 +11,7 @@ from operations import stamp
 from refresh import Store
 from shift_cycle import Completion, compare, freeze
 from verify import verify_board
-from workload import SCENES, digest, protected
+from workload import SCENES, Calendar, digest, protected
 
 
 class ReferenceView:
@@ -24,6 +24,7 @@ class ReferenceView:
         )
         self.report = json.loads(path.read_bytes())
         audit(self.report, self.home)
+        self.calendar = Calendar(self.report.get("shift_minutes", 720))
         self.lock = Lock()
         self.scene = None
         self.baselines = {}
@@ -40,12 +41,12 @@ class ReferenceView:
         pins = [
             b
             for i in range(SCENES.index(scene), len(SCENES))
-            for b in protected(50000, i)
+            for b in protected(50000, i, self.calendar)
         ]
         source = self.home / "source"
         if digest((source / scene).read_bytes()) != receipt["source"]:
             raise ValueError("Source changed")
-        c, _, _ = Store().pull(source, scene, "full", pins)
+        c, _, _ = Store(self.calendar).pull(source, scene, "full", pins)
         if "experience" in receipt:
             c, _ = load_labor(source, c, receipt["experience"]["labor"])
         root = self.home / scene / "full"
@@ -56,7 +57,7 @@ class ReferenceView:
         plan = restore(forecast)
         # The benchmark publishes observations at snapshot boundaries only.
         # Preserve original finish times. Never synthesize intermediate pull times.
-        span = 720
+        span = self.calendar.value
         confirmations = [
             Completion(k, c.jobs[k].aircraft, end, c.cutoff)
             for k, (_, end) in c.completed.items()
@@ -65,7 +66,7 @@ class ReferenceView:
         captured = freeze(
             c, plan, c.cutoff + span, confirmations, materials=receipt["source"]
         )
-        verify_board(c, plan, board)
+        verify_board(c, plan, board, three_shift=self.calendar is Calendar.THREE_SHIFT)
         shift = set(lead(c, plan))
         if (len(captured.source.open_work), len(shift), plan.total, len(plan.work)) != (
             receipt["open"],
@@ -111,6 +112,11 @@ class ReferenceView:
                     self._load(name, self._receipt(name), include_rows=False)
             before, after = self.baselines[previous], self.baselines[scene]
         result = compare(before, after.source)
+        if self.calendar is Calendar.THREE_SHIFT:
+            info = self._receipt(previous)["shift"]
+            result.update(
+                credit_date=info["credit_date"], shift_number=info["shift_number"]
+            )
         return {
             **result,
             "previous_scene": previous,

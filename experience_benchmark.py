@@ -6,10 +6,10 @@ from dataclasses import replace
 
 from experience import Clock, History, TouchPolicy
 from model import Holding
-from workload import BASE, digest, encode
+from workload import BASE, Calendar, digest, encode
 
 
-def capture_labor(root, size):
+def capture_labor(root, size, calendar=Calendar.CONTROL):
     """Fixed synthetic transactions before the first cutoff. No plan used to choose history."""
     events = []
     used = Counter()
@@ -19,15 +19,17 @@ def capture_labor(root, size):
         if n % 20 == 19 or (n // 10 + n % 10 + a) % 4:
             continue
         key = f"A{a:02}-{n:04}"
-        employee = f"SIM-P{1 + (a * 17 + n * 7) % 169:03}"
-        for _ in range(1 + n % 3):
-            start = BASE - 2840 + used[employee] * 6
-            used[employee] += 1
-            if start + 5 > BASE:
-                raise ValueError("synthetic clock overlaps next shift")
-            events.append(
-                [f"SIM-T{len(events)}", employee, key, start, start + 5, start + 5]
-            )
+        seat = 1 + (a * 17 + n * 7) % (calendar.mechanics - 1)
+        for shift in range(calendar.rotations):
+            employee = "SIM-" + calendar.person(shift, seat)
+            for _ in range(1 + n % 3):
+                start = BASE - 2840 + used[employee] * 6
+                used[employee] += 1
+                if start + 5 > BASE:
+                    raise ValueError("synthetic clock overlaps next shift")
+                events.append(
+                    [f"SIM-T{len(events)}", employee, key, start, start + 5, start + 5]
+                )
     payload = encode(events)
     (root / "labor.json").write_bytes(payload)
     return digest(payload)
@@ -67,7 +69,7 @@ def load_labor(root, c, expected_hash):
     return c, History(
         c.cutoff,
         (Clock(*x) for x in json.loads(payload)),
-        [p.bemsid for p in c.slots[0].roster.values()],
+        {p.bemsid for roster in rosters.values() for p in roster.values()},
         c.jobs,
         TouchPolicy(90, frozenset({"work"})),
     )

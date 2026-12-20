@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from fgi_scope import Event, evaluate
-from workload import assemble, digest, encode, normalize
+from workload import Calendar, assemble, digest, encode, normalize
 
 
 class InvalidCache(Exception):
@@ -41,7 +41,8 @@ def seal(entry):
 
 
 class Store:
-    def __init__(self):
+    def __init__(self, calendar=Calendar.CONTROL):
+        self.calendar = calendar
         self.entries = {}
         self.seals = {}
 
@@ -101,4 +102,8 @@ class Store:
             completed.update(entry.anchors)
         self.entries = new
         self.seals = {a: seal(e) for a, e in new.items()}
-        return assemble(cut, tuple(rows), jobs, completed, locks), fetched, reused
+        return (
+            assemble(cut, tuple(rows), jobs, completed, locks, self.calendar),
+            fetched,
+            reused,
+        )

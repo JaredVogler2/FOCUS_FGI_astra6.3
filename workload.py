@@ -2,6 +2,7 @@
 
 import json
 from datetime import datetime, timezone
+from enum import IntEnum
 from hashlib import sha256
 from pathlib import Path
 
@@ -9,6 +10,36 @@ from model import Booking, Case, Edge, Holding, Job, Person, Rule, Slot
 
 BASE = int(datetime(2031, 1, 1, 6, tzinfo=timezone.utc).timestamp() / 60)
 SCENES = ("initial", "quiet", "busy", "late", "removal", "fallback", "recovery")
+
+
+class Calendar(IntEnum):
+    """Keep the original measured control and the three-shift exercise reproducible."""
+
+    CONTROL = 720
+    THREE_SHIFT = 480
+
+    @property
+    def first(self):
+        # Begin the three-shift exercise at 14:00. The quiet cut is the 22:00 boundary.
+        return BASE if self is Calendar.CONTROL else BASE + 480
+
+    @property
+    def mechanics(self):
+        return 170 if self is Calendar.CONTROL else 146
+
+    @property
+    def inspectors(self):
+        return 14 if self is Calendar.CONTROL else 12
+
+    @property
+    def rotations(self):
+        return 1 if self is Calendar.CONTROL else 3
+
+    def person(self, shift, seat):
+        return f"P{200 * (shift % self.rotations) + seat:03}"
+
+    def cutoff(self, index):
+        return self.first + index * self.value
 
 
 def digest(data):
@@ -21,7 +52,7 @@ def encode(data):
     ).encode()
 
 
-def protected(size, shift):
+def protected(size, shift, calendar=Calendar.CONTROL):
     # Independent roots with distinct, preassigned people. The small fixture
     # uses a single pin if it lacks room for all 56 roots.
     count = (size + 29) // 30
@@ -29,14 +60,14 @@ def protected(size, shift):
     return [
         Booking(
             f"A00-{20 + 10 * (shift * width + h):04}",
-            BASE + shift * 720 + 15,
-            (f"P{1 + h:03}",),
+            calendar.cutoff(shift) + 15,
+            (calendar.person(shift, 1 + h),),
         )
         for h in range(width)
     ]
 
 
-def capture(root, size=50000):
+def capture(root, size=50000, calendar=Calendar.CONTROL):
     if not 30 <= size <= 50000 or size % 5:
         raise ValueError("choose a multiple of five from 30 to 50000")
     root = Path(root)
@@ -66,7 +97,7 @@ def capture(root, size=50000):
             events.append([BASE - 2900, 100 + 30 * n + i, "open_job", k])
         histories[a] = [rows, events]
     for i, scene in enumerate(SCENES):
-        cut = BASE + i * 720
+        cut = calendar.cutoff(i)
         changes = set(groups) if i == 0 else set()
 
         def event(a, kind, value, at=cut):
@@ -75,7 +106,7 @@ def capture(root, size=50000):
             events.append([at, 100000 + 30 * len(events) + int(a[1:]), kind, value])
 
         if i:
-            for b in protected(size, i - 1):
+            for b in protected(size, i - 1, calendar):
                 event("A00", "complete_job", b.key, b.start + 90)
         if scene == "quiet":
             event("A29", "add_constraint", "review")
@@ -86,13 +117,18 @@ def capture(root, size=50000):
                 reserved = {
                     b.key
                     for shift in range(len(SCENES))
-                    for b in protected(size, shift)
+                    for b in protected(size, shift, calendar)
                 }
                 roots = [r for r in rows if not r[3] and r[0] not in reserved]
                 for n, row in enumerate(roots[: min(16, len(rows) - 1)]):
-                    event(a, "complete_job", row[0], cut - 540 + 150 * (n // 5))
+                    finish = (
+                        cut - 540 + 150 * (n // 5)
+                        if calendar is Calendar.CONTROL
+                        else cut - 360 + 110 * (n // 5)
+                    )
+                    event(a, "complete_job", row[0], finish)
         if scene == "late":
-            event("A01", "add_constraint", "late stop", cut - 719)
+            event("A01", "add_constraint", "late stop", cut - calendar.value + 1)
             event("A02", "scheduled_date", "2030-12-24", BASE - 200)
         if scene == "removal":
             event("A01", "remove_constraint", "late stop")
@@ -127,18 +163,27 @@ def normalize(a, raw):
     return jobs, events
 
 
-def assemble(cut, rows, jobs, completed, locks=()):
+def assemble(cut, rows, jobs, completed, locks=(), calendar=Calendar.CONTROL):
     slots = []
     allowed = frozenset(r.aircraft for r in rows)
+    first = (cut - calendar.first) // calendar.value
+    if calendar is Calendar.THREE_SHIFT and calendar.cutoff(first) != cut:
+        raise ValueError("cut is off the three-shift calendar")
     for shift in range(160):
+
+        def name(n):
+            return calendar.person(first + shift, n)
+
         roster = {
-            f"P{n:03}": Person("work")
-            if n < 170
-            else Person("qa", holdings=(Holding("inspect", cut, cut + 160 * 720),))
-            for n in range(184)
+            name(n): Person("work")
+            if n < calendar.mechanics
+            else Person(
+                "qa", holdings=(Holding("inspect", cut, cut + 160 * calendar.value),)
+            )
+            for n in range(calendar.mechanics + calendar.inspectors)
         }
         for offset in [15, 165, 330]:
-            t = cut + shift * 720 + offset
+            t = cut + shift * calendar.value + offset
             slots.append(
                 Slot(
                     t,
@@ -147,8 +192,8 @@ def assemble(cut, rows, jobs, completed, locks=()):
                     allowed,
                     roster,
                     {"kit": 8},
-                    (("P000", "outside"),) if offset == 15 else (),
-                    cut + shift * 720 + 450,
+                    ((name(0), "outside"),) if offset == 15 else (),
+                    cut + shift * calendar.value + 450,
                 )
             )
     rules = {
