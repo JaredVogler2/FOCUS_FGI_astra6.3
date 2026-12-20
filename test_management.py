@@ -1,9 +1,11 @@
 """Shift-level authorization boundaries for the synthetic management projections."""
 
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import workforce
 from demo_shifts import bundle
 from experience import verify_schedule_priority
 from management import aggregate
@@ -146,6 +148,26 @@ class ManagementTest(unittest.TestCase):
                     a.bemsids, tuple(c.slots[0].roster[x].bemsid for x in a.crew)
                 )
             if shift == "day":
-                self.assertEqual(sum(r["changed"] for r in p.crew_choices.values()), 8)
+                self.assertEqual(sum(r["changed"] for r in p.crew_choices.values()), 6)
                 self.assertEqual(p.crew_choices["WO-4120"]["touches"], [6])
-                self.assertEqual(p.crew_choices["WO-4126"]["touches"], [0])
+                row = p.crew_choices["WO-4126"]
+                self.assertEqual(
+                    (row["slack_minutes"], row["mode"], row["touches"], row["changed"]),
+                    (75, "Critical", [3], False),
+                )
+                self.assertEqual(p.crew_choices["WO-4182"]["touches"], [0])
+
+    def test_prior_twelve_hour_calendar_control(self):
+        # Preserve the prior 315-minute margin and eight-change gate on the original slot grid.
+        c = bundle("day")[0]
+        slots = tuple(
+            replace(s, start=s.start + 240 * s.shift, end=s.end + 240 * s.shift)
+            for s in c.slots
+        )
+        c = replace(c, slots=slots)
+        p = solve(c, experience=workforce.history(c))
+        verify_schedule_priority(c, solve(c), p)
+        self.assertEqual(sum(r["changed"] for r in p.crew_choices.values()), 8)
+        self.assertEqual(p.crew_choices["WO-4120"]["touches"], [6])
+        self.assertEqual(p.crew_choices["WO-4126"]["slack_minutes"], 315)
+        self.assertEqual(p.crew_choices["WO-4126"]["touches"], [0])

@@ -121,3 +121,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS at 4bad51fe19e23c20471e53821b4149edc762e560 using `python -m unittest -q` and `python -O -m unittest -q` (75 each). Confirmed SOI-specific posted transaction counts and position, MBU and full-site totals. The earlier two-shift date assumptions are retained in that revision for comparison.
 - PASS at bd9561f85c9440f8a60e5548448e6c4444ee614a using `python benchmark.py --out results/crew-smoke --experience --jobs 3000` (21 paths). Started `python benchmark.py --out results/crew-verified --experience` on the original matched synthetic benchmark clock. The new role calendar is independent.
 - Next exercise physical 06:00, 14:00 and 22:00 role cutoffs and assign third shift to the next local reporting date. Preserve the prior checks for assignment identity, exposure and schedule integrity.
+
+## Third-shift trial 0d402e9bf862d414a33b6f660794e3e7ae4dcef6
+
+- PASS `python -m unittest test_credit -v` for Sunday to Monday, Wednesday to Thursday, month, leap year and year boundaries, morning/evening cutoffs, local daylight transitions and separation of 744 eligibility from credit dates.
+- FAIL `python -m unittest -q` (76 of 77 passed). The original 12-hour fixture expected eight crew changes. The 8-hour grid produced six. The dependent window on WO-4126 moved 240 minutes closer when the second shift began at 14:00. Its free margin changed from 315 to 75 minutes, so moving a three-touch mechanic off that critical job to give a zero-touch mechanic practice would be wrong.
+- Next retain the exact old 12-hour control and add the stricter 8-hour check for six changes and no displacement of that critical assignment. No scheduling or eligibility rule should change to obtain the old count.
