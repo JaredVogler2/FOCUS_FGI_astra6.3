@@ -2,7 +2,7 @@
 
 import json
 from functools import lru_cache
-from typing import Literal
+from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
@@ -26,23 +26,23 @@ def model(shift: Shift):
 read = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
 
 
-@mcp.tool(annotations=read)
-def trace_job(job_id: str, shift: Shift = "day") -> dict:
+@mcp.tool(annotations=read, structured_output=True)
+def trace_job(job_id: str, shift: Shift = "day") -> dict[str, Any]:
     """Trace a SOI (job ID) to its aircraft, predecessors, shortages and downstream work."""
     return model(shift)[0].trace(job_id.upper())
 
 
-@mcp.tool(annotations=read)
+@mcp.tool(annotations=read, structured_output=True)
 def ask_focus(
     question: str, context: str = "", shift: Shift = "day", elapsed: int | None = None
-) -> dict:
+) -> dict[str, Any]:
     """Query the synthetic graph. Pass elapsed 0–479 to include intrashift evidence."""
     network, baseline = model(shift)
     view = observe(network.data, baseline, elapsed) if elapsed is not None else None
     return network.ask(question, context, progress=view)
 
 
-@mcp.tool(annotations=read)
+@mcp.tool(annotations=read, structured_output=True)
 def lead_assignments(
     aircraft: str = "",
     person: str = "",
@@ -50,7 +50,7 @@ def lead_assignments(
     soi: str = "",
     line_number: str = "",
     bemsid: str = "",
-) -> dict:
+) -> dict[str, Any]:
     """Find verified next-shift bookings by aircraft, SOI, line, BEMSID or full crew name."""
     network, baseline = model(shift)
     return {
@@ -71,8 +71,10 @@ def lead_assignments(
     }
 
 
-@mcp.tool(annotations=read)
-def mechanic_history(bemsid: str, soi: str = "", shift: Shift = "day") -> dict:
+@mcp.tool(annotations=read, structured_output=True)
+def mechanic_history(
+    bemsid: str, soi: str = "", shift: Shift = "day"
+) -> dict[str, Any]:
     """Read posted touches on exact SOIs. Off-shift history cannot qualify a mechanic."""
     data = model(shift)[0].data
     if not bemsid.strip():
@@ -82,7 +84,7 @@ def mechanic_history(bemsid: str, soi: str = "", shift: Shift = "day") -> dict:
     )
 
 
-@mcp.tool(annotations=read)
+@mcp.tool(annotations=read, structured_output=True)
 def closed_performance(
     shift: Shift = "day",
     period: Literal["shift", "day", "range"] = "shift",
@@ -94,7 +96,7 @@ def closed_performance(
     unit: str = "",
     group: str = "team",
     plan_id: str = "",
-) -> dict:
+) -> dict[str, Any]:
     """Pool only closed shifts by credit date or inclusive range. Duty 3 starts the prior day at 22:00."""
     data = model(shift)[0].data
     q = dict(period=period, duty=duty, level=level, unit=unit, group=group)
@@ -110,14 +112,14 @@ def closed_performance(
     return result
 
 
-@mcp.tool(annotations=read)
+@mcp.tool(annotations=read, structured_output=True)
 def priority_work(
     shift: Shift = "day",
     elapsed: int | None = None,
     view: Literal["cutoff", "open", "attention"] = "cutoff",
     level: str = "fgi",
     unit: str = "",
-) -> dict:
+) -> dict[str, Any]:
     """Review cutoff priorities or provisional open/attention rows for a team, position or MBU."""
     network, baseline = model(shift)
     progress = observe(network.data, baseline, elapsed) if elapsed is not None else None

@@ -69,6 +69,7 @@ async def check():
         async def tool(name, **params):
             result = await client.call_tool(name, params)
             assert not result.isError
+            assert isinstance(result.structuredContent, dict)
             return result.structuredContent
 
         crew = await tool("lead_assignments", bemsid="SIM-M004", soi="WO-4120")

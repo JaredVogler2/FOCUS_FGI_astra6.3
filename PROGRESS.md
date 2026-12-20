@@ -171,3 +171,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `FGI_REFERENCE=results/verified python check_ui.py` (16 views × 7 widths), `ENGINES=chromium,webkit,firefox python check_mobile.py` (6 touch runs) using the installed browser executables and `node --check web/app.js && node --check web/management.js`. A bookmarked daily report reloads with 109 of 125 SOIs. Original closeout exports include BEMSID, frozen organization, credit date and shift. An off-shift worker with nine touches appears only when the phone directory includes the appropriate duty roster.
 - Verified the feature branch head and new listener with 72 synthetic staff, 24 currently rostered. The two planning cutoffs agree on the prior frozen plan ID.
 - Next bind the same date, organization and observation scopes to read-only integration clients and identify incomplete credit days.
+
+## Integration trial 3e17a1cda2cd5d122ac88b04b18c2b6f93da9501
+
+- PASS `python -m unittest -q` (84), `ruff check *.py` and `python check_acp.py` with the optional SDK. Day coverage and per-position summaries, third-shift attribution, scoped provisional priorities, credited shift lookups and exact SOI history were checked.
+- FAIL `python check_mcp.py` on the new structured client assertion. Discovery worked and the original text responses passed. The SDK provided no structured object for a bare dictionary return type. The test failed before checking the mechanic history and score objects.
+- Next declare the response object type explicitly on all six read-only tools and re-run both clients, preserving the text and structured checks.
