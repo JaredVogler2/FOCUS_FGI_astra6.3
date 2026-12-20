@@ -56,6 +56,16 @@ A **touch** is one distinct, valid, positive-duration posted clock transaction o
 
 Touch count measures exposure. Rework, split clocks and interruptions can increase it. A fresh unique SOI may have no history. Validate against duration, first-pass quality and supervision needs before treating it as a proficiency signal. No tenure, pay or individual performance grades are inferred.
 
+### Which job could delay a release?
+
+Open the [opening analysis](http://127.0.0.1:3000/?work=impact&elapsed=0#priorities) or [noon list](http://127.0.0.1:3000/?work=impact#priorities). Choose **If missed** under Work list. The tracker removes confirmed assignments from this list. Its timestamps do not enter the scenarios. An individual assignment's detail panel can also open the original analysis after a confirmation.
+
+Each exercise delays one SOI and its current-shift descendants until at least the next cutoff. It pins every unaffected shift booking, prevents backfill and preserves existing hard constraints. A protected booking on the affected path stops the simulation. The solver recomputes a conditional forecast from the opening inputs. The independent verifier checks the result against the original rules and the additional scenario restrictions. No alternative is written as a plan, acceptance or observation.
+
+At opening, WO-4120 affects WO-4123 and WO-4126. All 49 independent bookings stay fixed. The missed chain moves the modeled AC-202 release 480 minutes later and adds 3,360 synthetic units for that aircraft. Costs for only five of the 12 aircraft are comparable. The total fleet difference is unknown. At noon, WO-4120 has source confirmation. The remaining WO-4126 scenario shows an increase of 1,155 units for a 165-minute delay.
+
+Escalate protected work, missing recoveries and lost release coverage. For later releases, the list highlights the largest individual aircraft increase in each scenario. The details include changes to other aircraft, including improvements. Unpriced scenarios remain visible. A zero increase for one aircraft gives no assurance that another release is safe. Scenarios overlap and must never be added. They measure forecast sensitivity given a missed job. They cannot establish actual cost, causation or an employee's performance.
+
 ### One score with a traceable denominator
 
 For each plan, reconcile its original assignments against the **next source cutoff**. Use completions with matching SOI and aircraft, physical finish in (opening, closing] and observation by closing. Credit the original duration times crew size exactly once. Missing rows without proof stay unresolved and withhold the affected score. New jobs, self-reports and unrelated completions cannot earn planned credit. Copying or comparing two dispatch lists alone would lose the distinction between blocked and finished work.
@@ -87,6 +97,8 @@ Production integration would require authorized feeds, identity and field-level 
 
 ## Integration contract
 
+Bookmark a replay time with `?shift=night&elapsed=0#tracker`. Priority links accept `work=open`, `attention`, `impact`, `assigned` or `blocked`. Invalid date or organization links show an error before displaying a score.
+
 OpenAPI is served at `/openapi.json`. All paths in the table use the `/api/v1` prefix. The four selectable role snapshots are `?shift=day` (default), `second`, `night` and `following`. The lookup key is a replay selector. Use the returned `shift_number` and `credit_date` for reporting. Match responses by revision and frozen plan ID before combining facts. Send JSON bodies for writes. Writes are confined to the exercise journal.
 
 |Path|Contract|
@@ -98,11 +110,12 @@ OpenAPI is served at `/openapi.json`. All paths in the table use the `/api/v1` p
 |GET /jobs/{id}|SOI, aircraft, predecessor paths and causes.|
 |GET /tracker|Supply `elapsed` in the range 0–479 for provisional totals, reports, ETRAC changes and assignment evidence. The end of the shift belongs to the next source snapshot.|
 |GET /priorities|Opening work ordered by exposure. Excludes forecasts. With `elapsed`, set `view=open` to omit confirmed work or `view=attention` for overdue or blocked dispatch assignments.|
+|GET /miss-impact|Read-only cutoff sensitivity for each frozen SOI. Filter by `soi`, `level` and `unit`. Each record gives its affected set, protected conflicts, independent bookings kept and per-aircraft changes if the alternative verified. `fleet_delta` requires both full totals.|
 |GET /etracs, /shortages|Revision history known at opening or at optional `elapsed`. Exact `etrac_id`, `part_number`, `line_number` and `soi` filters. Shortages returns active opening impacts with receipt simulations.|
 |GET /mechanics, /labor|Search mechanics by `bemsid`, `soi`, `team` or `duty` (all, on, 1, 2, 3). Labor requires both BEMSID and SOI and returns the underlying posted clock entries.|
 |GET /performance, /rollup|History and latest close or period-specific closed performance. Use `period=shift` and optional `plan_id`, `period=day&date=YYYY-MM-DD` or `period=range&start=...&end=...`. Optional duty 1, 2, 3 or all. Group by team, superintendent or MBU. `coverage` reports expected and closed shifts.|
 |GET /fleet, /customer|Internal forecast or limited lookahead. An unresolved finish or cost is null.|
-|GET /reference, /reference/closure|Independent scale evidence. Specify `scene` and optionally `status`, `q` and `offset`. Pages contain up to 25 jobs. A prior-board comparison requires the original run directory.|
+|GET /reference, /reference/closure|Independent scale evidence. Specify `scene` and optionally `status`, `q` and `offset`. Pages contain up to 25 jobs. A prior-board comparison requires the original run directory. With no attachment the dashboard requests `sample=current` for the latest three-shift display measurements. The default API sample is the original file control.|
 |GET /reference/board|Complete verified static HTML from an attached experiment for `scene`. Independent of page and search filters. The scale summary includes `display_timing` only for browser-measured runs.|
 |GET /reviews, /events, /handoffs|Review threads and events include earlier plans in this archive through the selected snapshot. Each thread includes `origin`, `evidence`, `carried` and `history`. Use integer cursor `after` within a snapshot. Handoffs are specific to one plan.|
 |POST /reviews|New ticket with revision, job, actor, kind and note. Supply related SOI and relation for precedence or observed minutes for duration. Reply with revision, ticket, version, actor, state and note.|
@@ -116,6 +129,7 @@ base=http://127.0.0.1:3000/api/v1
 curl -s "$base/calendar?at=2026-12-20T22:00:00Z"
 curl -s "$base/etracs?line_number=0205&soi=WO-4186&elapsed=360"
 curl -s "$base/dispatch?bemsid=SIM-M004&soi=WO-4120"
+curl -s "$base/miss-impact?soi=WO-4120"
 curl -s "$base/labor?bemsid=SIM-M004&soi=WO-4120"
 curl -s "$base/priorities?level=team&unit=Structures&elapsed=360&view=attention"
 curl -s "$base/rollup?shift=following&period=day&date=2031-03-18&level=mbu&unit=Assembly&group=superintendent"
@@ -124,9 +138,9 @@ curl -s "$base/ask" -H 'Content-Type: application/json' -d '{"question":"Which S
 
 ### Agent clients
 
-Ask FOCUS uses deterministic graph traversal and keyword matching. Try `Why WO-4111?`, `Which part?`, `Touches for SIM-M004 on WO-4120`, `FGI score 2031-03-18` or `Sunday 10pm credit date`. It has no external model, arbitrary query execution or authority to change evidence.
+Ask FOCUS uses deterministic graph traversal and keyword matching. Try `What if WO-4120 slips?`, `Why WO-4111?`, `Which part?`, `Touches for SIM-M004 on WO-4120`, `FGI score 2031-03-18` or `Sunday 10pm credit date`. It has no external model, arbitrary query execution or authority to change evidence.
 
-- **Model Context Protocol** uses stdio. With `mcp==1.29.0`, configure a client to run `python /absolute/path/to/agent_stdio.py`. The six read-only tools are `trace_job`, `lead_assignments`, `ask_focus`, `mechanic_history`, `closed_performance` and `priority_work`. Tools support structured objects and text. Resources include `fgi://snapshot/customer`, `fgi://snapshot/sources`, `fgi://shift/{shift}/baseline`, `fgi://shift/{shift}/closure` and `fgi://shift/{shift}/tracker/{elapsed}`. This process rebuilds the synthetic cutoffs independently and excludes local journal writes.
+- **Model Context Protocol** uses stdio. With `mcp==1.29.0`, configure a client to run `python /absolute/path/to/agent_stdio.py`. The six read-only tools are `trace_job`, `lead_assignments`, `ask_focus`, `mechanic_history`, `closed_performance` and `priority_work`. Tools support structured objects and text. Set `include_miss=true` on `trace_job` to inspect an assigned job’s cutoff sensitivity. Resources include `fgi://snapshot/customer`, `fgi://snapshot/sources`, `fgi://shift/{shift}/baseline`, `fgi://shift/{shift}/closure` and `fgi://shift/{shift}/tracker/{elapsed}`. This process rebuilds the synthetic cutoffs independently and excludes local journal writes.
 - **ACP** means Agent Communication Protocol in this exercise. The service supports GET `/ping`, `/agents`, `/agents/fgi-guide` and synchronous POST `/runs` with one plain-text question. Streaming, stored runs, cancellation, sessions and other ACP variants are outside this subset. No external agent endpoint is contacted.
 
 ```sh
@@ -138,7 +152,7 @@ curl -s http://127.0.0.1:3000/runs -H 'Content-Type: application/json' -d '{"age
 Run `python -m unittest -v` for the standard-library suite. Optional browser checks use Playwright 1.62.0, a compatible local Chromium and installed Firefox and WebKit engines. Override `CHROMIUM`, `FIREFOX` or `WEBKIT` with an executable path as needed. The test creates a separate temporary database. Use isolated Python environments for SDKs whose dependency ranges differ.
 
 ```sh
-python check_ui.py
+FGI_SCREENSHOTS=results/screens python check_ui.py
 ENGINES=chromium,webkit,firefox python check_mobile.py
 # Attach the three-shift 50k run generated by the README commands
 FGI_REFERENCE=results/rotation-crew python check_ui.py

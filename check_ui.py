@@ -13,6 +13,46 @@ from playwright.sync_api import expect, sync_playwright
 from workspace import serve
 
 
+def capture_views(browser, url, folder):
+    """Optional documentation screenshots from fresh, verified synthetic views."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, route, selector, content in (
+        ("overview", "", "#overviewPulse", "31/33"),
+        (
+            "mobile-priorities",
+            "?work=impact#priorities",
+            ".priorityCard",
+            "+1,155 units",
+        ),
+        ("mobile-tracker", "#tracker", "#tracking", "180 minutes outstanding"),
+        (
+            "mobile-performance",
+            "?shift=following&period=day&date=2031-03-18#performance",
+            ".gauge",
+            "86.7",
+        ),
+    ):
+        phone = name.startswith("mobile")
+        page = browser.new_page(
+            viewport={
+                "width": 390 if phone else 1440,
+                "height": 860 if phone else 1000,
+            },
+            is_mobile=phone,
+            has_touch=phone,
+            device_scale_factor=2 if phone else 1,
+        )
+        try:
+            page.goto(url + route)
+            expect(page.locator(selector).first).to_contain_text(content)
+            page.evaluate("document.fonts.ready")
+            page.screenshot(
+                path=folder / (name + ".png"), animations="disabled", scale="css"
+            )
+        finally:
+            page.close()
+
+
 def exercise(browser, url):
     page = browser.new_page(viewport={"width": 1440, "height": 980})
     page.set_default_timeout(3500)
@@ -347,6 +387,12 @@ if __name__ == "__main__":
         try:
             chromium = os.getenv("CHROMIUM", "/usr/bin/chromium")
             b = pw.chromium.launch(executable_path=chromium)
+            if os.getenv("FGI_SCREENSHOTS"):
+                capture_views(
+                    b,
+                    f"http://127.0.0.1:{server.server_port}/",
+                    Path(os.environ["FGI_SCREENSHOTS"]),
+                )
             exercise(b, f"http://127.0.0.1:{server.server_port}/")
             b.close()
         finally:

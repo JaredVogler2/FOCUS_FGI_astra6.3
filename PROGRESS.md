@@ -257,3 +257,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python -m unittest test_management.ManagementTest.test_sunday_and_wednesday_rollups_use_following_credit_day -q`. The Monday and Thursday shifts earned 21 and 22 of 28 jobs in the historical replay. Both were excluded from the previous day across all groupings.
 - FAIL `ENGINES=chromium,webkit,firefox python check_mobile.py` on WebKit at 320 px after both Chromium widths and WebKit at 390 px passed. The shift-type control needed 144 px in a 129 px field. The scorecard filter panel measured 296 px in a 294 px box. The test stopped before Firefox.
 - e0fe6bb2b6161efef029aab9126bd3c8ac259ee2 also added the archived three-shift view and original control switch. PASS `node --check web/app.js` and `ruff check *.py`. Next give narrow filters a full row, keep the existing overflow assertion and rerun all three engines plus the default workspace.
+
+## Weekday credit on mobile d1f1106b7688f137427e0b346396f2b62a37ec10
+
+- PASS `ENGINES=chromium,webkit,firefox python check_mobile.py`. All six journeys passed the existing document and panel width checks. Verified the Sunday 22:00 and Wednesday 22:00 scorecards on phones configured for a different local time zone. Verified the 22:00 third-shift opening on reload, the protected-work escalation, the opening WO-4120 case and the unconfirmed WO-4126 case.
+- Added a walkthrough, reproducible screenshot option, command sets for all three calendars and staffing comparisons, and the closed and provisional performance boundaries.
+- Next check the unattached three-shift summary, capture the role exercise and confirm the matched order replicates.

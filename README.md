@@ -1,30 +1,65 @@
 # FOCUS FGI
 
-Synthetic-only scheduling research. No operational data, connectors, runner configuration, or dispatch authorization belongs in this public repository.
+FOCUS FGI builds a verified next-shift work list and a separate fleet forecast using synthetic aircraft, jobs, crews and events. The scheduler minimizes modeled lateness beyond scheduled 744 among the feasible plans it evaluates. This public exercise contains no operational data, production configuration or live connectors. It confers no dispatch authority.
 
-## Interactive workspace
+## Open the workspace
 
-Run `python workspace.py` and open [FOCUS FGI](http://127.0.0.1:3000/). This local simulation includes dispatch, mechanic handoffs, a customer lookahead, supply-chain receipt scenarios, QA, support, engineering feedback, team performance and a graph-based assistant. Use only synthetic entries. The role selector and actor names are for demonstration. No sign-in, access controls, outbound messages or operational writes are implemented.
-
-To browse the 50,000-job run, first run the reference benchmark below, then use `python workspace.py --reference results/reference`. Without that directory the scale view shows the checked-in measurements. The 12-aircraft interactive example is a separate verified plan.
-
-See [workspace guide and API contract](WORKSPACE.md) for the score, tradeoffs, optional MCP and ACP checks and reproducible browser tests.
-
-![Synthetic FGI shift overview with score, priority work and aircraft at risk](evidence/overview.png)
-
-## Run locally
-
-Use Python 3.12 and system IANA time zones. No package install, network access or services are needed.
+Use Python 3.12 with system IANA time zones. The application and core tests use the standard library.
 
 ```sh
 python -m unittest -v
 python replay.py
-python benchmark.py --jobs 3000 --out results/smoke
-python benchmark.py --out results/reference
-python audit_report.py results/reference/report.json --files
+python workspace.py
 ```
 
-The reference benchmark generates a 30-aircraft source and runs seven cuts through three independently maintained refresh paths. Inspect `results/reference/initial/full/lead.html` for the complete first-shift roster, `forecast.json` beside it for the full horizon, and `results/reference/report.json` for timings and matched-output checks. Use a fresh output directory for each experiment. A failed run can leave diagnostic files. Only a successful exit passes the benchmark. See [results](RESULTS.md), [rule inventory and limits](CONSTRAINTS.md) and [reproduction log](PROGRESS.md).
+Open [Shift overview](http://127.0.0.1:3000/). The 12-aircraft role exercise starts with 52 assigned jobs, 63 additional placements in the forecast and 29 blocked SOIs. The synthetic site uses UTC. Select a shift to move through the replay. See [the walkthrough and API contract](WORKSPACE.md), [measured results](RESULTS.md), [rule inventory and gaps](CONSTRAINTS.md) and [reproduction log](PROGRESS.md).
+
+![Shift overview with intrashift progress, last closed score, exposure and priority work](evidence/overview.png)
+
+|When|What to check|
+|---|---|
+|Before shift|[Lead dispatch](http://127.0.0.1:3000/#dispatch) has the frozen SOIs, mechanics, times, required qualifications and protected commitments. [Mechanic history](http://127.0.0.1:3000/#mechanics) traces touches to individual posted clock transactions by BEMSID and exact SOI.|
+|During shift|[Shift tracker](http://127.0.0.1:3000/#tracker) replays source confirmations, self-reports and newly blocked work without changing commitments. [If missed](http://127.0.0.1:3000/?work=impact#priorities) shows which unconfirmed jobs could push releases later.|
+|At the next cutoff|[Performance](http://127.0.0.1:3000/?shift=second#performance) closes the prior plan against the new source evidence. Review every SOI in the delta. The next shift has its own plan.|
+|Across shifts|[Daily performance](http://127.0.0.1:3000/?shift=following&period=day&date=2031-03-18#performance) pools earned and planned minutes for a single score, with shift, date range, team, superintendent position and MBU filters. Incomplete periods show coverage.|
+|When support is needed|[Supply chain](http://127.0.0.1:3000/#supply) shows synthetic ETRAC impacts by part, line number and SOI with estimated arrival (ECD). [Quality](http://127.0.0.1:3000/#quality), [support](http://127.0.0.1:3000/#support) and [engineering](http://127.0.0.1:3000/#engineering) can review issues across shifts. [Customer lookahead](http://127.0.0.1:3000/customer) omits internal economics and personnel.|
+
+**Third shift opens at 22:00 site time on the prior day.** [Sunday 22:00 counts for Monday](http://127.0.0.1:3000/?period=day&date=2031-03-17&duty=3#performance). [Wednesday 22:00 counts for Thursday](http://127.0.0.1:3000/?period=day&date=2031-03-13&duty=3#performance). In the synthetic first and second shift calendar, 06:00 and 14:00 are the other openings. Reporting credit never advances the physical 744 gate.
+
+A Shop Order Identifier (SOI) is the job itself. Match the assigned team, shift roster, full-window task certifications and all other hard rules before considering touches. A separate preference pass may favor more touches below 90 minutes of estimated slack and fewer at or above that threshold. The threshold is synthetic. Every task time, protected assignment, forecast crew, release and cost must survive verification. A touch measures exposure only.
+
+The app offers a source catalog, OpenAPI, an evidence-based graph assistant, read-only MCP over stdio and a synchronous Agent Communication Protocol subset. Actor selection is a demonstration. There is no sign-in, access enforcement, outbound delivery or production write path. Use only synthetic entries.
+
+## Reproduce the scale runs
+
+Each run creates a separate local source, manifests and output directories for all seven cuts and three refresh paths. Use fresh directories so failed trials remain available. A partial output is insufficient. Check the exit code and audit the artifacts.
+
+```sh
+# Small trial
+python benchmark.py --jobs 3000 --three-shift --experience --out results/smoke
+
+# Matched 50,000-job controls, without and with the assignment preference
+python benchmark.py --three-shift --out results/rotation-control
+python benchmark.py --three-shift --experience --out results/rotation-crew
+python audit_report.py results/rotation-crew/report.json --files
+python audit_crews.py results/rotation-control results/rotation-crew
+python audit_closures.py results/rotation-crew
+python workspace.py --reference results/rotation-crew
+```
+
+For complete readiness testing, install the optional browser tools described in [the guide](WORKSPACE.md). The first command times every desktop and phone cell. Use the additional two runs to rotate refresh order in every scenario.
+
+```sh
+python check_readiness.py --out results/render-verified
+python audit_report.py results/render-verified/report.json --files
+python check_readiness.py --out results/render-1 --order-offset 1
+python check_readiness.py --out results/render-2 --order-offset 2
+python audit_series.py results/render-verified/report.json results/render-1/report.json results/render-2/report.json --files
+FGI_REFERENCE=results/render-verified python check_ui.py
+python workspace.py --reference results/render-verified
+```
+
+Inspect [Scale replay](http://127.0.0.1:3000/#reference) with the results attached. Search the forecast, open the entire lead board, and reconcile consecutive cutoffs. The full documents are in `initial/full/lead.html` and `initial/full/forecast.json` under the output directory. Without an attachment the scale view displays archived measurements. The original 12-hour control remains reproducible with `python benchmark.py --out results/verified`.
 
 ## Scope and evidence
 
@@ -42,8 +77,8 @@ At each site-local cutoff admit all aircraft with open work whose scheduled 744 
 
 ## Timing contract
 
-The source simulator writes immutable aircraft shards and per-cut manifests before measurement. Its UTC clock advances by 12 hours per shift. The simulated cutoff coincides with the first local pull. `cycle` also accepts an earlier monotonic cutoff and charges that time. The clock includes manifest and shard reads, hashing, replay, resource construction, planning, validation, serialization, complete HTML file creation, readback, verification and rename. Forecast readiness is cumulative from the same start through verified JSON publication. The board waits for the full search. Neither a query nor a partial board stops the clock.
+The source simulator writes immutable aircraft shards and per-cut manifests before measurement. The three-shift workload advances by eight hours. The original control uses 12 hours. The simulated cutoff coincides with the first local pull. `cycle` also accepts an earlier monotonic cutoff and charges that time. The clock includes manifest and shard reads, hashing, replay, resource construction, planning, validation, serialization, complete HTML file creation, readback, verification and rename. Forecast readiness is cumulative from the same start through verified JSON publication. The board waits for the full search. Neither a query nor a partial board stops the clock.
 
 Full reads all shards. Delta fetches only changed shards and replays all cached history. Reuse also checks content and derived-state hashes, same UTC site day, forward cutoff and absence of newly visible events before reusing an aircraft's eligibility and completion anchors. Jobs, calendars, crew and cross-aircraft schedules are rebuilt in every mode. The cache is local to one run with fixed code and policies. A damaged entry triggers a fresh complete pull within the original timer. A corrupt source fails closed. Compared paths must agree on source, candidate economics, board and forecast hashes.
 
-Initial build and a separate cold recovery are outside the ordinary 900-second gate. The injected fallback remains inside it. The benchmark measures offline file readiness on one machine. Live source latency, operator rendering and production end-to-end performance remain untested.
+Initial build and a separate cold recovery are outside the ordinary 900-second gate. The injected fallback remains inside it. The standard-library benchmark measures verified file publication. The optional Chromium benchmark requires complete desktop and phone readback over local HTTP, with a second check that the last SOI and crew are reachable. The phone timestamp includes desktop verification. Live source latency, physical phones, external delivery and production approval remain untested.
