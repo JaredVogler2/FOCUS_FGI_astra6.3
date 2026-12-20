@@ -189,3 +189,8 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - All 42 paths passed. Each active shift uses a distinct roster with 146 mechanics and 12 inspectors. At the initial cut 50,000 jobs were placed, all 30 aircraft had modeled release dates, and the selected order cost 4,828,185 versus 6,130,275 units. The initial peak was 1,157 jobs per credit date. Incomplete cuts retain unknown fleet totals. Both fallback paths include the original failed attempt.
 - On 71,265 synthetic labor-clock entries, crew selection changed 76 assignments for the initial and quiet cuts and 81 on each remaining cut. No task time, protected assignment, finish or penalty changed. All 365 entries on each of six prior boards reconciled to raw observations. Third shift at 22:00 Jan 1 was credited to Jan 2. Worst ordinary boards were 15.3267 s for the control and 22.6768 s with experience. The latter forecast took 26.6640 s. See RESULTS.md for the distinct initial, recovery and in-cycle timings.
 - Next verify the received evidence on the scale view and preserve the original control browser gates.
+
+## Evidence checks 4a70ddd3e1e17819c06b2c2f55fe797862e9b67e
+
+- PASS `python -m unittest test_rotations -q`, `ruff check *.py` and `git diff --check`. Reject incorrect credit date, shift or physical opening even if all three matched paths have the same defect. Independently verify the protected paths and the six adjacent credit windows in the checked-in 50k receipts.
+- Next filter the overview and dispatch together, show provisional attention beside closed performance and ensure the scale viewer can read both the legacy and rotation runs.

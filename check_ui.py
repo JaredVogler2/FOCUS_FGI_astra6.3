@@ -1,6 +1,7 @@
 """Optional Playwright acceptance suite. Uses its own temporary review store."""
 
 import csv
+import json
 import os
 import re
 from pathlib import Path
@@ -197,6 +198,26 @@ def exercise(browser, url):
     go("reference")
     expect(loc("#reference")).to_contain_text("50,000", timeout=15000)
     if os.getenv("FGI_REFERENCE"):
+        three_shift = (
+            json.loads(
+                (Path(os.environ["FGI_REFERENCE"]) / "report.json").read_bytes()
+            ).get("shift_minutes")
+            == 480
+        )
+        if three_shift:
+            expect(loc(".evidenceClock")).to_contain_text("Jan 1 · 2nd shift")
+            expect(loc(".evidenceClock")).to_contain_text("1,157 jobs per credited day")
+            loc('[data-select="Replay cut"]').select_option("quiet")
+            expect(loc(".evidenceClock")).to_contain_text(
+                "Jan 2 · 3rd shift", timeout=15000
+            )
+            expect(loc(".evidenceClock")).to_contain_text(
+                "Physical start Jan 1 · 22:00"
+            )
+            loc('[data-select="Replay cut"]').select_option("initial")
+            expect(loc(".evidenceClock")).to_contain_text(
+                "Jan 1 · 2nd shift", timeout=15000
+            )
         loc("#replay input").fill("A00-0020")
         click("#replay button")
         expect(loc("#reference")).to_contain_text("A00-0020")
@@ -204,10 +225,15 @@ def exercise(browser, url):
         loc('[data-select="Replay cut"]').select_option("late")
         expect(loc("#reference")).to_contain_text("49,512", timeout=15000)
         click('[data-action="scaledelta:late"]')
-        expect(loc("#deltaCount")).to_have_text("425 of 425 assignments", timeout=15000)
+        expect(loc("#deltaCount")).to_have_text(
+            "365 of 365 assignments" if three_shift else "425 of 425 assignments",
+            timeout=15000,
+        )
         loc('[data-select="Delta status"]').select_option("Completed")
         expect(loc(".deltaRow")).to_have_count(8)
-        expect(loc("#drawer")).to_contain_text("720 / 38,610")
+        expect(loc("#drawer")).to_contain_text(
+            "720 / 33,210" if three_shift else "720 / 38,610"
+        )
         page.keyboard.press("Escape")
     for w in [1440, 1024, 768, 428, 390, 360, 320]:
         page.set_viewport_size({"width": w, "height": 870})

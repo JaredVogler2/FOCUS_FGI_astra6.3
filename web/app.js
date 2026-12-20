@@ -209,6 +209,17 @@ function chart(series = D.trend) {
           : `M${a},${b}`,
     )
     .join(" ");
+  const labels = new Set();
+  let lastX = Infinity;
+  for (let i = values.length - 1; i >= 0; i--) {
+    if (
+      values[i].credit_date !== values[i + 1]?.credit_date &&
+      lastX - x(i) >= 60
+    ) {
+      labels.add(i);
+      lastX = x(i);
+    }
+  }
   return `<section class="panel chart"><div class="between"><h2>Performance trend ${info(helpScore)}</h2>${choose("Chart range", ["14 shifts", "7 shifts"], chartRange + " shifts")}</div>
  <div class="legend"><span><i></i>Shift score</span><span><i class="dashed"></i>Target 90</span></div>
  <svg viewBox="0 0 ${w} ${h}" role="group" aria-label="Review a closed shift">
@@ -222,40 +233,86 @@ function chart(series = D.trend) {
        i,
      ) => `<g tabindex="0" role="button" data-action="delta:${r.plan_id}" aria-label="Review ${creditLabel(r)}, score ${r.score ?? "withheld"}" data-tip="${creditLabel(r)} · Score ${r.score ?? "withheld"} · Review SOIs">
  ${r.score === null ? `<text x="${x(i)}" y="${h - B - 5}" text-anchor="middle">?</text>` : `<circle cx="${x(i)}" cy="${y(r.score)}" r="${r.selected || i === values.length - 1 ? 5 : 3.4}" fill="${r.selected || i === values.length - 1 ? "#2867ef" : "white"}" stroke="#2867ef" stroke-width="2"/>`}
- <rect x="${x(i) - 14}" y="4" width="28" height="${h - B}" fill="transparent"/>${i === 0 || (r.credit_date !== values[i - 1].credit_date && (values.length <= 8 || i % 2 === 0 || r.credit_date === values[i + 1]?.credit_date)) ? `<text text-anchor="middle" x="${x(i)}" y="${h - 6}">${date(r.credit_date)}</text>` : ""}</g>`,
+ <rect x="${x(i) - 14}" y="4" width="28" height="${h - B}" fill="transparent"/>${labels.has(i) ? `<text text-anchor="middle" x="${Math.min(w - 24, x(i))}" y="${h - 6}">${date(r.credit_date)}</text>` : ""}</g>`,
    )
    .join("")}</svg></section>`;
 }
 function risk() {
   const list = D.fleet
+    .map((a) => ({
+      ...a,
+      blocked: D.jobs.filter(
+        (j) => inScopeRow(j) && j.aircraft === a.id && j.reason,
+      ).length,
+    }))
     .filter((a) => a.blocked)
     .sort((a, b) => b.rate - a.rate)
     .slice(0, 5);
   return `<section class="panel risk"><div class="between"><h2>Aircraft at risk ${info(helpRate)}</h2>${link("fleet", "View fleet")}</div><small>Top blocked aircraft by late-hour rate</small>
- <div class="risklist">${list.map((a, i) => `<button class="riskitem" data-air="${a.id}" data-tip="${a.blocked} blocked jobs · Release unknown · ${a.rate} units per late hour"><span>${a.id}</span><div class="track"><div style="width:${(a.rate / list[0].rate) * 100}%;background:${["#ed6556", "#f18752", "#f0a539", "#f2b44d", "#f2bf63"][i]}"></div></div><b>${a.rate} u/h</b></button>`).join("")}</div>
- <div class="row foot">${ico("info", 15)} Fleet penalty unknown · ${D.fleet.filter((a) => !a.finish).length} releases unresolved</div></section>`;
+ <div class="risklist">${list.length ? "" : '<p class="muted">No blocked work in this organization.</p>'}${list.map((a, i) => `<button class="riskitem" data-air="${a.id}" data-tip="${a.blocked} blocked jobs · Release unknown · ${a.rate} units per late hour"><span>${a.id}</span><div class="track"><div style="width:${(a.rate / list[0].rate) * 100}%;background:${["#ed6556", "#f18752", "#f0a539", "#f2b44d", "#f2bf63"][i]}"></div></div><b>${a.rate} u/h</b></button>`).join("")}</div>
+ <div class="row foot">${ico("info", 15)} ${D.penalty == null ? "Fleet penalty unknown · " + D.fleet.filter((a) => !a.finish).length + " releases unresolved" : fmt(D.penalty) + " units · All aircraft"}</div></section>`;
 }
 function overview() {
-  const score = D.trend.at(-1).score,
-    change =
-      score === null || D.trend.at(-2)?.score == null
-        ? null
-        : (score - D.trend.at(-2).score).toFixed(1);
+  queueMicrotask(refreshOverview);
   return (
     title(
       "Shift overview",
       `${ico("calendar", 15)} ${shiftLabel()} · Frozen plan ${D.frozen.id.slice(0, 8)}`,
-      link("priorities", "Priorities", "btn") +
-        link("tracker", "Track shift", "btn") +
-        link("dispatch", "Open dispatch", "btn primary"),
+      `<div class="overviewActions">${organizationControl()}${link("dispatch", "Open dispatch", "btn primary")}</div>`,
     ) +
+    `<div class="pulse mb" id="overviewPulse" aria-live="polite">Checking provisional progress…</div>
+    <div id="overviewBody">${management.level === "fgi" ? overviewBody(D.trend) : '<section class="panel">Checking closed shift evidence…</section>'}</div>`
+  );
+}
+async function refreshOverview() {
+  const box = $("#overviewBody"),
+    strip = $("#overviewPulse");
+  if (!box || !strip) return;
+  const { level, unit } = management;
+  const query = new URLSearchParams({ level, unit });
+  if (level !== "fgi") {
+    api("rollup?" + query)
+      .then((d) => {
+        if (!box.isConnected) return;
+        if (d.revision !== D.revision)
+          throw Error("Plan changed. Refresh this view.");
+        box.innerHTML = overviewBody(d.trend);
+        labelTables();
+      })
+      .catch((e) => {
+        if (box.isConnected) box.textContent = e.message;
+      });
+  }
+  try {
+    const t = await api("tracker?" + query + "&elapsed=" + elapsed);
+    if (!strip.isConnected) return;
+    if (t.plan_id !== D.frozen.id || t.revision !== D.revision)
+      throw Error("Plan changed. Refresh this view.");
+    const n = t.summary;
+    strip.innerHTML = `<div class="row pulseTime">${ico("trend", 18)} <div><strong>${clockText(elapsed)} · Intrashift</strong><small>Provisional · ${scopeText()}</small></div></div>
+      <div class="pulseValues"><span><b>${n.confirmed_due}/${n.due}</b> due jobs confirmed</span><span><b>${n.late}</b> past due</span><span><b>${n.blocked}</b> blocked</span></div>
+      <div class="row">${link("priorities", "Priorities", "plain")}${act("Tracker", "overviewtrack", "btn", "arrow")}</div>`;
+  } catch (e) {
+    if (strip.isConnected)
+      strip.textContent = "Intrashift evidence unavailable. " + e.message;
+  }
+}
+function overviewBody(trend) {
+  const jobs = D.jobs.filter(inScopeRow),
+    assigned = jobs.filter((j) => j.status === "This shift");
+  const parts = D.parts.filter((p) => jobs.some((j) => j.soi === p.soi));
+  const score = trend.at(-1).score;
+  const change =
+    score === null || trend.at(-2)?.score == null
+      ? null
+      : (score - trend.at(-2).score).toFixed(1);
+  return (
     `<div class="grid metrics">
  ${metric("Last shift score", score === null ? "Withheld" : score + "<span>/ 100</span>", change === null ? "Comparison unavailable" : `<b class="${change >= 0 ? "positive" : "negative"}">${ico("trend", 15)} ${change >= 0 ? "+" : ""}${change}</b> vs previous shift`, "bars", "blue", "go:performance", helpScore)}
- ${metric("Assigned jobs", next().length, `<b class="positive">${unique(next().flatMap((j) => j.crew)).length} people</b> · ${next().filter((j) => j.protected).length} protected jobs`, "list", "green", "go:dispatch", helpShift)}
- ${metric("Blocked jobs", D.jobs.filter((j) => j.reason).length, "" + D.jobs.filter(root).length + " direct blockers · " + D.jobs.filter((j) => j.reason && !root(j)).length + " dependent", "alert", "red", "go:support", helpBlocked)}
- ${metric("Late parts", D.parts.length, "Across " + unique(D.parts.map((p) => p.aircraft)).length + " aircraft", "box", "orange", "go:supply", "Open shortages past the required time. Estimated arrival does not release work.")}
- </div><div class="grid split">${chart()}${risk()}</div>` +
-    queue()
+ ${metric("Assigned jobs", assigned.length, `<b class="positive">${unique(assigned.flatMap((j) => j.crew)).length} people</b> · ${assigned.filter((j) => j.protected).length} protected jobs`, "list", "green", "go:dispatch", helpShift)}
+ ${metric("Blocked jobs", jobs.filter((j) => j.reason).length, "" + jobs.filter(root).length + " direct blockers · " + jobs.filter((j) => j.reason && !root(j)).length + " dependent", "alert", "red", "go:support", helpBlocked)}
+ ${metric("Late parts", parts.length, "Across " + unique(parts.map((p) => p.aircraft)).length + " aircraft", "box", "orange", "go:supply", "Open shortages past the required time. Estimated arrival does not release work.")}
+ </div><div class="grid split">${chart(trend)}${risk()}</div>` + queue()
   );
 }
 
@@ -285,7 +342,9 @@ const columns = [
 function queue() {
   const rows = D.jobs.filter(
     (j) =>
-      j.status !== "Forecast" && (segment === "All" || j.status === segment),
+      inScopeRow(j) &&
+      j.status !== "Forecast" &&
+      (segment === "All" || j.status === segment),
   );
   return `<section class="panel tablepanel"><div class="between toolbar"><div class="row"><h2>Priority work</h2><span class="count">${rows.length}</span>${info(helpRate)}</div><div class="chips">${["All", "This shift", "Blocked"].map((v) => act(v, "segment:" + v, v === segment ? "on" : "")).join("")}</div></div>${table(columns, rows.slice(0, 6).map(jobrow))}<div class="between paging"><small>Top 6 by exposure and dependencies</small>${link("jobs", "View all jobs")}</div></section>`;
 }
@@ -299,6 +358,8 @@ function jobsForPage() {
       .sort((a, b) => a.start.localeCompare(b.start));
   if (page === "quality") rows = rows.filter((j) => j.team === "Quality");
   if (page === "support") rows = rows.filter((j) => j.reason);
+  if (["jobs", "dispatch", "support"].includes(page))
+    rows = rows.filter(inScopeRow);
   return rows.filter(
     (j) =>
       (!filters.air || j.aircraft === filters.air) &&
@@ -341,6 +402,9 @@ function jobpage() {
   const n = 12;
   return (
     title(...desc, act("Export CSV", "export", "btn", "download")) +
+    (["jobs", "dispatch", "support"].includes(page)
+      ? `<div class="scopeFilter mb">${organizationControl()}</div>`
+      : "") +
     (page === "mechanic"
       ? `<section class="panel between mb"><div class="row">${avatar(person)}<div><h2>${person}</h2><small>${rows.length} assignments · ${rows.reduce((a, j) => a + j.minutes, 0)} standard minutes</small></div></div>${choose("Crew member", people, person)}</section>`
       : "") +
@@ -348,7 +412,7 @@ function jobpage() {
       ? `<div class="notice">${ico("shield")} Inspection appointments require actual predecessor release. Forecast slots are provisional.</div>`
       : "") +
     (page === "dispatch"
-      ? `<div class="notice">${ico("check")} Verified at ${D.cutoff.slice(11, 16)} UTC · ${next().filter((j) => latest(j.id)).length} acknowledged · ${next().filter((j) => latest(j.id)?.state === "Completion reported").length} completion reports · ${next().filter((j) => j.protected).length} locked assignments · Recheck live restrictions before work.</div>`
+      ? `<div class="notice">${ico("check")} Verified at ${D.cutoff.slice(11, 16)} UTC · ${rows.filter((j) => latest(j.id)).length} acknowledged · ${rows.filter((j) => latest(j.id)?.state === "Completion reported").length} completion reports · ${next().filter((j) => j.protected).length} locked assignments · Recheck live restrictions before work.</div>`
       : "") +
     (["dispatch", "mechanic", "quality"].includes(page)
       ? watchAssignments(rows)
@@ -363,7 +427,7 @@ function jobpage() {
    !["quality", "mechanic"].includes(page)
      ? choose(
          "Team",
-         D.teams.map((t) => t.name),
+         D.organization.filter(inScopeRow).map((t) => t.team),
          filters.team,
          "All teams",
        )
@@ -407,7 +471,7 @@ function fleetPage() {
         : link("customer", "Customer view", "btn"),
     ) +
     `<div class="notice">${ico("info")}Through-completion forecast as of ${date(D.cutoff, true)} UTC. Dates are estimates, not commitments. Unknown means open work lacks a verified placement.</div>
- <section class="panel tablepanel"><div class="between toolbar"><h2>Aircraft milestones</h2>${safe ? badge("Customer summary", "blue") : badge("Total penalty unknown", "orange")}</div>` +
+ <section class="panel tablepanel"><div class="between toolbar"><h2>Aircraft milestones</h2>${safe ? badge("Customer summary", "blue") : D.penalty == null ? badge("Total penalty unknown", "orange") : badge(fmt(D.penalty) + " fleet units", "blue")}</div>` +
     table(
       [
         "Aircraft",
@@ -479,7 +543,7 @@ function supply() {
         " UTC · Ranked by aircraft rate",
       act("How impact works", "help", "btn", "help"),
     ) +
-    `<div class="between mb"><div role="group" aria-label="Material evidence time" class="materialSwitch">
+    `<div class="scopeFilter mb">${organizationControl()}</div><div class="between mb"><div role="group" aria-label="Material evidence time" class="materialSwitch">
  <button aria-pressed="${!supplyReading}" data-action="supply:opening">At cutoff · ${clockAt(0)}</button>
  <button aria-pressed="${supplyReading}" data-action="supply:tracker">Intrashift · ${clockAt(elapsed)}</button></div>
  ${link("tracker", "Set tracker time")}</div>
@@ -489,6 +553,8 @@ function supply() {
   );
 }
 function materialBoard(rows) {
+  if (management.level !== "fgi")
+    rows = rows.filter((p) => job(p.soi) && inScopeRow(job(p.soi)));
   const active = rows
     .filter((p) => p.active && job(p.soi))
     .sort((a, b) => job(a.soi).rank - job(b.soi).rank);
@@ -569,7 +635,9 @@ function scoreDetails() {
 }
 function ticketPanel(scope) {
   const rows = reviews
-    .slice()
+    .filter(
+      (t) => !["supply", "support"].includes(page) || inScopeRow(job(t.job)),
+    )
     .sort(
       (a, b) =>
         Number(a.state === "Closed") - Number(b.state === "Closed") ||
@@ -1128,6 +1196,10 @@ async function action(s) {
     return render();
   }
   if (k === "go") {
+    if (page === "overview" && v === "performance") {
+      management.period = "shift";
+      management.plan_id = D.trend.at(-1).plan_id;
+    }
     location.hash = v;
     return;
   }
@@ -1453,7 +1525,8 @@ function reference() {
       const summary = (name, value) =>
         `<div class="metric"><div class="label">${name}</div><div class="value">${fmt(value)}</div></div>`;
       $("#reference").innerHTML =
-        `<div class="grid metrics">
+        `<div class="notice evidenceClock">${ico("calendar")}<span>${receipt.shift ? creditLabel(receipt.shift) + " · Physical start " + date(receipt.shift.opening, true) + " UTC · Peak " + fmt(receipt.shift.peak_credited_day) + " jobs per credited day" : "12-hour synthetic control · Separate from the three-shift roster"}${receipt.experience ? " · " + fmt(receipt.experience.transactions) + " clocks · " + receipt.experience.changed + " crew changes, no task moved" : ""}</span></div>
+    <div class="grid metrics">
   ${summary("Open jobs", receipt.open)}${summary("Assigned this shift", receipt.next_shift)}${summary("Releases modeled", receipt.covered + " / " + receipt.eligible)}${summary("Penalty units", receipt.penalty)}</div>
   <section class="panel tablepanel mb"><div class="between toolbar"><h2>Verified readiness</h2>${badge(receipt.ordinary ? "Ordinary cycle" : "Separate timing", "blue")}</div>` +
         table(
@@ -1732,7 +1805,8 @@ function materialLog(rows, name = "ETRAC at planning cutoff") {
 let selectedClose,
   deltaSeq = 0;
 async function showDelta(id) {
-  const scoped = page === "performance" && management.level !== "fgi";
+  const scoped =
+    ["performance", "overview"].includes(page) && management.level !== "fgi";
   const args = new URLSearchParams({
     plan_id: id,
     ...(scoped ? { level: management.level, unit: management.unit } : {}),
@@ -1748,7 +1822,7 @@ function showClose(c) {
   closeFilter = "All";
   const heading = c.scene
     ? `<div class="notice">Synthetic refresh benchmark · ${c.previous_scene} → ${c.scene}. Only explicit events earn credit. Sparse evidence tests the refresh paths and carries no workforce meaning.</div>
-    <p class="small">Original board ${c.board.slice(0, 10)} · Next plan ${c.next_plan_id.slice(0, 8)}</p>`
+    <p class="small">Original board ${c.board.slice(0, 10)} · Next plan ${c.next_plan_id.slice(0, 8)}${c.credit_date ? " · " + creditLabel(c) : ""}</p>`
     : `<label class="row mt">Closed shift<select data-select="Closed shift" aria-label="Closed shift">${D.trend
         .slice()
         .reverse()

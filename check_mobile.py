@@ -53,6 +53,20 @@ def mobile(browser, url, engine, width):
 
     page.goto(url)
     expect(loc("h1")).to_have_text("Shift overview")
+    expect(loc("#overviewPulse")).to_contain_text("31/33")
+    select("organization", "mbu|Assembly")
+    expect(loc("#overviewPulse")).to_contain_text("MBU · Assembly")
+    expect(loc("#overviewBody .value").nth(1)).to_have_text("30")
+    expect(loc("#overviewBody .value").nth(2)).to_have_text("10")
+    expect(loc("#overviewBody .value").nth(3)).to_have_text("3")
+    fits()
+    tap('.overviewActions a[href="#dispatch"]')
+    expect(loc('[data-manage="organization"]')).to_have_value("mbu|Assembly")
+    expect(loc(".toolbar .count").first).to_have_text("30")
+    fits()
+    view("overview")
+    select("organization", "fgi|")
+    expect(loc("#overviewPulse")).to_contain_text("31/33")
     fits()
     view("priorities")
     expect(loc(".priorityCard")).to_have_count(12)
@@ -102,6 +116,9 @@ def mobile(browser, url, engine, width):
     close()
     view("performance")
     expect(loc(".closed")).to_contain_text("25 of 28")
+    tap('[data-action="period:day"]')
+    expect(loc(".incomplete")).to_contain_text("1 of 3 shifts closed")
+    tap('[data-action="period:shift"]')
     loc(".shiftpick").select_option("second")
     expect(loc(".closed")).to_contain_text("45 of 52")
     select("organization", "team|Systems")
@@ -142,6 +159,7 @@ def mobile(browser, url, engine, width):
         ("2031-03-18", "1"),
         ("2031-03-18", "2"),
     ]
+    assert all(r["Shifts closed"] == r["Shifts in selection"] == "3" for r in rows)
     assert rows[0]["Actual opening UTC"].startswith("2031-03-17T22:00")
     assert sum(int(r["Earned min"]) for r in rows) == 9405
     assert len({r["Plan ID"] for r in rows}) == 3

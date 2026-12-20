@@ -75,6 +75,7 @@ function setOrg(level, unit) {
   management.level = level;
   management.unit = unit;
   trackTeam = trackPerson = "";
+  filters.team = "";
   priorityPage = 0;
   offset = 0;
 }
@@ -281,7 +282,14 @@ async function loadPerformance() {
       score == null
         ? '<div class="withheld">Score withheld</div>'
         : `<div class="gauge" style="--score:${score}%"><div><strong>${score.toFixed(1)}</strong><small>out of 100</small></div></div>`;
-    box.innerHTML = `<div class="grid split performanceGrid">
+    const coverage = data.coverage;
+    const note =
+      coverage && !coverage.complete
+        ? `<div role="status" class="incomplete mb">${ico("clock", 17)}<span><b>${coverage.closed} of ${coverage.expected} shifts closed</b> · The score includes only closed shifts in this selection.</span></div>`
+        : "";
+    box.innerHTML =
+      note +
+      `<div class="grid split performanceGrid">
     <section class="panel scorepanel"><div class="between"><h2>${one ? "Shift score" : "Period score"}</h2>${info(helpScore)}</div>${total}
     <div class="between"><small>${status}</small>${act("Show calculation", "score", "plain")}</div></section>
     ${chart(trendThroughSelection(data))}
@@ -366,6 +374,8 @@ function exportPeriod() {
     [
       [
         "Scope",
+        "Shifts closed",
+        "Shifts in selection",
         "Credit date",
         "Shift",
         "Actual opening UTC",
@@ -383,6 +393,8 @@ function exportPeriod() {
       ],
       ...rows.map((r) => [
         scopeText(),
+        perfResult.coverage.closed,
+        perfResult.coverage.expected,
         r.credit_date,
         r.shift_number,
         r.at,
@@ -643,6 +655,11 @@ function crewEvidence(j) {
 }
 
 const managerActions = {
+  overviewtrack: () => {
+    trackTeam = trackPerson = "";
+    trackState = "Needs attention";
+    location.hash = "tracker";
+  },
   period: (k) => {
     management.period = k;
     render();
@@ -680,7 +697,7 @@ const managerActions = {
   worker: workerPanel,
   labor: laborPanel,
   tracked: () => {
-    setOrg("fgi", "");
+    if (["quality", "mechanic"].includes(page)) setOrg("fgi", "");
     trackTeam = page === "quality" ? "Quality" : filters.team || "";
     trackPerson = page === "mechanic" ? person : "";
     trackState = "All";

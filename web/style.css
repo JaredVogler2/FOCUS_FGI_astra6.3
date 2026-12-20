@@ -2065,3 +2065,161 @@ form .notice {
     display: none;
   }
 }
+
+/* The live observation line stays distinct from the frozen workload and its prior grade. */
+.overviewActions,
+.pulse,
+.pulseValues,
+.incomplete {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.overviewActions {
+  align-items: flex-end;
+  gap: 10px;
+}
+.overviewActions .field {
+  width: clamp(175px, 15vw, 224px);
+}
+.overviewActions .btn {
+  white-space: nowrap;
+  min-height: 40px;
+}
+.scopeFilter .field {
+  max-width: 300px;
+}
+.pulse {
+  padding: 12px 18px;
+  border-radius: 14px;
+  color: #234486;
+  border: 1px solid #c7dafa;
+  background: #edf4ff;
+  min-height: 68px;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.pulse .pulseTime {
+  gap: 10px;
+}
+.pulseTime small {
+  display: block;
+  margin-top: 3px;
+  color: #42609a;
+}
+.pulseValues {
+  gap: clamp(12px, 2vw, 38px);
+}
+.pulseValues b {
+  color: #17305e;
+  font-size: 16px;
+  margin-right: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.pulse .btn {
+  color: var(--blue);
+}
+.pulse .btn svg {
+  order: 1;
+}
+.incomplete {
+  background: #fff6e4;
+  color: #875019;
+  padding: 14px 18px;
+  border: 1px solid #f3daaa;
+  font-size: 13px;
+  border-radius: 13px;
+}
+.incomplete svg {
+  flex-shrink: 0;
+}
+@media (max-width: 1280px) {
+  .pulseValues {
+    gap: 14px;
+  }
+  .pulseValues b {
+    display: block;
+  }
+  .pulse .plain {
+    display: none;
+  }
+  .title:has(.overviewActions) {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 820px) {
+  .title:has(.overviewActions) {
+    gap: 9px;
+  }
+  .title:has(.overviewActions) > .row,
+  .overviewActions {
+    width: 100%;
+  }
+  .overviewActions .field {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+  }
+  .overviewActions .field select,
+  .scopeFilter .field {
+    width: 100%;
+    max-width: none;
+  }
+  .overviewActions .field span {
+    font-size: 12px;
+  }
+  .overviewActions .btn {
+    min-height: 44px;
+  }
+  .pulse {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+  .pulse > .row:last-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .pulseValues {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 1.32fr 1fr 0.85fr;
+    gap: 10px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .pulseValues b {
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+  .incomplete {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .periodbox .field input,
+  .field select,
+  .periodbox .field select {
+    font-size: 16px;
+  }
+}
+@media (max-width: 365px) {
+  .pulseTime > svg {
+    display: none;
+  }
+  .overviewActions .btn svg {
+    display: none;
+  }
+  .overviewActions .btn {
+    padding-inline: 9px;
+  }
+  .pulseValues {
+    font-size: 11px;
+  }
+  .pulse {
+    padding: 10px;
+  }
+  .pulse .btn {
+    padding-inline: 9px;
+  }
+}
