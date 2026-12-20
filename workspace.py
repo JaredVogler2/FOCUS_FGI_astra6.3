@@ -24,6 +24,7 @@ AGENT = dict(
 )
 PATHS = [
     "reference",
+    "reference/closure",
     "snapshot",
     "etracs",
     "baseline",
@@ -47,6 +48,7 @@ def schema():
     """Versioned input contract for synthetic adapters."""
     params = {
         "reference": ["scene", "status", "q", "offset"],
+        "reference/closure": ["scene"],
         "tracker": ["elapsed"],
         "closure": ["plan_id"],
         "etracs": ["line_number", "soi", "part_number", "etrac_id", "elapsed"],
@@ -196,6 +198,8 @@ class App:
         name = path[8:]
         if name == "reference":
             return self.reference.page(q)
+        if name == "reference/closure":
+            return self.reference.closure(q.get("scene"))
         if name == "baseline":
             return d["frozen"]
         if name == "closure":

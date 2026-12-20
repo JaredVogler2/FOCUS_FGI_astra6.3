@@ -93,3 +93,8 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python -m unittest -q` (62) and `ruff check *.py`. Day-only ECDs respect the site date. A received impact does not clear another SOI for the same part, and multiple open impacts on one SOI are retained. The 10:00 estimate revision is invisible until 10:10.
 - PASS `python check_acp.py` and `python check_mcp.py` with the optional SDKs. ACP returned the part, line, SOI and ECD. MCP retrieved the same identifier for the day baseline, noon tracker and night closeout. The optional MCP SDK still emitted the previously noted settings warning.
 - Next exercise supply-chain history, a combined SOI and line search, provisional job details and the intrashift assistant from a browser.
+
+## Material workflow ddb71d769db85ef89a15f27eab7929717b103be7
+
+- PASS `FGI_REFERENCE=results/verified python check_ui.py` (14 views × 4 widths), `node --check web/app.js` and `git diff --check`. A combined SOI and line search opens a frozen assignment with a provisional material warning. The supply view shows both estimates for PK-317 and routes a PK-613 issue. The assistant uses the selected observation time on the tracker.
+- Next apply the closeout to all consecutive benchmark cuts and verify the original crew and slot against rendered board cells. Keep the benchmark's sparse synthetic completions separate from the role exercise.

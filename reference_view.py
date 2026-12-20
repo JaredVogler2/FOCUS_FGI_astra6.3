@@ -8,7 +8,8 @@ from audit_report import audit
 from benchmark import lead, restore
 from operations import stamp
 from refresh import Store
-from verify import verify, verify_board
+from shift_cycle import Completion, compare, freeze
+from verify import verify_board
 from workload import SCENES, digest, protected
 
 
@@ -24,8 +25,16 @@ class ReferenceView:
         audit(self.report, self.home)
         self.lock = Lock()
         self.scene = None
+        self.baselines = {}
 
-    def _load(self, scene, receipt):
+    def _receipt(self, scene):
+        return next(
+            r
+            for r in self.report["rows"]
+            if r["scene"] == scene and r["mode"] == "full"
+        )
+
+    def _load(self, scene, receipt, *, include_rows=True):
         # Sizes, names and scene order are fixed by the published benchmark.
         pins = [
             b
@@ -42,9 +51,30 @@ class ReferenceView:
         if digest(forecast) != receipt["forecast"] or digest(board) != receipt["board"]:
             raise ValueError("Plan changed")
         plan = restore(forecast)
-        verify(c, plan)
+        # The benchmark publishes observations at snapshot boundaries only.
+        # Preserve original finish times. Never synthesize intermediate pull times.
+        span = 720
+        confirmations = [
+            Completion(k, c.jobs[k].aircraft, end, c.cutoff)
+            for k, (_, end) in c.completed.items()
+            if c.cutoff - span < end <= c.cutoff
+        ]
+        captured = freeze(
+            c, plan, c.cutoff + span, confirmations, materials=receipt["source"]
+        )
         verify_board(c, plan, board)
         shift = set(lead(c, plan))
+        if (len(captured.source.open_work), len(shift), plan.total, len(plan.work)) != (
+            receipt["open"],
+            receipt["next_shift"],
+            receipt["penalty"],
+            receipt["planned"],
+        ):
+            raise ValueError("Plan and receipt disagree")
+        if self.baselines.setdefault(scene, captured) != captured:
+            raise ValueError("Reference baseline changed")
+        if not include_rows:
+            return
         rows = []
         for b in plan.work:
             j = c.jobs[b.key]
@@ -63,16 +93,31 @@ class ReferenceView:
         for k, why in plan.blocked.items():
             j = c.jobs[k]
             rows.append((k, j.aircraft, "Blocked", None, (), j.rework, False, why))
-        if (len(rows), len(shift), plan.total, len(plan.work)) != (
-            receipt["open"],
-            receipt["next_shift"],
-            receipt["penalty"],
-            receipt["planned"],
-        ):
-            raise ValueError("Plan and receipt disagree")
         self.rows = rows
         self.cutoff = stamp(c.cutoff)
         self.scene = scene
+
+    def closure(self, scene):
+        """Reconcile verified artifacts separately from offline readiness measurement."""
+        if not self.home or scene not in SCENES[1:]:
+            raise ValueError("Choose a reference cut with an attached prior plan")
+        previous = SCENES[SCENES.index(scene) - 1]
+        with self.lock:
+            for name in (previous, scene):
+                if name not in self.baselines:
+                    self._load(name, self._receipt(name), include_rows=False)
+            before, after = self.baselines[previous], self.baselines[scene]
+        result = compare(before, after.source)
+        return {
+            **result,
+            "previous_scene": previous,
+            "scene": scene,
+            "board": self._receipt(previous)["board"],
+            "next_plan_id": after.id,
+            "protected_earned": sum(
+                r["protected"] and r["state"] == "Completed" for r in result["outcomes"]
+            ),
+        }
 
     def page(self, q):
         scene = q.get("scene", "initial")
@@ -97,6 +142,7 @@ class ReferenceView:
             if scene != self.scene:
                 self._load(scene, receipt)
             rows, cutoff = self.rows, self.cutoff
+            plan = self.baselines[scene]
         records = [
             r
             for r in rows
@@ -106,6 +152,7 @@ class ReferenceView:
         items = [
             dict(
                 job=k,
+                soi=k,
                 aircraft=a,
                 status=status,
                 start=stamp(t),
@@ -116,4 +163,10 @@ class ReferenceView:
             )
             for k, a, status, t, crew, rework, pin, reason in records[skip : skip + 25]
         ]
-        return {**response, "cutoff": cutoff, "count": len(records), "items": items}
+        return {
+            **response,
+            "plan_id": plan.id,
+            "cutoff": cutoff,
+            "count": len(records),
+            "items": items,
+        }

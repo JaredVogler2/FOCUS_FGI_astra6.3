@@ -1,5 +1,6 @@
 """Optional Playwright acceptance suite. Uses its own temporary review store."""
 
+import csv
 import os
 import re
 from pathlib import Path
@@ -168,6 +169,19 @@ def exercise(browser, url):
     expect(loc("#drawer")).to_contain_text("3,870 / 4,500")
     loc('[data-select="Delta status"]').select_option("Still open")
     expect(loc(".deltaRow")).to_have_count(7)
+    loc("#deltaSearch").fill("WO-4186")
+    expect(loc(".deltaRow")).to_have_count(1)
+    expect(loc(".deltaRow")).to_contain_text("Drew Park")
+    with page.expect_download() as dl:
+        click("[data-action=deltaexport]")
+    with dl.value.path().open() as f:
+        (entry,) = csv.DictReader(f)
+    assert (entry["SOI"], entry["Line number"], entry["Outcome"]) == (
+        "WO-4186",
+        "0205",
+        "Still open",
+    )
+    assert entry["Crew"] == "Drew Park" and len(entry["Plan ID"]) == 64
     page.keyboard.press("Escape")
     click('#nav a[href="#supply"]')
     expect(loc("main")).to_contain_text("Received")
@@ -183,6 +197,12 @@ def exercise(browser, url):
         expect(loc("#reference")).to_contain_text("P001")
         loc('[data-select="Replay cut"]').select_option("late")
         expect(loc("#reference")).to_contain_text("49,512", timeout=15000)
+        click('[data-action="scaledelta:late"]')
+        expect(loc("#deltaCount")).to_have_text("425 of 425 assignments", timeout=15000)
+        loc('[data-select="Delta status"]').select_option("Completed")
+        expect(loc(".deltaRow")).to_have_count(8)
+        expect(loc("#drawer")).to_contain_text("720 / 38,610")
+        page.keyboard.press("Escape")
     for w in [1440, 1024, 390, 360]:
         page.set_viewport_size({"width": w, "height": 870})
         for view in [

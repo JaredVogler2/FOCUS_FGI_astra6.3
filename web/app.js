@@ -1009,6 +1009,9 @@ function download() {
       D.revision,
     ]),
   ];
+  saveCsv(data, page);
+}
+function saveCsv(data, name) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob(
@@ -1024,7 +1027,7 @@ function download() {
       { type: "text/csv" },
     ),
   );
-  a.download = "synthetic-" + page + ".csv";
+  a.download = "synthetic-" + name + ".csv";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -1044,6 +1047,29 @@ async function action(s) {
   if (k === "detail") return inspect(v);
   if (k === "play") return toggleClock();
   if (k === "delta") return showDelta(v);
+  if (k === "deltaexport") return downloadDelta();
+  if (k === "scaledelta") {
+    openPanel(
+      "Reference closeout",
+      '<p class="muted" role="status">Checking original assignments and the following snapshot…</p>',
+    );
+    const seq = ++deltaSeq;
+    try {
+      const close = await api("reference/closure?scene=" + v);
+      if (
+        seq === deltaSeq &&
+        page === "reference" &&
+        drawer.open &&
+        $("#drawer [role=status]") &&
+        ref.scene === v
+      )
+        showClose(close);
+    } catch (e) {
+      if (seq === deltaSeq && drawer.open && $("#drawer [role=status]"))
+        $("#drawer [role=status]").textContent = e.message;
+    }
+    return;
+  }
   if (k === "intervene") return intervene(v);
   if (k === "trackteam") {
     trackTeam = v;
@@ -1396,7 +1422,8 @@ function reference() {
         ) +
         `<div class="paging small muted">${fmt(receipt.planned)} placed · ${fmt(receipt.open - receipt.planned)} blocked · ${receipt.protected} protected · ${receipt.forecast.slice(0, 12)} · Synthetic benchmark, separate from the role demo</div></section>` +
         (r.attached
-          ? `<form id="replay" class="filters"><input name="q" value="${esc(ref.q)}" placeholder="Aircraft, job or person ID" aria-label="Replay search" maxlength="64" style="max-width:300px">${choose("Replay state", ["This shift", "Forecast", "Blocked"], ref.status, "All work")}<button class="btn primary">Search replay</button></form>
+          ? `<div class="between mb"><div><b>Verified plan ${r.plan_id.slice(0, 8)}</b><small class="muted"> · ${date(r.cutoff, true)} UTC</small></div>
+ ${ref.scene !== "initial" ? act("Review prior shift", "scaledelta:" + ref.scene, "btn", "list") : "<small>Select a later cut to review this shift.</small>"}</div><form id="replay" class="filters"><input name="q" value="${esc(ref.q)}" placeholder="Aircraft, SOI or person ID" aria-label="Replay search" maxlength="64" style="max-width:300px">${choose("Replay state", ["This shift", "Forecast", "Blocked"], ref.status, "All work")}<button class="btn primary">Search replay</button></form>
   <section class="panel tablepanel"><div class="between toolbar"><h2>${fmt(r.count)} matching jobs</h2><small>Cutoff · ${date(r.cutoff, true)} UTC</small></div>` +
             table(
               [
@@ -1651,44 +1678,109 @@ function closeSummary() {
   return `<section class="panel mb closed"><div class="between"><div><h2>Shift close · ${c.earned} of ${c.planned} completed</h2><p class="muted">Frozen ${c.plan_id.slice(0, 8)} · Source ${c.opening.slice(0, 8)} → ${c.closing.slice(0, 8)}</p></div>${act("Review delta", "delta:" + c.plan_id, "btn primary", "list")}</div>
  <div class="track"><div style="width:${(100 * c.earned) / (c.planned || 1)}%"></div></div><div class="between small muted"><span>${fmt(c.earned_minutes)} / ${fmt(c.planned_minutes)} person-minutes</span><span>${c.still_open} open · ${c.unresolved} unresolved · ${c.new_open.length} new jobs outside plan</span></div></section>`;
 }
-let selectedClose;
+let selectedClose,
+  deltaSeq = 0;
 async function showDelta(id) {
   const c =
     id === D.last_close.plan_id
       ? D.last_close
       : await api("closure?plan_id=" + id);
+  showClose(c);
+}
+function showClose(c) {
   selectedClose = c;
   closeFilter = "All";
+  const heading = c.scene
+    ? `<div class="notice">Synthetic refresh benchmark · ${c.previous_scene} → ${c.scene}. Only explicit events earn credit. Sparse evidence tests the refresh paths and carries no workforce meaning.</div>
+    <p class="small">Original board ${c.board.slice(0, 10)} · Next plan ${c.next_plan_id.slice(0, 8)}</p>`
+    : `<label class="row mt">Closed shift<select data-select="Closed shift" aria-label="Closed shift">${D.trend
+        .slice()
+        .reverse()
+        .map(
+          (x) =>
+            `<option value="${x.plan_id}" ${c.plan_id === x.plan_id ? "selected" : ""}>${date(x.at, true)} UTC</option>`,
+        )
+        .join("")}</select></label>`;
   openPanel(
-    "Shift reconciliation",
-    `<label class="row mt">Closed shift<select data-select="Closed shift" aria-label="Closed shift">${D.trend
-      .slice()
-      .reverse()
-      .map(
-        (x) =>
-          `<option value="${x.plan_id}" ${id === x.plan_id ? "selected" : ""}>${date(x.at, true)} UTC</option>`,
-      )
-      .join("")}</select></label>
+    c.scene ? "Reference closeout" : "Shift reconciliation",
+    `${heading}
  <p class="muted">Opening plan ${c.plan_id.slice(0, 8)} · Closed ${date(c.end, true)} UTC</p>
  ${details({ "Frozen jobs": c.planned, Completed: c.earned, "Still open": c.still_open, Unresolved: c.unresolved, "Jobs completed": c.planned ? ((100 * c.earned) / c.planned).toFixed(1) + "%" : "—", "Earned / planned minutes": fmt(c.earned_minutes) + " / " + fmt(c.planned_minutes), Score: c.score === null ? "Withheld" : c.score + " / 100" })}
  <p class="muted small">Each job earns its original duration × crew size once. Missing evidence withholds a grade. Neither the next dispatch list nor mechanic reports count as source completions.</p>
- <details><summary>Outside the frozen plan</summary><p>New open work · ${c.new_open.join(", ") || "None"}</p><p>Other completions · ${c.unplanned.join(", ") || "None"}</p></details>
- <div class="between mt"><h3>Original assignments</h3>${choose("Delta status", ["All", "Completed", "Still open", "Unresolved"], closeFilter)}</div><div id="deltaRows"></div>`,
+ <details><summary>Outside the frozen plan · ${c.new_open.length} new · ${c.unplanned.length} other completions</summary><p>New open work · ${c.new_open.join(", ") || "None"}</p><p>Other completions · ${c.unplanned.join(", ") || "None"}</p></details>
+ <div class="between mt"><h3>Original assignments</h3>${choose("Delta status", ["All", "Completed", "Still open", "Unresolved"], closeFilter)}</div>
+ <div class="filters"><input id="deltaSearch" type="search" placeholder="SOI, line, team or crew" aria-label="Search assignments">
+ ${act("Export matches", "deltaexport", "btn", "list")}</div><small id="deltaCount"></small><div id="deltaRows"></div>`,
   );
   deltaTable();
 }
-function deltaTable() {
-  const c = selectedClose;
-  const items = c.outcomes.filter(
-    (r) => closeFilter === "All" || r.state === closeFilter,
+document.addEventListener("input", (e) => {
+  if (e.target.id === "deltaSearch") deltaTable();
+});
+function deltaMatches() {
+  const q = $("#deltaSearch").value.trim().toLowerCase();
+  return selectedClose.outcomes.filter(
+    (r) =>
+      (closeFilter === "All" || r.state === closeFilter) &&
+      ["SOI", r.soi, "Line", r.line_number, r.aircraft, r.team, ...r.crew]
+        .join(" ")
+        .toLowerCase()
+        .includes(q),
   );
+}
+function downloadDelta() {
+  const c = selectedClose;
+  saveCsv(
+    [
+      [
+        "SOI",
+        "Line number",
+        "Aircraft",
+        "Team",
+        "Crew",
+        "Planned start UTC",
+        "Planned end UTC",
+        "Protected",
+        "Standard person-minutes",
+        "Outcome",
+        "Finished UTC",
+        "Observed UTC",
+        "Plan ID",
+        "Opening source",
+        "Closing source",
+      ],
+      ...deltaMatches().map((r) => [
+        r.soi,
+        r.line_number,
+        r.aircraft,
+        r.team,
+        r.crew.join("; "),
+        r.start,
+        r.end,
+        r.protected,
+        r.minutes,
+        r.state,
+        r.finished,
+        r.observed,
+        c.plan_id,
+        c.opening,
+        c.closing,
+      ]),
+    ],
+    "close-" + c.plan_id.slice(0, 8),
+  );
+}
+function deltaTable() {
+  const items = deltaMatches();
+  $("#deltaCount").textContent =
+    items.length + " of " + selectedClose.planned + " assignments";
   $("#deltaRows").innerHTML =
     items
       .map(
         (
           r,
         ) => `<div class="deltaRow"><div class="between"><strong>SOI ${r.soi} · ${r.line_number ? "Line " + r.line_number : r.aircraft}</strong>${badge(r.state, r.state === "Completed" ? "green" : "orange")}</div>
- <small>${r.team} · ${r.crew.join(", ")} · ${r.minutes} person-min</small>
+ <small>${r.team} · ${r.crew.join(", ")} · ${r.minutes} person-min${r.protected ? " · Protected" : ""}</small>
  <div>Planned ${r.start.slice(11, 16)}–${r.end.slice(11, 16)} · ${r.finished ? "Finished " + r.finished.slice(11, 16) + " · Seen " + r.observed.slice(11, 16) : "No completion at cutoff"}</div>
  ${r.state === "Still open" && job(r.job) ? act("See current placement", "detail:" + r.job, "plain") : ""}</div>`,
       )

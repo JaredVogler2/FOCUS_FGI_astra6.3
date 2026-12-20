@@ -3,6 +3,7 @@
 import json
 from dataclasses import asdict, dataclass
 from decimal import ROUND_HALF_UP, Decimal
+from functools import cached_property
 from hashlib import sha256
 
 from etrac import stamp
@@ -61,7 +62,7 @@ class Cut:
         if any(not c.finished <= c.observed <= self.at for c in self.done):
             raise ValueError("completion unavailable at cutoff")
 
-    @property
+    @cached_property
     def id(self):
         return fingerprint(asdict(self))
 
@@ -88,7 +89,7 @@ class Frozen:
             ):
                 raise ValueError("invalid assignment")
 
-    @property
+    @cached_property
     def id(self):
         return fingerprint(asdict(self))
 
