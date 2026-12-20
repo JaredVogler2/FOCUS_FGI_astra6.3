@@ -1,0 +1,129 @@
+"""Synthetic FGI HTTP workspace. No production connectors or dispatch writes."""
+import argparse
+import json
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit,parse_qs,unquote
+from uuid import uuid4
+
+from knowledge import Network
+from operations import customer,snapshot
+from worklog import Conflict,Log,ROUTES,TRANSITIONS
+
+WEB=Path(__file__).parent/"web"
+AGENT=dict(name="fgi-guide",description="Trace synthetic FGI blockers and schedule evidence.",
+           input_content_types=["text/plain"],output_content_types=["text/plain"])
+PATHS=["snapshot","jobs","jobs/{id}","dispatch","fleet","customer","shortages","performance","sources","reviews","events"]
+
+
+def schema():
+    paths={}
+    for name in PATHS+["ask"]:
+        path="/api/v1/"+name
+        item=paths[path]={}
+        if name!="ask":
+            item["get"]={"responses":{"200":{"description":"Synthetic "+name}}}
+            if "{id}" in path:
+                item["get"]["parameters"]=[{"in":"path","name":"id","required":True,"schema":{"type":"string"}}]
+        if name in ("ask","reviews"):
+            item["post"]={"responses":{"200":{"description":"Reply"},"400":{"description":"Invalid input"},"409":{"description":"Stale revision"}},
+            "requestBody":{"required":True,"content":{"application/json":{"schema":{"type":"object",
+            "properties":{k:{"type":"integer" if k in ("ticket","version") else "string"} for k in
+                (["question","context"] if name=="ask" else ["revision","job","kind","related","note","actor","ticket","version","state"])}}}}}}
+    return {"openapi":"3.1.0","info":{"title":"Synthetic FGI","version":"1.0.0"},"paths":paths}
+
+
+class App:
+    def __init__(self,path):
+        self.data=snapshot()
+        self.net=Network(self.data)
+        self.log=Log(path,self.data)
+
+    def read(self,path,q):
+        d=self.data
+        if path=="/openapi.json": return schema()
+        if path=="/agents": return {"agents":[AGENT]}
+        if path=="/agents/fgi-guide": return AGENT
+        if path=="/health": return {"revision":d["revision"],"synthetic":True}
+        if not path.startswith("/api/v1/"): raise KeyError
+        name=path[8:]
+        if name=="customer": return customer(d)
+        if name=="snapshot": return {**d,"routes":ROUTES,"steps":{k:sorted(v) for k,v in TRANSITIONS.items()}}
+        if name.startswith("jobs/"): return self.net.trace(name[5:])
+        if name=="reviews": return self.log.tickets()
+        if name=="events": return self.log.events(int(q.get("after","0")))
+        if name=="sources": return {"revision":d["revision"],"cutoff":d["cutoff"],"sources":d["sources"]}
+        if name=="performance": return {k:d[k] for k in ("trend","history","teams","revision")}
+        if name in ("jobs","dispatch"):
+            records=[j for j in d["jobs"] if (name=="jobs" or j["status"]=="This shift")
+                     and all(j[k]==q[k] for k in ["team","aircraft","status"] if k in q)
+                     and ("person" not in q or q["person"] in j["crew"])]
+        elif name=="fleet": records=d["fleet"]
+        elif name=="shortages": records=d["parts"]
+        else: raise KeyError
+        return {"revision":d["revision"],"cutoff":d["cutoff"],"items":records}
+
+    def write(self,path,p):
+        if path=="/api/v1/ask": return self.net.ask(p.get("question"),p.get("context",""))
+        if path=="/api/v1/reviews": return self.log.append(p)
+        if path=="/runs":
+            if p.get("agent_name")!=AGENT["name"] or p.get("mode","sync")!="sync":
+                raise ValueError("Only synchronous fgi-guide runs supported")
+            try: text=p["input"][-1]["parts"][0]["content"]
+            except (TypeError,IndexError,KeyError): raise ValueError("Missing message text")
+            result=self.net.ask(text)
+            content=result["answer"]+"\nEvidence: "+result["source"]+" @ "+result["revision"]+" "+" ".join(result["links"])
+            return dict(run_id=str(uuid4()),agent_name=AGENT["name"],status="completed",
+                        output=[dict(role="agent/fgi-guide",parts=[dict(content_type="text/plain",content=content)])])
+        raise KeyError
+
+
+class Handler(BaseHTTPRequestHandler):
+    def send(self,value,status=200,ctype="application/json"):
+        buf=value if isinstance(value,bytes) else json.dumps(value,ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type",ctype+"; charset=utf-8")
+        self.send_header("Content-Length",str(len(buf)))
+        self.send_header("Cache-Control","no-store")
+        self.send_header("X-Content-Type-Options","nosniff")
+        self.send_header("Content-Security-Policy","default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+        self.end_headers()
+        self.wfile.write(buf)
+
+    def handle_api(self,post):
+        url=urlsplit(self.path)
+        path=unquote(url.path)
+        try:
+            if post:
+                if self.headers.get_content_type()!="application/json" or self.headers.get("Sec-Fetch-Site")=="cross-site":
+                    return self.send({"error":"Same-origin JSON required"},403)
+                n=int(self.headers.get("Content-Length","0"))
+                if not 0<n<=16384: raise ValueError("Invalid request length")
+                data=json.loads(self.rfile.read(n))
+                if not isinstance(data,dict): raise ValueError("Expected object")
+                return self.send(self.server.app.write(path,data))
+            if path in ("/","/app.js","/style.css","/icons.js"):
+                f=WEB/(path[1:] or "index.html")
+                return self.send(f.read_bytes(),200,{".html":"text/html",".css":"text/css",".js":"text/javascript"}[f.suffix])
+            return self.send(self.server.app.read(path,{k:v[0] for k,v in parse_qs(url.query).items()}))
+        except Conflict as e: self.send({"error":str(e)},409)
+        except KeyError: self.send({"error":"Not found"},404)
+        except ValueError as e: self.send({"error":str(e)},400)
+
+    def do_GET(self): self.handle_api(False)
+    def do_POST(self): self.handle_api(True)
+
+
+def serve(host,port,path):
+    server=ThreadingHTTPServer((host,port),Handler)
+    server.app=App(path)
+    return server
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--host",default="127.0.0.1")
+    parser.add_argument("--port",default=3000,type=int)
+    parser.add_argument("--db",default="results/reviews.sqlite3")
+    args=parser.parse_args()
+    Path(args.db).parent.mkdir(exist_ok=True,parents=True)
+    serve(args.host,args.port,args.db).serve_forever()

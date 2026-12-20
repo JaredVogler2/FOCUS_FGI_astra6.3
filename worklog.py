@@ -1,0 +1,71 @@
+"""Append-only local coordination log. Does not update the frozen source facts."""
+from contextlib import closing
+from datetime import datetime, timezone
+import sqlite3
+
+ROUTES = {"Precedence":"Manufacturing engineering","Duration":"Industrial engineering",
+          "Material":"Supply chain","Inspection":"Quality","Access":"Production support"}
+TRANSITIONS = {"Reported":{"In review"},"In review":{"Accepted","Declined","Needs detail"},
+               "Needs detail":{"Reported"},"Accepted":{"Closed"},"Declined":{"Closed"}}
+
+
+class Conflict(ValueError): pass
+
+
+class Log:
+    def __init__(self,path,data):
+        self.path=path
+        self.data=data
+        self.jobs={j["id"]:j for j in data["jobs"]}
+        with closing(sqlite3.connect(path)) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS events
+              (id INTEGER PRIMARY KEY, revision TEXT, ticket INTEGER, job TEXT, kind TEXT,
+               related TEXT, actor TEXT, state TEXT, note TEXT, created TEXT)""")
+            db.commit()
+
+    def events(self,after=0):
+        with closing(sqlite3.connect(self.path)) as db:
+            db.row_factory=sqlite3.Row
+            return [dict(e) for e in db.execute("SELECT * FROM events WHERE revision=? AND id>? ORDER BY id",(self.data["revision"],after))]
+
+    def tickets(self):
+        items={}
+        for e in self.events():
+            t=items.setdefault(e["ticket"],dict(id=e["ticket"],job=e["job"],kind=e["kind"],
+                related=e["related"],owner=ROUTES.get(e["kind"],"Shift lead"),history=[]))
+            t["history"].append(e)
+            t.update(state=e["state"],version=e["id"])
+        return list(reversed(items.values()))
+
+    def append(self,p):
+        rev=self.data["revision"]
+        if p.get("revision")!=rev: raise Conflict("Reload this schedule before submitting.")
+        def field(k,limit):
+            s=p.get(k)
+            if not isinstance(s,str) or not 1<=len(s.strip())<=limit:
+                raise ValueError(f"Supply {k} (1–{limit} characters).")
+            return s.strip()
+        actor=field("actor",60)
+        note=field("note",800)
+        with closing(sqlite3.connect(self.path)) as db,db:
+            db.execute("BEGIN IMMEDIATE")
+            db.row_factory=sqlite3.Row
+            if "ticket" in p:
+                ticket=p["ticket"]
+                if type(ticket)!=int: raise ValueError("Invalid ticket")
+                prev=db.execute("SELECT * FROM events WHERE revision=? AND ticket=? ORDER BY id DESC LIMIT 1",(rev,ticket)).fetchone()
+                if not prev or prev["id"]!=p.get("version"): raise Conflict("Review changed. Reload before replying.")
+                state=field("state",24)
+                if state not in TRANSITIONS.get(prev["state"],set()): raise ValueError("Invalid review step")
+                job,kind,related=prev["job"],prev["kind"],prev["related"]
+            else:
+                job=field("job",64)
+                kind=field("kind",32)
+                if job not in self.jobs or kind not in ROUTES: raise ValueError("Unknown job or issue")
+                related=field("related",64) if kind=="Precedence" else ""
+                if related and (related==job or related not in self.jobs): raise ValueError("Select another operation.")
+                ticket=db.execute("SELECT coalesce(max(id),0)+1 FROM events").fetchone()[0]
+                state="Reported"
+            cur=db.execute("INSERT INTO events VALUES(NULL,?,?,?,?,?,?,?,?,?)",
+                           (rev,ticket,job,kind,related,actor,state,note,datetime.now(timezone.utc).isoformat()))
+            return dict(ticket=ticket,version=cur.lastrowid,state=state)
