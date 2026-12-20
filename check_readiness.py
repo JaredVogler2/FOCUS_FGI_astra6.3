@@ -72,7 +72,7 @@ async () => {
 """
 
 
-def exercise(home, size):
+def exercise(home, size, order_offset=0):
     with (
         ThreadingHTTPServer(("127.0.0.1", 0), LeadBoard) as server,
         sync_playwright() as pw,
@@ -110,7 +110,12 @@ def exercise(home, size):
                     page.close()
 
             report = run(
-                size, home, calendar=Calendar.THREE_SHIFT, experience=True, probe=probe
+                size,
+                home,
+                calendar=Calendar.THREE_SHIFT,
+                experience=True,
+                probe=probe,
+                order_offset=order_offset,
             )
             if size == 50000:
                 print(f"Worst ordinary complete display {audit(report, home):.4f} s.")
@@ -123,5 +128,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--jobs", type=int, default=50000)
+    parser.add_argument(
+        "--order-offset",
+        type=int,
+        choices=range(3),
+        default=0,
+        help="Rotate which refresh path goes first on every cut",
+    )
     args = parser.parse_args()
-    exercise(args.out, args.jobs)
+    exercise(args.out, args.jobs, args.order_offset)

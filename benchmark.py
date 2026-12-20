@@ -290,7 +290,10 @@ def run(
     experience=False,
     calendar=Calendar.CONTROL,
     probe=None,
+    order_offset=0,
 ):
+    if type(order_offset) is not int or order_offset not in range(len(MODES)):
+        raise ValueError("Invalid refresh order offset")
     home = Path(directory)
     root = home / "source"
     capture(root, size, calendar)
@@ -298,6 +301,8 @@ def run(
     stores = {m: Store(calendar) for m in MODES}
     prior = None
     report = {"python": platform.python_version(), "size": size, "rows": []}
+    if order_offset:
+        report["order_offset"] = order_offset
     if probe is not None:
         report["display_check"] = "chromium-desktop-and-phone"
     if calendar is Calendar.THREE_SHIFT:
@@ -315,7 +320,8 @@ def run(
                     entry, row=replace(entry.row, open_jobs=())
                 )
         reference = None
-        for mode in MODES[i % 3 :] + MODES[: i % 3]:
+        first = (i + order_offset) % len(MODES)
+        for mode in MODES[first:] + MODES[:first]:
             row, next_work = cycle(
                 root,
                 home / scene / mode,

@@ -240,3 +240,8 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python -m unittest test_sensitivity -q` (5), `ruff check *.py`, `python check_mcp.py` and `python check_acp.py`. For the role exercise, all 138 lead SOIs across the four cuts received a protected flag or a separately verified missed-shift scenario. Preserved all unaffected shift bookings. A protected successor prevents simulating a miss of its parent.
 - WO-4120 at opening affects three assignments. Its scenario pins 49 unaffected assignments and increases AC-202's penalty by 3,360 units for 480 extra minutes. The fleet change remains unknown. A different scenario in which both aircraft are fully priced checks that improvements elsewhere count too. An altered baseline and a mismatched recovery are both rejected.
 - Next test the phone priority list, ensuring completed jobs stay out of the intervention view and the original plan remains inspectable.
+
+## Mobile miss drilldown 946c0af06a492299834f6135c9e0570a922dd05d
+
+- PASS `ENGINES=chromium,webkit,firefox python check_mobile.py` (6 journeys at 320 and 390 CSS pixels). The noon list omits confirmed WO-4120. Opening the top remaining assignment WO-4126 shows a 165-minute later forecast and +1,155 units on AC-202 with the whole-fleet change unknown. The tracker still shows WO-4186 and its ETRAC intervention. Original duty, exposure, coverage, export and credit tests still pass.
+- Next rotate the order of the three matched refresh paths in two additional 50,000-job browser runs. Compare each measured position and require all non-timing evidence to remain identical.
