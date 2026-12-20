@@ -1,0 +1,87 @@
+import json
+from dataclasses import replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from benchmark import board, changes, cycle, restore, serialize
+from planner import solve
+from refresh import InvalidCache, Store
+from replay import example
+from verify import verify
+from workload import capture, digest, encode
+
+
+class Pipeline(unittest.TestCase):
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        capture(self.root,300)
+
+    def test_verified_reuse(self):
+        store = Store()
+        store.pull(self.root,"initial","reuse")
+        for scene,expected in [("quiet",29),("busy",0),("late",28),("removal",0)]:
+            c,fetched,reused = store.pull(self.root,scene,"reuse")
+            self.assertEqual(reused,expected)
+            fresh,_,_ = Store().pull(self.root,scene,"full")
+            self.assertEqual(c,fresh)
+            if scene=="late":
+                self.assertIn("late stop",c.rows[1].active_constraints)
+                self.assertEqual(str(c.rows[2].scheduled_date),"2030-12-24")
+            if scene=="removal":
+                self.assertFalse(any(r.active_constraints for r in c.rows))
+                self.assertEqual(fetched,2)
+
+    def test_cache_corruption_and_clock(self):
+        store = Store()
+        store.pull(self.root,"initial","reuse")
+        e = store.entries["A28"]
+        store.entries["A28"] = replace(e,row=replace(e.row,status="pre_gate"))
+        with self.assertRaises(InvalidCache):
+            store.pull(self.root,"quiet","reuse")
+        row,_ = cycle(self.root,self.root/"out",store,"reuse","quiet",None,cut_clock=-901)
+        self.assertTrue(row["fallback"])
+        self.assertFalse(row["within_900s"])
+        ref,_ = cycle(self.root,self.root/"ref",Store(),"full","quiet",None)
+        for k in ["board","forecast","source"]:
+            self.assertEqual(row[k],ref[k])
+
+    def test_bad_source(self):
+        _,manifest = json.loads((self.root/"initial").read_bytes())
+        (self.root/manifest["A01"]).write_bytes(b"[]")
+        with self.assertRaisesRegex(ValueError,"source hash"):
+            Store().pull(self.root,"initial","full")
+
+    def test_visibility_boundary(self):
+        cut,manifest = json.loads((self.root/"initial").read_bytes())
+        raw = json.loads((self.root/manifest["A03"]).read_bytes())
+        raw[1].append([cut+1,999999,"add_constraint","future"])
+        blob = encode(raw)
+        manifest["A03"] = digest(blob)
+        (self.root/digest(blob)).write_bytes(blob)
+        store = Store()
+        for offset in [0,1]:
+            (self.root/"changed").write_bytes(encode([cut+offset,manifest]))
+            case,_,reused = store.pull(self.root,"changed","reuse")
+            self.assertEqual(bool(case.rows[3].active_constraints),bool(offset))
+        self.assertEqual(reused,29)
+
+    def test_readback(self):
+        c = example(0)
+        p = solve(c)
+        q = restore(serialize(p))
+        self.assertEqual(p,q)
+        verify(c,q)
+        self.assertEqual(board(c,p),board(c,q))
+        self.assertNotIn(b"<td>b</td>",board(c,p))
+        q.work.pop()
+        with self.assertRaisesRegex(ValueError,"census"):
+            verify(c,q)
+
+    def test_churn(self):
+        p = solve(example(0))
+        a,b,c = p.work
+        self.assertEqual(changes([a,b],[a,replace(b,start=0),c]),
+                         dict(kept=1,changed=1,removed=0,added=1))
