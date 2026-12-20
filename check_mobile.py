@@ -240,10 +240,22 @@ def mobile(browser, url, engine, width):
         """cells=>cells.every(cell=>{
             const range=document.createRange();
             range.selectNodeContents(cell);
+            const value=range.getBoundingClientRect();
+            const box=cell.getBoundingClientRect();
+            const before=getComputedStyle(cell,"::before");
+            // Firefox returns the attr() token while WebKit and Chromium resolve it.
+            const text=before.content==="attr(data-stage)"
+                ? cell.getAttribute("data-stage") : before.content.replace(/^"|"$/g,"");
+            const expected=cell.closest("table").tHead.rows[0].cells[cell.cellIndex].textContent;
             return cell.scrollWidth<=cell.clientWidth+1 && range.getClientRects().length===1
-                && getComputedStyle(cell,"::before").content.includes(cell.dataset.stage);
+                && text===expected && text===cell.dataset.stage && text.length>0
+                && before.display==="block" && before.visibility==="visible"
+                && Number(before.opacity)===1 && parseFloat(before.fontSize)>=12
+                && value.top>=box.top+parseFloat(before.lineHeight)-1
+                && value.left>=box.left-1 && value.right<=box.right+1
+                && value.bottom<=box.bottom+1 && value.height>0;
         })"""
-    ), "Truncated or split stage value"
+    ), "Missing stage label or truncated or split value"
     assert loc("#readiness .tablewrap").evaluate(
         "n => n.scrollWidth <= n.clientWidth + 1"
     )
