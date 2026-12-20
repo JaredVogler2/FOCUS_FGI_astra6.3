@@ -200,3 +200,8 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `FGI_REFERENCE=results/rotation-crew python check_ui.py` (16 views × 7 widths) and `ENGINES=chromium,webkit,firefox python check_mobile.py` (6 phone journeys). A second-shift opening at 14:00 and third at 22:00 use their correct credited dates in the scale viewer. The closeout has all 365 assignments and the original 33,210 person-minutes. The old control still requires 425 and 38,610.
 - Assembly on the role exercise shows 30 assignments, 10 blocked jobs and 3 part stops. Dispatch carries the same filter. One closed shift on Mar 18 is explicitly labeled as partial until the next two cutoffs. The complete day still exports 3/3.
 - Next guard against trade names masking missing team data. Then extend timing through both full desktop and phone rendering.
+
+## Roster integrity 19dd69b7a4771af66cd1122bf3dc74b997ec479e
+
+- PASS `python -m unittest -q` (87) and `ruff check *.py`. In the named staffing model a matching trade no longer substitutes for missing team membership or BEMSID. The anonymous pool control remains explicit. Even an independently feasible change to a future crew now fails the assignment preference comparison.
+- Next time the complete board in clean desktop and mobile browser contexts and reject an incomplete display. Recheck all previous 50k output hashes.

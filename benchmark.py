@@ -140,7 +140,17 @@ def changes(prior, current):
 
 
 def cycle(
-    root, out, store, mode, scene, prior, pins=(), cut_clock=None, *, labor_hash=None
+    root,
+    out,
+    store,
+    mode,
+    scene,
+    prior,
+    pins=(),
+    cut_clock=None,
+    *,
+    labor_hash=None,
+    probe=None,
 ):
     start = perf_counter()
     if cut_clock is not None:
@@ -181,10 +191,22 @@ def cycle(
     pending = out / "lead.pending"
     pending.write_bytes(html)
     rendered = pending.read_bytes()
-    verify_board(c, p, rendered, three_shift=calendar is Calendar.THREE_SHIFT)
+    expected = verify_board(
+        c, p, rendered, three_shift=calendar is Calendar.THREE_SHIFT
+    )
     if rendered != board(c, p, calendar) or html.count(b"<tr>") != len(lead(c, p)) + 1:
         raise ValueError("board readback")
     pending.replace(page)
+    file_ready = perf_counter() - start
+    if probe is not None:
+        # The browser adapter must independently recover every visible row on both displays.
+        desktop = probe(page, "desktop")
+        if desktop != expected:
+            raise ValueError("desktop display incomplete")
+        desktop_ready = perf_counter() - start
+        phone = probe(page, "phone")
+        if phone != expected:
+            raise ValueError("phone display incomplete")
     ready = perf_counter() - start
     forecast = out / "forecast.json"
     pending = out / "forecast.pending"
@@ -233,6 +255,17 @@ def cycle(
         peak_day=max(daily.values(), default=0),
         days=max(daily, default=-1) + 1,
     )
+    if probe is not None:
+        record.update(
+            file_s=round(file_ready, 4),
+            desktop_s=round(desktop_ready, 4),
+            rendered=dict(
+                verified_rows=len(expected),
+                cells=digest(encode(expected)),
+                desktop=1440,
+                phone=390,
+            ),
+        )
     if history is not None:
         record["experience"] = evidence(history, p, labor_hash)
     span = calendar.value
@@ -251,7 +284,12 @@ def cycle(
 
 
 def run(
-    size=50000, directory="results", *, experience=False, calendar=Calendar.CONTROL
+    size=50000,
+    directory="results",
+    *,
+    experience=False,
+    calendar=Calendar.CONTROL,
+    probe=None,
 ):
     home = Path(directory)
     root = home / "source"
@@ -260,6 +298,8 @@ def run(
     stores = {m: Store(calendar) for m in MODES}
     prior = None
     report = {"python": platform.python_version(), "size": size, "rows": []}
+    if probe is not None:
+        report["display_check"] = "chromium-desktop-and-phone"
     if calendar is Calendar.THREE_SHIFT:
         report["shift_minutes"] = calendar.value
     for i, scene in enumerate(SCENES):
@@ -285,6 +325,7 @@ def run(
                 prior,
                 pins,
                 labor_hash=labor_hash,
+                probe=probe,
             )
             report["rows"].append(row)
             (home / "report.json").write_text(json.dumps(report, indent=2) + "\n")
@@ -301,6 +342,8 @@ def run(
             key = (row["source"], row["board"], row["forecast"], row["decisions"])
             if experience:
                 key = (*key, row["experience"])
+            if probe is not None:
+                key = (*key, row["rendered"])
             if reference is not None and key != reference:
                 raise ValueError("mode divergence")
             reference = key

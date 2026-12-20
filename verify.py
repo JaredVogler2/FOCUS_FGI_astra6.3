@@ -242,3 +242,4 @@ def verify_board(c, plan, data, *, three_shift=False):
         check(f"<p>Credited {day} · Shift {number}</p>".encode() in data, "credit date")
         window = f"<p>{minute(c.cutoff)} – {minute(c.cutoff + 480)} UTC · {len(expected)} assignments"
         check(window.encode() in data, "physical window")
+    return expected

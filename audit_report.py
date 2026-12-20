@@ -5,7 +5,7 @@ import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from workload import SCENES, digest
+from workload import SCENES, digest, encode
 
 
 def audit(report, home=None):
@@ -46,6 +46,45 @@ def audit(report, home=None):
         "forecast_s",
         "fallback",
     }
+    if "display_check" in report or any("rendered" in r for r in rows):
+        from xml.etree.ElementTree import fromstring
+
+        require(
+            report.get("display_check") == "chromium-desktop-and-phone",
+            "missing display evidence",
+        )
+        controls.update(("file_s", "desktop_s"))
+        for r in rows:
+            proof = r.get("rendered", {})
+            require(
+                proof.get("verified_rows") == r["next_shift"]
+                and proof.get("desktop") == 1440
+                and proof.get("phone") == 390
+                and len(proof.get("cells", "")) == 64,
+                "partial display",
+            )
+            require(
+                r["pull_s"]
+                <= r["file_s"]
+                <= r["desktop_s"]
+                <= r["board_s"]
+                <= r["forecast_s"],
+                "render clock",
+            )
+            if home:
+                content = (home / r["scene"] / r["mode"] / "lead.html").read_bytes()
+                body = fromstring(
+                    content[content.index(b"<tbody>") : content.index(b"</tbody>") + 8]
+                )
+                cells = [
+                    [cell.text or "" for cell in row.findall("td")]
+                    for row in body.findall("tr")
+                ]
+                require(
+                    len(cells) == r["next_shift"]
+                    and digest(encode(cells)) == proof["cells"],
+                    "rendered cells",
+                )
     if any("experience" in r for r in rows):
         require(all("experience" in r for r in rows), "missing experience check")
         require(len({r["experience"]["labor"] for r in rows}) == 1, "unmatched labor")

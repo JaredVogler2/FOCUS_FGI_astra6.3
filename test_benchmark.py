@@ -135,3 +135,36 @@ class Pipeline(unittest.TestCase):
         report["rows"].pop()
         with self.assertRaisesRegex(ValueError, "dimensions"):
             audit(report)
+
+    def test_partial_or_reordered_browser_output_cannot_pass(self):
+        from workload import Calendar
+        from xml.etree.ElementTree import fromstring
+
+        clock = Calendar.THREE_SHIFT
+        capture(self.root, 300, clock)
+        for bad in ("desktop", "phone", "none"):
+            seen = []
+
+            def display(path, view):
+                seen.append(view)
+                page = path.read_bytes()
+                cells = fromstring(
+                    page[page.index(b"<tbody>") : page.index(b"</tbody>") + 8]
+                )
+                rows = [[x.text or "" for x in row] for row in cells]
+                if view == bad:
+                    return rows[:-1] if view == "desktop" else rows[::-1]
+                return rows
+
+            args = (self.root, self.root / bad, Store(clock), "full", "initial", None)
+            if bad == "none":
+                row, _ = cycle(*args, cut_clock=-901, probe=display)
+                self.assertEqual(row["rendered"]["verified_rows"], row["next_shift"])
+                self.assertEqual(seen, ["desktop", "phone"])
+                self.assertGreaterEqual(row["file_s"], 901)
+                self.assertLessEqual(row["desktop_s"], row["board_s"])
+                self.assertLessEqual(row["board_s"], row["forecast_s"])
+            else:
+                with self.assertRaisesRegex(ValueError, bad + " display incomplete"):
+                    cycle(*args, probe=display)
+                self.assertFalse((self.root / bad / "forecast.json").exists())
