@@ -23,6 +23,8 @@ class Network:
             visited.add(k)
             j = self.jobs.get(k)
             if not j:
+                if k in self.data["completed"]:
+                    continue
                 paths.append(dict(path=path, reason="External endpoint"))
                 continue
             if j["reason"] == "parts":
@@ -112,7 +114,7 @@ class Network:
                     "forecast",
                 )
             return answer(
-                f"{key} · {p['name']} is {p['late']} hours late. It gates {j['id']} and {len(j['downstream'])} downstream jobs on {j['aircraft']}. Line {p['line_number']} · {p['shop_order']} · {p['soi_task']} · {p['part_number']} · ECD: {p['ecd'] or 'unknown'}. Receipt remains unconfirmed.",
+                f"{key} · {p['name']} is {p['late']} hours late. It gates SOI {j['id']} and {len(j['downstream'])} downstream jobs on {j['aircraft']}. Line {p['line_number']} · {p['part_number']} · ECD: {p['ecd'] or 'unknown'}. Receipt remains unconfirmed.",
                 [j["id"], *j["downstream"]],
                 "materials",
             )

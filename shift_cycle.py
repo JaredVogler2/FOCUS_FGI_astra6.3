@@ -1,15 +1,18 @@
 """Immutable dispatch baselines, source observations and adjacent-cut reconciliation."""
-from dataclasses import asdict,dataclass
+
+import json
+from dataclasses import asdict, dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from hashlib import sha256
-import json
 
-from etrac import stamp
+from etrac import demo_index, stamp
 from verify import verify
 
 
 def fingerprint(obj):
-    return sha256(json.dumps(obj,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    return sha256(
+        json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -17,37 +20,45 @@ class Assignment:
     job: str
     aircraft: str
     team: str
-    crew: tuple[str,...]
+    crew: tuple[str, ...]
     start: int
     end: int
     protected: bool
+    line_number: str | None = None
 
     @property
     def effort(self):
-        return (self.end-self.start)*len(self.crew)
+        return (self.end - self.start) * len(self.crew)
 
     def public(self):
-        return {**asdict(self),"start":stamp(self.start),"end":stamp(self.end),"minutes":self.effort}
+        return {
+            **asdict(self),
+            "soi": self.job,
+            "start": stamp(self.start),
+            "end": stamp(self.end),
+            "minutes": self.effort,
+        }
 
 
 @dataclass(frozen=True)
 class Completion:
-    job:str
-    aircraft:str
-    finished:int
-    observed:int
+    job: str
+    aircraft: str
+    finished: int
+    observed: int
 
 
 @dataclass(frozen=True)
 class Cut:
-    at:int
-    open_work:tuple[tuple[str,str], ...]
-    done:tuple[Completion,...]=()
+    at: int
+    open_work: tuple[tuple[str, str], ...]
+    done: tuple[Completion, ...] = ()
 
     def __post_init__(self):
-        keys=[k for k,_ in self.open_work]+[c.job for c in self.done]
-        if len(set(keys))!=len(keys):raise ValueError("ambiguous open or completion evidence")
-        if any(not c.finished<=c.observed<=self.at for c in self.done):
+        keys = [k for k, _ in self.open_work] + [c.job for c in self.done]
+        if len(set(keys)) != len(keys):
+            raise ValueError("ambiguous open or completion evidence")
+        if any(not c.finished <= c.observed <= self.at for c in self.done):
             raise ValueError("completion unavailable at cutoff")
 
     @property
@@ -57,17 +68,23 @@ class Cut:
 
 @dataclass(frozen=True)
 class Frozen:
-    source:Cut
-    until:int
-    assignments:tuple[Assignment,...]
-    materials:str
+    source: Cut
+    until: int
+    assignments: tuple[Assignment, ...]
+    materials: str
 
     def __post_init__(self):
-        known=dict(self.source.open_work)
-        if self.until<=self.source.at or len(set(a.job for a in self.assignments))!=len(self.assignments):
+        known = dict(self.source.open_work)
+        if self.until <= self.source.at or len(
+            set(a.job for a in self.assignments)
+        ) != len(self.assignments):
             raise ValueError("invalid frozen interval or duplicate")
         for a in self.assignments:
-            if (known.get(a.job)!=a.aircraft or not a.crew or not self.source.at<=a.start<a.end<=self.until):
+            if (
+                known.get(a.job) != a.aircraft
+                or not a.crew
+                or not self.source.at <= a.start < a.end <= self.until
+            ):
                 raise ValueError("invalid assignment")
 
     @property
@@ -75,27 +92,50 @@ class Frozen:
         return fingerprint(asdict(self))
 
     def public(self):
-        return dict(id=self.id,source=self.source.id,start=stamp(self.source.at),end=stamp(self.until),
-                    material_revision=self.materials,assignments=[a.public() for a in self.assignments])
+        return dict(
+            id=self.id,
+            source=self.source.id,
+            start=stamp(self.source.at),
+            end=stamp(self.until),
+            material_revision=self.materials,
+            assignments=[a.public() for a in self.assignments],
+        )
 
 
-def freeze(case,plan,until,observations=(),materials=()):
+def freeze(case, plan, until, observations=(), materials=()):
     """Freeze only after independent verification. Future placements never become obligations."""
-    verify(case,plan)
-    opened=tuple(sorted((k,r.aircraft) for r in case.rows for k in r.open_jobs))
-    source=Cut(case.cutoff,opened,tuple(sorted(observations,key=lambda x:x.job)))
+    verify(case, plan)
+    opened = tuple(sorted((k, r.aircraft) for r in case.rows for k in r.open_jobs))
+    source = Cut(case.cutoff, opened, tuple(sorted(observations, key=lambda x: x.job)))
     for d in source.done:
-        if d.job not in case.completed or case.completed[d.job][1]!=d.finished:
+        if d.job not in case.completed or case.completed[d.job][1] != d.finished:
             raise ValueError("observation does not match cutoff anchor")
-    assignments=[]
-    shift={s.start for s in case.slots if s.shift==case.slots[0].shift}
-    if any((s.start<until)!=(s.start in shift) for s in case.slots):
+    assignments = []
+    index = demo_index()
+    shift = {s.start for s in case.slots if s.shift == case.slots[0].shift}
+    if any((s.start < until) != (s.start in shift) for s in case.slots):
         raise ValueError("cut must separate shifts")
     for b in plan.work:
         if b.start in shift:
-            j=case.jobs[b.key]
-            assignments.append(Assignment(b.key,j.aircraft,j.roles[0],b.crew,b.start,b.start+j.minutes,b in case.locks))
-    return Frozen(source,until,tuple(sorted(assignments,key=lambda a:(a.start,a.job))),fingerprint(materials))
+            j = case.jobs[b.key]
+            assignments.append(
+                Assignment(
+                    b.key,
+                    j.aircraft,
+                    j.roles[0],
+                    b.crew,
+                    b.start,
+                    b.start + j.minutes,
+                    b in case.locks,
+                    index[b.key].line_number if b.key in index else None,
+                )
+            )
+    return Frozen(
+        source,
+        until,
+        tuple(sorted(assignments, key=lambda a: (a.start, a.job))),
+        fingerprint(materials),
+    )
 
 
 def grade(rows):
@@ -104,138 +144,228 @@ def grade(rows):
         return None
     for row in rows:
         b, e, p, x, s = (row[k] for k in "BEPXS")
-        if (any(type(v) is not int or v < 0 for v in (b,e,p,x,s)) or p+e>b or s>b):
+        if (
+            any(type(v) is not int or v < 0 for v in (b, e, p, x, s))
+            or p + e > b
+            or s > b
+        ):
             raise ValueError("inconsistent minute ledger")
-    b,e,p,x,s=(sum(row[k] for row in rows) for k in "BEPXS")
-    if b==e:return None
-    net=Decimal(b-e)
-    v=60*min(1,Decimal(p+x)/net)+40*Decimal(p)/net-10*Decimal(s)/b
-    return float(max(Decimal(0),min(Decimal(100),v)).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP))
+    b, e, p, x, s = (sum(row[k] for row in rows) for k in "BEPXS")
+    if b == e:
+        return None
+    net = Decimal(b - e)
+    v = 60 * min(1, Decimal(p + x) / net) + 40 * Decimal(p) / net - 10 * Decimal(s) / b
+    return float(
+        max(Decimal(0), min(Decimal(100), v)).quantize(
+            Decimal("0.1"), rounding=ROUND_HALF_UP
+        )
+    )
 
 
-def compare(frozen,closing):
+def compare(frozen, closing):
     """Evaluate (opening, closing]. Never award for absence or for a replacement assignment."""
-    if closing.at!=frozen.until:raise ValueError("require adjacent cutoff")
-    opening=frozen.source
-    pool=dict(closing.open_work)
-    done={c.job:c for c in closing.done}
-    outcomes=[]
-    totals={}
+    if closing.at != frozen.until:
+        raise ValueError("require adjacent cutoff")
+    opening = frozen.source
+    pool = dict(closing.open_work)
+    done = {c.job: c for c in closing.done}
+    outcomes = []
+    totals = {}
     for a in frozen.assignments:
-        t=totals.setdefault(a.team,dict(team=a.team,at=stamp(opening.at),B=0,P=0,E=0,X=0,S=0,
-                                       planned=0,earned=0,unresolved=0))
-        t["B"]+=a.effort
-        t["planned"]+=1
-        c=done.get(a.job)
-        if c and c.aircraft==a.aircraft and opening.at<c.finished<=closing.at:
-            state="Completed"
-            t["earned"]+=1
-            t["P"]+=a.effort
-        elif pool.get(a.job)==a.aircraft:
-            state="Still open"
+        t = totals.setdefault(
+            a.team,
+            dict(
+                team=a.team,
+                at=stamp(opening.at),
+                B=0,
+                P=0,
+                E=0,
+                X=0,
+                S=0,
+                planned=0,
+                earned=0,
+                unresolved=0,
+            ),
+        )
+        t["B"] += a.effort
+        t["planned"] += 1
+        c = done.get(a.job)
+        if c and c.aircraft == a.aircraft and opening.at < c.finished <= closing.at:
+            state = "Completed"
+            t["earned"] += 1
+            t["P"] += a.effort
+        elif pool.get(a.job) == a.aircraft:
+            state = "Still open"
         else:
-            state="Unresolved"
-            t["unresolved"]+=1
-        outcomes.append({**a.public(),"state":state,"finished":stamp(c.finished) if c else None,
-                         "observed":stamp(c.observed) if c else None})
+            state = "Unresolved"
+            t["unresolved"] += 1
+        outcomes.append(
+            {
+                **a.public(),
+                "state": state,
+                "finished": stamp(c.finished) if c else None,
+                "observed": stamp(c.observed) if c else None,
+            }
+        )
     for t in totals.values():
-        if t["unresolved"]: t["P"]=None
-        t["score"]=grade([t])
-    rows=list(totals.values())
-    assigned={a.job for a in frozen.assignments}
-    planned=sum(a.effort for a in frozen.assignments)
-    return dict(plan_id=frozen.id,opening=opening.id,closing=closing.id,
-        start=stamp(opening.at),end=stamp(closing.at),outcomes=outcomes,teams=rows,score=grade(rows),
-        planned=len(outcomes),earned=sum(r["earned"] for r in rows),
-        still_open=sum(o["state"]=="Still open" for o in outcomes),
+        if t["unresolved"]:
+            t["P"] = None
+        t["score"] = grade([t])
+    rows = list(totals.values())
+    assigned = {a.job for a in frozen.assignments}
+    planned = sum(a.effort for a in frozen.assignments)
+    return dict(
+        plan_id=frozen.id,
+        opening=opening.id,
+        closing=closing.id,
+        start=stamp(opening.at),
+        end=stamp(closing.at),
+        outcomes=outcomes,
+        teams=rows,
+        score=grade(rows),
+        planned=len(outcomes),
+        earned=sum(r["earned"] for r in rows),
+        still_open=sum(o["state"] == "Still open" for o in outcomes),
         unresolved=sum(r["unresolved"] for r in rows),
-        planned_minutes=planned,earned_minutes=sum(o["minutes"] for o in outcomes if o["state"]=="Completed"),
-        new_open=sorted(pool.keys()-dict(opening.open_work).keys()),
-        unplanned=sorted(c.job for c in closing.done if c.job not in assigned and opening.at<c.finished<=closing.at))
+        planned_minutes=planned,
+        earned_minutes=sum(o["minutes"] for o in outcomes if o["state"] == "Completed"),
+        new_open=sorted(pool.keys() - dict(opening.open_work).keys()),
+        unplanned=sorted(
+            c.job
+            for c in closing.done
+            if c.job not in assigned and opening.at < c.finished <= closing.at
+        ),
+    )
 
 
-def track(frozen,asof,observations,reports,shortages,parents):
+def track(frozen, asof, observations, reports, shortages, parents):
     """Read-only as-of projection. Local reports cannot supply source confirmation."""
-    if not frozen.source.at<=asof<frozen.until:raise ValueError("tracker outside frozen shift")
-    active={p["job"]:p for p in shortages if p["active"]}
-    signals={r["job"]:r["state"] for r in reports}
-    visible=[c for c in observations if c.observed<=asof]
+    if not frozen.source.at <= asof < frozen.until:
+        raise ValueError("tracker outside frozen shift")
+    active = {p["job"]: p for p in shortages if p["active"]}
+    signals = {r["job"]: r["state"] for r in reports}
+    visible = [c for c in observations if c.observed <= asof]
     # Fail closed on impossible observations or duplicates even in provisional tracking.
-    verified=Cut(asof,(),tuple(visible))
-    done={c.job:c for c in verified.done}
-    keys={a.job for a in frozen.assignments}
-    rows=[]
+    verified = Cut(asof, (), tuple(visible))
+    done = {c.job: c for c in verified.done}
+    keys = {a.job for a in frozen.assignments}
+    rows = []
     for a in frozen.assignments:
-        c=done.get(a.job)
-        if c and (c.aircraft!=a.aircraft or c.finished<=frozen.source.at):
+        c = done.get(a.job)
+        if c and (c.aircraft != a.aircraft or c.finished <= frozen.source.at):
             raise ValueError("wrong shift or aircraft")
-        pending=[k for k in parents.get(a.job,()) if k in keys and k not in done]
-        reason=None
-        if c: state="Confirmed"
+        pending = [k for k in parents.get(a.job, ()) if k in keys and k not in done]
+        reason = None
+        if c:
+            state = "Confirmed"
         elif a.job in active:
-            state="Blocked"
-            reason=active[a.job]["id"]+" · "+active[a.job]["name"]
-        elif a.start<=asof and pending:
-            state="Blocked"
-            reason="Waiting for "+", ".join(pending)
-        elif a.end<=asof:state="Overdue"
-        elif a.start<=asof:state="In window"
-        else:state="Upcoming"
-        rows.append({**a.public(),"state":state,"due":a.end<=asof,"reason":reason,
-                     "reported":signals.get(a.job),"finished":stamp(c.finished) if c else None,
-                     "observed":stamp(c.observed) if c else None,
-                     "late_minutes":max(0,asof-a.end) if not c else 0})
+            state = "Blocked"
+            reason = active[a.job]["id"] + " · " + active[a.job]["name"]
+        elif a.start <= asof and pending:
+            state = "Blocked"
+            reason = "Waiting for " + ", ".join(pending)
+        elif a.end <= asof:
+            state = "Overdue"
+        elif a.start <= asof:
+            state = "In window"
+        else:
+            state = "Upcoming"
+        rows.append(
+            {
+                **a.public(),
+                "state": state,
+                "due": a.end <= asof,
+                "reason": reason,
+                "reported": signals.get(a.job),
+                "finished": stamp(c.finished) if c else None,
+                "observed": stamp(c.observed) if c else None,
+                "late_minutes": max(0, asof - a.end) if not c else 0,
+            }
+        )
+
     def summary(items):
-        due=[x for x in items if x["due"]]
-        confirmed=[x for x in items if x["state"]=="Confirmed"]
-        return dict(planned=len(items),due=len(due),confirmed=len(confirmed),
-                    late=sum(x["state"]!="Confirmed" for x in due),
-                    blocked=sum(x["state"]=="Blocked" for x in items),
-                    due_minutes=sum(x["minutes"] for x in due),
-                    earned_minutes=sum(x["minutes"] for x in confirmed),
-                    gap_minutes=sum(x["minutes"] for x in due if x["state"]!="Confirmed"),
-                    on_time=sum(x["state"]=="Confirmed" and x["finished"]<=x["end"] for x in due))
-    return dict(plan_id=frozen.id,asof=stamp(asof),provisional=True,rows=rows,summary=summary(rows),
-                teams=[{"team":team,**summary([x for x in rows if x["team"]==team])}
-                       for team in sorted(set(x["team"] for x in rows))])
+        due = [x for x in items if x["due"]]
+        confirmed = [x for x in items if x["state"] == "Confirmed"]
+        return dict(
+            planned=len(items),
+            due=len(due),
+            confirmed=len(confirmed),
+            late=sum(x["state"] != "Confirmed" for x in due),
+            blocked=sum(x["state"] == "Blocked" for x in items),
+            due_minutes=sum(x["minutes"] for x in due),
+            earned_minutes=sum(x["minutes"] for x in confirmed),
+            gap_minutes=sum(x["minutes"] for x in due if x["state"] != "Confirmed"),
+            on_time=sum(
+                x["state"] == "Confirmed" and x["finished"] <= x["end"] for x in due
+            ),
+        )
+
+    return dict(
+        plan_id=frozen.id,
+        asof=stamp(asof),
+        provisional=True,
+        rows=rows,
+        summary=summary(rows),
+        teams=[
+            {"team": team, **summary([x for x in rows if x["team"] == team])}
+            for team in sorted(set(x["team"] for x in rows))
+        ],
+    )
 
 
 def restore(raw):
-    data=json.loads(raw)
-    s=data["source"]
-    source=Cut(s["at"],tuple(tuple(row) for row in s["open_work"]),
-               tuple(Completion(**row) for row in s["done"]))
-    assignments=tuple(Assignment(**{**a,"crew":tuple(a["crew"])}) for a in data["assignments"])
-    return Frozen(source,data["until"],assignments,data["materials"])
+    data = json.loads(raw)
+    s = data["source"]
+    source = Cut(
+        s["at"],
+        tuple(tuple(row) for row in s["open_work"]),
+        tuple(Completion(**row) for row in s["done"]),
+    )
+    assignments = tuple(
+        Assignment(**{**a, "crew": tuple(a["crew"])}) for a in data["assignments"]
+    )
+    return Frozen(source, data["until"], assignments, data["materials"])
 
 
 class Archive:
     """Append once per synthetic cutoff. Reuse the captured baseline on replay."""
-    def __init__(self,path):
-        self.path=path
 
-    def record(self,sequence):
+    def __init__(self, path):
+        self.path = path
+
+    def record(self, sequence):
         import sqlite3
         from contextlib import closing
-        captured=[]
-        with closing(sqlite3.connect(self.path)) as db,db:
+
+        captured = []
+        with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("CREATE TABLE IF NOT EXISTS frozen_shifts (cutoff INTEGER PRIMARY KEY, plan_id TEXT UNIQUE, payload TEXT)")
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS frozen_shifts (cutoff INTEGER PRIMARY KEY, plan_id TEXT UNIQUE, payload TEXT)"
+            )
             for candidate in sequence:
-                raw=json.dumps(asdict(candidate),sort_keys=True)
-                db.execute("INSERT OR IGNORE INTO frozen_shifts VALUES(?,?,?)",(candidate.source.at,candidate.id,raw))
-                stored=db.execute("SELECT plan_id,payload FROM frozen_shifts WHERE cutoff=?",(candidate.source.at,)).fetchone()
-                if not stored or (candidate.id,raw)!=stored:
+                raw = json.dumps(asdict(candidate), sort_keys=True)
+                db.execute(
+                    "INSERT OR IGNORE INTO frozen_shifts VALUES(?,?,?)",
+                    (candidate.source.at, candidate.id, raw),
+                )
+                stored = db.execute(
+                    "SELECT plan_id,payload FROM frozen_shifts WHERE cutoff=?",
+                    (candidate.source.at,),
+                ).fetchone()
+                if not stored or (candidate.id, raw) != stored:
                     raise ValueError("frozen plan conflict or corruption")
-                actual=restore(stored[1])
-                if actual.id!=stored[0]:raise ValueError("frozen readback failed")
-                if captured and actual.source.at!=captured[-1].until:raise ValueError("nonadjacent shifts")
+                actual = restore(stored[1])
+                if actual.id != stored[0]:
+                    raise ValueError("frozen readback failed")
+                if captured and actual.source.at != captured[-1].until:
+                    raise ValueError("nonadjacent shifts")
                 captured.append(actual)
-        self.baselines=tuple(captured)
+        self.baselines = tuple(captured)
         return self.baselines
 
-    def closure(self,plan_id):
-        for i,baseline in enumerate(self.baselines[:-1]):
-            if baseline.id==plan_id:
-                return compare(baseline,self.baselines[i+1].source)
+    def closure(self, plan_id):
+        for i, baseline in enumerate(self.baselines[:-1]):
+            if baseline.id == plan_id:
+                return compare(baseline, self.baselines[i + 1].source)
         raise ValueError("No closed shift for this plan in this view")

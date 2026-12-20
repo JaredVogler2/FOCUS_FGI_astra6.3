@@ -2,16 +2,16 @@
 
 import json
 from collections import defaultdict
-from dataclasses import replace, asdict
-import etrac
+from dataclasses import asdict, replace
 from datetime import datetime, timezone
-from shift_cycle import grade as grade
-from demo_shifts import SHIFTS,SPAN,bundle,reports
 from hashlib import sha256
 
+import etrac
+from demo_shifts import SHIFTS, SPAN, bundle, reports
 from fgi_scope import Event, evaluate
 from model import Booking, Case, Edge, Holding, Job, Person, Rule, Slot
 from planner import solve
+from shift_cycle import grade as grade
 from verify import verify
 
 UTC = timezone.utc
@@ -62,10 +62,10 @@ SOURCES = {
     "scope": "Synthetic event ledger • scheduled 744, open work and active holds",
     "plan": "FGI solve + independent verification • named next-shift assignments",
     "forecast": "Verified finite-horizon simulation • conditional on unchanged facts",
-    "materials": "Synthetic ETRAC history • exact line, shop order, SOI task, part and ECD. Only confirmed receipts release work.",
+    "materials": "Synthetic ETRAC history • line number, SOI (job), part and ECD. Only confirmed receipts release work.",
     "performance": "Original frozen assignments reconciled with the next source cutoff • standard person-minutes",
     "feedback": "Local review log • reported exceptions and dispositions, never an approved network edit",
-    "intrashift":"Read-only observation replay • verified evidence and self-reports remain separate",
+    "intrashift": "Read-only observation replay • verified evidence and self-reports remain separate",
     "policy": "Synthetic escalation rates in units per hour of additional late time • final release milestone",
 }
 
@@ -88,7 +88,7 @@ def fixture():
         for i, name in enumerate(NAMES)
     }
     events, jobs, rules, labels = [], {}, {}, {}
-    shortages=[p for p in etrac.current(CUT) if p["active"]]
+    shortages = [p for p in etrac.current(CUT) if p["active"]]
 
     def event(a, k, v):
         events.append(
@@ -105,9 +105,10 @@ def fixture():
         for n, (title, pool, parents) in enumerate(TEMPLATE):
             k = key(i, n)
             event(a, "open_job", k)
-            parts=tuple(p["id"] for p in shortages if p["job"]==k)
+            parts = tuple(p["id"] for p in shortages if p["job"] == k)
             for p in shortages:
-                if p["job"]==k:p["aircraft"]=a
+                if p["job"] == k:
+                    p["aircraft"] = a
             jobs[k] = Job(
                 a,
                 45 if pool == 3 else 90,
@@ -148,22 +149,24 @@ def fixture():
     return case, labels, shortages
 
 
-def snapshot(case=None,labels=None,shortages=None,*,shift="day",archive=None):
-    original=case
-    initial,titles,materials,plan,sequence=bundle(shift)
+def snapshot(case=None, labels=None, shortages=None, *, shift="day", archive=None):
+    original = case
+    initial, titles, materials, plan, sequence = bundle(shift)
     if original is None:
-        case,labels,shortages=initial,titles,materials
+        case, labels, shortages = initial, titles, materials
     else:
-        if case.cutoff!=initial.cutoff:raise ValueError("wrong synthetic date")
-        plan=solve(case)
+        if case.cutoff != initial.cutoff:
+            raise ValueError("wrong synthetic date")
+        plan = solve(case)
         from shift_cycle import freeze
-        sequence[-1]=freeze(case,plan,case.cutoff+SPAN,materials=shortages)
-    shortages=[dict(p) for p in shortages or []]
-    verify(case,plan)
+
+        sequence[-1] = freeze(case, plan, case.cutoff + SPAN, materials=shortages)
+    shortages = [dict(p) for p in shortages or []]
+    verify(case, plan)
     if archive is not None:
-        sequence=archive.record(sequence)
-    closes=reports(sequence)
-    baseline=sequence[-1]
+        sequence = archive.record(sequence)
+    closes = reports(sequence)
+    baseline = sequence[-1]
     bookings = {b.key: b for b in plan.work}
     lead = {s.start for s in case.slots if s.shift == case.slots[0].shift}
     children = defaultdict(list)
@@ -183,7 +186,7 @@ def snapshot(case=None,labels=None,shortages=None,*,shift="day",archive=None):
 
     active = {k for r in case.rows if r.status == "in_scope" for k in r.open_jobs}
     jobs = []
-    index=etrac.demo_index()
+    index = etrac.demo_index()
     for k in sorted(active):
         j = case.jobs[k]
         b = bookings.get(k)
@@ -247,7 +250,11 @@ def snapshot(case=None,labels=None,shortages=None,*,shift="day",archive=None):
     # Keep confirmed-receipt scenarios isolated from the accepted plan.
     for p in shortages or []:
         p["scenario"] = receipt_impact(case, plan, p)
-    ledger=[next(r for r in close["teams"] if r["team"]==team) for close in closes for team in TEAMS]
+    ledger = [
+        next(r for r in close["teams"] if r["team"] == team)
+        for close in closes
+        for team in TEAMS
+    ]
     data = dict(
         cutoff=stamp(case.cutoff),
         jobs=jobs,
@@ -258,8 +265,13 @@ def snapshot(case=None,labels=None,shortages=None,*,shift="day",archive=None):
         shifts=SHIFTS,
         frozen=baseline.public(),
         etracs=etrac.current(case.cutoff),
+        completed={
+            k: stamp(anchor[1]) for k, anchor in case.completed.items() if k in index
+        },
         last_close=closes[-1],
-        trend=[dict(at=r["start"],score=r["score"],plan_id=r["plan_id"]) for r in closes],
+        trend=[
+            dict(at=r["start"], score=r["score"], plan_id=r["plan_id"]) for r in closes
+        ],
         teams=[
             dict(name=t, score=grade([r for r in ledger[-4:] if r["team"] == t]))
             for t in TEAMS

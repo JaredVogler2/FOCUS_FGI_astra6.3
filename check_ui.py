@@ -27,7 +27,8 @@ def exercise(browser, url):
         page.wait_for_function(
             "name=>document.title.startsWith(name)",
             arg={
-                "dispatch": "Lead dispatch","tracker":"Shift tracker",
+                "dispatch": "Lead dispatch",
+                "tracker": "Shift tracker",
                 "mechanic": "My work",
                 "engineering": "Engineering",
                 "overview": "Overview",
@@ -114,8 +115,10 @@ def exercise(browser, url):
     expect(loc("#tracking")).to_contain_text("PK-613")
     expect(loc("#tracking")).to_contain_text("180 minutes outstanding")
     click('[data-action="intervene:WO-4186"]')
-    expect(loc('#route')).to_contain_text("Supply chain")
-    expect(loc("#report textarea")).to_have_value(__import__('re').compile(".*SOI-030.*"))
+    expect(loc("#route")).to_contain_text("Supply chain")
+    expect(loc("#report textarea")).to_have_value(
+        __import__("re").compile(".*Line 0205.*SOI WO-4186.*")
+    )
     click("#report button")
     expect(loc(".entry p")).to_contain_text("PK-613")
     page.keyboard.press("Escape")
@@ -153,7 +156,8 @@ def exercise(browser, url):
         page.set_viewport_size({"width": w, "height": 870})
         for view in [
             "overview",
-            "dispatch","tracker",
+            "dispatch",
+            "tracker",
             "mechanic",
             "fleet",
             "customer",
@@ -167,7 +171,8 @@ def exercise(browser, url):
             "jobs",
         ]:
             go(view)
-            if view=="tracker":expect(loc("#tracking")).to_contain_text("Confirmed")
+            if view == "tracker":
+                expect(loc("#tracking")).to_contain_text("Confirmed")
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (
                 w,
                 view,

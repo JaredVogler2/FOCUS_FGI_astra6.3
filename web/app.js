@@ -17,14 +17,27 @@ const date = (x, hour = false) =>
         day: "numeric",
         timeZone: "UTC",
       }) + (hour ? " · " + x.slice(11, 16) : "");
-const shift = new URLSearchParams(location.search).get("shift")||"day"
-const shiftNames={day:"Mar 18 · 06:00",night:"Mar 18 · 18:00",following:"Mar 19 · 06:00"}
-const shiftPath=(id,view)=>"?shift="+id+"#"+view
-const hours=()=>D.frozen.start.slice(11,16)+"–"+D.frozen.end.slice(11,16)+" UTC"
-const shiftLabel=()=>date(D.cutoff)+" · "+hours()
-let elapsed=360,trackTeam="",trackPerson="",trackState="Needs attention",playing=false,clockTimer,progress=null,trackGen=0,closeFilter="All"
+const shift = new URLSearchParams(location.search).get("shift") || "day";
+const shiftNames = {
+  day: "Mar 18 · 06:00",
+  night: "Mar 18 · 18:00",
+  following: "Mar 19 · 06:00",
+};
+const shiftPath = (id, view) => "?shift=" + id + "#" + view;
+const hours = () =>
+  D.frozen.start.slice(11, 16) + "–" + D.frozen.end.slice(11, 16) + " UTC";
+const shiftLabel = () => date(D.cutoff) + " · " + hours();
+let elapsed = 360,
+  trackTeam = "",
+  trackPerson = "",
+  trackState = "Needs attention",
+  playing = false,
+  clockTimer,
+  progress = null,
+  trackGen = 0,
+  closeFilter = "All";
 const navs = {
-  tracker:["Shift tracker","trend"],
+  tracker: ["Shift tracker", "trend"],
   overview: ["Overview", "grid"],
   dispatch: ["Lead dispatch", "list"],
   mechanic: ["My work", "person"],
@@ -82,7 +95,8 @@ const why = (j) =>
     hold: "Active hold",
     "unresolved dependency or cycle": "Predecessor",
   })[j.reason] || j.reason;
-const latest = (k) => handoffs.findLast((h) => h.job === k&&h.elapsed<=elapsed);
+const latest = (k) =>
+  handoffs.findLast((h) => h.job === k && h.elapsed <= elapsed);
 const status = (j) =>
   badge(
     j.status,
@@ -100,7 +114,13 @@ const choose = (name, values, current, all = "") =>
   `<select aria-label="${esc(name)}" data-select="${esc(name)}">${all ? `<option value="">${esc(all)}</option>` : ""}${values.map((v) => `<option ${current === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>`;
 async function api(path, body) {
   const r = await fetch(
-    "/api/v1/" + path+(shift==="day"?"":(path.includes("?")?"&":"?")+"shift="+encodeURIComponent(shift)),
+    "/api/v1/" +
+      path +
+      (shift === "day"
+        ? ""
+        : (path.includes("?") ? "&" : "?") +
+          "shift=" +
+          encodeURIComponent(shift)),
     body
       ? {
           method: "POST",
@@ -143,8 +163,17 @@ function chrome() {
     `<div class="navfoot">${act("Help & guide", "help", "navbtn", "help")}<div class="profile">${avatar("Morgan Reed")}<div>Morgan Reed<small>Operations lead</small></div></div></div>`;
   $("#top").innerHTML =
     `<button class="icon mobile" aria-label="Navigation" data-action="menu">${ico("menu")}</button>
- <button class="search" data-action="search">${ico("search")}<span>Search jobs, aircraft, people...</span><kbd>/</kbd></button>
- <div style="flex:1"></div><select class="shiftpick" data-select="Shift snapshot" aria-label="Shift snapshot" data-tip="Switch synthetic planning cutoffs · UTC">${Object.entries(shiftNames).map(([id,name])=>`<option value="${id}" ${shift===id?"selected":""}>${name}</option>`).join("")}</select><span class="sim"><i class="dot"></i> Synthetic data</span>
+ <button class="search" data-action="search">${ico("search")}<span>Search SOI, line, people...</span><kbd>/</kbd></button>
+ <div style="flex:1"></div><select class="shiftpick" data-select="Shift snapshot" aria-label="Shift snapshot" data-tip="Switch synthetic planning cutoffs · UTC">${Object.entries(
+   shiftNames,
+ )
+   .map(
+     ([id, name]) =>
+       `<option value="${id}" ${shift === id ? "selected" : ""}>${name}</option>`,
+   )
+   .join(
+     "",
+   )}</select><span class="sim"><i class="dot"></i> Synthetic data</span>
  ${act("Ask FOCUS", "ask", "btn ask", "spark")}<button class="icon" aria-label="View help" data-action="help">${ico("help", 21)}</button>`;
 }
 function metric(label, value, detail, icon, color, action, hint) {
@@ -191,11 +220,12 @@ function overview() {
   return (
     title(
       "Shift overview",
-      `${ico("calendar", 15)} ${shiftLabel()} · Frozen plan ${D.frozen.id.slice(0,8)}`,
-      link("tracker","Track shift","btn")+link("dispatch", "Open dispatch", "btn primary"),
+      `${ico("calendar", 15)} ${shiftLabel()} · Frozen plan ${D.frozen.id.slice(0, 8)}`,
+      link("tracker", "Track shift", "btn") +
+        link("dispatch", "Open dispatch", "btn primary"),
     ) +
     `<div class="grid metrics">
- ${metric("Last shift score", score + "<span>/ 100</span>", `<b class="${change>=0?"positive":"negative"}">${ico("trend", 15)} ${change>=0?"+":""}${change}</b> vs previous shift`, "bars", "blue", "go:performance", helpScore)}
+ ${metric("Last shift score", score + "<span>/ 100</span>", `<b class="${change >= 0 ? "positive" : "negative"}">${ico("trend", 15)} ${change >= 0 ? "+" : ""}${change}</b> vs previous shift`, "bars", "blue", "go:performance", helpScore)}
  ${metric("Assigned jobs", next().length, `<b class="positive">${unique(next().flatMap((j) => j.crew)).length} people</b> · ${next().filter((j) => j.protected).length} protected jobs`, "list", "green", "go:dispatch", helpShift)}
  ${metric("Blocked jobs", D.jobs.filter((j) => j.reason).length, "" + D.jobs.filter(root).length + " direct blockers · " + D.jobs.filter((j) => j.reason && !root(j)).length + " dependent", "alert", "red", "go:support", helpBlocked)}
  ${metric("Late parts", D.parts.length, "Across " + unique(D.parts.map((p) => p.aircraft)).length + " aircraft", "box", "orange", "go:supply", "Open shortages past the required time. Estimated arrival does not release work.")}
@@ -215,8 +245,8 @@ function crew(j) {
   return `<div class="row" data-tip="${j.crew.join(", ")}">${avatar(j.crew[0])}${j.crew[0]}${j.crew.length > 1 ? " +1" : ""}</div>`;
 }
 function jobrow(j) {
-  return `<tr data-job="${j.id}"><td><button class="jobtitle" data-job="${j.id}">${j.title} ${j.protected ? ico("lock", 13) : ""}</button><small>${j.id} &nbsp; · &nbsp; ${j.team}</small></td>
- <td>${j.aircraft}</td><td>${crew(j)}</td><td>${j.start ? (j.status === "Forecast" ? date(j.start, true) : j.start.slice(11, 16) + " – " + j.end.slice(11, 16)) : why(j)}</td><td>${status(j)}${latest(j.id) ? "<small>" + latest(j.id).state + "</small>" : ""}</td><td><b>${j.rate}</b> <span class="muted">u/h</span></td><td>${ico("right", 15)}</td></tr>`;
+  return `<tr data-job="${j.id}"><td><button class="jobtitle" data-job="${j.id}">${j.title} ${j.protected ? ico("lock", 13) : ""}</button><small>SOI ${j.soi} · ${j.team}</small></td>
+ <td>${j.aircraft}<small>Line ${j.line_number}</small></td><td>${crew(j)}</td><td>${j.start ? (j.status === "Forecast" ? date(j.start, true) : j.start.slice(11, 16) + " – " + j.end.slice(11, 16)) : why(j)}</td><td>${status(j)}${latest(j.id) ? "<small>" + latest(j.id).state + "</small>" : ""}</td><td><b>${j.rate}</b> <span class="muted">u/h</span></td><td>${ico("right", 15)}</td></tr>`;
 }
 const columns = [
   "Operation",
@@ -266,7 +296,7 @@ function jobpage() {
     ],
     dispatch: [
       "Lead dispatch",
-      "Frozen dispatch · "+shiftLabel()+" · Start order, then exposure",
+      "Frozen dispatch · " + shiftLabel() + " · Start order, then exposure",
     ],
     mechanic: [
       "My work",
@@ -293,7 +323,7 @@ function jobpage() {
       ? `<div class="notice">${ico("shield")} Inspection appointments require actual predecessor release. Forecast slots are provisional.</div>`
       : "") +
     (page === "dispatch"
-      ? `<div class="notice">${ico("check")} Verified at ${D.cutoff.slice(11,16)} UTC · ${next().filter((j) => latest(j.id)).length} acknowledged · ${next().filter((j) => latest(j.id)?.state === "Completion reported").length} completion reports · ${next().filter((j) => j.protected).length} locked assignments · Recheck live restrictions before work.</div>`
+      ? `<div class="notice">${ico("check")} Verified at ${D.cutoff.slice(11, 16)} UTC · ${next().filter((j) => latest(j.id)).length} acknowledged · ${next().filter((j) => latest(j.id)?.state === "Completion reported").length} completion reports · ${next().filter((j) => j.protected).length} locked assignments · Recheck live restrictions before work.</div>`
       : "") +
     `<div class="filters">${choose(
       "Aircraft",
@@ -342,7 +372,9 @@ function fleetPage() {
       safe
         ? (location.pathname === "/customer"
             ? ""
-            : '<a class="btn" href="/customer?shift=' +shift+'" target="_blank" rel="noopener">Clean view</a>') +
+            : '<a class="btn" href="/customer?shift=' +
+              shift +
+              '" target="_blank" rel="noopener">Clean view</a>') +
             act("Print outlook", "print", "btn", "download")
         : link("customer", "Customer view", "btn"),
     ) +
@@ -370,7 +402,9 @@ function supply() {
   return (
     title(
       "Supply chain",
-      "Synthetic ETRAC · At "+date(D.cutoff,true)+" UTC · Ranked by aircraft rate",
+      "Synthetic ETRAC · At " +
+        date(D.cutoff, true) +
+        " UTC · Ranked by aircraft rate",
       act("How impact works", "help", "btn", "help"),
     ) +
     `<div class="notice">${ico("box")} An ECD is an estimated arrival. Only a confirmed receipt clears the part requirement. Use Shift tracker for newer observations.</div><section class="panel tablepanel"><div class="between toolbar"><h2>Late part impact</h2>${badge(D.parts.length + " unresolved", "red")}</div>` +
@@ -378,7 +412,7 @@ function supply() {
       [
         "Part",
         "Line / aircraft",
-        "Shop order / SOI",
+        "SOI · Job",
         "Need · UTC",
         "ECD · UTC",
         "Jobs affected",
@@ -390,11 +424,12 @@ function supply() {
         .sort((a, b) => job(b.job).rate - job(a.job).rate)
         .map(
           (p) =>
-            `<tr data-job="${p.job}"><td><button class="jobtitle" data-job="${p.job}">${p.name}</button><small>${p.part_number} · ${p.id}</small></td><td>${p.line_number}<small>${p.aircraft}</small></td><td>${p.shop_order}<small>${p.soi_task} · ${p.job}</small></td><td>${date(p.need,true)}<small class="negative">${p.late==null?"Need unknown":p.late+" h late"}</small></td><td>${date(p.ecd,true)}<small class="${p.ecd_state==="Past ECD"?"negative":""}">${p.ecd_state}</small></td><td>${1 + job(p.job).downstream.length}</td><td>${job(p.job).rate} u/h</td><td>${act("Receipt now", "scenario:" + p.id, "plain", "trend")}</td></tr>`,
+            `<tr data-job="${p.job}"><td><button class="jobtitle" data-job="${p.job}">${p.name}</button><small>${p.part_number} · ${p.id}</small></td><td>${p.line_number}<small>${p.aircraft}</small></td><td>${p.soi}<small>${job(p.soi).title}</small></td><td>${date(p.need, true)}<small class="negative">${p.late == null ? "Need unknown" : p.late + " h late"}</small></td><td>${date(p.ecd, true)}<small class="${p.ecd_state === "Past ECD" ? "negative" : ""}">${p.ecd_state}</small></td><td>${1 + job(p.job).downstream.length}</td><td>${job(p.job).rate} u/h</td><td>${act("Receipt now", "scenario:" + p.id, "plain", "trend")}</td></tr>`,
         ),
     ) +
     "</section>" +
-    materialLog(D.etracs)+ticketPanel("Supply chain")
+    materialLog(D.etracs) +
+    ticketPanel("Supply chain")
   );
 }
 function scoreDetails() {
@@ -406,7 +441,11 @@ function performance() {
   return (
     title(
       "Performance",
-      "Closed shift · "+date(D.last_close.start,true)+" – "+date(D.last_close.end,true)+" UTC",
+      "Closed shift · " +
+        date(D.last_close.start, true) +
+        " – " +
+        date(D.last_close.end, true) +
+        " UTC",
       act("Score guide", "score", "btn", "info"),
     ) +
     `<div class="grid split">${chart()}<section class="panel risk"><h2>Shift score</h2><div class="gauge" style="--score:${D.trend.at(-1).score}%"><div><strong>${D.trend.at(-1).score}</strong><small>out of 100</small></div></div><div class="between"><small>Target 90 · ${(90 - D.trend.at(-1).score).toFixed(1)} points below</small>${act("Show calculation", "score", "plain")}</div></section></div>
@@ -501,6 +540,8 @@ function chain(ids) {
           .map((k) => {
             const j = job(k),
               p = part(k);
+            if (D.completed[k])
+              return `<div class="node"><span>SOI ${k} · ${date(D.completed[k], true)}</span>${badge("Completed", "green")}</div>`;
             return j
               ? `<button class="node" data-job="${k}"><span>${k} · ${j.title}</span>${status(j)}</button>`
               : p
@@ -530,7 +571,7 @@ function openPanel(name, body, subtitle = "") {
   labelTables();
 }
 function partDetail(p) {
-  return `<div class="issue"><h3>${ico("box")} ${p.id} · ${p.name}</h3><p>${p.part_number} · Line ${p.line_number} · ${p.shop_order} · ${p.soi_task}<br>${p.late} h past need. ECD ${date(p.ecd, true)} · ${p.ecd_state}. No confirmed receipt.</p>${act("Simulate receipt now", "scenario:" + p.id, "btn", "trend")}</div>`;
+  return `<div class="issue"><h3>${ico("box")} ${p.id} · ${p.name}</h3><p>${p.part_number} · Line ${p.line_number} · SOI ${p.soi}<br>${p.late} h past need. ECD ${date(p.ecd, true)} · ${p.ecd_state}. No confirmed receipt.</p>${act("Simulate receipt now", "scenario:" + p.id, "btn", "trend")}</div>`;
 }
 async function inspect(k) {
   const j = job(k);
@@ -541,7 +582,7 @@ async function inspect(k) {
   openPanel(
     j.title,
     `<div class="row mt">${status(j)}${j.protected ? badge("Protected", "blue") : ""}${j.rework ? badge("Rework", "orange") : ""}</div>
- ${details({ Aircraft: act(j.aircraft, "air:" + j.aircraft, "plain"), ...(j.line_number?{"Line / shop order / SOI":j.line_number+" · "+j.shop_order+" · "+j.soi_task}:{}),"Responsible team": j.team, "Assigned crew": j.crew.join(", ") || "Unassigned", "Start · UTC": date(j.start, true), Duration: j.minutes + " min", Tool: j.tool || "None", "Late rate": j.rate + " units / h" })}
+ ${details({ Aircraft: act(j.aircraft, "air:" + j.aircraft, "plain"), ...(j.line_number ? { "Line number": j.line_number, "Shop Order Identifier (SOI)": j.soi } : {}), "Responsible team": j.team, "Assigned crew": j.crew.join(", ") || "Unassigned", "Start · UTC": date(j.start, true), Duration: j.minutes + " min", Tool: j.tool || "None", "Late rate": j.rate + " units / h" })}
  ${
    j.reason
      ? `<h3>What blocks this job?</h3>${result.causes.map((c) => `<div class="issue">${c.path.join(" → ")}<p>${c.reason}</p></div>`).join("") || why(j)}${result.causes
@@ -689,7 +730,7 @@ function ticket(id) {
 }
 function find() {
   if (drawer.open) drawer.close();
-  finder.innerHTML = `<div class="row">${ico("search")}<input type="search" aria-label="Search" placeholder="Job, aircraft, part, mechanic or team"><button class="icon" data-action="close" aria-label="Close search">${ico("close")}</button></div><div id="matches"></div>`;
+  finder.innerHTML = `<div class="row">${ico("search")}<input type="search" aria-label="Search" placeholder="SOI, line, aircraft, part or mechanic"><button class="icon" data-action="close" aria-label="Close search">${ico("close")}</button></div><div id="matches"></div>`;
   finder.showModal();
   finder.querySelector("input").focus();
   matches("");
@@ -701,11 +742,18 @@ function matches(x) {
       .filter((a) => q && a.id.toLowerCase().includes(q))
       .map((a) => a.id),
     ...D.parts
-      .filter((p) => q && [p.name,p.id,p.part_number,p.shop_order,p.soi_task,p.line_number].join(" ").toLowerCase().includes(q))
+      .filter(
+        (p) =>
+          q &&
+          [p.name, p.id, p.part_number, p.soi, p.line_number]
+            .join(" ")
+            .toLowerCase()
+            .includes(q),
+      )
       .map((p) => p.id),
     ...D.jobs
       .filter((j) =>
-        [j.title, j.team, j.aircraft, j.id,j.line_number,j.shop_order,j.soi_task, ...j.crew]
+        [j.title, j.team, j.aircraft, j.id, j.line_number, j.soi, ...j.crew]
           .join(" ")
           .toLowerCase()
           .includes(q),
@@ -750,7 +798,8 @@ async function query(q) {
 
 function render() {
   const views = {
-    overview,tracker,
+    overview,
+    tracker,
     dispatch: jobpage,
     mechanic: jobpage,
     quality: jobpage,
@@ -785,7 +834,8 @@ function route() {
 function download() {
   const data = [
     [
-      "ID",
+      "SOI",
+      "Line number",
       "Title",
       "Aircraft",
       "Team",
@@ -798,7 +848,8 @@ function download() {
       "Revision",
     ],
     ...jobsForPage().map((j) => [
-      j.id,
+      j.soi,
+      j.line_number,
       j.title,
       j.aircraft,
       j.team,
@@ -832,13 +883,24 @@ function download() {
 }
 async function action(s) {
   const [k, v] = s.split(":");
-  if(k==="show"){trackState=v;return render()}
-  if(k==="detail")return inspect(v)
-  if(k==="play")return toggleClock()
-  if(k==="delta")return showDelta(v)
-  if(k==="intervene")return intervene(v)
-  if(k==="trackteam"){trackTeam=v;trackPerson="";trackState="All";return render()}
-  if(k==="focus"){trackState="Needs attention";return refreshTracker()}
+  if (k === "show") {
+    trackState = v;
+    return render();
+  }
+  if (k === "detail") return inspect(v);
+  if (k === "play") return toggleClock();
+  if (k === "delta") return showDelta(v);
+  if (k === "intervene") return intervene(v);
+  if (k === "trackteam") {
+    trackTeam = v;
+    trackPerson = "";
+    trackState = "All";
+    return render();
+  }
+  if (k === "focus") {
+    trackState = "Needs attention";
+    return refreshTracker();
+  }
   if (k === "rnext" || k === "rprev") {
     ref.offset += k === "rnext" ? 25 : -25;
     return render();
@@ -927,12 +989,30 @@ document.addEventListener("change", (e) => {
     s = t.dataset.select;
   if (t.closest("#report")) updateRoute();
   if (!s) return;
-  if(s==="Shift snapshot"){location.href=shiftPath(t.value,page);return}
-  if(s==="Tracker team"){trackTeam=t.value; trackPerson="";return render()}
-  if(s==="Tracker crew"){trackPerson=t.value;return refreshTracker()}
-  if(s==="Tracker status"){trackState=t.value;return refreshTracker()}
-  if(s==="Delta status"){closeFilter=t.value;return deltaTable()}
-  if(s==="Closed shift"){return showDelta(t.value)}
+  if (s === "Shift snapshot") {
+    location.href = shiftPath(t.value, page);
+    return;
+  }
+  if (s === "Tracker team") {
+    trackTeam = t.value;
+    trackPerson = "";
+    return render();
+  }
+  if (s === "Tracker crew") {
+    trackPerson = t.value;
+    return refreshTracker();
+  }
+  if (s === "Tracker status") {
+    trackState = t.value;
+    return refreshTracker();
+  }
+  if (s === "Delta status") {
+    closeFilter = t.value;
+    return deltaTable();
+  }
+  if (s === "Closed shift") {
+    return showDelta(t.value);
+  }
 
   if (s === "Replay cut" || s === "Replay state") {
     ref[s === "Replay cut" ? "scene" : "status"] = t.value;
@@ -967,7 +1047,8 @@ document.addEventListener("submit", async (e) => {
     if (form.id === "handoff") {
       await api("handoffs", {
         ...p,
-        elapsed,version: +p.version,
+        elapsed,
+        version: +p.version,
         revision: D.revision,
       });
       handoffs = await api("handoffs");
@@ -1090,7 +1171,7 @@ function scenario(k) {
   openPanel(
     "If " + k + " arrived now",
     `<div class="notice">${ico("shield")} Independently verified simulation · Frozen plan unchanged</div>
- <h3>${p.name} · ${p.aircraft}</h3><p>Assume one confirmed receipt at ${D.cutoff.slice(11,16)} and solve the fleet again with the same protected commitments. The supplier ETA is not a receipt.</p>
+ <h3>${p.name} · ${p.aircraft}</h3><p>Assume one confirmed receipt at ${D.cutoff.slice(11, 16)} and solve the fleet again with the same protected commitments. The supplier ETA is not a receipt.</p>
  ${details({ "Current release": "Unknown", "Simulated release · UTC": date(s.release, true), "Simulated aircraft cost": fmt(s.cost) + " units", "Known releases": s.coverage + " of " + D.fleet.length, "Protected assignments kept": s.protected_kept, "Changed shift bookings": s.displaced.length })}
  <p>Unresolved finishes prevent a fleet savings claim.</p>
  <h3>Other releases delayed or lost</h3>${chain(s.moved_later)}
@@ -1200,147 +1281,261 @@ function reference() {
   );
 }
 
-function clockAt(minute){return new Date(Date.parse(D.cutoff)+minute*60000).toISOString().slice(11,16)}
-function clockText(minutes){return clockAt(minutes)+' UTC'}
-const isAttention=r=>r.state==='Blocked'||r.state==='Overdue'
-const issueStates=['Needs attention','All','Overdue','Blocked','Confirmed','In window','Upcoming','Reported']
-function shiftNav(){
- const n=D.shifts.indexOf(shift)
- return n<D.shifts.length-1?`<a class="btn primary" href="${shiftPath(D.shifts[n+1],'performance')}">Next snapshot · ${D.frozen.end.slice(11,16)} ${ico("arrow",15)}</a>`:`<a class="btn" href="${shiftPath('day','tracker')}">Replay first shift</a>`
+function clockAt(minute) {
+  return new Date(Date.parse(D.cutoff) + minute * 60000)
+    .toISOString()
+    .slice(11, 16);
 }
-function tracker(){
- const crew=unique(D.frozen.assignments.filter(a=>!trackTeam||a.team===trackTeam).flatMap(a=>a.crew));
- queueMicrotask(refreshTracker)
- return title("Shift tracker",shiftLabel()+" · Provisional observations",shiftNav())+
- `<section class="panel replayBar"><div class="between"><div class="row">${badge("Plan frozen","blue")}<b>${D.frozen.id.slice(0,8)}</b> ${info('Every job, mechanic, slot and standard minute is fixed at the opening cutoff. Next snapshot shows the confirmed close and a new plan.')}</div><small>Simulated clock · 15 min per second</small></div>
- <div class="row scrub"><button class="btn" data-action="play" id="play">${playing?'Pause':'Play'}</button><strong id="when">${clockText(elapsed)}</strong>
+function clockText(minutes) {
+  return clockAt(minutes) + " UTC";
+}
+const isAttention = (r) => r.state === "Blocked" || r.state === "Overdue";
+const issueStates = [
+  "Needs attention",
+  "All",
+  "Overdue",
+  "Blocked",
+  "Confirmed",
+  "In window",
+  "Upcoming",
+  "Reported",
+];
+function shiftNav() {
+  const n = D.shifts.indexOf(shift);
+  return n < D.shifts.length - 1
+    ? `<a class="btn primary" href="${shiftPath(D.shifts[n + 1], "performance")}">Next snapshot · ${D.frozen.end.slice(11, 16)} ${ico("arrow", 15)}</a>`
+    : `<a class="btn" href="${shiftPath("day", "tracker")}">Replay first shift</a>`;
+}
+function tracker() {
+  const crew = unique(
+    D.frozen.assignments
+      .filter((a) => !trackTeam || a.team === trackTeam)
+      .flatMap((a) => a.crew),
+  );
+  queueMicrotask(refreshTracker);
+  return (
+    title(
+      "Shift tracker",
+      shiftLabel() + " · Provisional observations",
+      shiftNav(),
+    ) +
+    `<section class="panel replayBar"><div class="between"><div class="row">${badge("Plan frozen", "blue")}<b>${D.frozen.id.slice(0, 8)}</b> ${info("Every job, mechanic, slot and standard minute is fixed at the opening cutoff. Next snapshot shows the confirmed close and a new plan.")}</div><small>Simulated clock · 15 min per second</small></div>
+ <div class="row scrub"><button class="btn" data-action="play" id="play">${playing ? "Pause" : "Play"}</button><strong id="when">${clockText(elapsed)}</strong>
  <input type="range" min="0" max="719" step="1" value="${elapsed}" id="scrub" aria-label="Observation minute">
  <span class="small muted">${clockAt(720)} close</span></div>
  </section>
- <div class="filters">${choose('Tracker team',D.teams.map(t=>t.name),trackTeam,'All teams')}${choose("Tracker crew",crew,trackPerson,"All crew")}${choose("Tracker status",issueStates,trackState)}${link('dispatch','Frozen dispatch')}</div>
+ <div class="filters">${choose(
+   "Tracker team",
+   D.teams.map((t) => t.name),
+   trackTeam,
+   "All teams",
+ )}${choose("Tracker crew", crew, trackPerson, "All crew")}${choose("Tracker status", issueStates, trackState)}${link("dispatch", "Frozen dispatch")}</div>
  <div id="tracking"><p class="muted">Loading observations…</p></div>`
+  );
 }
-function stopClock(){
- playing=false;clearInterval(clockTimer)
- if($('#play'))$('#play').textContent='Play'
+function stopClock() {
+  playing = false;
+  clearInterval(clockTimer);
+  if ($("#play")) $("#play").textContent = "Play";
 }
-function toggleClock(){
- if(playing)return stopClock()
- if(elapsed>=719)elapsed=0
- playing=true;$('#play').textContent='Pause'
- clockTimer=setInterval(()=>{
-   if(page!=='tracker'||drawer.open||finder.open||document.hidden)return stopClock()
-   elapsed=Math.min(719,elapsed+15)
-   if(elapsed===719)stopClock()
-   $('#scrub').value=elapsed
-   refreshTracker()
- },1000)
+function toggleClock() {
+  if (playing) return stopClock();
+  if (elapsed >= 719) elapsed = 0;
+  playing = true;
+  $("#play").textContent = "Pause";
+  clockTimer = setInterval(() => {
+    if (page !== "tracker" || drawer.open || finder.open || document.hidden)
+      return stopClock();
+    elapsed = Math.min(719, elapsed + 15);
+    if (elapsed === 719) stopClock();
+    $("#scrub").value = elapsed;
+    refreshTracker();
+  }, 1000);
 }
 let scrubTimer;
-document.addEventListener('input',e=>{
- if(e.target.id!=='scrub')return;
- stopClock();elapsed=Number(e.target.value);$('#when').textContent=clockText(elapsed)
- clearTimeout(scrubTimer);trackGen++;scrubTimer=setTimeout(refreshTracker,75)
-})
-function paceChart(rows){
- const start=Date.parse(D.cutoff), minute=x=>(Date.parse(x)-start)/60000
- const total=rows.reduce((v,r)=>v+r.minutes,0)||1
- const x=m=>38+m*495/720,y=v=>145-v*128/total
- const path=(key,end)=>{
-   let n=0,path='M38 145'
-   for(const r of rows.filter(r=>r[key]).sort((a,b)=>a[key].localeCompare(b[key]))){
-     const t=minute(r[key]);n+=r.minutes;path+=' H'+x(t)+' V'+y(n)
-   }
-   return path+' H'+x(end)
- }
- const earned=rows.filter(r=>r.finished).reduce((n,r)=>n+r.minutes,0)
- return `<div class="between"><h2>Plan vs confirmed</h2>${info('Cumulative standard person-minutes, credited only when completion evidence becomes visible. Reports from the floor appear separately.')}</div>
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "scrub") return;
+  stopClock();
+  elapsed = Number(e.target.value);
+  $("#when").textContent = clockText(elapsed);
+  clearTimeout(scrubTimer);
+  trackGen++;
+  scrubTimer = setTimeout(refreshTracker, 75);
+});
+function paceChart(rows) {
+  const start = Date.parse(D.cutoff),
+    minute = (x) => (Date.parse(x) - start) / 60000;
+  const total = rows.reduce((v, r) => v + r.minutes, 0) || 1;
+  const x = (m) => 38 + (m * 495) / 720,
+    y = (v) => 145 - (v * 128) / total;
+  const path = (key, end) => {
+    let n = 0,
+      path = "M38 145";
+    for (const r of rows
+      .filter((r) => r[key])
+      .sort((a, b) => a[key].localeCompare(b[key]))) {
+      const t = minute(r[key]);
+      n += r.minutes;
+      path += " H" + x(t) + " V" + y(n);
+    }
+    return path + " H" + x(end);
+  };
+  const earned = rows
+    .filter((r) => r.finished)
+    .reduce((n, r) => n + r.minutes, 0);
+  return `<div class="between"><h2>Plan vs confirmed</h2>${info("Cumulative standard person-minutes, credited only when completion evidence becomes visible. Reports from the floor appear separately.")}</div>
  <div class="legend"><span><i></i>Frozen plan</span><span><i style="border-color:#06846d"></i>Confirmed</span></div>
  <svg viewBox="0 0 556 178" aria-label="Cumulative plan and confirmed minutes by time" role="img">
- ${[0,0.25,0.5,0.75,1].map(f=>`<line x1="38" x2="533" y1="${y(f*total)}" y2="${y(f*total)}" stroke="#e6ebf2"/><text x="31" y="${y(f*total)+4}" text-anchor="end">${Math.round(f*total)}</text>`).join('')}
- ${[0,120,240,360,480,600,720].map(m=>`<text x="${x(m)}" y="165" text-anchor="middle">${clockAt(m)}</text>`).join('')}
- <path d="${path('end',720)}" fill="none" stroke="#2867ef" stroke-width="3"/>
- <path d="${path('observed',elapsed)}" fill="none" stroke="#06846d" stroke-width="3"/>
+ ${[0, 0.25, 0.5, 0.75, 1].map((f) => `<line x1="38" x2="533" y1="${y(f * total)}" y2="${y(f * total)}" stroke="#e6ebf2"/><text x="31" y="${y(f * total) + 4}" text-anchor="end">${Math.round(f * total)}</text>`).join("")}
+ ${[0, 120, 240, 360, 480, 600, 720].map((m) => `<text x="${x(m)}" y="165" text-anchor="middle">${clockAt(m)}</text>`).join("")}
+ <path d="${path("end", 720)}" fill="none" stroke="#2867ef" stroke-width="3"/>
+ <path d="${path("observed", elapsed)}" fill="none" stroke="#06846d" stroke-width="3"/>
  <line x1="${x(elapsed)}" x2="${x(elapsed)}" y1="8" y2="145" stroke="#71849e" stroke-dasharray="4,4"/>
- <circle cx="${x(elapsed)}" cy="${y(earned)}" r="5" fill="#06846d" stroke="white" stroke-width="2"/></svg>`
+ <circle cx="${x(elapsed)}" cy="${y(earned)}" r="5" fill="#06846d" stroke="white" stroke-width="2"/></svg>`;
 }
-async function refreshTracker(){
- if(page!=='tracker'||!$('#tracking'))return
- const n=++trackGen;
- $('#when').textContent=clockText(elapsed)
- try{
- const t=await api('tracker?elapsed='+elapsed)
- if(n!==trackGen||page!=='tracker')return
- if(t.plan_id!==D.frozen.id||t.revision!==D.revision)throw Error("Plan changed. Reload to inspect.")
- progress=t;
- const rows=t.rows.filter(r=>(!trackTeam||r.team===trackTeam)&&(!trackPerson||r.crew.includes(trackPerson)))
- const due=rows.filter(r=>r.due),confirmed=rows.filter(r=>r.state==='Confirmed'),late=due.filter(r=>!r.finished),blocked=rows.filter(r=>r.state==='Blocked')
- const minutes=items=>fmt(items.reduce((n,r)=>n+r.minutes,0))
- const visible=rows.filter(r=>trackState==='All'||(trackState==='Needs attention'&&isAttention(r))||(trackState==='Reported'&&r.reported==='Completion reported')||r.state===trackState)
- .sort((a,b)=>job(a.job).rank-job(b.job).rank)
- const signals=t.materials.filter(p=>p.effective_at>D.cutoff||p.recorded_at>D.cutoff||p.ecd_state==="Past ECD")
- $('#tracking').innerHTML=`<div class="grid metrics">
- ${metric("Due by now",due.length+'<span>/ '+rows.length+'</span>',minutes(due)+" planned minutes","clock","blue","show:All","Jobs due by their frozen end time.")}
- ${metric("Confirmed",confirmed.length,minutes(confirmed)+" earned minutes","check","green","show:Confirmed","Source confirmations so far. Handoffs alone do not earn credit.")}
- ${metric("Past due",late.length,minutes(late)+" minutes outstanding","alert","red","show:Needs attention","Unconfirmed jobs already due, including blocked jobs.")}
- ${metric("Blocked",blocked.length,"Material or predecessor","box","orange","show:Blocked","These jobs remain on the original list. Contact the owner to intervene.")}
+async function refreshTracker() {
+  if (page !== "tracker" || !$("#tracking")) return;
+  const n = ++trackGen;
+  $("#when").textContent = clockText(elapsed);
+  try {
+    const t = await api("tracker?elapsed=" + elapsed);
+    if (n !== trackGen || page !== "tracker") return;
+    if (t.plan_id !== D.frozen.id || t.revision !== D.revision)
+      throw Error("Plan changed. Reload to inspect.");
+    progress = t;
+    const rows = t.rows.filter(
+      (r) =>
+        (!trackTeam || r.team === trackTeam) &&
+        (!trackPerson || r.crew.includes(trackPerson)),
+    );
+    const due = rows.filter((r) => r.due),
+      confirmed = rows.filter((r) => r.state === "Confirmed"),
+      late = due.filter((r) => !r.finished),
+      blocked = rows.filter((r) => r.state === "Blocked");
+    const minutes = (items) => fmt(items.reduce((n, r) => n + r.minutes, 0));
+    const visible = rows
+      .filter(
+        (r) =>
+          trackState === "All" ||
+          (trackState === "Needs attention" && isAttention(r)) ||
+          (trackState === "Reported" && r.reported === "Completion reported") ||
+          r.state === trackState,
+      )
+      .sort((a, b) => job(a.job).rank - job(b.job).rank);
+    const signals = t.materials.filter(
+      (p) =>
+        p.effective_at > D.cutoff ||
+        p.recorded_at > D.cutoff ||
+        p.ecd_state === "Past ECD",
+    );
+    $("#tracking").innerHTML = `<div class="grid metrics">
+ ${metric("Due by now", due.length + "<span>/ " + rows.length + "</span>", minutes(due) + " planned minutes", "clock", "blue", "show:All", "Jobs due by their frozen end time.")}
+ ${metric("Confirmed", confirmed.length, minutes(confirmed) + " earned minutes", "check", "green", "show:Confirmed", "Source confirmations so far. Handoffs alone do not earn credit.")}
+ ${metric("Past due", late.length, minutes(late) + " minutes outstanding", "alert", "red", "show:Needs attention", "Unconfirmed jobs already due, including blocked jobs.")}
+ ${metric("Blocked", blocked.length, "Material or predecessor", "box", "orange", "show:Blocked", "These jobs remain on the original list. Contact the owner to intervene.")}
  </div>
  <div class="grid split"><section class="panel chart">${paceChart(rows)}</section>
  <section class="panel teamPace"><div class="between"><h2>All teams</h2><small>Confirmed / due</small></div>
- ${t.teams.map(r=>`<button class="paceTeam" data-action="trackteam:${r.team}"><div class="between"><b>${r.team}</b><span>${r.confirmed} / ${r.due} · <strong class="${r.late?'negative':'positive'}">${r.late} late</strong></span></div><div class="track"><div style="width:${100*(r.due-r.late)/(r.due||1)}%;background:${r.late?'#e69c31':'#129878'}"></div></div></button>`).join("")}</section></div>
- <section class="panel tablepanel mb"><div class="between toolbar"><h2>${trackState==='All'?'Frozen assignments':trackState} <span class="count">${visible.length}</span></h2><small>${date(t.asof,true)} UTC · Ranked by exposure</small></div>
- ${table(['Operation','Frozen crew','Due UTC','Progress','Reason / evidence',''],visible.map(r=>`<tr data-job="${r.job}"><td><button class="jobtitle" data-job="${r.job}">${job(r.job).title}</button><small>${r.job} · ${r.aircraft} · ${job(r.job).rate} u/h</small></td><td>${crew(job(r.job))}</td>
- <td>${r.end.slice(11,16)}${r.late_minutes?`<small class="negative">${r.late_minutes} min late</small>`:''}</td>
- <td>${badge(r.state,r.finished?'green':isAttention(r)?'red':'blue')}${r.reported?`<small>${r.reported}</small>`:''}</td>
- <td>${r.reason|| (r.observed?'Seen '+r.observed.slice(11,16):r.reported==='Completion reported'?'Awaiting confirmation':'—')}</td>
- <td>${isAttention(r)?act('Intervene','intervene:'+r.job,'plain','flag'):act('Details','detail:'+r.job,'plain')}</td></tr>`))}
+ ${t.teams.map((r) => `<button class="paceTeam" data-action="trackteam:${r.team}"><div class="between"><b>${r.team}</b><span>${r.confirmed} / ${r.due} · <strong class="${r.late ? "negative" : "positive"}">${r.late} late</strong></span></div><div class="track"><div style="width:${(100 * (r.due - r.late)) / (r.due || 1)}%;background:${r.late ? "#e69c31" : "#129878"}"></div></div></button>`).join("")}</section></div>
+ <section class="panel tablepanel mb"><div class="between toolbar"><h2>${trackState === "All" ? "Frozen assignments" : trackState} <span class="count">${visible.length}</span></h2><small>${date(t.asof, true)} UTC · Ranked by exposure</small></div>
+ ${table(
+   ["Operation", "Frozen crew", "Due UTC", "Progress", "Reason / evidence", ""],
+   visible.map(
+     (
+       r,
+     ) => `<tr data-job="${r.job}"><td><button class="jobtitle" data-job="${r.job}">${job(r.job).title}</button><small>SOI ${r.soi} · Line ${r.line_number} · ${job(r.job).rate} u/h</small></td><td>${crew(job(r.job))}</td>
+ <td>${r.end.slice(11, 16)}${r.late_minutes ? `<small class="negative">${r.late_minutes} min late</small>` : ""}</td>
+ <td>${badge(r.state, r.finished ? "green" : isAttention(r) ? "red" : "blue")}${r.reported ? `<small>${r.reported}</small>` : ""}</td>
+ <td>${r.reason || (r.observed ? "Seen " + r.observed.slice(11, 16) : r.reported === "Completion reported" ? "Awaiting confirmation" : "—")}</td>
+ <td>${isAttention(r) ? act("Intervene", "intervene:" + r.job, "plain", "flag") : act("Details", "detail:" + r.job, "plain")}</td></tr>`,
+   ),
+ )}
  </section>
- ${signals.length?materialLog(signals,'ETRAC changes & missed ECDs'):''}
- <p class="muted small mt">The tracker cannot move a job or change its crew. Only the next cutoff closes this shift. Reported work is provisional until the source confirms it.</p>`
- labelTables()
- }catch(e){if(n===trackGen&&$('#tracking')){$('#tracking').textContent=e.message;stopClock()}}
+ ${signals.length ? materialLog(signals, "ETRAC changes & missed ECDs") : ""}
+ <p class="muted small mt">The tracker cannot move a job or change its crew. Only the next cutoff closes this shift. Reported work is provisional until the source confirms it.</p>`;
+    labelTables();
+  } catch (e) {
+    if (n === trackGen && $("#tracking")) {
+      $("#tracking").textContent = e.message;
+      stopClock();
+    }
+  }
 }
-function intervene(key){
- stopClock();report(key)
- const row=progress.rows.find(r=>r.job===key)
- const p=progress.materials.find(m=>m.job===key&&m.active)
- const kind=p?'Material':row.reason?'Precedence':'Access'
- $('#report [name=kind]').value=kind
- if(kind==='Precedence')$('#report [name=related]').value=job(key).parents[0]||''
- $('#report textarea').value=`${clockText(elapsed)} · ${key} · ${row.reason||row.late_minutes+' minutes past due'}. ${p?materialText(p):'Please check progress and dependencies.'}`
- updateRoute()
+function intervene(key) {
+  stopClock();
+  report(key);
+  const row = progress.rows.find((r) => r.job === key);
+  const p = progress.materials.find((m) => m.job === key && m.active);
+  const kind = p ? "Material" : row.reason ? "Precedence" : "Access";
+  $("#report [name=kind]").value = kind;
+  if (kind === "Precedence")
+    $("#report [name=related]").value = job(key).parents[0] || "";
+  $("#report textarea").value =
+    `${clockText(elapsed)} · ${key} · ${row.reason || row.late_minutes + " minutes past due"}. ${p ? materialText(p) : "Please check progress and dependencies."}`;
+  updateRoute();
 }
-function materialText(p){
- return `${p.part_number} · Line ${p.line_number} · ${p.shop_order} · ${p.soi_task} · ECD ${date(p.ecd,true)}`
+function materialText(p) {
+  return `${p.part_number} · Line ${p.line_number} · SOI ${p.soi} · ECD ${date(p.ecd, true)}`;
 }
-function materialLog(rows,name="ETRAC at planning cutoff"){
- return `<section class="panel tablepanel mt"><div class="between toolbar"><h2>${name}</h2><small>Latest known per impact · UTC</small></div>`+table(['ETRAC / part','Line','Shop order / SOI','Job','ECD','State','Recorded'],rows.map(p=>`<tr><td>${p.id} · ${p.name}<small>${p.part_number}</small></td><td>${p.line_number}</td><td>${p.shop_order}<small>${p.soi_task}</small></td><td>${job(p.job)?act(p.job,'detail:'+p.job,'plain'):p.job}</td><td>${date(p.ecd,true)}</td><td>${badge(p.ecd_state,p.active?p.ecd_state==='Past ECD'?'red':'orange':'green')}<small>${p.status}</small></td><td>${date(p.recorded_at,true)}</td></tr>`))+'</section>'
+function materialLog(rows, name = "ETRAC at planning cutoff") {
+  return (
+    `<section class="panel tablepanel mt"><div class="between toolbar"><h2>${name}</h2><small>Latest known per impact · UTC</small></div>` +
+    table(
+      ["ETRAC / part", "Line", "SOI · Job", "ECD", "State", "Recorded"],
+      rows.map(
+        (p) =>
+          `<tr><td>${p.id} · ${p.name}<small>${p.part_number}</small></td><td>${p.line_number}</td><td>${job(p.job) ? act(p.job, "detail:" + p.job, "plain") : p.job}</td><td>${date(p.ecd, true)}</td><td>${badge(p.ecd_state, p.active ? (p.ecd_state === "Past ECD" ? "red" : "orange") : "green")}<small>${p.status}</small></td><td>${date(p.recorded_at, true)}</td></tr>`,
+      ),
+    ) +
+    "</section>"
+  );
 }
 
-
-function closeSummary(){
- const c=D.last_close
- return `<section class="panel mb closed"><div class="between"><div><h2>Shift close · ${c.earned} of ${c.planned} completed</h2><p class="muted">Frozen ${c.plan_id.slice(0,8)} · Source ${c.opening.slice(0,8)} → ${c.closing.slice(0,8)}</p></div>${act('Review delta','delta:'+c.plan_id,'btn primary','list')}</div>
- <div class="track"><div style="width:${100*c.earned/(c.planned||1)}%"></div></div><div class="between small muted"><span>${fmt(c.earned_minutes)} / ${fmt(c.planned_minutes)} person-minutes</span><span>${c.still_open} open · ${c.unresolved} unresolved · ${c.new_open.length} new jobs outside plan</span></div></section>`
+function closeSummary() {
+  const c = D.last_close;
+  return `<section class="panel mb closed"><div class="between"><div><h2>Shift close · ${c.earned} of ${c.planned} completed</h2><p class="muted">Frozen ${c.plan_id.slice(0, 8)} · Source ${c.opening.slice(0, 8)} → ${c.closing.slice(0, 8)}</p></div>${act("Review delta", "delta:" + c.plan_id, "btn primary", "list")}</div>
+ <div class="track"><div style="width:${(100 * c.earned) / (c.planned || 1)}%"></div></div><div class="between small muted"><span>${fmt(c.earned_minutes)} / ${fmt(c.planned_minutes)} person-minutes</span><span>${c.still_open} open · ${c.unresolved} unresolved · ${c.new_open.length} new jobs outside plan</span></div></section>`;
 }
 let selectedClose;
-async function showDelta(id){
- const c=id===D.last_close.plan_id?D.last_close:await api('closure?plan_id='+id)
- selectedClose=c;closeFilter='All'
- openPanel("Shift reconciliation",`<label class="row mt">Closed shift<select data-select="Closed shift" aria-label="Closed shift">${D.trend.slice().reverse().map(x=>`<option value="${x.plan_id}" ${id===x.plan_id?'selected':''}>${date(x.at,true)} UTC</option>`).join('')}</select></label>
- <p class="muted">Opening plan ${c.plan_id.slice(0,8)} · Closed ${date(c.end,true)} UTC</p>
- ${details({'Frozen jobs':c.planned,'Completed':c.earned,'Still open':c.still_open,'Unresolved':c.unresolved,'Jobs completed':c.planned?(100*c.earned/c.planned).toFixed(1)+'%':'—','Earned / planned minutes':fmt(c.earned_minutes)+' / '+fmt(c.planned_minutes),'Score':c.score===null?'Withheld':c.score+' / 100'})}
+async function showDelta(id) {
+  const c =
+    id === D.last_close.plan_id
+      ? D.last_close
+      : await api("closure?plan_id=" + id);
+  selectedClose = c;
+  closeFilter = "All";
+  openPanel(
+    "Shift reconciliation",
+    `<label class="row mt">Closed shift<select data-select="Closed shift" aria-label="Closed shift">${D.trend
+      .slice()
+      .reverse()
+      .map(
+        (x) =>
+          `<option value="${x.plan_id}" ${id === x.plan_id ? "selected" : ""}>${date(x.at, true)} UTC</option>`,
+      )
+      .join("")}</select></label>
+ <p class="muted">Opening plan ${c.plan_id.slice(0, 8)} · Closed ${date(c.end, true)} UTC</p>
+ ${details({ "Frozen jobs": c.planned, Completed: c.earned, "Still open": c.still_open, Unresolved: c.unresolved, "Jobs completed": c.planned ? ((100 * c.earned) / c.planned).toFixed(1) + "%" : "—", "Earned / planned minutes": fmt(c.earned_minutes) + " / " + fmt(c.planned_minutes), Score: c.score === null ? "Withheld" : c.score + " / 100" })}
  <p class="muted small">Each job earns its original duration × crew size once. Missing evidence withholds a grade. Neither the next dispatch list nor mechanic reports count as source completions.</p>
- <details><summary>Outside the frozen plan</summary><p>New open work · ${c.new_open.join(', ')||'None'}</p><p>Other completions · ${c.unplanned.join(', ')||'None'}</p></details>
- <div class="between mt"><h3>Original assignments</h3>${choose("Delta status",["All","Completed","Still open","Unresolved"],closeFilter)}</div><div id="deltaRows"></div>`)
- deltaTable()
+ <details><summary>Outside the frozen plan</summary><p>New open work · ${c.new_open.join(", ") || "None"}</p><p>Other completions · ${c.unplanned.join(", ") || "None"}</p></details>
+ <div class="between mt"><h3>Original assignments</h3>${choose("Delta status", ["All", "Completed", "Still open", "Unresolved"], closeFilter)}</div><div id="deltaRows"></div>`,
+  );
+  deltaTable();
 }
-function deltaTable(){
- const c=selectedClose;
- const items=c.outcomes.filter(r=>closeFilter==='All'||r.state===closeFilter)
- $('#deltaRows').innerHTML=items.map(r=>`<div class="deltaRow"><div class="between"><strong>${r.job} · ${r.aircraft}</strong>${badge(r.state,r.state==='Completed'?'green':'orange')}</div>
- <small>${r.team} · ${r.crew.join(', ')} · ${r.minutes} person-min</small>
- <div>Planned ${r.start.slice(11,16)}–${r.end.slice(11,16)} · ${r.finished?'Finished '+r.finished.slice(11,16)+' · Seen '+r.observed.slice(11,16):'No completion at cutoff'}</div>
- ${r.state==='Still open'&&job(r.job)?act('See current placement','detail:'+r.job,'plain'):''}</div>`).join('')||'<div class="empty">No outcomes here.</div>'
+function deltaTable() {
+  const c = selectedClose;
+  const items = c.outcomes.filter(
+    (r) => closeFilter === "All" || r.state === closeFilter,
+  );
+  $("#deltaRows").innerHTML =
+    items
+      .map(
+        (
+          r,
+        ) => `<div class="deltaRow"><div class="between"><strong>SOI ${r.soi} · ${r.line_number ? "Line " + r.line_number : r.aircraft}</strong>${badge(r.state, r.state === "Completed" ? "green" : "orange")}</div>
+ <small>${r.team} · ${r.crew.join(", ")} · ${r.minutes} person-min</small>
+ <div>Planned ${r.start.slice(11, 16)}–${r.end.slice(11, 16)} · ${r.finished ? "Finished " + r.finished.slice(11, 16) + " · Seen " + r.observed.slice(11, 16) : "No completion at cutoff"}</div>
+ ${r.state === "Still open" && job(r.job) ? act("See current placement", "detail:" + r.job, "plain") : ""}</div>`,
+      )
+      .join("") || '<div class="empty">No outcomes here.</div>';
 }
-
