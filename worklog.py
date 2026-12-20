@@ -21,6 +21,8 @@ class Log:
             db.execute("""CREATE TABLE IF NOT EXISTS events
               (id INTEGER PRIMARY KEY, revision TEXT, ticket INTEGER, job TEXT, kind TEXT,
                related TEXT, actor TEXT, state TEXT, note TEXT, created TEXT)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS handoffs
+              (id INTEGER PRIMARY KEY, revision TEXT, job TEXT, actor TEXT, state TEXT, created TEXT)""")
             db.commit()
 
     def events(self,after=0):
@@ -69,3 +71,34 @@ class Log:
             cur=db.execute("INSERT INTO events VALUES(NULL,?,?,?,?,?,?,?,?,?)",
                            (rev,ticket,job,kind,related,actor,state,note,datetime.now(timezone.utc).isoformat()))
             return dict(ticket=ticket,version=cur.lastrowid,state=state)
+
+    def handoffs(self):
+        with closing(sqlite3.connect(self.path)) as db:
+            db.row_factory=sqlite3.Row
+            return [dict(r) for r in db.execute("SELECT * FROM handoffs WHERE revision=? ORDER BY id",(self.data["revision"],))]
+
+    def handoff(self,p):
+        rev=self.data["revision"]
+        if rev!=p.get("revision"): raise Conflict("Revision changed.")
+        j=self.jobs.get(p.get("job")) if isinstance(p.get("job"),str) else None
+        if not j or j["status"]!="This shift": raise ValueError("Only this shift's assignments can be acknowledged.")
+        actor=p.get("actor")
+        state=p.get("state")
+        if actor not in j["crew"]: raise ValueError("Choose an assigned crew member.")
+        with closing(sqlite3.connect(self.path)) as db,db:
+            db.execute("BEGIN IMMEDIATE")
+            prev=db.execute("SELECT id,state FROM handoffs WHERE revision=? AND job=? ORDER BY id DESC LIMIT 1",(rev,j["id"])).fetchone()
+            if p.get("version")!=(prev[0] if prev else 0): raise Conflict("Handoff changed. Reload before updating.")
+            if state!={None:"Acknowledged","Acknowledged":"Completion reported","Completion reported":"Acknowledged"}[prev[1] if prev else None]:
+                raise ValueError("Acknowledge the assignment first.")
+            if state=="Completion reported":
+                for parent in j["parents"]:
+                    last=db.execute("SELECT state FROM handoffs WHERE revision=? AND job=? ORDER BY id DESC LIMIT 1",(rev,parent)).fetchone()
+                    if not last or last[0]!="Completion reported": raise Conflict("Predecessor report missing: "+parent)
+            if prev and prev[1]=="Completion reported":
+                for child in j["children"]:
+                    last=db.execute("SELECT state FROM handoffs WHERE revision=? AND job=? ORDER BY id DESC LIMIT 1",(rev,child)).fetchone()
+                    if last and last[0]=="Completion reported": raise Conflict("Retract dependent reports first: "+child)
+            cur=db.execute("INSERT INTO handoffs VALUES(NULL,?,?,?,?,?)",
+                (rev,j["id"],actor,state,datetime.now(timezone.utc).isoformat()))
+            return dict(version=cur.lastrowid,state=state)

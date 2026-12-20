@@ -41,3 +41,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python -m unittest -q` and `python -O -m unittest -q` (35 each), `ruff check *.py`, `python audit_report.py evidence/reference.json`, `git diff --check origin/main`. Tests reject changed report contents, missing paths, over-cap activation, resource conflicts and reopened parts. No solver or benchmark logic changed after the verified reference run.
 - Reproduce the reference with `python benchmark.py --out results/repeat` and `python audit_report.py results/repeat/report.json --files`. Compare decisions and hashes rather than requiring identical timings.
 - Next research priorities are reducing tentative churn under incomplete observations, extending the explicit gaps in CONSTRAINTS.md and repeating the comparison under independently confirmed rules. No live timing or dispatch claim.
+
+## Role workspace a4051d240f5abb1d7670847ea2cce2ee369f0824
+
+- Before work, the branch at ca89680091c8ce7c45af99f73f1eda90503afd72 contained static HTML lead output only. Read the old role dashboard notes and grading demonstration at the baseline reference revision without running it. Use the documented 60/40 team demonstration score with separate closed-shift evidence.
+- PASS `python -m unittest -q` (35 scheduler regressions), `node --check web/app.js`, `python workspace.py --port 3210 --db results/testui.sqlite3` and headless Chromium inspection at 1420×985 and 390×860. Initial server bind required local network permission. Observed missing favicon (404). Synthetic fixture gives 52 assigned jobs and 29 blocked. New workflow paths still need end-to-end tests.
+- Next add handoff records, a customer-only presentation, read-only agent transports and workflow regressions. No production integrations or live data.

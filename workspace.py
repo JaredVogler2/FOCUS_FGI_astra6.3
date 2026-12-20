@@ -13,7 +13,7 @@ from worklog import Conflict,Log,ROUTES,TRANSITIONS
 WEB=Path(__file__).parent/"web"
 AGENT=dict(name="fgi-guide",description="Trace synthetic FGI blockers and schedule evidence.",
            input_content_types=["text/plain"],output_content_types=["text/plain"])
-PATHS=["snapshot","jobs","jobs/{id}","dispatch","fleet","customer","shortages","performance","sources","reviews","events"]
+PATHS=["snapshot","jobs","jobs/{id}","dispatch","fleet","customer","shortages","performance","sources","reviews","events","handoffs"]
 
 
 def schema():
@@ -25,7 +25,7 @@ def schema():
             item["get"]={"responses":{"200":{"description":"Synthetic "+name}}}
             if "{id}" in path:
                 item["get"]["parameters"]=[{"in":"path","name":"id","required":True,"schema":{"type":"string"}}]
-        if name in ("ask","reviews"):
+        if name in ("ask","reviews","handoffs"):
             item["post"]={"responses":{"200":{"description":"Reply"},"400":{"description":"Invalid input"},"409":{"description":"Stale revision"}},
             "requestBody":{"required":True,"content":{"application/json":{"schema":{"type":"object",
             "properties":{k:{"type":"integer" if k in ("ticket","version") else "string"} for k in
@@ -42,6 +42,7 @@ class App:
     def read(self,path,q):
         d=self.data
         if path=="/openapi.json": return schema()
+        if path=="/ping": return {}
         if path=="/agents": return {"agents":[AGENT]}
         if path=="/agents/fgi-guide": return AGENT
         if path=="/health": return {"revision":d["revision"],"synthetic":True}
@@ -50,6 +51,7 @@ class App:
         if name=="customer": return customer(d)
         if name=="snapshot": return {**d,"routes":ROUTES,"steps":{k:sorted(v) for k,v in TRANSITIONS.items()}}
         if name.startswith("jobs/"): return self.net.trace(name[5:])
+        if name=="handoffs": return self.log.handoffs()
         if name=="reviews": return self.log.tickets()
         if name=="events": return self.log.events(int(q.get("after","0")))
         if name=="sources": return {"revision":d["revision"],"cutoff":d["cutoff"],"sources":d["sources"]}
@@ -65,6 +67,7 @@ class App:
 
     def write(self,path,p):
         if path=="/api/v1/ask": return self.net.ask(p.get("question"),p.get("context",""))
+        if path=="/api/v1/handoffs": return self.log.handoff(p)
         if path=="/api/v1/reviews": return self.log.append(p)
         if path=="/runs":
             if p.get("agent_name")!=AGENT["name"] or p.get("mode","sync")!="sync":
@@ -95,13 +98,15 @@ class Handler(BaseHTTPRequestHandler):
         path=unquote(url.path)
         try:
             if post:
-                if self.headers.get_content_type()!="application/json" or self.headers.get("Sec-Fetch-Site")=="cross-site":
+                if (self.headers.get_content_type()!="application/json" and not (path=="/runs" and "Content-Type" not in self.headers)) or self.headers.get("Sec-Fetch-Site")=="cross-site":
                     return self.send({"error":"Same-origin JSON required"},403)
                 n=int(self.headers.get("Content-Length","0"))
                 if not 0<n<=16384: raise ValueError("Invalid request length")
                 data=json.loads(self.rfile.read(n))
                 if not isinstance(data,dict): raise ValueError("Expected object")
                 return self.send(self.server.app.write(path,data))
+            if path=="/favicon.ico": return self.send(b"",204,"image/x-icon")
+            if path=="/customer": path="/"
             if path in ("/","/app.js","/style.css","/icons.js"):
                 f=WEB/(path[1:] or "index.html")
                 return self.send(f.read_bytes(),200,{".html":"text/html",".css":"text/css",".js":"text/javascript"}[f.suffix])

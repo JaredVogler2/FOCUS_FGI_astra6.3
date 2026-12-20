@@ -1,0 +1,106 @@
+"""Optional Playwright acceptance suite. Uses its own temporary review store."""
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+from playwright.sync_api import sync_playwright,expect
+from workspace import serve
+
+
+def exercise(browser,url):
+    page=browser.new_page(viewport={"width":1440,"height":980})
+    page.set_default_timeout(3500)
+    errors=[]
+    page.on("pageerror",lambda e:errors.append(str(e)))
+    page.on("response",lambda r:errors.append(r.url) if r.status>=400 else None)
+    page.goto(url)
+    loc=page.locator
+    def click(sel):loc(sel).first.click()
+    def go(name):
+        page.goto(url+"#"+name)
+        page.wait_for_function("name=>document.title.startsWith(name)",arg={
+            "dispatch":"Lead dispatch","mechanic":"My work","engineering":"Engineering",
+            "overview":"Overview","supply":"Supply chain","performance":"Performance",
+            "fleet":"Fleet outlook","support":"Support desk","customer":"Customer view",
+            "quality":"Quality","sources":"Data sources","jobs":"All work"}[name])
+    expect(loc("h1")).to_have_text("Shift overview")
+    loc(".metric .info").first.hover()
+    expect(loc("#tip")).to_contain_text("throughput")
+    click('[data-action="segment:Blocked"]')
+    expect(loc(".toolbar .count")).to_have_text("29")
+    click('a[href="#dispatch"].primary')
+    expect(loc("h1")).to_have_text("Lead dispatch")
+    click('[data-action=pins]')
+    expect(loc("tbody tr")).to_have_count(2)
+    click('.jobtitle')
+    click('#handoff button')
+    expect(loc("#drawer")).to_contain_text("Acknowledged")
+    click('#handoff button')
+    expect(loc("#drawer")).to_contain_text("Completion reported")
+    page.keyboard.press("Escape")
+    with page.expect_download() as dl:
+        click('[data-action=export]')
+    assert len(dl.value.path().read_text().splitlines())==3
+    go("mechanic")
+    click('[data-action=report]')
+    loc("#related select").select_option("WO-4111")
+    loc("#report textarea").fill("Please check order <demo>")
+    click('#report button')
+    expect(loc('#drawer')).to_contain_text("Manufacturing engineering")
+    expect(loc('.entry p')).to_have_text("Please check order <demo>")
+    page.keyboard.press('Escape')
+    go("engineering")
+    click('[data-action="ticket:1"]')
+    for msg,state in [("Checking network","In review"),("Routing change for validation","Accepted"),("Reply recorded","Closed")]:
+        loc("#reply [name=state]").select_option(state)
+        loc("#reply textarea").fill(msg)
+        click("#reply button")
+        expect(loc(".entry").last).to_contain_text(msg)
+    page.keyboard.press("Escape")
+    go("mechanic")
+    expect(loc("#main")).to_contain_text("Reply recorded")
+    go("supply")
+    click('.jobtitle')
+    expect(loc('#drawer')).to_contain_text("PK-108")
+    page.keyboard.press("Escape")
+    page.keyboard.press("/")
+    loc("#finder input").fill("WO-4111")
+    click("#matches .node")
+    expect(loc("#drawer")).to_contain_text("PK-108")
+    click('#drawer [data-action="ask:WO-4111"]')
+    expect(loc("#conversation")).to_contain_text("PK-108")
+    page.keyboard.press("Escape")
+    go("performance")
+    click('[data-action=score]')
+    expect(loc("#drawer")).to_contain_text("Sequence deduction")
+    page.keyboard.press("Escape")
+    for w in [1440,1024,390,360]:
+        page.set_viewport_size({"width":w,"height":870})
+        for view in ["overview","dispatch","mechanic","fleet","customer","quality","supply","support","engineering","performance","sources","jobs"]:
+            go(view)
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),(w,view)
+            expect(loc("h1")).to_be_visible()
+    go("overview")
+    click('.mobile')
+    click('#nav a[href="#dispatch"]')
+    expect(loc('h1')).to_have_text("Lead dispatch")
+    requests=[]
+    page.on("request",lambda r:requests.append(r.url) if "/api/" in r.url else None)
+    page.goto(url+"customer")
+    expect(loc("h1")).to_have_text("Customer lookahead")
+    assert requests==[url+"api/v1/customer"],requests
+    assert "u/h" not in loc("body").inner_text()
+    assert not errors,errors
+    print("PASS • 12 views × 4 widths, handoff, report + reply, export, search, chat, score, customer isolation")
+
+
+if __name__=="__main__":
+    with TemporaryDirectory() as tmp,serve("127.0.0.1",0,Path(tmp)/"test.db") as server,sync_playwright() as pw:
+        Thread(target=server.serve_forever,daemon=True).start()
+        try:
+            chromium=os.getenv("CHROMIUM","/usr/bin/chromium")
+            b=pw.chromium.launch(executable_path=chromium)
+            exercise(b,f"http://127.0.0.1:{server.server_port}/")
+            b.close()
+        finally:
+            server.shutdown()
