@@ -276,6 +276,13 @@ def exercise(browser, url):
         loc('[data-select="Replay cut"]').select_option("fallback")
         expect(loc("#readiness tbody small")).to_have_count(2, timeout=15000)
         expect(loc("#readiness")).to_contain_text("original timer")
+    else:
+        expect(loc("#readiness")).to_contain_text("Verified all 365 assignments")
+        loc('[data-select="Evidence sample"]').select_option("12-hour control")
+        expect(loc("#readiness")).to_contain_text("File readiness only")
+        expect(loc("#reference")).to_contain_text("6,040,740")
+        loc('[data-select="Evidence sample"]').select_option("Three shifts")
+        expect(loc("#reference")).to_contain_text("4,828,185")
     for w in [1440, 1024, 768, 428, 390, 360, 320]:
         page.set_viewport_size({"width": w, "height": 870})
         for view in [

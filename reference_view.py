@@ -24,6 +24,12 @@ class ReferenceView:
         )
         self.report = json.loads(path.read_bytes())
         audit(self.report, self.home)
+        self.current = self.report
+        if not self.home:
+            self.current = json.loads(
+                path.with_name("render-verified.json").read_bytes()
+            )
+            audit(self.current)
         self.calendar = Calendar(self.report.get("shift_minutes", 720))
         self.lock = Lock()
         self.scene = None
@@ -141,7 +147,12 @@ class ReferenceView:
         scene = q.get("scene", "initial")
         if scene not in SCENES:
             raise ValueError("Unknown scenario")
-        receipts = [r for r in self.report["rows"] if r["scene"] == scene]
+        sample = q.get("sample", "control")
+        if sample not in ("current", "control"):
+            raise ValueError("Unknown reference sample")
+        # Explicitly attached local evidence always takes precedence over the samples.
+        target = self.current if sample == "current" else self.report
+        receipts = [r for r in target["rows"] if r["scene"] == scene]
         receipt = next(r for r in receipts if r["mode"] == "full")
         response = dict(
             scenes=SCENES,

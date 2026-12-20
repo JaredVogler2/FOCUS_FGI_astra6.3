@@ -65,7 +65,7 @@ PATHS = [
 def schema():
     """Versioned input contract for synthetic adapters."""
     params = {
-        "reference": ["scene", "status", "q", "offset"],
+        "reference": ["scene", "status", "q", "offset", "sample"],
         "reference/board": ["scene"],
         "reference/closure": ["scene"],
         "tracker": ["elapsed", "level", "unit"],
@@ -149,6 +149,10 @@ def schema():
             ]
             for param in get["parameters"]:
                 key = param["name"]
+                if key == "sample":
+                    param["schema"].update(
+                        enum=["current", "control"], default="control"
+                    )
                 if name == "calendar" and key == "at":
                     param["schema"]["format"] = "date-time"
                 if name == "labor":

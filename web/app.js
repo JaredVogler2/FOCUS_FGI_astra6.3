@@ -1335,6 +1335,10 @@ document.addEventListener("change", (e) => {
     return showDelta(t.value);
   }
 
+  if (s === "Evidence sample") {
+    ref.sample = t.value === "Three shifts" ? "current" : "control";
+    return render();
+  }
   if (s === "Replay cut" || s === "Replay state") {
     ref[s === "Replay cut" ? "scene" : "status"] = t.value;
     ref.offset = 0;
@@ -1542,7 +1546,13 @@ function teamInfo(name) {
  <h3>Closed shift history</h3>`;
 }
 
-const ref = { scene: "initial", q: "", status: "This shift", offset: 0 };
+const ref = {
+  scene: "initial",
+  q: "",
+  status: "This shift",
+  offset: 0,
+  sample: "current",
+};
 let generation = 0;
 function readiness(r) {
   const { receipt, display_timing, fallback_paths = [] } = r;
@@ -1579,6 +1589,9 @@ function reference() {
       const summary = (name, value) =>
         `<div class="metric"><div class="label">${name}</div><div class="value">${fmt(value)}</div></div>`;
       $("#reference").innerHTML =
+        (r.attached
+          ? ""
+          : `<div class="filters">Archived measurements ${choose("Evidence sample", ["Three shifts", "12-hour control"], ref.sample === "current" ? "Three shifts" : "12-hour control")}</div>`) +
         `<div class="notice evidenceClock">${ico("calendar")}<span>${receipt.shift ? creditLabel(receipt.shift) + " · Physical start " + date(receipt.shift.opening, true) + " UTC · Peak " + fmt(receipt.shift.peak_credited_day) + " jobs per credited day" : "12-hour synthetic control · Separate from the three-shift roster"}${receipt.experience ? " · " + fmt(receipt.experience.transactions) + " clocks · " + receipt.experience.changed + " crew changes, no task moved" : ""}</span></div>
     <div class="grid metrics">
   ${summary("Open jobs", receipt.open)}${summary("Assigned this shift", receipt.next_shift)}${summary("Releases modeled", receipt.covered + " / " + receipt.eligible)}${summary("Penalty units", receipt.penalty)}</div>
