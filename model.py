@@ -28,6 +28,8 @@ class Job:
     hold: bool = False
     # Every member needs one intact holding from each group. None = missing census.
     requirements: tuple[tuple[str, ...], ...] | None = ()
+    # Older single-team inputs use each position's role as its team.
+    team: str | None = None
 
 
 @dataclass(frozen=True)
@@ -45,6 +47,8 @@ class Person:
     valid_until: int = 10**10
     budget: int = 430
     holdings: tuple[Holding, ...] = ()
+    team: str | None = None
+    bemsid: str | None = None
 
 
 @dataclass(frozen=True)
@@ -93,6 +97,7 @@ class Plan:
     blocked: dict[str, str]
     finish: dict[str, int | None]
     penalties: dict[str, int | None]
+    crew_choices: dict = field(default_factory=dict)
 
     @property
     def total(self):
@@ -149,6 +154,9 @@ def admit(c):
             type(j.minutes) is int and j.minutes > 0 and j.roles and all(j.roles),
             "demand",
         )
+        require(
+            j.team is None or isinstance(j.team, str) and j.team.strip(), "task team"
+        )
         if j.requirements is not None:
             require(all(g and all(g) for g in j.requirements), "certification group")
         for e in j.parents:
@@ -176,10 +184,24 @@ def admit(c):
     end = c.cutoff
     shifts = {}
     last = -1
+    identities, employees = {}, {}
     for s in c.slots:
         require(end <= s.start < s.end and last <= s.shift, "calendar")
         end, last = s.end, s.shift
         require(shifts.setdefault(last, s.roster) == s.roster, "mixed roster")
+        for name, p in s.roster.items():
+            require(
+                p.team is None or isinstance(p.team, str) and p.team.strip(),
+                "roster team",
+            )
+            if p.bemsid is not None:
+                require(
+                    isinstance(p.bemsid, str)
+                    and p.bemsid.strip()
+                    and identities.setdefault(name, p.bemsid) == p.bemsid
+                    and employees.setdefault(p.bemsid, name) == name,
+                    "ambiguous mechanic identifier",
+                )
         require(
             all(
                 p.pool and p.budget >= 0 and p.valid_from <= p.valid_until

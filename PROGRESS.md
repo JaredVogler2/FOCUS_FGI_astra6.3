@@ -98,3 +98,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 
 - PASS `FGI_REFERENCE=results/verified python check_ui.py` (14 views × 4 widths), `node --check web/app.js` and `git diff --check`. A combined SOI and line search opens a frozen assignment with a provisional material warning. The supply view shows both estimates for PK-317 and routes a PK-613 issue. The assistant uses the selected observation time on the tracker.
 - Next apply the closeout to all consecutive benchmark cuts and verify the original crew and slot against rendered board cells. Keep the benchmark's sparse synthetic completions separate from the role exercise.
+
+## Reference closeouts 32ff3dcfec495c565acad5a308a6df273c99c5c8
+
+- PASS `python -m unittest -q` and `python -O -m unittest -q` (64 each), `ruff check *.py`, `FGI_REFERENCE=results/verified python check_ui.py`. A seven-row open delta filters to one SOI with its original crew, leading-zero line and plan identifier in the CSV. The scale view inspects 425 assignments and eight observed protected completions for the prior shift at the late cut.
+- PASS `python audit_closures.py results/verified > results/checked.json && cmp results/checked.json evidence/closures.json` with all six pairs. The independent check reads original HTML cells and raw event shards. At the busy cut 24 of 425 matched the prior plan. Another 448 completions were outside it. Sparse reference observations measure refresh behavior only. Reconciliation is additional offline analysis.
+- The private synthetic preview returned a matching frozen plan ID on the noon tracker and night close. Next enforce assignment experience as a secondary preference with immutable job timings, explicit roster teams and certifications, and add organization and date views for phones.

@@ -70,7 +70,9 @@ class Ledger:
             ):
                 raise ValueError("external duty")
 
-    def book(self, a, duration, roles, fixed=(), external=False, requirements=()):
+    def book(
+        self, a, duration, roles, fixed=(), external=False, requirements=(), team=None
+    ):
         s = self.slot
         crew = {}
         new = Counter()
@@ -82,6 +84,8 @@ class Ledger:
                 if name in crew or name not in pool:
                     continue
                 p = pool[name]
+                if not external and (p.team or p.pool) != (team or role):
+                    continue
                 if not external and not (
                     p.valid_from <= s.start and s.start + duration <= p.valid_until
                 ):
@@ -183,7 +187,7 @@ def decode(c, order):
             k = item[-1]
             j = jobs[k]
             lock = locks.get(k)
-            signature = (j.aircraft, j.minutes, j.roles, j.requirements)
+            signature = (j.aircraft, j.minutes, j.roles, j.requirements, j.team)
             end = s.start + j.minutes
             if (
                 (lock and lock.start != s.start)
@@ -204,6 +208,7 @@ def decode(c, order):
                 j.roles,
                 lock.crew if lock else (),
                 requirements=j.requirements,
+                team=j.team,
             )
             if not crew:
                 if not lock:
@@ -232,7 +237,7 @@ def decode(c, order):
     return Plan(work, blocked, *outcomes(c, {k: v[1] for k, v in times.items()}))
 
 
-def solve(c, *, observe=None):
+def solve(c, *, observe=None, experience=None):
     from verify import verify
 
     admit(c)
@@ -282,4 +287,8 @@ def solve(c, *, observe=None):
             best = trial
     if best is None:
         raise ValueError("unmet protected commitment")
+    if experience is not None:
+        from experience import prefer_crews
+
+        return prefer_crews(c, best, experience)
     return best
