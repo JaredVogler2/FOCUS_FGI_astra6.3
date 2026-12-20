@@ -611,6 +611,8 @@ function report(k) {
    .map((x) => opt(x))
    .join("")}</select></label>
  <div class="notice" id="route"></div>
+ <label id="relation">Proposed change<select name="relation"><option>Review</option><option>Add predecessor</option><option>Remove predecessor</option></select></label>
+ <label id="observed">Observed elapsed minutes<input name="observed" type="number" min="1" max="10080" step="1" placeholder="Minutes worked on the operation"></label>
  <label id="related">Related operation<select name="related"><option value="">Choose an operation</option>${jobs}</select></label>
  <label>Reported by<select name="actor">${[...new Set([...(page === "mechanic" ? [person] : []), ...j.crew, "Shift lead", ...unique(next().flatMap((x) => x.crew))])].map((x) => opt(x)).join("")}</select></label>
  <label>Observation<textarea name="note" required maxlength="800" rows="5" placeholder="Which step needs to change and why? Use synthetic examples only."></textarea></label>
@@ -633,6 +635,20 @@ function updateRoute() {
   $("#route").textContent = "Goes to " + D.routes[kind];
   $("#related").hidden = kind !== "Precedence";
   $("#related select").required = !$("#related").hidden;
+  $("#relation").hidden = kind !== "Precedence";
+  $("#observed").hidden = kind !== "Duration";
+  $("#observed input").disabled = kind !== "Duration";
+  $("#observed input").required = kind === "Duration";
+  const j = job($("#report [name=job]").value);
+  if (kind === "Precedence") {
+    const r = $("#relation select").value;
+    $("#route").textContent +=
+      " · Current predecessors: " + (j.parents.join(", ") || "none");
+    if (r !== "Review")
+      $("#route").textContent +=
+        ". The related operation must finish before " + j.id + " starts.";
+  } else if (kind === "Duration")
+    $("#route").textContent += " · Planned duration: " + j.minutes + " min";
 }
 function ticket(id) {
   const t = reviews.find((r) => r.id === +id);
@@ -641,6 +657,8 @@ function ticket(id) {
   openPanel(
     "Issue #" + t.id + " · " + t.kind,
     `<div class="between mt">${badge(t.state, "blue")}<strong>${t.owner}</strong></div>
+ ${t.relation ? details({ Change: t.relation, "Related → target": t.related + " → " + t.job, "Current parents": job(t.job).parents.join(", ") || "None", "Downstream jobs": job(t.job).downstream.length }) : ""}
+ ${t.observed ? details({ Planned: job(t.job).minutes + " min", Observed: t.observed + " min", Difference: (t.variance > 0 ? "+" : "") + t.variance + " min" }) : ""}
  ${chain([t.job, ...(t.related ? [t.related] : [])])}
  ${t.history.map((e) => `<div class="entry"><b>${esc(e.actor)} · ${e.state}</b><small>${e.created.slice(0, 16).replace("T", " ")} UTC</small><p>${esc(e.note)}</p></div>`).join("")}
  ${
@@ -936,6 +954,7 @@ document.addEventListener("submit", async (e) => {
       p.ticket = +p.ticket;
       p.version = +p.version;
     }
+    if (p.observed) p.observed = Number(p.observed);
     const result = await api("reviews", { ...p, revision: D.revision });
     reviews = await api("reviews");
     render();

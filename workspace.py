@@ -37,22 +37,76 @@ PATHS = [
 
 
 def schema():
+    """Versioned input contract for synthetic adapters."""
+    params = {
+        "reference": ["scene", "status", "q", "offset"],
+        "jobs": ["person", "aircraft", "team", "status"],
+        "events": ["after"],
+    }
+    params["dispatch"] = params["jobs"]
+    payloads = {
+        "ask": [["question"], ["context"]],
+        "handoffs": [["revision", "job", "actor", "state", "version"], []],
+        "reviews": [
+            ["revision", "actor", "note"],
+            [
+                "job",
+                "kind",
+                "related",
+                "relation",
+                "observed",
+                "ticket",
+                "version",
+                "state",
+            ],
+        ],
+    }
     paths = {}
     for name in PATHS + ["ask"]:
-        path = "/api/v1/" + name
-        item = paths[path] = {}
+        item = paths["/api/v1/" + name] = {}
         if name != "ask":
-            item["get"] = {"responses": {"200": {"description": "Synthetic " + name}}}
-            if "{id}" in path:
-                item["get"]["parameters"] = [
+            get = item["get"] = {
+                "responses": {"200": {"description": "Synthetic " + name}}
+            }
+            get["parameters"] = [
+                dict(
+                    name=k,
+                    **{"in": "query"},
+                    schema={
+                        "type": "integer" if k in ("after", "offset") else "string"
+                    },
+                )
+                for k in params.get(name, ())
+            ]
+            if "{id}" in name:
+                get["parameters"].append(
                     {
                         "in": "path",
                         "name": "id",
                         "required": True,
                         "schema": {"type": "string"},
                     }
+                )
+        if name in payloads:
+            required, extra = payloads[name]
+            body = {
+                "type": "object",
+                "required": required,
+                "properties": {
+                    k: {
+                        "type": "integer"
+                        if k in ("ticket", "version", "observed")
+                        else "string"
+                    }
+                    for k in required + extra
+                },
+            }
+            if name == "reviews":
+                body["oneOf"] = [
+                    {"required": ["job", "kind"]},
+                    {"required": ["ticket", "version", "state"]},
                 ]
-        if name in ("ask", "reviews", "handoffs"):
+                body["properties"]["kind"]["enum"] = sorted(ROUTES)
             item["post"] = {
                 "responses": {
                     "200": {"description": "Reply"},
@@ -61,35 +115,7 @@ def schema():
                 },
                 "requestBody": {
                     "required": True,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    k: {
-                                        "type": "integer"
-                                        if k in ("ticket", "version")
-                                        else "string"
-                                    }
-                                    for k in (
-                                        ["question", "context"]
-                                        if name == "ask"
-                                        else [
-                                            "revision",
-                                            "job",
-                                            "kind",
-                                            "related",
-                                            "note",
-                                            "actor",
-                                            "ticket",
-                                            "version",
-                                            "state",
-                                        ]
-                                    )
-                                },
-                            }
-                        }
-                    },
+                    "content": {"application/json": {"schema": body}},
                 },
             }
     return {
@@ -138,7 +164,10 @@ class App:
         if name == "reviews":
             return self.log.tickets()
         if name == "events":
-            return self.log.events(int(q.get("after", "0")))
+            cursor = int(q.get("after", "0"))
+            if not 0 <= cursor < 2**63:
+                raise ValueError("Invalid event cursor")
+            return self.log.events(cursor)
         if name == "sources":
             return {
                 "revision": d["revision"],
@@ -173,9 +202,20 @@ class App:
         if path == "/runs":
             if p.get("agent_name") != AGENT["name"] or p.get("mode", "sync") != "sync":
                 raise ValueError("Only synchronous fgi-guide runs supported")
+            if p.get("session") or p.get("session_id"):
+                raise ValueError("Sessions are not available")
             try:
-                text = p["input"][-1]["parts"][0]["content"]
-            except (TypeError, IndexError, KeyError):
+                msg = p["input"][-1]
+                part = msg["parts"][0]
+                if (
+                    len(msg["parts"]) != 1
+                    or msg.get("role", "user") != "user"
+                    or part.get("content_type", "text/plain") != "text/plain"
+                    or part.get("content_encoding", "plain") != "plain"
+                ):
+                    raise ValueError("One plain text part required")
+                text = part["content"]
+            except (AttributeError, TypeError, IndexError, KeyError):
                 raise ValueError("Missing message text")
             result = self.net.ask(text)
             content = (

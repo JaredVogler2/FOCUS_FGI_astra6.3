@@ -52,3 +52,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 
 - PASS `python check_ui.py` (Playwright, Chromium, temporary SQLite database, 12 screens × 4 widths), `python check_mcp.py` with mcp 1.29.0 (3 read tools, 2 resources), `python check_acp.py` with acp-sdk 1.0.3 (discovery and synchronous question). Both returned a path from WO-4111 to PK-108. MCP emitted a Pydantic lifespan settings warning. The restricted stdio test stalled and was stopped, then the same client passed with local socket access. The first isolated ACP import without dependencies lacked obstore. Installing the SDK dependencies resolved it.
 - Next isolate hypothetical receipt solves, test delayed aircraft and immutable locks, strengthen input validation and document the APIs. No live receipts or external actions.
+
+## Receipt and scale checkpoints
+
+- PASS at 4c01d43b2225e99296cea1f9ce55322ca9071b77 `python -m unittest -q` (42). Each isolated part receipt gives a sixth known release. The PK-317 case delays two other aircraft. No fleet saving is inferred. Initial Ruff check flagged compact syntax and a type comparison. Reformatted and fixed both.
+- PASS at ffa132d716c836269157e782bd9647a6641e2f75 `python -m unittest -q` (43), `ruff check *.py`, `FGI_REFERENCE=results/verified python check_ui.py` (13 screens × 4 widths, isolated store), `python check_acp.py` and `python check_mcp.py` (revision 8d28d45630491d0f). Recreate results/verified with the benchmark command above. Scale replay revalidates stored artifacts, handles search for protected work and switches to a late-correction cut.
+- Next validate structured precedence recommendations and observed duration variance, finish the integration guide and recheck the hosted synthetic preview.

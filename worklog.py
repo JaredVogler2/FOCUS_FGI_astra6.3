@@ -35,6 +35,8 @@ class Log:
                related TEXT, actor TEXT, state TEXT, note TEXT, created TEXT)""")
             db.execute("""CREATE TABLE IF NOT EXISTS handoffs
               (id INTEGER PRIMARY KEY, revision TEXT, job TEXT, actor TEXT, state TEXT, created TEXT)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS proposals
+              (ticket INTEGER PRIMARY KEY, relation TEXT, observed INTEGER)""")
             db.commit()
 
     def events(self, after=0):
@@ -64,6 +66,16 @@ class Log:
             )
             t["history"].append(e)
             t.update(state=e["state"], version=e["id"])
+        with closing(sqlite3.connect(self.path)) as db:
+            for number, relation, observed in db.execute(
+                "SELECT ticket,relation,observed FROM proposals"
+            ):
+                if number in items:
+                    t = items[number]
+                    t["relation"] = relation
+                    t["observed"] = observed
+                    if observed is not None:
+                        t["variance"] = observed - self.jobs[t["job"]]["minutes"]
         return list(reversed(items.values()))
 
     def append(self, p):
@@ -108,6 +120,40 @@ class Log:
                     "SELECT coalesce(max(id),0)+1 FROM events"
                 ).fetchone()[0]
                 state = "Reported"
+                relation = None
+                observed = None
+                if kind == "Precedence":
+                    relation = p.get("relation", "Review")
+                    if relation not in (
+                        "Review",
+                        "Add predecessor",
+                        "Remove predecessor",
+                    ):
+                        raise ValueError("Unknown relation change.")
+                    target = self.jobs[job]
+                    if (
+                        relation == "Remove predecessor"
+                        and related not in target["parents"]
+                    ):
+                        raise ValueError(
+                            "The selected operation is not a direct predecessor."
+                        )
+                    if relation == "Add predecessor":
+                        if related in target["parents"]:
+                            raise ValueError("This predecessor already exists.")
+                        if related in target["downstream"]:
+                            raise ValueError(
+                                "This creates a cycle. Choose Review to report the conflict."
+                            )
+                if kind == "Duration" and p.get("observed") is not None:
+                    observed = p["observed"]
+                    if type(observed) is not int or not 1 <= observed <= 10080:
+                        raise ValueError("Use 1–10080 observed minutes.")
+                if relation or observed:
+                    db.execute(
+                        "INSERT INTO proposals VALUES(?,?,?)",
+                        (ticket, relation, observed),
+                    )
             cur = db.execute(
                 "INSERT INTO events VALUES(NULL,?,?,?,?,?,?,?,?,?)",
                 (

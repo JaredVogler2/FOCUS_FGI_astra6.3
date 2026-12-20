@@ -215,3 +215,29 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(set(summary["timing"]), {"full", "delta", "reuse"})
         with self.assertRaises(ValueError):
             self.app.read("/api/v1/reference", {"scene": "invalid"})
+
+    def test_precedence_proposals(self):
+        with TemporaryDirectory() as tmp:
+            app = App(Path(tmp) / "proposals.db")
+            p = dict(
+                kind="Precedence",
+                job="WO-4100",
+                related="WO-4103",
+                relation="Add predecessor",
+                actor="Crew",
+                note="Test",
+                revision=self.rev,
+            )
+            with self.assertRaisesRegex(ValueError, "cycle"):
+                app.log.append(p)
+            with self.assertRaisesRegex(ValueError, "direct"):
+                app.log.append(dict(p, relation="Remove predecessor"))
+            app.log.append(
+                dict(p, job="WO-4103", related="WO-4100", relation="Remove predecessor")
+            )
+            self.assertEqual(app.log.tickets()[0]["relation"], "Remove predecessor")
+            app.log.append(dict(p, kind="Duration", observed=115))
+            self.assertEqual(app.log.tickets()[0]["variance"], 25)
+            with self.assertRaises(ValueError):
+                app.log.append(dict(p, kind="Duration", observed=-1))
+            self.assertEqual(app.net.jobs["WO-4103"]["parents"], ["WO-4100"])
