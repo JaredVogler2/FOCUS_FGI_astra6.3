@@ -73,13 +73,61 @@ def compare(reports):
     )
 
 
+def published(folder):
+    """Check each distinct archived trial, including the two client traversals."""
+    from audit_delivery import check
+
+    def read(stem):
+        return (folder / f"{stem}.json").read_bytes()
+
+    packets = [read(f"render-{name}") for name in ("verified", "1", "2")]
+    trials = [json.loads(raw) for raw in packets]
+    if compare(trials) != json.loads(read("render-series")):
+        raise ValueError("Three-trial summary differs")
+    batches = {}
+    for name in ("complete", "dashboard"):
+        raw = read(f"{name}-run")
+        receipt = json.loads(read(f"{name}-delivery"))
+        batches[name] = check(raw, receipt)
+        trial = json.loads(raw)
+        if trial in trials:
+            raise ValueError("Duplicate measured trial")
+        # Each order-zero batch must independently match both rotated controls.
+        compare([trial, trials[1], trials[2]])
+        trials.append(trial)
+
+    all_rows = [r for t in trials for r in t["rows"]]
+    ordinary = [r for r in all_rows if r["ordinary"]]
+    return dict(
+        trials=len(trials),
+        paths=len(all_rows),
+        ordinary=summarize(ordinary),
+        passed=sum(r["within_900s"] for r in ordinary),
+        in_cycle_fallback=summarize([r for r in ordinary if r["fallback"]]),
+        initial=summarize([r for r in all_rows if r["scene"] == "initial"]),
+        recovery=summarize([r for r in all_rows if r["scene"] == "recovery"]),
+        application_batches_s=batches,
+    )
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
-    cli.add_argument("reports", nargs=3, type=Path)
+    cli.add_argument("reports", nargs="*", type=Path)
     cli.add_argument("--files", action="store_true")
+    cli.add_argument(
+        "--published", action="store_true", help="Check the five archived runs"
+    )
     args = cli.parse_args()
-    data = [json.loads(p.read_bytes()) for p in args.reports]
-    if args.files:
-        for report, path in zip(data, args.reports, strict=True):
-            audit(report, path.parent)
-    print(json.dumps(compare(data), indent=2))
+    if args.published:
+        if args.reports or args.files:
+            cli.error("--published uses the archived reports only")
+        summary = published(Path(__file__).parent / "evidence")
+    else:
+        if len(args.reports) != 3:
+            cli.error("Expected three rotated reports or --published")
+        data = [json.loads(p.read_bytes()) for p in args.reports]
+        if args.files:
+            for report, path in zip(data, args.reports, strict=True):
+                audit(report, path.parent)
+        summary = compare(data)
+    print(json.dumps(summary, indent=2))

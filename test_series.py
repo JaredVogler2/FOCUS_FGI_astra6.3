@@ -4,8 +4,9 @@ import json
 import unittest
 from copy import deepcopy
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from audit_series import compare
+from audit_series import compare, published
 
 
 class SeriesChecks(unittest.TestCase):
@@ -32,6 +33,33 @@ class SeriesChecks(unittest.TestCase):
         self.assertEqual(result["ordinary"]["n"], 45)
         self.assertEqual(result["in_cycle_fallback"]["n"], 6)
         self.assertLessEqual(result["ordinary"]["board_s"]["max"], 900)
+
+    def test_archived_trials_and_cold_batches(self):
+        folder = Path(__file__).parent / "evidence"
+        expected = json.loads((folder / "all-displays.json").read_bytes())
+        measured = published(folder)
+        self.assertEqual(measured, expected)
+        self.assertEqual((measured["trials"], measured["paths"]), (5, 105))
+        self.assertEqual(measured["ordinary"]["n"], 75)
+        self.assertEqual(measured["passed"], 75)
+        self.assertEqual(measured["in_cycle_fallback"]["n"], 10)
+        self.assertEqual(measured["initial"]["n"], 15)
+        self.assertEqual(measured["recovery"]["n"], 15)
+        self.assertEqual(len(measured["application_batches_s"]), 2)
+
+    def test_duplicate_batch_does_not_inflate_sample_count(self):
+        root = Path(__file__).parent / "evidence"
+        with TemporaryDirectory() as tmp:
+            copy = Path(tmp)
+            for name in ("verified", "1", "2", "series"):
+                p = root / f"render-{name}.json"
+                (copy / p.name).write_bytes(p.read_bytes())
+            for name in ("run", "delivery"):
+                packet = (root / f"complete-{name}.json").read_bytes()
+                for trial in ("complete", "dashboard"):
+                    (copy / f"{trial}-{name}.json").write_bytes(packet)
+            with self.assertRaisesRegex(ValueError, "Duplicate measured trial"):
+                published(copy)
 
     def test_matched_positions_and_classes(self):
         r = compare(self.series)

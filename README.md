@@ -36,6 +36,12 @@ A Shop Order Identifier (SOI) is the job itself. Match the assigned team, shift 
 
 The app offers a source catalog, OpenAPI, an evidence-based graph assistant, read-only MCP over stdio and a synchronous Agent Communication Protocol subset. Actor selection is a demonstration. There is no sign-in, access enforcement, outbound delivery or production write path. Use only synthetic entries.
 
+## Does it finish within 15 minutes?
+
+**Yes on local synthetic inputs.** At 30 aircraft and 50,000 initial jobs, 75 ordinary cycles delivered every verified assignment on desktop and phone. Median elapsed time was 15.80 seconds. The slowest took 33.10 seconds. The separate forecast maximum was 38.035 seconds. All ten in-cycle rebuilds counted against the original cutoff. Two additional checks timed the whole 21-path batch through a fresh application in 7 min 57 s and 8 min 49 s. Live integrations, network distribution and physical device performance remain unmeasured.
+
+Open [Scale replay](http://127.0.0.1:3000/#reference) to inspect an individual trial or [measured results](RESULTS.md) for all five. Run `python audit_series.py --published` to verify the saved reports and application receipts. See [the phone timing panel](evidence/mobile-ready.png).
+
 ## Reproduce the scale runs
 
 Each run creates a separate local source, manifests and output directories for all seven cuts and three refresh paths. Use fresh directories so failed trials remain available. A partial output is insufficient. Check the exit code and audit the artifacts.

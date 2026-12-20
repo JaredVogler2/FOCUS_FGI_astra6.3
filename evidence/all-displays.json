@@ -1,0 +1,121 @@
+{
+  "trials": 5,
+  "paths": 105,
+  "ordinary": {
+    "n": 75,
+    "pull_s": {
+      "min": 0.8823,
+      "median": 1.6322,
+      "max": 6.2343
+    },
+    "file_s": {
+      "min": 8.786,
+      "median": 13.6688,
+      "max": 29.9308
+    },
+    "desktop_s": {
+      "min": 9.7422,
+      "median": 14.7666,
+      "max": 31.6325
+    },
+    "board_s": {
+      "min": 10.571,
+      "median": 15.7974,
+      "max": 33.0954
+    },
+    "forecast_s": {
+      "min": 12.3037,
+      "median": 16.6047,
+      "max": 38.035
+    }
+  },
+  "passed": 75,
+  "in_cycle_fallback": {
+    "n": 10,
+    "pull_s": {
+      "min": 1.4162,
+      "median": 2.26135,
+      "max": 6.2343
+    },
+    "file_s": {
+      "min": 9.1964,
+      "median": 14.899349999999998,
+      "max": 29.9308
+    },
+    "desktop_s": {
+      "min": 11.0318,
+      "median": 15.83405,
+      "max": 31.6325
+    },
+    "board_s": {
+      "min": 12.1091,
+      "median": 16.7484,
+      "max": 32.9601
+    },
+    "forecast_s": {
+      "min": 14.7644,
+      "median": 17.79205,
+      "max": 35.4572
+    }
+  },
+  "initial": {
+    "n": 15,
+    "pull_s": {
+      "min": 1.0989,
+      "median": 1.5195,
+      "max": 2.1463
+    },
+    "file_s": {
+      "min": 8.2524,
+      "median": 13.413,
+      "max": 16.5122
+    },
+    "desktop_s": {
+      "min": 9.2758,
+      "median": 14.3668,
+      "max": 17.9325
+    },
+    "board_s": {
+      "min": 10.1785,
+      "median": 15.1091,
+      "max": 18.6406
+    },
+    "forecast_s": {
+      "min": 11.0183,
+      "median": 16.1749,
+      "max": 20.156
+    }
+  },
+  "recovery": {
+    "n": 15,
+    "pull_s": {
+      "min": 1.0766,
+      "median": 1.5717,
+      "max": 3.2566
+    },
+    "file_s": {
+      "min": 8.7203,
+      "median": 14.2009,
+      "max": 18.3406
+    },
+    "desktop_s": {
+      "min": 9.8776,
+      "median": 15.1819,
+      "max": 19.0397
+    },
+    "board_s": {
+      "min": 10.8681,
+      "median": 16.2861,
+      "max": 20.3516
+    },
+    "forecast_s": {
+      "min": 12.3998,
+      "median": 17.4516,
+      "max": 22.3757
+    }
+  },
+  "application_batches_s": {
+    "complete": 476.5547,
+    "dashboard": 529.3499
+  }
+}

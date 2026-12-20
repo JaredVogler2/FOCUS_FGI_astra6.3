@@ -2,6 +2,26 @@
 
 ## 15-minute readiness check
 
+**75 of 75 ordinary cycles delivered a complete verified board within 15 minutes on local synthetic data.** Each cycle included the input pull, scheduling, independent verification, full readback and browser checks of all 365 assignments on desktop and phone. The slowest cycle took **33.10 seconds**. Ten cycles included a failed cache check and full rebuild under the original clock.
+
+|All five runs, ordinary paths|Median seconds|Slowest seconds|
+|---|---:|---:|
+|Input pull and normalization|1.6322|6.2343|
+|Solve, independent checks and verified lead file ready|13.6688|29.9308|
+|Desktop display checked|14.7666|31.6325|
+|Phone checked after desktop|**15.7974**|**33.0954**|
+|Verified forecast ready|16.6047|38.0350|
+
+The times are cumulative from the earlier of the simulated cutoff and first pull. Different rows can have different slowest cycles. Three order-rotated tests supply 45 observations. Two full application batches supply another 30. These are repeated synthetic inputs. Scheduling decisions, source and result hashes and displayed cells matched for every corresponding case. Only the balanced subset below is used for comparisons by refresh order. Across all five runs, the 15 initial builds and 15 exceptional recoveries were measured separately. The slowest boards in those groups took 18.6406 s and 20.3516 s respectively.
+
+Recheck [the overall result](evidence/all-displays.json), both delivery receipts and the three rotated runs on a fresh checkout with Python 3.12. This checks the reported evidence. Measuring latency on another machine requires [a new run](README.md#reproduce-the-scale-runs).
+
+```sh
+python audit_series.py --published | cmp - evidence/all-displays.json
+```
+
+### Three rotated trials
+
 **45 of 45 ordinary cycles passed on local synthetic inputs.** Three independent trials used the same 30 aircraft, 50,000 initial jobs, 71,265 posted clock transactions, protected assignments and three-shift calendar. Each refresh method ran in each position exactly once per scenario. All 63 paths agreed on the corresponding source and result evidence across trials. Every cut rendered all 365 lead assignments in both browser contexts.
 
 |From cutoff or first pull, whichever comes first|Median seconds|Slowest seconds|
@@ -33,20 +53,21 @@ python audit_series.py evidence/render-verified.json evidence/render-1.json evid
 
 ## From generation to the application
 
-**The fresh batch took 476.5547 seconds (7 min 57 s) including shutdown.** The last client check finished at 476.2084 seconds. This is an extra stress test of the delivery path. Its clock begins before generating the synthetic inputs and runs across all 21 paths, including initial builds and cold recoveries, before the application opens. Each ordinary path still has its own 900-second limit. This batch is separate from the three rotated trials above.
+**Two fresh batches finished in 7 min 57 s and 8 min 49 s including shutdown.** Each was an extra test of delivery through the actual application. The clock began before generating the synthetic inputs and ran across all 21 paths, including initial builds and cold recoveries, before the application opened. Each ordinary path still had its own 900-second limit. The second run additionally matched 210 displayed stage values against the measured records. Other local checks overlapped parts of both runs.
 
-|Milestone in the same run|Elapsed seconds|
-|---|---:|
-|All 21 solves, both browser layouts for each path, forecast publication and file audit|360.3714|
-|Desktop role checks, including all 52 dispatch SOIs and CSV|366.7359|
-|Desktop opened all seven complete lead boards|419.7669|
-|Phone role checks and CSV|422.4804|
-|Phone opened all seven complete lead boards|476.1829|
-|Both clients checked and local service shut down|476.5547|
+|Milestone from the same start|First batch (s)|Updated dashboard (s)|
+|---|---:|---:|
+|All 21 solves, both browser layouts for each path, forecast publication and file audit|360.3714|404.1234|
+|Desktop role checks, including all 52 dispatch SOIs and CSV|366.7359|411.2847|
+|Desktop opened all seven complete lead boards|419.7669|468.8349|
+|Phone role checks and CSV|422.4804|472.0823|
+|Phone opened all seven complete lead boards|476.1829|529.0007|
+|Final checks on both clients|476.2084|529.0513|
+|Local service shut down|476.5547|529.3499|
 
-An empty database and a fresh browser start after the benchmark. Both clients use the application itself to navigate from the overview to dispatch, tracker, supply, prioritized interventions, performance and scale replay. The 52 named role assignments are a separate scenario from the 365 assignments in each scale board. The two clients checked **5,110 scale rows and 45,990 cells** through the workspace. Every lead board matched its browser-verified receipt. The role exports matched an independent reconstruction of all 52 jobs and crews. The worst single ordinary path in this run took 17.9627 s through desktop and phone. The slowest forecast was ready at 19.0716 s.
+An empty database and a fresh browser start after the benchmark. Both clients use the application itself to navigate from the overview to dispatch, tracker, supply, prioritized interventions, performance and scale replay. The 52 named role assignments are a separate scenario from the 365 assignments in each scale board. The two clients checked **5,110 scale rows and 45,990 cells** through the workspace in each batch. Every lead board matched its browser-verified receipt. The role exports matched an independent reconstruction of all 52 jobs and crews. The worst single ordinary path in the first batch took 17.9627 s through desktop and phone. The slowest forecast was ready at 19.0716 s. In the second batch the full rebuild on the removal cut was slowest for both, at 33.0954 s and 38.0350 s.
 
-Recheck the [raw run](evidence/complete-run.json) and [client receipt](evidence/complete-delivery.json) with `python audit_delivery.py evidence/complete-run.json evidence/complete-delivery.json`. See [the guide](WORKSPACE.md) for the fresh-run command and on-disk file checks. The reports are local observations and the digests are consistency checks. They do not certify production performance.
+Recheck the [raw run](evidence/complete-run.json) and [client receipt](evidence/complete-delivery.json) with `python audit_delivery.py evidence/complete-run.json evidence/complete-delivery.json`. Recheck the [updated dashboard run](evidence/dashboard-run.json) and [receipt](evidence/dashboard-delivery.json) with `python audit_delivery.py evidence/dashboard-run.json evidence/dashboard-delivery.json`. See [the guide](WORKSPACE.md) for the fresh-run command and on-disk file checks. The reports are local observations and the digests are consistency checks. They do not certify production performance.
 
 ### How to read the dashboard
 
