@@ -2,10 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
     <title>FOCUS FGI · Operations</title>
     <link rel="stylesheet" href="/style.css" />
     <script defer src="/icons.js"></script>
+    <script defer src="/management.js"></script>
     <script defer src="/app.js"></script>
   </head>
   <body>
@@ -16,8 +20,9 @@
       <header id="top"></header>
       <main id="main" tabindex="-1"><p>Loading the verified plan…</p></main>
     </div>
-    <dialog id="drawer"></dialog>
-    <dialog id="finder"></dialog>
+    <nav id="dock" aria-label="Management navigation"></nav>
+    <dialog id="drawer" aria-label="Details"></dialog>
+    <dialog id="finder" aria-label="Search workspace"></dialog>
     <div id="toast" role="status" hidden></div>
     <div id="tip" role="tooltip" hidden></div>
     <noscript>This workspace requires JavaScript.</noscript>

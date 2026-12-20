@@ -127,3 +127,14 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python -m unittest test_credit -v` for Sunday to Monday, Wednesday to Thursday, month, leap year and year boundaries, morning/evening cutoffs, local daylight transitions and separation of 744 eligibility from credit dates.
 - FAIL `python -m unittest -q` (76 of 77 passed). The original 12-hour fixture expected eight crew changes. The 8-hour grid produced six. The dependent window on WO-4126 moved 240 minutes closer when the second shift began at 14:00. Its free margin changed from 315 to 75 minutes, so moving a three-touch mechanic off that critical job to give a zero-touch mechanic practice would be wrong.
 - Next retain the exact old 12-hour control and add the stricter 8-hour check for six changes and no displacement of that critical assignment. No scheduling or eligibility rule should change to obtain the old count.
+
+## Eight-hour role exercise ce6bfac926790469199f301737790a8cb79cb85c
+
+- PASS `python -m unittest -q` (78). The 12-hour reference still changes eight crews on its small control. The 8-hour role model changes six, with every task slot held fixed. WO-4126 keeps the three-touch assignment at 75 minutes of margin. Prior credit tests continue to pass.
+- Next make the reporting date and physical window visible on the phone, expose the frozen mechanic directory and verify all management scopes and shift filters.
+
+## Completed 50k staffing run bd9561f85c9440f8a60e5548448e6c4444ee614a
+
+- PASS `python benchmark.py --out results/crew-verified --experience`, `python audit_report.py results/crew-verified/report.json --files`, `python audit_crews.py results/verified results/crew-verified > results/crewchecked.json`, `python audit_closures.py results/crew-verified > results/cutchecked.json`. Use the original matched control in `results/verified`. Compare outputs to `evidence/crew-{reference,comparison,closures}.json` respectively, allowing new timings on rerun. Rechecked with the mobile build.
+- All 21 paths matched. Across the seven cuts the preference changed 57, 57, 45, 45, 45, 45, 45 crew assignments with zero task slot, protected assignment, aircraft finish or penalty changes. Worst ordinary board 14.2893 s and forecast 15.4212 s including the separately tested in-cycle fallback paths. This measures local synthetic inputs to full verified board reopening. The original two-shift benchmark clock stays fixed for the control comparison. The mobile exercise uses three shifts.
+- Next verify the complete touch and performance journeys and document the separate scenarios, scoring rule and applicability limits.

@@ -1,0 +1,639 @@
+"use strict";
+
+// Shared organization selection for phone and desktop management views.
+const management = {
+  level: "fgi",
+  unit: "",
+  period: "shift",
+  group: "team",
+  duty: "all",
+  date: "",
+  start: "",
+  end: "",
+  plan_id: "",
+};
+let perfResult = null,
+  perfGen = 0,
+  perfView = null,
+  priorityStatus = "Open priorities",
+  priorityQuery = "",
+  priorityPage = 0,
+  watchGen = 0;
+let directorySearch = "",
+  directoryTeam = "";
+const scopeNames = {
+  fgi: "All FGI",
+  mbu: "MBU",
+  superintendent: "Superintendent",
+  team: "Team",
+};
+const shiftOrdinal = (n) => ["", "1st", "2nd", "3rd"][n];
+function creditLabel(x) {
+  return date(x.credit_date) + " · " + shiftOrdinal(x.shift_number) + " shift";
+}
+function scopeText() {
+  return management.level === "fgi"
+    ? "All FGI"
+    : scopeNames[management.level] + " · " + management.unit;
+}
+function inScopeRow(row) {
+  return (
+    management.level === "fgi" || row[management.level] === management.unit
+  );
+}
+function selectField(label, key, options, value) {
+  return `<label class="field"><span>${label}</span><select aria-label="${label}" data-manage="${key}">${options.map(([k, v]) => `<option value="${esc(k)}" ${String(value) === String(k) ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`;
+}
+function organizationControl() {
+  const option = (level, unit, title) =>
+    `<option value="${esc(level + "|" + unit)}" ${level === management.level && unit === management.unit ? "selected" : ""}>${esc(title)}</option>`;
+  return `<label class="field orgselect"><span>Organization</span><select aria-label="Organization" data-manage="organization">
+ ${option("fgi", "", "All FGI")}
+ ${["mbu", "superintendent", "team"]
+   .map(
+     (level) =>
+       `<optgroup label="${scopeNames[level]}">${unique(
+         D.organization.map((row) => row[level]),
+       )
+         .map((unit) =>
+           option(
+             level,
+             unit,
+             (level === "mbu"
+               ? "MBU · "
+               : level === "superintendent"
+                 ? "Superintendent · "
+                 : "Team · ") + unit,
+           ),
+         )
+         .join("")}</optgroup>`,
+   )
+   .join("")}
+ </select></label>`;
+}
+function setOrg(level, unit) {
+  management.level = level;
+  management.unit = unit;
+  trackTeam = trackPerson = "";
+  priorityPage = 0;
+  offset = 0;
+}
+function phoneBar() {
+  const links = [
+    ["overview", "Overview"],
+    ["priorities", "Priorities"],
+    ["tracker", "Tracker"],
+    ["performance", "Performance"],
+  ];
+  $("#dock").innerHTML =
+    links
+      .map(
+        ([key, label]) =>
+          `<a href="#${key}" ${page === key ? 'aria-current="page"' : ""}>${ico(navs[key][1], 20)}${label}</a>`,
+      )
+      .join("") +
+    `<button data-action="menu" aria-label="More views">${ico("menu", 20)}More</button>`;
+}
+function performanceFilters() {
+  const v = management,
+    choices = D.trend;
+  if (!v.date) {
+    v.date = v.end = choices.at(-1).credit_date;
+    v.start = choices[Math.max(0, choices.length - 21)].credit_date;
+    v.plan_id = choices.at(-1).plan_id;
+  }
+  const dateField = (field, label) =>
+    `<label class="field"><span>${label}</span><input type="date" required aria-label="${label}" data-manage="${field}" value="${esc(v[field])}"></label>`;
+  return `<section class="panel periodbox mb" aria-label="Performance filters">
+ <div class="between"><div role="group" class="materialSwitch periods" aria-label="Reporting period">
+ ${[
+   ["shift", "Shift"],
+   ["day", "Day"],
+   ["range", "Date range"],
+ ]
+   .map(
+     ([k, x]) =>
+       `<button data-action="period:${k}" aria-pressed="${k === v.period}">${x}</button>`,
+   )
+   .join("")}</div>
+ ${act("Reset", "perfreset", "plain")}</div>
+ <div class="reportfields">${organizationControl()}
+ ${
+   v.period === "shift"
+     ? selectField(
+         "Closed shift",
+         "plan_id",
+         choices
+           .slice()
+           .reverse()
+           .map((x) => [x.plan_id, creditLabel(x)]),
+         v.plan_id,
+       )
+     : (v.period === "day"
+         ? dateField("date", "Credit date")
+         : dateField("start", "From") + dateField("end", "Through")) +
+       selectField(
+         "Shift type",
+         "duty",
+         [
+           ["all", "All shifts"],
+           ["3", "3rd · 22:00–06:00"],
+           ["1", "1st · 06:00–14:00"],
+           ["2", "2nd · 14:00–22:00"],
+         ],
+         v.duty,
+       )
+ }
+ </div>
+ <div class="scopeHint">${ico("calendar", 14)}<span>3rd shift starts at 22:00 the prior day. Closed shifts only · ${date(choices[0].credit_date)} – ${date(choices.at(-1).credit_date)}, ${choices.at(-1).credit_date.slice(0, 4)} · Site time ${D.zone}</span></div>
+ </section>`;
+}
+function managementView() {
+  queueMicrotask(loadPerformance);
+  return (
+    title(
+      "Performance",
+      "Closed shift results · " + scopeText(),
+      act("Score guide", "score", "btn", "info"),
+    ) +
+    performanceFilters() +
+    '<div id="performanceResults" aria-live="polite"><div class="panel">Checking frozen plans…</div></div>'
+  );
+}
+async function loadPerformance() {
+  const id = ++perfGen;
+  const box = $("#performanceResults");
+  if (!box || page !== "performance") return;
+  perfResult = null;
+  try {
+    const data = await api("rollup?" + new URLSearchParams(management));
+    if (id !== perfGen || !box.isConnected) return;
+    if (data.revision !== D.revision)
+      throw Error("Plan revision changed. Reload the page.");
+    perfResult = data;
+    const r = data.summary;
+    const shifts = data.trend.filter((x) => x.selected);
+    if (!r.count) {
+      box.innerHTML =
+        '<div class="panel empty"><b>No closed shift for this selection.</b><p>Select a different credit date, shift type or organization. The score is withheld.</p></div>';
+      return;
+    }
+    const score = r.score;
+    const gap = r.gap === null ? "Unknown" : fmt(r.gap) + " min";
+    const status =
+      score == null
+        ? "Withheld · incomplete evidence or no obligation"
+        : score === 90
+          ? "On target"
+          : Math.abs(90 - score).toFixed(1) +
+            " points " +
+            (score < 90 ? "below" : "above") +
+            " target 90";
+    const one = shifts.length === 1;
+    const selected = one ? shifts[0] : null;
+    const titleText = one
+      ? creditLabel(selected)
+      : shifts.length + " closed shifts";
+    const desc = one
+      ? "Physical start " +
+        date(selected.at, true) +
+        " · Ends " +
+        date(instantFrom(selected.at, D.span), true) +
+        " UTC"
+      : "Pooled person-minutes · Inclusive credit dates";
+    const total =
+      score == null
+        ? '<div class="withheld">Score withheld</div>'
+        : `<div class="gauge" style="--score:${score}%"><div><strong>${score.toFixed(1)}</strong><small>out of 100</small></div></div>`;
+    box.innerHTML = `<div class="grid split performanceGrid">
+    <section class="panel scorepanel"><div class="between"><h2>${one ? "Shift score" : "Period score"}</h2>${info(helpScore)}</div>${total}
+    <div class="between"><small>${status}</small>${act("Show calculation", "score", "plain")}</div></section>
+    ${chart(data.trend)}
+  </div>
+  <section class="panel closed mb"><div class="between"><div><h2>${one ? "Shift close" : "Period total"} · ${r.earned} of ${r.planned} completed</h2><p class="muted">${titleText} · ${scopeText()}</p></div>
+  ${one ? act("Review delta", "delta:" + selected.plan_id, "btn primary", "list") : act("View shifts", "jumpcloses", "btn primary", "list")}</div>
+  <div class="track"><div style="width:${(100 * r.earned) / (r.planned || 1)}%"></div></div><div class="between small muted"><span>${fmt(r.P)} / ${fmt(r.B)} person-minutes</span><span>${gap} gap · ${r.unresolved} unresolved</span></div><p class="muted">${desc}</p></section>
+  <section class="panel tablepanel mb"><div class="toolbar between"><h2>Performance by group</h2>
+  ${selectField(
+    "Group by",
+    "group",
+    [
+      ["team", "Team"],
+      ["superintendent", "Superintendent position"],
+      ["mbu", "MBU"],
+    ],
+    data.group,
+  )}</div>
+  ${table(
+    [
+      scopeNames[data.group],
+      "Score",
+      "Completed",
+      "Planned min",
+      "Earned min",
+      "Gap min",
+      "Unresolved",
+    ],
+    data.groups.map(
+      (g, i) =>
+        `<tr><td>${act(g.name, "perfgroup:" + i, "plain")}</td><td>${scoreBadge(g.score)}</td><td>${g.earned} / ${g.planned}</td><td>${fmt(g.B)}</td><td>${fmt(g.P)}</td><td>${fmt(g.gap)}</td><td>${g.unresolved}</td></tr>`,
+    ),
+  )}</section>
+  <section class="panel tablepanel mb" id="selectedCloses"><div class="toolbar between"><h2>Closed shifts</h2>${act("Export CSV", "periodexport", "btn", "download")}</div>
+  ${table(
+    [
+      "Credited shift",
+      "Physical start · UTC",
+      "Score",
+      "Completed",
+      "Earned / planned min",
+      "Gap min",
+    ],
+    shifts
+      .slice()
+      .reverse()
+      .map(
+        (x) =>
+          `<tr><td>${act(creditLabel(x), "delta:" + x.plan_id, "plain")}</td><td>${date(x.at, true)}</td><td>${scoreBadge(x.score)}</td><td>${x.earned} / ${x.planned}</td><td>${fmt(x.P)} / ${fmt(x.B)}</td><td>${fmt(x.gap)}</td></tr>`,
+      ),
+  )}</section>
+  <p class="muted small">Review the SOI evidence before attributing a gap. A missed job can have material, staffing, access or quality constraints.</p>`;
+    labelTables();
+  } catch (e) {
+    if (id === perfGen && box.isConnected) box.textContent = e.message;
+  }
+}
+function scoreBadge(value) {
+  return badge(
+    value === null ? "Withheld" : value.toFixed(1),
+    value !== null && value >= 90 ? "green" : "orange",
+  );
+}
+function instantFrom(stamp, minutes) {
+  return new Date(Date.parse(stamp) + minutes * 60000).toISOString();
+}
+function exportPeriod() {
+  const rows = perfResult.trend.filter((r) => r.selected);
+  saveCsv(
+    [
+      [
+        "Scope",
+        "Credit date",
+        "Shift",
+        "Actual opening UTC",
+        "Score",
+        "Planned SOIs",
+        "Completed SOIs",
+        "Frozen min",
+        "Verified relief",
+        "Earned min",
+        "Extra",
+        "Sequence",
+        "Gap min",
+        "Unresolved",
+        "Plan ID",
+      ],
+      ...rows.map((r) => [
+        scopeText(),
+        r.credit_date,
+        r.shift_number,
+        r.at,
+        r.score ?? "Withheld",
+        r.planned,
+        r.earned,
+        r.B,
+        r.E,
+        r.P,
+        r.X,
+        r.S,
+        r.gap,
+        r.unresolved,
+        r.plan_id,
+      ]),
+    ],
+    "performance",
+  );
+}
+
+function priorityView() {
+  queueMicrotask(loadPriorities);
+  return (
+    title(
+      "Priority work",
+      "Open SOIs · Highest aircraft exposure first",
+      link("tracker", "Track shift", "btn"),
+    ) +
+    `<div class="priorityFilters mb">${organizationControl()}
+ ${selectField(
+   "Work list",
+   "priorityStatus",
+   [
+     "Open priorities",
+     "Needs attention",
+     "This shift",
+     "Blocked at cutoff",
+   ].map((s) => [s, s]),
+   priorityStatus,
+ )}
+ <label class="field"><span>Search priority work</span><input id="prioritySearch" type="search" placeholder="SOI, line or mechanic" value="${esc(priorityQuery)}"></label></div>
+ <div id="priorities" aria-live="polite">Checking assignment evidence…</div>`
+  );
+}
+async function loadPriorities() {
+  const box = $("#priorities");
+  if (!box) return;
+  try {
+    const t = await readTracker(elapsed);
+    if (!box.isConnected) return;
+    progress = t;
+    renderPriorities();
+  } catch (e) {
+    if (box.isConnected) box.textContent = e.message;
+  }
+}
+function renderPriorities() {
+  if (!$("#priorities") || !progress) return;
+  const observed = new Map(progress.rows.map((r) => [r.soi, r]));
+  const instant = clockText(elapsed);
+  const items = D.jobs.filter((j) => {
+    const row = observed.get(j.id);
+    if (!inScopeRow(j) || j.status === "Forecast") return false;
+    if (priorityStatus === "Needs attention" && !(row && isAttention(row)))
+      return false;
+    if (priorityStatus === "Blocked at cutoff" && j.status !== "Blocked")
+      return false;
+    if (priorityStatus === "This shift" && j.status !== "This shift")
+      return false;
+    if (priorityStatus === "Open priorities" && row?.state === "Confirmed")
+      return false;
+    return [
+      j.id,
+      j.aircraft,
+      j.line_number,
+      j.title,
+      j.team,
+      ...j.crew,
+      ...j.bemsids,
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(priorityQuery.trim().toLowerCase());
+  });
+  const size = 12;
+  const cards = items
+    .slice(priorityPage, priorityPage + size)
+    .map((j) => {
+      const r = observed.get(j.id);
+      const owner =
+        j.reason === "parts"
+          ? "Supply chain"
+          : j.reason === "hold"
+            ? "Production support"
+            : j.reason
+              ? "Predecessor"
+              : j.crew.join(", ");
+      return `<article class="priorityCard"><div class="between"><small>Line ${j.line_number} · ${j.soi}</small>${badge(j.rate == null ? "Unknown rate" : fmt(j.rate) + " u/h", "blue")}</div>
+  <button class="jobtitle" data-job="${j.id}">${j.title}</button>
+  <div class="muted small">${j.team} · ${j.downstream.length} dependent SOIs</div>
+  <div class="row statusline">${r ? badge(r.state, r.state === "Confirmed" ? "green" : isAttention(r) ? "red" : "blue") : badge("Blocked at cutoff", "orange")}
+   <span>${j.start ? j.start.slice(11, 16) + "–" + j.end.slice(11, 16) : why(j)}</span></div>
+  <p>${r?.reason || owner}</p>
+  <div class="between footline">${act("Inspect", "detail:" + j.id, "plain", "right")}
+  ${r && isAttention(r) ? act("Intervene", "intervene:" + j.id, "plain", "flag") : j.reason ? act("Report", "report:" + j.id, "plain", "flag") : ""}</div>
+  </article>`;
+    })
+    .join("");
+  $("#priorities").innerHTML =
+    `<div class="between mb"><b>${items.length} SOIs · ${scopeText()}</b><small>Tracker ${instant} ${info(helpRate)}</small></div>
+ <div class="priorityCards">${cards || '<p class="empty">No matches for these filters.</p>'}</div><div class="between paging"><small>${items.length ? priorityPage + 1 : 0}–${Math.min(items.length, priorityPage + size)} of ${items.length}</small><div class="row">
+ <button class="btn" data-action="priorityprev" ${priorityPage ? "" : "disabled"}>Previous</button><button class="btn" data-action="prioritynext" ${priorityPage + size >= items.length ? "disabled" : ""}>Next</button></div></div>`;
+}
+function mechanicsView() {
+  queueMicrotask(renderMechanics);
+  return (
+    title(
+      "Mechanic history",
+      "Labor clocks through " +
+        date(D.cutoff, true) +
+        " UTC · Synthetic identifiers",
+      act("Assignment rules", "touchhelp", "btn", "help"),
+    ) +
+    `<div class="notice">${ico("shield")}<span>Team, shift and task certifications come first. Touches measure prior time entries on the same SOI. They do not establish proficiency.</span></div>
+ <div class="priorityFilters mb"><label class="field"><span>Find a mechanic or SOI</span><input type="search" id="mechanicSearch" placeholder="BEMSID, name or SOI" value="${esc(directorySearch)}"></label>
+ ${selectField("Roster team", "directoryTeam", [["", "All teams"], ...D.teams.map((t) => [t.name, t.name])], directoryTeam)}</div>
+ <section class="panel tablepanel" id="mechanicRows"></section>`
+  );
+}
+function renderMechanics() {
+  const box = $("#mechanicRows");
+  if (!box) return;
+  const q = directorySearch.trim().toLowerCase();
+  const rows = D.mechanics.filter(
+    (m) =>
+      (!directoryTeam || m.team === directoryTeam) &&
+      [m.bemsid, m.name, ...m.assignments, ...m.history.map((h) => h.soi)]
+        .join(" ")
+        .toLowerCase()
+        .includes(q),
+  );
+  box.innerHTML =
+    `<div class="between toolbar"><h2>Shift roster · ${rows.length}</h2><small>Open a profile for transaction details</small></div>` +
+    table(
+      [
+        "Mechanic / BEMSID",
+        "Team",
+        "Assigned SOIs",
+        "Historical SOI · touches",
+      ],
+      rows.map(
+        (
+          m,
+        ) => `<tr><td>${act(m.name, "worker:" + m.bemsid, "jobtitle")}<small>${m.bemsid}</small></td><td>${m.team}</td>
+ <td>${m.assignments.length}</td><td><span class="touchlinks">${m.history.map((h) => act(h.soi + " · " + h.touches, "labor:" + m.bemsid + "|" + h.soi, "plain")).join("") || "No posted time"}</span></td></tr>`,
+      ),
+    );
+  labelTables();
+}
+function assignmentHelp() {
+  openPanel(
+    "How the crew is chosen",
+    `<h3>1. Keep the verified schedule</h3><p>Every SOI, time, finish, penalty and protected commitment stays fixed. Forecast crews stay unchanged.</p>
+ <h3>2. Check eligibility</h3><p>Only the assigned team on this shift qualifies. All required credentials must cover the entire task. The solver rechecks travel, hours, simultaneous demand and other duties.</p>
+ <h3>3. Consider SOI touches</h3><p>Below ${D.crew_policy.critical_minutes} minutes of estimated slack, prefer more prior touches. At or above that threshold, prefer fewer for practice. A touch is one distinct valid posted labor transaction on this SOI. Unknown history or slack keeps the original crew.</p>
+ <p>Slack measures time to the next fixed dependency, station limit or aircraft goal and release bound. It does not authorize a delay. The threshold is synthetic. Quality inspections are excluded from this crew preference.</p>
+ <div class="notice">${D.crew_policy.changed} crew choices changed before freeze. No task moved.</div>`,
+  );
+}
+function workerPanel(id) {
+  const m = D.mechanics.find((r) => r.bemsid === id);
+  if (!m) return;
+  openPanel(
+    m.name,
+    details({
+      BEMSID: m.bemsid,
+      Team: m.team,
+      "Superintendent position": m.superintendent,
+      MBU: m.mbu,
+      "Roster credentials":
+        m.qualifications.map((q) => q.name).join(", ") || "None",
+    }) +
+      `<h3>Frozen assignments</h3>${chain(m.assignments)}<h3>Labor history by SOI</h3>
+ <p class="muted small">Tap a SOI for its posted time entries. Counted through ${date(D.cutoff, true)} UTC.</p>` +
+      table(
+        ["SOI", "Touches", "Clock min", "Last clock"],
+        m.history.map(
+          (h) =>
+            `<tr><td>${act(h.soi, "labor:" + m.bemsid + "|" + h.soi, "plain")}</td><td>${h.touches}</td><td>${h.minutes}</td><td>${date(h.last_clock, true)}</td></tr>`,
+        ),
+      ) +
+      act("How crews are chosen", "touchhelp", "plain", "help"),
+  );
+}
+async function laborPanel(key) {
+  const [bemsid, soi] = key.split("|");
+  const r = await api("labor?" + new URLSearchParams({ bemsid, soi }));
+  if (r.revision !== D.revision) throw Error("Clock revision changed");
+  openPanel(
+    "Labor transactions",
+    `<div class="between mt">${act(bemsid, "worker:" + bemsid, "plain")}${badge(r.touches + " touches", "blue")}</div>
+ <h3>SOI ${soi}</h3>${chain([soi])}<p>One touch per valid posted transaction. Corrections replace earlier versions. Voids and duplicate imports add no touches.</p>` +
+      table(
+        ["Transaction", "Start UTC", "End UTC", "Minutes"],
+        r.items.map(
+          (x) =>
+            `<tr><td>${x.transaction_id}</td><td>${date(x.start, true)}</td><td>${date(x.end, true)}</td><td>${x.minutes}</td></tr>`,
+        ),
+      ),
+  );
+}
+function crewEvidence(j) {
+  const r = j.choice;
+  if (!r) return "";
+  const note = {
+    Critical: "Prefer more touches",
+    Development: "Prefer fewer touches",
+    "Unknown history": "History unavailable",
+    "Unknown slack": "Margin unconfirmed",
+    Protected: "Crew locked",
+    "Outside policy": "Outside experience preference",
+  }[r.mode];
+  return `<section class="crewEvidence"><div class="between"><h3>Crew selection</h3>${act("Rules", "touchhelp", "plain", "help")}</div>
+ <p>${badge(r.mode, r.mode === "Critical" ? "orange" : "blue")} ${r.slack_minutes === null ? "Slack unknown" : r.slack_minutes + " min slack"} · ${note}</p>
+ <p>Team ${j.team} · ${shiftOrdinal(D.schedule[shift].shift_number)} shift · Required ${j.qualifications?.map((g) => g.join(" or ")).join(", ") || "None"}</p>
+ ${r.bemsids.map((id, i) => `<div class="between crewMember">${act(j.crew[i] + " · " + id, "worker:" + id, "plain")} ${act(r.touches[i] == null ? "Unknown history" : r.touches[i] + " touches", "labor:" + id + "|" + j.soi, "plain")}</div>`).join("")}
+ <small>${r.changed ? "Adjusted before freeze. Original touch count " + r.before_touches.join(" + ") + "." : "Original crew retained."} All tasks kept their verified times.</small></section>`;
+}
+
+const managerActions = {
+  period: (k) => {
+    management.period = k;
+    render();
+  },
+  perfreset: () => {
+    setOrg("fgi", "");
+    Object.assign(management, {
+      period: "shift",
+      date: "",
+      duty: "all",
+      group: "team",
+    });
+    render();
+  },
+  perfgroup: (k) => {
+    const r = perfResult.groups[Number(k)];
+    setOrg(perfResult.group, r.name);
+    management.group = "team";
+    render();
+  },
+  jumpcloses: () => $("#selectedCloses").scrollIntoView({ block: "start" }),
+  periodexport: exportPeriod,
+  priorityprev: () => {
+    priorityPage = Math.max(0, priorityPage - 12);
+    renderPriorities();
+    window.scrollTo(0, 0);
+  },
+  prioritynext: () => {
+    priorityPage += 12;
+    renderPriorities();
+    window.scrollTo(0, 0);
+  },
+  touchhelp: assignmentHelp,
+  worker: workerPanel,
+  labor: laborPanel,
+  tracked: () => {
+    setOrg("fgi", "");
+    trackTeam = page === "quality" ? "Quality" : filters.team || "";
+    trackPerson = page === "mechanic" ? person : "";
+    trackState = "All";
+    location.hash = "tracker";
+  },
+};
+function watchAssignments(rows) {
+  const id = ++watchGen;
+  queueMicrotask(async () => {
+    const box = $("#watch");
+    if (!box) return;
+    try {
+      const t = await readTracker(elapsed);
+      if (id !== watchGen || !box.isConnected) return;
+      const ids = new Set(rows.map((j) => j.soi));
+      const selected = t.rows.filter((r) => ids.has(r.soi));
+      const alerts = selected.filter(isAttention);
+      const confirmed = selected.filter((r) => r.state === "Confirmed");
+      box.innerHTML = `<div><b>${clockText(elapsed)} · Provisional</b>
+    <small>${confirmed.length} confirmed · ${alerts.length} need attention · Original roster retained</small></div>
+    ${act("Tracker", "tracked", "plain", "trend")}`;
+      for (const r of selected) {
+        const label = document.getElementById("signal-" + r.soi);
+        if (label)
+          label.innerHTML = badge(
+            r.state,
+            r.state === "Confirmed" ? "green" : isAttention(r) ? "red" : "blue",
+          );
+      }
+    } catch (e) {
+      if (box.isConnected)
+        box.textContent =
+          "Tracker unavailable. Check current restrictions before work.";
+    }
+  });
+  return '<div class="between panel watch mb" id="watch" aria-live="polite">Checking observations…</div>';
+}
+document.addEventListener("change", (e) => {
+  const key = e.target.dataset.manage;
+  if (!key) return;
+  const value = e.target.value;
+  if (key === "organization") {
+    setOrg(...value.split("|"));
+    render();
+  } else if (key === "priorityStatus") {
+    priorityStatus = value;
+    priorityPage = 0;
+    renderPriorities();
+  } else if (key === "directoryTeam") {
+    directoryTeam = value;
+    renderMechanics();
+  } else if (Object.hasOwn(management, key)) {
+    management[key] = value;
+    if (key === "group") render();
+    else loadPerformance();
+  }
+});
+document.addEventListener("input", (e) => {
+  if (e.target.id === "prioritySearch") {
+    priorityQuery = e.target.value;
+    priorityPage = 0;
+    renderPriorities();
+  }
+  if (e.target.id === "mechanicSearch") {
+    directorySearch = e.target.value;
+    renderMechanics();
+  }
+});
+document.addEventListener("keydown", (e) => {
+  const t = e.target.closest("g[data-action]");
+  if (t && ["Enter", " "].includes(e.key)) {
+    e.preventDefault();
+    t.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  }
+});

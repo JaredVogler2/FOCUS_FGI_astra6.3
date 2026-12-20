@@ -1,0 +1,65 @@
+[
+  {
+    "scene": "initial",
+    "compared": 50000,
+    "crew_changes": 57,
+    "slot_changes": 0,
+    "protected_changes": 0,
+    "finish_changes": 0,
+    "penalty_changes": 0
+  },
+  {
+    "scene": "quiet",
+    "compared": 48326,
+    "crew_changes": 57,
+    "slot_changes": 0,
+    "protected_changes": 0,
+    "finish_changes": 0,
+    "penalty_changes": 0
+  },
+  {
+    "scene": "busy",
+    "compared": 47854,
+    "crew_changes": 45,
+    "slot_changes": 0,
+    "protected_changes": 0,
+    "finish_changes": 0,
+    "penalty_changes": 0
+  },
+  {
+    "scene": "late",
+    "compared": 46195,
+    "crew_changes": 45,
+    "slot_changes": 0,
+    "protected_changes": 0,
+    "finish_changes": 0,
+    "penalty_changes": 0
+  },
+  {
+    "scene": "removal",
+    "compared": 49504,
+    "crew_changes": 45,
+    "slot_changes": 0,
+    "protected_changes": 0,
+    "finish_changes": 0,
+    "penalty_changes": 0
+  },
+  {
+    "scene": "fallback",
+    "compared": 47845,
+    "crew_changes": 45,
+    "slot_changes": 0,
+    "protected_changes": 0,
+    "finish_changes": 0,
+    "penalty_changes": 0
+  },
+  {
+    "scene": "recovery",
+    "compared": 47837,
+    "crew_changes": 45,
+    "slot_changes": 0,
+    "protected_changes": 0,
+    "finish_changes": 0,
+    "penalty_changes": 0
+  }
+]

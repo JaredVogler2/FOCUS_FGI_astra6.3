@@ -1510,3 +1510,558 @@ form .notice {
     flex-wrap: wrap;
   }
 }
+
+/* The phone dock and desktop navigation use the same views and state. */
+#dock {
+  display: none;
+}
+#selectedCloses {
+  scroll-margin-top: 82px;
+}
+.chart g[role="button"] {
+  cursor: pointer;
+}
+.chart g[role="button"]:focus-visible circle {
+  stroke: #122d65;
+  stroke-width: 4;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #435472;
+}
+.field select,
+.field input {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 14px;
+  min-height: 40px;
+  color: var(--ink);
+  border-radius: 9px;
+  border: 1px solid #cfd8e7;
+  background-color: #fff;
+  padding: 8px 10px;
+  font-weight: 500;
+}
+.periodbox {
+  padding: 19px 20px;
+}
+.periodbox .between {
+  gap: 8px;
+}
+.priorityFilters,
+.reportfields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  align-items: end;
+}
+.reportfields {
+  margin: 14px 0 12px;
+}
+.scopeHint {
+  color: var(--muted);
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 12px;
+}
+.performanceGrid .scorepanel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  grid-area: 1/2;
+}
+.performanceGrid .chart {
+  grid-area: 1/1;
+}
+.scorepanel small {
+  font-size: 12px;
+}
+.scorepanel .between {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.withheld {
+  margin: 32px auto;
+  color: var(--muted);
+  font-size: 20px;
+  font-weight: 600;
+}
+.priorityCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 295px), 1fr));
+  gap: 14px;
+}
+.priorityCard {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.priorityCard small {
+  font-weight: 550;
+  color: var(--muted);
+}
+.priorityCard .jobtitle {
+  font-size: 16px;
+  margin: 6px 0 0;
+}
+.priorityCard .statusline {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.priorityCard p {
+  color: #47566f;
+  font-size: 13px;
+  margin: 6px 0 10px;
+}
+.priorityCard .footline {
+  border-top: 1px solid var(--line);
+  margin-top: auto;
+  padding-top: 10px;
+}
+.tablewrap .touchlinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 11px;
+}
+.touchlinks .plain {
+  font-size: 12px;
+}
+.crewEvidence {
+  border: 1px solid var(--line);
+  background: white;
+  margin: 16px 0;
+  padding: 15px;
+  border-radius: 12px;
+}
+.crewEvidence h3 {
+  margin: 0;
+}
+.crewEvidence .crewMember {
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.crewEvidence p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.crewEvidence small {
+  display: block;
+  margin-top: 6px;
+}
+.watch.panel {
+  padding: 12px 16px;
+  gap: 12px;
+}
+.watch b,
+.watch small {
+  display: block;
+  font-size: 13px;
+}
+.watch small {
+  font-size: 12px;
+  margin-top: 4px;
+}
+.obsSignal:not(:empty) {
+  display: block;
+  margin-top: 5px;
+}
+.trackfilters {
+  align-items: end;
+}
+.trackfilters .field select {
+  font-size: 13px;
+  max-width: 250px;
+}
+#deltaSearch {
+  max-width: 100%;
+  min-width: 0;
+}
+#drawer .filters {
+  flex-wrap: wrap;
+}
+#drawer .filters input {
+  flex: 1 1 170px;
+}
+#drawer .tablewrap table {
+  white-space: normal;
+}
+#drawer .tablewrap td,
+#drawer .tablewrap th {
+  padding: 9px 6px;
+  min-width: 0;
+}
+#drawer select {
+  max-width: 100%;
+}
+#drawer details summary {
+  cursor: pointer;
+}
+@media (max-width: 1100px) {
+  #dock {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 3px max(4px, env(safe-area-inset-right))
+      max(5px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+    z-index: 12;
+    border-top: 1px solid #d3ddeb;
+    background: #fff;
+    box-shadow: 0 -2px 14px #25385108;
+  }
+  #dock a,
+  #dock button {
+    min-height: 54px;
+    font-weight: 600;
+    color: #52617d;
+    min-width: 0;
+    padding: 6px 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 1.25;
+    border-radius: 9px;
+  }
+  #dock a[aria-current="page"] {
+    color: #174ad3;
+    background: #edf3ff;
+  }
+  .customer #dock {
+    display: none;
+  }
+  #main {
+    padding-bottom: calc(94px + env(safe-area-inset-bottom));
+    padding-inline: max(16px, env(safe-area-inset-left))
+      max(16px, env(safe-area-inset-right));
+  }
+  #top {
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+  }
+  #toast {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  #nav {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+  .icon,
+  .btn,
+  select,
+  input,
+  .plain,
+  .search,
+  .info,
+  .jobtitle {
+    touch-action: manipulation;
+  }
+  input,
+  select,
+  textarea,
+  .field input,
+  .field select {
+    min-height: 44px;
+  }
+  input[type="range"] {
+    min-height: 36px;
+  }
+  .btn,
+  .priorityCard .plain,
+  .crewMember .plain,
+  .filters .plain,
+  .materialSwitch button,
+  #nav a {
+    min-height: 44px;
+  }
+  .navgroup {
+    margin-top: 12px;
+  }
+  #top .icon {
+    min-height: 42px;
+    min-width: 35px;
+  }
+  .title .btn {
+    min-height: 40px;
+  }
+  .priorityCard .footline {
+    padding-top: 0;
+  }
+  .priorityCard {
+    padding: 15px 16px 6px;
+  }
+  .tablewrap td button {
+    min-height: 32px;
+  }
+  dialog {
+    overscroll-behavior: contain;
+  }
+  .tablewrap .touchlinks {
+    gap: 0 12px;
+  }
+  .field input[type="date"] {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  body.menu {
+    overflow: hidden;
+  }
+  .info {
+    position: relative;
+  }
+  .info::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}
+@media (max-width: 830px) {
+  .performanceGrid .scorepanel,
+  .performanceGrid .chart {
+    grid-area: auto;
+  }
+  .performanceGrid .scorepanel {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 6px 16px;
+    align-items: center;
+  }
+  .performanceGrid .scorepanel .gauge {
+    grid-area: 1/1/3/2;
+    width: 110px;
+    height: 110px;
+    margin: 0;
+  }
+  .performanceGrid .scorepanel .gauge > div {
+    width: 94px;
+    height: 94px;
+  }
+  .scorepanel .gauge strong {
+    font-size: 27px;
+  }
+  .scorepanel .gauge small {
+    font-size: 10px;
+  }
+  .scorepanel .between {
+    align-items: flex-start;
+  }
+  .performanceGrid .scorepanel .withheld {
+    grid-area: 1/1/3/2;
+    font-size: 15px;
+  }
+  .reportfields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .reportfields .field:first-child:nth-last-child(3) {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 680px) {
+  #main {
+    padding-inline: max(12px, env(safe-area-inset-left))
+      max(12px, env(safe-area-inset-right));
+  }
+  #dock a,
+  #dock button {
+    font-size: clamp(9px, 2.72vw, 11px);
+  }
+  #top .shiftpick {
+    max-width: 125px;
+    font-size: 13px;
+  }
+  #top {
+    gap: 6px;
+  }
+  #top .btn.ask {
+    min-width: 42px;
+    max-width: 42px;
+    color: var(--blue);
+    font-size: 0;
+    gap: 0;
+    padding: 0;
+    justify-content: center;
+  }
+  #top .btn.ask svg {
+    width: 21px;
+    height: 21px;
+  }
+  .field input,
+  .field select,
+  input[type="search"],
+  form input,
+  textarea,
+  form select {
+    font-size: 16px;
+  }
+  .field select {
+    padding-inline: 7px;
+  }
+  .priorityFilters,
+  .trackfilters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .priorityFilters .field:has(#prioritySearch),
+  .priorityFilters .field:has(#mechanicSearch) {
+    grid-column: 1/-1;
+  }
+  .priorityFilters:has(#mechanicSearch) {
+    grid-template-columns: 1fr;
+  }
+  .trackfilters .orgselect {
+    grid-column: 1/-1;
+  }
+  .trackfilters .field select,
+  .trackfilters select {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .trackfilters .plain {
+    margin-left: 0;
+    justify-content: center;
+  }
+  .periodbox .field select {
+    font-size: 14px;
+  }
+  .periodbox .field input {
+    font-size: 14px;
+    width: 100%;
+    text-align: left;
+  }
+  .reportfields .field:first-child:has(+ .field:nth-last-child(3)) {
+    grid-column: 1/-1;
+  }
+  .reportfields .field:has([data-manage="duty"]):nth-child(4) {
+    grid-column: 1/-1;
+  }
+  .reportfields .orgselect:has(+ .field [data-manage="plan_id"]) {
+    grid-column: 1/-1;
+  }
+  .reportfields .field:has([data-manage="plan_id"]) {
+    grid-column: 1/-1;
+  }
+  .reportfields .field:has([data-manage="plan_id"]) select {
+    font-size: 16px;
+  }
+  #performanceResults .toolbar .field {
+    width: 100%;
+  }
+  .periodbox .scopeHint {
+    font-size: 11px;
+  }
+  .periodbox .materialSwitch button {
+    min-height: 38px;
+  }
+  .priorityCards {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .closed .between {
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .closed .track {
+    margin-top: 12px;
+  }
+  .closed small,
+  .closed p {
+    overflow-wrap: anywhere;
+  }
+  .tablewrap td[data-label=""]:has(button) {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .tablewrap td .obsSignal {
+    margin: 0;
+  }
+  .tablewrap td:has(.obsSignal) {
+    flex-wrap: wrap;
+  }
+  .tablewrap .touchlinks {
+    justify-content: flex-end;
+  }
+  #drawer .tablewrap tr {
+    padding: 10px 0;
+  }
+  #drawer .tablewrap td {
+    padding: 5px 0;
+  }
+  #drawer {
+    max-height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #drawer .dhead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: white;
+  }
+  .watch.panel {
+    padding: 12px;
+  }
+  .watch small {
+    font-size: 11.5px;
+  }
+  .crewEvidence .plain {
+    min-height: 36px;
+  }
+  .scorepanel .between h2 {
+    font-size: 15px;
+  }
+  .performanceGrid .chart {
+    order: 2;
+  }
+}
+@media (max-width: 359px) {
+  #top {
+    gap: 3px;
+  }
+  #top .shiftpick {
+    max-width: 114px;
+  }
+  .periodbox .between {
+    flex-wrap: wrap;
+  }
+  .periodbox .materialSwitch button {
+    padding-inline: 7px;
+  }
+  .periodbox .field input {
+    padding-inline: 4px;
+  }
+  .performanceGrid .scorepanel {
+    gap: 7px;
+  }
+  .title .row {
+    max-width: 100%;
+  }
+  .priorityFilters {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  #dock {
+    display: none;
+  }
+}

@@ -458,7 +458,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(b"", 204, "image/x-icon")
             if path == "/customer":
                 path = "/"
-            if path in ("/", "/app.js", "/style.css", "/icons.js"):
+            if path in ("/", "/app.js", "/style.css", "/icons.js", "/management.js"):
                 f = WEB / (path[1:] or "index.html")
                 return self.send(
                     f.read_bytes(),
@@ -498,7 +498,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", default=3000, type=int)
-    parser.add_argument("--db", default="results/reviews.sqlite3")
+    parser.add_argument("--db", default="results/shift-workspace.sqlite3")
     parser.add_argument("--reference", type=Path, help="Matched 50k run directory")
     args = parser.parse_args()
     Path(args.db).parent.mkdir(exist_ok=True, parents=True)
