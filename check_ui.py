@@ -25,6 +25,8 @@ def capture_views(browser, url, folder):
             "+1,155 units",
         ),
         ("mobile-tracker", "#tracker", "#tracking", "180 minutes outstanding"),
+        ("ready", "#reference", "#cycleHealth", "15/15 within 15 min"),
+        ("mobile-ready", "#reference", "#cycleHealth", "15/15 within 15 min"),
         (
             "mobile-performance",
             "?shift=following&period=day&date=2031-03-18#performance",
@@ -46,7 +48,8 @@ def capture_views(browser, url, folder):
             page.goto(url + route)
             expect(page.locator(selector).first).to_contain_text(content)
             page.evaluate("document.fonts.ready")
-            page.screenshot(
+            target = page.locator("#readiness") if name.endswith("ready") else page
+            target.screenshot(
                 path=folder / (name + ".png"), animations="disabled", scale="css"
             )
         finally:
@@ -260,6 +263,12 @@ def exercise(browser, url):
         if report.get("display_check"):
             expect(loc("#readiness")).to_contain_text("Verified all 365 assignments")
             expect(loc("#readiness thead")).to_contain_text("Phone")
+            expect(loc("#cycleHealth")).to_contain_text("15/15 within 15 min")
+            ordinary = [r for r in report["rows"] if r["ordinary"]]
+            for i, key in enumerate(("board_s", "forecast_s")):
+                peak = max(r[key] for r in ordinary)
+                expect(loc(".clockStats strong").nth(i)).to_have_text(f"{peak:.2f} s")
+            expect(loc(".clockStats strong").last).to_have_text("2")
             for i, mode in enumerate(("full", "delta", "reuse")):
                 record = next(
                     r
@@ -267,13 +276,15 @@ def exercise(browser, url):
                     if r["scene"] == "initial" and r["mode"] == mode
                 )
                 for j, key in enumerate(
-                    ("file_s", "desktop_s", "board_s", "forecast_s"), 1
+                    ("pull_s", "file_s", "desktop_s", "board_s", "forecast_s"), 1
                 ):
                     expect(
                         loc("#readiness tbody tr").nth(i).locator("td").nth(j)
                     ).to_have_text(f"{record[key]:.3f} s")
         else:
             expect(loc("#readiness")).to_contain_text("File readiness only")
+            expect(loc("#cycleHealth")).to_contain_text("Display unmeasured")
+            expect(loc(".clockStats")).to_have_count(0)
         if three_shift:
             expect(loc(".evidenceClock")).to_contain_text("Jan 1 · 2nd shift")
             expect(loc(".evidenceClock")).to_contain_text("1,157 jobs per credited day")
@@ -320,9 +331,12 @@ def exercise(browser, url):
         expect(loc("#readiness")).to_contain_text("Verified all 365 assignments")
         loc('[data-select="Evidence sample"]').select_option("12-hour control")
         expect(loc("#readiness")).to_contain_text("File readiness only")
+        expect(loc("#cycleHealth")).to_contain_text("Display unmeasured")
+        expect(loc(".clockStats")).to_have_count(0)
         expect(loc("#reference")).to_contain_text("6,040,740")
         loc('[data-select="Evidence sample"]').select_option("Three shifts")
         expect(loc("#reference")).to_contain_text("4,828,185")
+        expect(loc("#cycleHealth")).to_contain_text("15/15 within 15 min")
     for w in [1440, 1024, 768, 428, 390, 360, 320]:
         page.set_viewport_size({"width": w, "height": 870})
         for view in [
@@ -352,6 +366,9 @@ def exercise(browser, url):
                 expect(loc(".priorityCard").first).to_be_visible()
             if view == "reference":
                 expect(loc("#readiness")).to_be_visible(timeout=15000)
+                assert loc("#readiness .tablewrap").evaluate(
+                    "n => n.scrollWidth <= n.clientWidth + 1"
+                ), ("Readiness overflow", w)
             if view == "mechanics":
                 expect(loc("#mechanicRows tbody tr")).to_have_count(24)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (

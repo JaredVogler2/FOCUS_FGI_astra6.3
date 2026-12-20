@@ -2258,3 +2258,95 @@ form .notice {
 .missEffect p {
   margin-block: 6px 2px;
 }
+
+/* The 15-minute gate applies to the complete display of each ordinary board. */
+.clockStats {
+  padding: 0 21px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.clockStats > div {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+.clockStats small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.clockStats strong {
+  font-size: 23px;
+  letter-spacing: -0.025em;
+}
+.clockHelp {
+  padding: 0 21px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.clockHelp summary {
+  padding: 14px 0;
+  color: var(--blue);
+  cursor: pointer;
+}
+.clockHelp p {
+  line-height: 1.6;
+  max-width: 78ch;
+  margin-bottom: 17px;
+}
+@media (max-width: 900px) {
+  #readiness .tablewrap table,
+  #readiness tbody {
+    display: block;
+  }
+  #readiness thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  #readiness tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px 14px 16px;
+    border-block-start: 1px solid var(--line);
+  }
+  #readiness td {
+    padding: 0;
+    min-width: 0;
+    border: none;
+    white-space: normal;
+  }
+  #readiness td:first-child {
+    grid-column: 1 / -1;
+    font-weight: 650;
+    font-size: 14px;
+  }
+  #readiness td[data-stage]::before {
+    content: attr(data-stage);
+    color: var(--muted);
+    display: block;
+    font-size: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .clockStats,
+  .clockHelp {
+    padding: 0 14px;
+  }
+  .clockStats {
+    gap: 12px;
+    grid-template-columns: 1fr 1fr;
+  }
+  .clockStats > div:first-child {
+    grid-column: 1 / -1;
+    background: #f2f6fd;
+    padding: 12px 14px;
+    border-radius: 9px;
+  }
+  #readiness tbody tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

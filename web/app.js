@@ -1555,27 +1555,59 @@ const ref = {
 };
 let generation = 0;
 function readiness(r) {
-  const { receipt, display_timing, fallback_paths = [] } = r;
+  const { receipt, display_timing, fallback_paths = [], readiness: test } = r;
   const timings = display_timing || r.timing;
   const columns = display_timing
-    ? ["Verified file", "Desktop", "Phone", "Forecast"]
-    : ["Verified file", "Forecast"];
-  const note = display_timing
+    ? ["Input pull", "Verified file", "Desktop", "Phone", "Forecast"]
+    : ["Input pull", "Verified file", "Forecast"];
+  const paths = {
+    full: "Full rebuild",
+    delta: "Incremental",
+    reuse: "Verified reuse",
+  };
+  const scope =
+    "This synthetic trial includes every ordinary refresh path. Initial builds and exceptional recovery are timed separately. Live systems and physical phones remain untested.";
+  const measured = test.measured_display && display_timing;
+  const verdict = measured
+    ? badge(
+        `${test.passed}/${test.ordinary_paths} within ${test.limit_s / 60} min`,
+        test.passed === test.ordinary_paths ? "green" : "red",
+      )
+    : badge("Display unmeasured", "orange");
+  const note = measured
     ? `Verified all ${fmt(receipt.rendered.verified_rows)} assignments on desktop, then phone. The phone time includes both checks.`
     : "File readiness only. This trial did not measure a browser.";
   const noteFallback = fallback_paths.length
     ? " The affected paths include the full rebuild in the original timer."
     : "";
+  const slowest = measured
+    ? `<div class="clockStats">
+    <div><small>Slowest usable board</small><strong>${test.slowest_display_s.toFixed(2)} s</strong>
+    <small>${esc(paths[test.slowest_mode])} · ${esc(test.slowest_scene)}</small></div>
+    <div><small>Slowest forecast</small><strong>${test.slowest_forecast_s.toFixed(2)} s</strong><small>Separate publication</small></div>
+    <div><small>Fallbacks timed</small><strong>${test.fallbacks}</strong><small>Full rebuilds included</small></div>
+  </div>`
+    : "";
+  const cut = receipt.ordinary
+    ? "Ordinary cycle"
+    : receipt.scene === "initial"
+      ? "Initial build · separate timing"
+      : "Recovery · separate timing";
   return `<section class="panel tablepanel mb" id="readiness">
-    <div class="between toolbar"><h2>Verified readiness</h2>${badge(receipt.ordinary ? "Ordinary cycle · 900 s limit" : "Separate timing", "blue")}</div>
+    <div class="between toolbar" id="cycleHealth"><h2>15-minute test ${info(scope)}</h2>${verdict}</div>
+    ${slowest}
+    <details class="clockHelp"><summary>How is readiness measured?</summary>
+      <p>${scope} The clock starts at the earlier of cutoff or first input pull. A verified file includes the solve, independent checks and full readback. A usable board requires the entire dispatch list to render. Forecast publication is timed separately from the same start.</p>
+    </details>
+    <div class="between toolbar"><h2>Verified readiness</h2>${badge(cut, "blue")}</div>
     ${table(
       ["Refresh path", ...columns],
-      ["full", "delta", "reuse"].map(
-        (k, i) =>
-          `<tr><td>${["Full rebuild", "Incremental", "Verified reuse"][i]}${fallback_paths.includes(k) ? "<small>Fallback included</small>" : ""}</td>${timings[k].map((t) => `<td>${t.toFixed(3)} s</td>`).join("")}</tr>`,
+      Object.keys(paths).map(
+        (k) =>
+          `<tr><td>${paths[k]}${fallback_paths.includes(k) ? "<small>Fallback included</small>" : ""}</td>${[r.pull_timing[k], ...timings[k]].map((t, j) => `<td data-stage="${columns[j]}">${t.toFixed(3)} s</td>`).join("")}</tr>`,
       ),
     )}
-    <div class="paging small muted">Elapsed since cutoff or first pull, whichever came first. ${note}${noteFallback}</div>
+    <div class="paging small muted">Cumulative seconds from cutoff or first pull. ${note}${noteFallback}</div>
     <div class="paging small muted">${fmt(receipt.planned)} placed · ${fmt(receipt.open - receipt.planned)} blocked · ${receipt.protected} protected · ${receipt.forecast.slice(0, 12)} · Synthetic benchmark, separate from the role demo</div>
   </section>`;
 }

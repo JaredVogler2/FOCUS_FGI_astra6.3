@@ -386,6 +386,18 @@ def envelopes():
             scenes=names,
             attached=boolean,
             timing={"type": "object"},
+            pull_timing=record(full=number, delta=number, reuse=number),
+            readiness=record(
+                limit_s={"const": 900},
+                ordinary_paths=count,
+                fallbacks=count,
+                measured_display=boolean,
+                passed=maybe(count),
+                slowest_display_s=maybe(number),
+                slowest_scene=maybe(identifier),
+                slowest_mode=maybe(identifier),
+                slowest_forecast_s=number,
+            ),
             receipt=record(
                 scene=identifier,
                 mode=identifier,

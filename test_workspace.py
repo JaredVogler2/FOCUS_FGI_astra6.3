@@ -278,12 +278,33 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(summary["receipt"]["penalty"], 6040740)
         self.assertEqual(set(summary["timing"]), {"full", "delta", "reuse"})
         self.assertNotIn("display_timing", summary)
+        self.assertFalse(summary["readiness"]["measured_display"])
+        for field in ("passed", "slowest_display_s", "slowest_scene", "slowest_mode"):
+            self.assertIsNone(summary["readiness"][field])
         current = self.app.read(
             "/api/v1/reference", {"sample": "current", "scene": "quiet"}
         )
         self.assertEqual(current["receipt"]["shift"]["shift_number"], 3)
         self.assertEqual(current["receipt"]["next_shift"], 365)
         self.assertEqual(len(current["display_timing"]["full"]), 4)
+        clock = current["readiness"]
+        self.assertTrue(clock["measured_display"])
+        self.assertEqual(clock["passed"], clock["ordinary_paths"])
+        self.assertEqual(clock["ordinary_paths"], 15)
+        self.assertEqual(clock["limit_s"], 900)
+        self.assertEqual(clock["fallbacks"], 2)
+        self.assertLessEqual(clock["slowest_display_s"], clock["limit_s"])
+        self.assertLessEqual(clock["slowest_display_s"], clock["slowest_forecast_s"])
+        peak = self.app.read(
+            "/api/v1/reference", {"sample": "current", "scene": clock["slowest_scene"]}
+        )
+        self.assertTrue(peak["receipt"]["ordinary"])
+        self.assertEqual(
+            clock["slowest_display_s"], peak["timing"][clock["slowest_mode"]][0]
+        )
+        for mode, value in current["pull_timing"].items():
+            self.assertLessEqual(0, value)
+            self.assertLessEqual(value, current["display_timing"][mode][0])
         self.assertFalse(current["attached"])
         with self.assertRaisesRegex(ValueError, "sample"):
             self.app.read("/api/v1/reference", {"sample": "made-up"})

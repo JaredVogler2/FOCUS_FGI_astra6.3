@@ -226,6 +226,24 @@ def mobile(browser, url, engine, width):
     expect(loc("#drawer")).to_contain_text("+3,360 units")
     fits()
     close()
+    page.goto(url + "#reference")
+    expect(loc("#cycleHealth")).to_contain_text("15/15 within 15 min")
+    expect(loc("#readiness")).to_contain_text("Initial build")
+    tap(".clockHelp summary")
+    expect(loc(".clockHelp p")).to_be_visible()
+    fits()
+    loc('[data-select="Replay cut"]').select_option("fallback")
+    expect(loc("#readiness tbody small")).to_have_count(2)
+    expect(loc("#readiness")).to_contain_text("Ordinary cycle")
+    expect(loc('#readiness td[data-stage="Phone"]')).to_have_count(3)
+    assert loc("#readiness .tablewrap").evaluate(
+        "n => n.scrollWidth <= n.clientWidth + 1"
+    )
+    fits()
+    loc('[data-select="Evidence sample"]').select_option("12-hour control")
+    expect(loc("#cycleHealth")).to_contain_text("Display unmeasured")
+    expect(loc(".clockStats")).to_have_count(0)
+    fits()
     assert not errors, errors
     page.close()
     print(

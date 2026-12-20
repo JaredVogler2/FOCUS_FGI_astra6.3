@@ -14,6 +14,24 @@ from verify import verify_board
 from workload import SCENES, Calendar, digest, protected
 
 
+def readiness(target):
+    """Summarize the selected audited trial. File publication cannot pass display SLA."""
+    ordinary = [r for r in target["rows"] if r["ordinary"]]
+    rendered = target.get("display_check") == "chromium-desktop-and-phone"
+    worst = max(ordinary, key=lambda r: r["board_s"])
+    return {
+        "limit_s": 900,
+        "ordinary_paths": len(ordinary),
+        "fallbacks": sum(r["fallback"] for r in ordinary),
+        "measured_display": rendered,
+        "passed": sum(r["within_900s"] for r in ordinary) if rendered else None,
+        "slowest_display_s": worst["board_s"] if rendered else None,
+        "slowest_scene": worst["scene"] if rendered else None,
+        "slowest_mode": worst["mode"] if rendered else None,
+        "slowest_forecast_s": max(r["forecast_s"] for r in ordinary),
+    }
+
+
 class ReferenceView:
     def __init__(self, home=None):
         self.home = Path(home) if home else None
@@ -158,6 +176,8 @@ class ReferenceView:
             scenes=SCENES,
             receipt=receipt,
             attached=bool(self.home),
+            readiness=readiness(target),
+            pull_timing={r["mode"]: r["pull_s"] for r in receipts},
             timing={r["mode"]: [r["board_s"], r["forecast_s"]] for r in receipts},
             fallback_paths=[r["mode"] for r in receipts if r["fallback"]],
         )
