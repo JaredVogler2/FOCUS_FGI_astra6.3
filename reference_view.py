@@ -6,6 +6,7 @@ from threading import Lock
 
 from audit_report import audit
 from benchmark import lead, restore
+from experience_benchmark import load_labor
 from operations import stamp
 from refresh import Store
 from shift_cycle import Completion, compare, freeze
@@ -45,6 +46,8 @@ class ReferenceView:
         if digest((source / scene).read_bytes()) != receipt["source"]:
             raise ValueError("Source changed")
         c, _, _ = Store().pull(source, scene, "full", pins)
+        if "experience" in receipt:
+            c, _ = load_labor(source, c, receipt["experience"]["labor"])
         root = self.home / scene / "full"
         forecast = (root / "forecast.json").read_bytes()
         board = (root / "lead.html").read_bytes()

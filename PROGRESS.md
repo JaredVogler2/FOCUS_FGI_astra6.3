@@ -109,3 +109,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 
 - PASS `python -m unittest -q` (70), `python -m unittest test_experience -v` (6), `ruff check *.py`. An original schedule with 89 minutes of margin selects the most exposed eligible mechanic. At the 90-minute boundary it favors fewer touches. Missing history or unknown float does not imply zero experience or training capacity. Wrong team, off-shift, absent or expired certification, external duty, hours, pins and changed job slots are independently rejected.
 - Next populate the synthetic directory, preserve BEMSID and organizational position on each frozen crew, pool performance by position and date, and measure the additional work on the 50k reference. Existing databases remain immutable. Use a new database for the revised fixture.
+
+## Labor and management projections 4bad51fe19e23c20471e53821b4149edc762e560
+
+- PASS `python -m unittest -q` and `python -O -m unittest -q` (75 each), `ruff check *.py` and `python audit_closures.py results/verified`. Adding frozen assignment identifiers and reporting dimensions changed the plan hashes. All six outcomes and underlying board hashes match the previous audit. The original day fixture changes 8 of 52 crews before freezing. A separate solve without the preference has identical task times, blockage, releases and penalties.
+- This first reporting pass credited the two-shift fixture by start date. The clarified third-shift rule supersedes that convention. Next ensure the 22:00 start is credited to the following local calendar date while retaining physical cutoff scope.
+- PASS optional 3,000-job smoke test `python benchmark.py --out results/crew-smoke --experience --jobs 3000` with all 21 paths during preparation of the next benchmark checkpoint. Next time the 50k version, using the unchanged reference clock for comparison.

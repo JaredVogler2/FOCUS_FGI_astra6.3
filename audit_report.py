@@ -25,6 +25,26 @@ def audit(report, home=None):
         "forecast_s",
         "fallback",
     }
+    if any("experience" in r for r in rows):
+        require(all("experience" in r for r in rows), "missing experience check")
+        require(len({r["experience"]["labor"] for r in rows}) == 1, "unmatched labor")
+        if home:
+            require(
+                digest((home / "source" / "labor.json").read_bytes())
+                == rows[0]["experience"]["labor"],
+                "labor source hash",
+            )
+        for r in rows:
+            e = r["experience"]
+            require(
+                e["unchanged_schedule"] is True
+                and e["threshold"] == 90
+                and e["transactions"] > 0
+                and e["critical"] + e["development"]
+                == e["changed"]
+                <= r["next_shift"] - r["protected"],
+                "assignment preference",
+            )
     for scene, coverage in zip(SCENES, [30, 29, 29, 28, 30, 29, 29], strict=True):
         group = [r for r in rows if r["scene"] == scene]
         require(

@@ -10,6 +10,7 @@ from html import escape
 from pathlib import Path
 from time import perf_counter
 
+from experience_benchmark import capture_labor, evidence, load_labor
 from model import Booking, Plan, eligible
 from planner import solve
 from refresh import InvalidCache, Store
@@ -101,7 +102,9 @@ def changes(prior, current):
     )
 
 
-def cycle(root, out, store, mode, scene, prior, pins=(), cut_clock=None):
+def cycle(
+    root, out, store, mode, scene, prior, pins=(), cut_clock=None, *, labor_hash=None
+):
     start = perf_counter()
     if cut_clock is not None:
         start = min(cut_clock, start)
@@ -111,6 +114,9 @@ def cycle(root, out, store, mode, scene, prior, pins=(), cut_clock=None):
     except InvalidCache:
         fallback = True
         c, fetched, reused = store.pull(root, scene, "full", pins)
+    history = None
+    if labor_hash is not None:
+        c, history = load_labor(root, c, labor_hash)
     pull = perf_counter() - start
     trials = []
 
@@ -126,7 +132,7 @@ def cycle(root, out, store, mode, scene, prior, pins=(), cut_clock=None):
             )
         )
 
-    p = solve(c, observe=observe)
+    p = solve(c, observe=observe, experience=history)
     verify(c, p)
     out.mkdir(parents=True, exist_ok=True)
     data = serialize(p)
@@ -189,14 +195,17 @@ def cycle(root, out, store, mode, scene, prior, pins=(), cut_clock=None):
         peak_day=max(daily.values(), default=0),
         days=max(daily, default=-1) + 1,
     )
+    if history is not None:
+        record["experience"] = evidence(history, p, labor_hash)
     next_work = [b for b in p.work if c.cutoff + 720 <= b.start < c.cutoff + 1440]
     return record, next_work
 
 
-def run(size=50000, directory="results"):
+def run(size=50000, directory="results", *, experience=False):
     home = Path(directory)
     root = home / "source"
     capture(root, size)
+    labor_hash = capture_labor(root, size) if experience else None
     stores = {m: Store() for m in MODES}
     prior = None
     report = {"python": platform.python_version(), "size": size, "rows": []}
@@ -215,7 +224,14 @@ def run(size=50000, directory="results"):
         reference = None
         for mode in MODES[i % 3 :] + MODES[: i % 3]:
             row, next_work = cycle(
-                root, home / scene / mode, stores[mode], mode, scene, prior, pins
+                root,
+                home / scene / mode,
+                stores[mode],
+                mode,
+                scene,
+                prior,
+                pins,
+                labor_hash=labor_hash,
             )
             report["rows"].append(row)
             (home / "report.json").write_text(json.dumps(report, indent=2) + "\n")
@@ -230,6 +246,8 @@ def run(size=50000, directory="results"):
                 flush=True,
             )
             key = (row["source"], row["board"], row["forecast"], row["decisions"])
+            if experience:
+                key = (*key, row["experience"])
             if reference is not None and key != reference:
                 raise ValueError("mode divergence")
             reference = key
@@ -268,5 +286,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--jobs", type=int, default=50000)
     parser.add_argument("--out", default="results")
+    parser.add_argument(
+        "--experience",
+        action="store_true",
+        help="Include clock history, credential checks and schedule-preserving crew preference",
+    )
     args = parser.parse_args()
-    run(args.jobs, args.out)
+    run(args.jobs, args.out, experience=args.experience)
