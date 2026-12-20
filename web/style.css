@@ -1318,3 +1318,11 @@ form .notice {
     padding-inline: 9px;
   }
 }
+.shiftpick{max-width:170px;background:#f7faff;font-size:12px}
+.replayBar{padding:15px 20px;margin-bottom:16px}.scrub{gap:16px;margin-top:12px}.scrub input{accent-color:var(--blue);padding:0;cursor:pointer;flex:1}.scrub button{width:70px}.scrub strong{font-size:17px}
+.teamPace{display:flex;flex-direction:column;justify-content:space-between;gap:14px}.paceTeam{width:100%;font-size:13px}.paceTeam span{font-size:12px;color:var(--muted)}.paceTeam .track{margin-top:8px;height:7px}
+.closed .track{height:10px;margin:18px 0 9px}.closed .track div{background:#078065}.closed p{font-size:12px;margin-top:6px}.deltaRow{font-size:13px;border-top:1px solid #dae2ef;padding:14px 0;display:grid;gap:5px}
+@media(max-width:1100px){.shiftpick{max-width:145px}.search{width:230px}#top{gap:9px}}
+@media(max-width:880px){#top .sim{display:none}.scrub{gap:9px}.closed .between,.replayBar .between{flex-wrap:wrap}}
+@media(max-width:660px){#top .search{width:32px;padding:0;justify-content:center}#top .search span,#top .search kbd{display:none}.shiftpick{font-size:11px;padding:0 5px}#top{padding:0 8px;gap:5px}.replayBar small,.scrub span{display:none}.scrub strong{font-size:13px}.scrub button{width:52px}.title h1{font-size:24px}#tracking .metric{min-height:102px}#tracking .metric .label{font-size:11px}}
+@media(max-width:380px){#top .ask{font-size:0;gap:0;padding:0 8px}#top .shiftpick{max-width:135px}}

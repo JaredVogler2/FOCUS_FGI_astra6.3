@@ -37,6 +37,8 @@ class Log:
               (id INTEGER PRIMARY KEY, revision TEXT, job TEXT, actor TEXT, state TEXT, created TEXT)""")
             db.execute("""CREATE TABLE IF NOT EXISTS proposals
               (ticket INTEGER PRIMARY KEY, relation TEXT, observed INTEGER)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS handoff_time
+              (event INTEGER PRIMARY KEY, elapsed INTEGER NOT NULL)""")
             db.commit()
 
     def events(self, after=0):
@@ -176,7 +178,7 @@ class Log:
             return [
                 dict(r)
                 for r in db.execute(
-                    "SELECT * FROM handoffs WHERE revision=? ORDER BY id",
+                    "SELECT h.*,coalesce(t.elapsed,0) AS elapsed FROM handoffs h LEFT JOIN handoff_time t ON h.id=t.event WHERE h.revision=? ORDER BY h.id",
                     (self.data["revision"],),
                 )
             ]
@@ -185,6 +187,8 @@ class Log:
         rev = self.data["revision"]
         if rev != p.get("revision"):
             raise Conflict("Revision changed.")
+        elapsed=p.get("elapsed",360)
+        if type(elapsed) is not int or not 0<=elapsed<720: raise ValueError("Outside frozen shift")
         j = self.jobs.get(p.get("job")) if isinstance(p.get("job"), str) else None
         if not j or j["status"] != "This shift":
             raise ValueError("Only this shift's assignments can be acknowledged.")
@@ -198,6 +202,8 @@ class Log:
                 "SELECT id,state FROM handoffs WHERE revision=? AND job=? ORDER BY id DESC LIMIT 1",
                 (rev, j["id"]),
             ).fetchone()
+            last_time=db.execute("SELECT max(t.elapsed) FROM handoffs h JOIN handoff_time t ON t.event=h.id WHERE h.revision=?",(rev,)).fetchone()[0]
+            if last_time is not None and elapsed<last_time:raise Conflict("Move the replay forward to the latest report before posting.")
             if p.get("version") != (prev[0] if prev else 0):
                 raise Conflict("Handoff changed. Reload before updating.")
             if (
@@ -210,7 +216,9 @@ class Log:
             ):
                 raise ValueError("Acknowledge the assignment first.")
             if state == "Completion reported":
+                completed={k for k in j["parents"] if k not in self.jobs}
                 for parent in j["parents"]:
+                    if parent in completed:continue
                     last = db.execute(
                         "SELECT state FROM handoffs WHERE revision=? AND job=? ORDER BY id DESC LIMIT 1",
                         (rev, parent),
@@ -229,4 +237,5 @@ class Log:
                 "INSERT INTO handoffs VALUES(NULL,?,?,?,?,?)",
                 (rev, j["id"], actor, state, datetime.now(timezone.utc).isoformat()),
             )
+            db.execute("INSERT INTO handoff_time VALUES(?,?)",(cur.lastrowid,elapsed))
             return dict(version=cur.lastrowid, state=state)

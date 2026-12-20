@@ -2,6 +2,10 @@
 
 import argparse
 import json
+from threading import Lock
+import etrac
+from demo_shifts import SHIFTS, incoming
+from shift_cycle import Archive,track
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -21,7 +25,7 @@ AGENT = dict(
 )
 PATHS = [
     "reference",
-    "snapshot",
+    "snapshot","etracs","baseline","tracker","closure",
     "jobs",
     "jobs/{id}",
     "dispatch",
@@ -40,13 +44,14 @@ def schema():
     """Versioned input contract for synthetic adapters."""
     params = {
         "reference": ["scene", "status", "q", "offset"],
+        "tracker":["elapsed"],"closure":["plan_id"],"etracs":["line_number","shop_order","soi_task","part_number"],
         "jobs": ["person", "aircraft", "team", "status"],
         "events": ["after"],
     }
     params["dispatch"] = params["jobs"]
     payloads = {
         "ask": [["question"], ["context"]],
-        "handoffs": [["revision", "job", "actor", "state", "version"], []],
+        "handoffs": [["revision", "job", "actor", "state", "version"], ["elapsed"]],
         "reviews": [
             ["revision", "actor", "note"],
             [
@@ -64,6 +69,7 @@ def schema():
     paths = {}
     for name in PATHS + ["ask"]:
         item = paths["/api/v1/" + name] = {}
+        item["parameters"]=[{"name":"shift","in":"query","schema":{"type":"string","enum":list(SHIFTS)}}]
         if name != "ask":
             get = item["get"] = {
                 "responses": {"200": {"description": "Synthetic " + name}}
@@ -73,7 +79,7 @@ def schema():
                     name=k,
                     **{"in": "query"},
                     schema={
-                        "type": "integer" if k in ("after", "offset") else "string"
+                        "type": "integer" if k in ("after", "offset","elapsed") else "string"
                     },
                 )
                 for k in params.get(name, ())
@@ -95,7 +101,7 @@ def schema():
                 "properties": {
                     k: {
                         "type": "integer"
-                        if k in ("ticket", "version", "observed")
+                        if k in ("ticket", "version", "observed","elapsed")
                         else "string"
                     }
                     for k in required + extra
@@ -126,13 +132,27 @@ def schema():
 
 
 class App:
-    def __init__(self, path, reference=None):
-        self.reference = ReferenceView(reference)
-        self.data = snapshot()
+    def __init__(self, path, reference=None,shift="day"):
+        self.reference = reference if isinstance(reference,ReferenceView) else ReferenceView(reference)
+        self.path=path
+        self._lock=Lock()
+        self._views={shift:self}
+        self.archive=Archive(path)
+        self.data = snapshot(shift=shift,archive=self.archive)
+        self.frozen=self.archive.baselines[-1]
         self.net = Network(self.data)
         self.log = Log(path, self.data)
 
+    def view(self,name):
+        if name not in SHIFTS:raise ValueError("Unknown shift")
+        with self._lock:
+            if name not in self._views:
+                self._views[name]=App(self.path,self.reference,name)
+            return self._views[name]
+
     def read(self, path, q):
+        if "shift" in q and q["shift"]!=self.data["shift"]:
+            return self.view(q["shift"]).read(path,q)
         d = self.data
         if path == "/openapi.json":
             return schema()
@@ -149,6 +169,20 @@ class App:
         name = path[8:]
         if name == "reference":
             return self.reference.page(q)
+        if name=="baseline":return d["frozen"]
+        if name=="closure":return self.archive.closure(q.get("plan_id",d["last_close"]["plan_id"]))
+        if name=="etracs":
+            return dict(revision=d["revision"],cutoff=d["cutoff"],items=[
+              r for r in d["etracs"] if all(r[k]==q[k] for k in ("line_number","shop_order","soi_task","part_number") if k in q)])
+        if name=="tracker":
+            elapsed=int(q.get("elapsed","360"))
+            start=self.frozen.source.at
+            if not 0<=elapsed<self.frozen.until-start: raise ValueError("Outside shift")
+            materials=etrac.current(start+elapsed)
+            reports=[r for r in self.log.handoffs() if r["elapsed"]<=elapsed]
+            progress=track(self.frozen,start+elapsed,incoming(start),reports,materials,
+                           {k:j["parents"] for k,j in self.net.jobs.items()})
+            return {**progress,"revision":d["revision"],"materials":materials}
         if name == "customer":
             return customer(d)
         if name == "snapshot":
@@ -175,7 +209,7 @@ class App:
                 "sources": d["sources"],
             }
         if name == "performance":
-            return {k: d[k] for k in ("trend", "history", "teams", "revision")}
+            return {k: d[k] for k in ("trend", "history", "teams", "revision","last_close")}
         if name in ("jobs", "dispatch"):
             records = [
                 j
@@ -276,7 +310,8 @@ class Handler(BaseHTTPRequestHandler):
                 data = json.loads(self.rfile.read(n))
                 if not isinstance(data, dict):
                     raise ValueError("Expected object")
-                return self.send(self.server.app.write(path, data))
+                shift=parse_qs(url.query).get("shift",["day"])[0]
+                return self.send(self.server.app.view(shift).write(path, data))
             if path == "/favicon.ico":
                 return self.send(b"", 204, "image/x-icon")
             if path == "/customer":

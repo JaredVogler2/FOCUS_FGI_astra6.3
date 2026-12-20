@@ -27,7 +27,7 @@ def exercise(browser, url):
         page.wait_for_function(
             "name=>document.title.startsWith(name)",
             arg={
-                "dispatch": "Lead dispatch",
+                "dispatch": "Lead dispatch","tracker":"Shift tracker",
                 "mechanic": "My work",
                 "engineering": "Engineering",
                 "overview": "Overview",
@@ -110,6 +110,36 @@ def exercise(browser, url):
     click("[data-action=score]")
     expect(loc("#drawer")).to_contain_text("Sequence deduction")
     page.keyboard.press("Escape")
+    go("tracker")
+    expect(loc("#tracking")).to_contain_text("PK-613")
+    expect(loc("#tracking")).to_contain_text("180 minutes outstanding")
+    click('[data-action="intervene:WO-4186"]')
+    expect(loc('#route')).to_contain_text("Supply chain")
+    expect(loc("#report textarea")).to_have_value(__import__('re').compile(".*SOI-030.*"))
+    click("#report button")
+    expect(loc(".entry p")).to_contain_text("PK-613")
+    page.keyboard.press("Escape")
+    loc("#scrub").focus()
+    page.keyboard.press("Home")
+    expect(loc("#tracking .metric .value").nth(1)).to_have_text("0")
+    click("#play")
+    expect(loc("#when")).not_to_have_text("06:00 UTC")
+    click("#play")
+    loc("#scrub").focus()
+    page.keyboard.press("End")
+    expect(loc("#tracking .metric .value").nth(1)).to_have_text("44")
+    click('.title a[href*="shift=night"]')
+    expect(loc(".closed")).to_contain_text("45 of 52 completed")
+    click(".closed button")
+    expect(loc("#drawer")).to_contain_text("3,870 / 4,500")
+    loc('[data-select="Delta status"]').select_option("Still open")
+    expect(loc(".deltaRow")).to_have_count(7)
+    page.keyboard.press("Escape")
+    click('#nav a[href="#supply"]')
+    expect(loc("main")).to_contain_text("Received")
+    expect(loc("main")).to_contain_text("Past ECD")
+    loc(".shiftpick").select_option("day")
+    expect(loc("#main")).to_contain_text("0201")
     go("reference")
     expect(loc("#reference")).to_contain_text("50,000", timeout=15000)
     if os.getenv("FGI_REFERENCE"):
@@ -123,7 +153,7 @@ def exercise(browser, url):
         page.set_viewport_size({"width": w, "height": 870})
         for view in [
             "overview",
-            "dispatch",
+            "dispatch","tracker",
             "mechanic",
             "fleet",
             "customer",
@@ -137,6 +167,7 @@ def exercise(browser, url):
             "jobs",
         ]:
             go(view)
+            if view=="tracker":expect(loc("#tracking")).to_contain_text("Confirmed")
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (
                 w,
                 view,
@@ -154,7 +185,7 @@ def exercise(browser, url):
     assert "u/h" not in loc("body").inner_text()
     assert not errors, errors
     print(
-        "PASS • 13 views × 4 widths, handoff, report + reply, export, search, chat, score, customer isolation"
+        "PASS • 14 views × 4 widths, handoff, report + reply, export, search, chat, score, customer isolation"
     )
 
 
