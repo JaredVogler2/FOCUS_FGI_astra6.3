@@ -29,3 +29,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 
 - PASS `python -m unittest -q` (26), `python replay.py`, optional `ruff check *.py` (0.11.12). Corrected roster fixture retains outside duty. HTML projections with a swapped operation or person fail independent parsing. The same cutoff and phase checks remain mandatory.
 - Next remeasure with eight independently specified protected slots per shift, observed completion events for those slots and explicit inspector credentials. Preserve the first trial for comparison rather than pooling unlike runs.
+
+## Verified reference 89ccc7102003308326a2f9eb12554901102f3229
+
+- PASS `python -m unittest -q` (26), `ruff check *.py`, `python benchmark.py --out results/verified` (21/21). All 15 ordinary cycles passed including two forced rebuilds. Worst ordinary board 10.8570 s, forecast 11.8535 s. Eight exact commitments kept per cut. Initial 30/30 finishes, 50,000 placements, 6,040,740 units versus 7,721,130 count-first. See RESULTS.md and evidence/reference.json for the separate initial and recovery figures, unknown totals and tentative churn.
+- PASS at aa672fa5ce2511906f8d43b20e105be6fd0dbad5 `python -m unittest -v` and `python -O -m unittest -q` (31 each), `python audit_report.py results/verified/report.json --files` (source, board and forecast bytes matched the recorded hashes). Independent enumeration confirms the 90-unit minimum for the two-aircraft fixture.
+- Limits: static local file timing only, high tentative churn, conservative slot search, no demonstrated speed advantage from caching. Next regression checks exercise report tampering and resource conflicts. Confirm economic policy and close the explicitly listed constraint gaps before considering broader use.
