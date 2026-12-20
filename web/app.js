@@ -1,407 +1,1158 @@
-'use strict';
-const $=s=>document.querySelector(s);
-const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=x=>x==null?'Unknown':x.toLocaleString('en-US');
-const date=(x,hour=false)=>!x?'Unknown':new Date(x).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})+(hour?' · '+x.slice(11,16):'');
-const navs={
- overview:['Overview','grid'],dispatch:['Lead dispatch','list'],mechanic:['My work','person'],fleet:['Fleet outlook','plane'],customer:['Customer view','calendar'],
- quality:['Quality','shield'],supply:['Supply chain','box'],support:['Support desk','headset'],engineering:['Engineering','network'],
- performance:['Performance','bars'],sources:['Data sources','database']
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (x) =>
+  String(x ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const fmt = (x) => (x == null ? "Unknown" : x.toLocaleString("en-US"));
+const date = (x, hour = false) =>
+  !x
+    ? "Unknown"
+    : new Date(x).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
+      }) + (hour ? " · " + x.slice(11, 16) : "");
+const navs = {
+  overview: ["Overview", "grid"],
+  dispatch: ["Lead dispatch", "list"],
+  mechanic: ["My work", "person"],
+  fleet: ["Fleet outlook", "plane"],
+  customer: ["Customer view", "calendar"],
+  quality: ["Quality", "shield"],
+  supply: ["Supply chain", "box"],
+  support: ["Support desk", "headset"],
+  engineering: ["Engineering", "network"],
+  performance: ["Performance", "bars"],
+  reference: ["Scale replay", "clock"],
+  sources: ["Data sources", "database"],
 };
-let handoffs=[],D, reviews=[], page, filters={}, segment='All',offset=0,chartRange=14,person='',team='',chat=[],context='';
-const drawer=$('#drawer'),finder=$('#finder');
-const badge=(s,c='')=>`<span class="badge ${c}"><i class="dot"></i>${esc(s)}</span>`;
-const info=(s)=>`<button class="info" aria-label="${esc(s)}" data-tip="${esc(s)}">${ico('info',15)}</button>`;
-const act=(s,a,cls='btn',icon='')=>`<button class="${cls}" data-action="${esc(a)}">${icon?ico(icon,16):''}${s}</button>`;
-const link=(url,label,cls='plain')=>`<a class="${cls}" href="#${url}">${label}${ico('arrow',15)}</a>`;
-const title=(name,sub,action='')=>`<div class="title"><div><h1>${name}</h1><p>${sub}</p></div><div class="row">${action}</div></div>`;
-const initials=s=>s.split(' ').map(x=>x[0]).join('').slice(0,2);
-const avatar=s=>`<span class="avatar ${['blue','purple','green','orange'][s.charCodeAt(1)%4]}">${esc(initials(s))}</span>`;
-const unique=a=>[...new Set(a)].sort();
-const job=k=>D.jobs.find(j=>j.id===k);
-const part=k=>D.parts.find(p=>p.id===k);
-const aircraft=k=>D.fleet.find(a=>a.id===k);
-const next=()=>D.jobs.filter(j=>j.status==='This shift');
-const root=j=>j.reason==='parts'||j.reason==='hold';
-const why=j=>({parts:'Missing receipt',hold:'Active hold','unresolved dependency or cycle':'Predecessor'}[j.reason]||j.reason);
-const latest=k=>handoffs.findLast(h=>h.job===k);
-const status=j=>badge(j.status,j.status==='Blocked'?'red':j.status==='Forecast'?'blue':'green');
-const helpRate='Synthetic units per additional late hour for this aircraft. Shared by its jobs, never additive. Priority sorts by rate, then downstream count and time. This is not a guaranteed saving.';
-const helpScore='Last closed shift, 0–100. 60 points for throughput, 40 for plan adherence, less a sequence deduction. Based on standard person-minutes after verified relief.';
-const helpShift='Named and verified at the cutoff. Recheck prerequisites and current restrictions before work. Synthetic plan only.';
-const helpBlocked='Includes direct material or hold stops and every unplaced dependent operation. Open a row to trace its cause.';
-const choose=(name,values,current,all='')=>`<select aria-label="${esc(name)}" data-select="${esc(name)}">${all?`<option value="">${esc(all)}</option>`:''}${values.map(v=>`<option ${current===v?'selected':''}>${esc(v)}</option>`).join('')}</select>`;
-async function api(path,body){
- const r=await fetch('/api/v1/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
- const x=await r.json(); if(!r.ok)throw Error(x.error||'Request failed');return x;
+let handoffs = [],
+  D,
+  reviews = [],
+  page,
+  filters = {},
+  segment = "All",
+  offset = 0,
+  chartRange = 14,
+  person = "",
+  team = "",
+  chat = [],
+  context = "";
+const drawer = $("#drawer"),
+  finder = $("#finder");
+const badge = (s, c = "") =>
+  `<span class="badge ${c}"><i class="dot"></i>${esc(s)}</span>`;
+const info = (s) =>
+  `<button class="info" aria-label="${esc(s)}" data-tip="${esc(s)}">${ico("info", 15)}</button>`;
+const act = (s, a, cls = "btn", icon = "") =>
+  `<button class="${cls}" data-action="${esc(a)}">${icon ? ico(icon, 16) : ""}${s}</button>`;
+const link = (url, label, cls = "plain") =>
+  `<a class="${cls}" href="#${url}">${label}${ico("arrow", 15)}</a>`;
+const title = (name, sub, action = "") =>
+  `<div class="title"><div><h1>${name}</h1><p>${sub}</p></div><div class="row">${action}</div></div>`;
+const initials = (s) =>
+  s
+    .split(" ")
+    .map((x) => x[0])
+    .join("")
+    .slice(0, 2);
+const avatar = (s) =>
+  `<span class="avatar ${["blue", "purple", "green", "orange"][s.charCodeAt(1) % 4]}">${esc(initials(s))}</span>`;
+const unique = (a) => [...new Set(a)].sort();
+const job = (k) => D.jobs.find((j) => j.id === k);
+const part = (k) => D.parts.find((p) => p.id === k);
+const aircraft = (k) => D.fleet.find((a) => a.id === k);
+const next = () => D.jobs.filter((j) => j.status === "This shift");
+const root = (j) => j.reason === "parts" || j.reason === "hold";
+const why = (j) =>
+  ({
+    parts: "Missing receipt",
+    hold: "Active hold",
+    "unresolved dependency or cycle": "Predecessor",
+  })[j.reason] || j.reason;
+const latest = (k) => handoffs.findLast((h) => h.job === k);
+const status = (j) =>
+  badge(
+    j.status,
+    j.status === "Blocked" ? "red" : j.status === "Forecast" ? "blue" : "green",
+  );
+const helpRate =
+  "Synthetic units per additional late hour for this aircraft. Shared by its jobs, never additive. Priority sorts by rate, then downstream count and time. This is not a guaranteed saving.";
+const helpScore =
+  "Last closed shift, 0–100. 60 points for throughput, 40 for plan adherence, less a sequence deduction. Based on standard person-minutes after verified relief.";
+const helpShift =
+  "Named and verified at the cutoff. Recheck prerequisites and current restrictions before work. Synthetic plan only.";
+const helpBlocked =
+  "Includes direct material or hold stops and every unplaced dependent operation. Open a row to trace its cause.";
+const choose = (name, values, current, all = "") =>
+  `<select aria-label="${esc(name)}" data-select="${esc(name)}">${all ? `<option value="">${esc(all)}</option>` : ""}${values.map((v) => `<option ${current === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>`;
+async function api(path, body) {
+  const r = await fetch(
+    "/api/v1/" + path,
+    body
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }
+      : {},
+  );
+  const x = await r.json();
+  if (!r.ok) throw Error(x.error || "Request failed");
+  return x;
 }
-function toast(message){
- $('#toast').textContent=message;$('#toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').hidden=true,3800)
+function toast(message) {
+  $("#toast").textContent = message;
+  $("#toast").hidden = false;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => ($("#toast").hidden = true), 3800);
 }
-function chrome(){
- const group=(s,ids)=>`<div class="navgroup">${s}</div>`+ids.map(k=>`<a href="#${k}" ${page===k?'aria-current="page" class="active"':''}>${ico(navs[k][1])}${navs[k][0]}</a>`).join('');
- $('#nav').innerHTML=`<div class="logo"><svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><path d="M1 6h32l-5 6H9z" fill="#eff7ff"/><path d="M5 15h21l-5 6H12z" fill="#6cb7ff"/><path d="M9 24h10l-5 6z" fill="#3980ff"/></svg>FOCUS <small>FGI</small></div>`+
- group('Operations',['overview','dispatch','mechanic','fleet','customer'])+group('Support',['quality','supply','support','engineering'])+group('Insights',['performance','sources'])+
- `<div class="navfoot">${act('Help & guide','help','navbtn','help')}<div class="profile">${avatar('Morgan Reed')}<div>Morgan Reed<small>Operations lead</small></div></div></div>`;
- $('#top').innerHTML=`<button class="icon mobile" aria-label="Navigation" data-action="menu">${ico('menu')}</button>
- <button class="search" data-action="search">${ico('search')}<span>Search jobs, aircraft, people...</span><kbd>/</kbd></button>
+function chrome() {
+  const group = (s, ids) =>
+    `<div class="navgroup">${s}</div>` +
+    ids
+      .map(
+        (k) =>
+          `<a href="#${k}" ${page === k ? 'aria-current="page" class="active"' : ""}>${ico(navs[k][1])}${navs[k][0]}</a>`,
+      )
+      .join("");
+  $("#nav").innerHTML =
+    `<div class="logo"><svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><path d="M1 6h32l-5 6H9z" fill="#eff7ff"/><path d="M5 15h21l-5 6H12z" fill="#6cb7ff"/><path d="M9 24h10l-5 6z" fill="#3980ff"/></svg>FOCUS <small>FGI</small></div>` +
+    group("Operations", [
+      "overview",
+      "dispatch",
+      "mechanic",
+      "fleet",
+      "customer",
+    ]) +
+    group("Support", ["quality", "supply", "support", "engineering"]) +
+    group("Insights", ["performance", "reference", "sources"]) +
+    `<div class="navfoot">${act("Help & guide", "help", "navbtn", "help")}<div class="profile">${avatar("Morgan Reed")}<div>Morgan Reed<small>Operations lead</small></div></div></div>`;
+  $("#top").innerHTML =
+    `<button class="icon mobile" aria-label="Navigation" data-action="menu">${ico("menu")}</button>
+ <button class="search" data-action="search">${ico("search")}<span>Search jobs, aircraft, people...</span><kbd>/</kbd></button>
  <div style="flex:1"></div><span class="sim"><i class="dot"></i> Synthetic data</span>
- ${act('Ask FOCUS','ask','btn ask','spark')}<button class="icon" aria-label="View help" data-action="help">${ico('help',21)}</button>`;
+ ${act("Ask FOCUS", "ask", "btn ask", "spark")}<button class="icon" aria-label="View help" data-action="help">${ico("help", 21)}</button>`;
 }
-function metric(label,value,detail,icon,color,action,hint){
- return `<div class="metric"><div class="label">${label} ${info(hint)}</div><div class="symbol ${color}">${ico(icon,19)}</div><div class="value">${value}</div><small>${detail}</small><button class="linkarea" aria-label="Explore ${label}" data-action="${action}"></button></div>`
+function metric(label, value, detail, icon, color, action, hint) {
+  return `<div class="metric"><div class="label">${label} ${info(hint)}</div><div class="symbol ${color}">${ico(icon, 19)}</div><div class="value">${value}</div><small>${detail}</small><button class="linkarea" aria-label="Explore ${label}" data-action="${action}"></button></div>`;
 }
-function chart(){
- const values=D.trend.slice(-chartRange),w=560,h=188,L=32,R=18,T=12,B=29;
- const x=i=>L+(w-L-R)*i/(values.length-1),y=v=>T+(100-v)*(h-T-B)/50;
- const pts=values.map((r,i)=>[x(i),y(r.score)]);
- const line=pts.map(([a,b],i)=>i?`C${a-(x(1)-L)/2},${pts[i-1][1]} ${a-(x(1)-L)/2},${b} ${a},${b}`:`M${a},${b}`).join(' ');
- return `<section class="panel chart"><div class="between"><h2>Performance trend ${info(helpScore)}</h2>${choose('Chart range',['14 shifts','7 shifts'],chartRange+' shifts')}</div>
+function chart() {
+  const values = D.trend.slice(-chartRange),
+    w = 560,
+    h = 188,
+    L = 32,
+    R = 18,
+    T = 12,
+    B = 29;
+  const x = (i) => L + ((w - L - R) * i) / (values.length - 1),
+    y = (v) => T + ((100 - v) * (h - T - B)) / 50;
+  const pts = values.map((r, i) => [x(i), y(r.score)]);
+  const line = pts
+    .map(([a, b], i) =>
+      i
+        ? `C${a - (x(1) - L) / 2},${pts[i - 1][1]} ${a - (x(1) - L) / 2},${b} ${a},${b}`
+        : `M${a},${b}`,
+    )
+    .join(" ");
+  return `<section class="panel chart"><div class="between"><h2>Performance trend ${info(helpScore)}</h2>${choose("Chart range", ["14 shifts", "7 shifts"], chartRange + " shifts")}</div>
  <div class="legend"><span><i></i>Shift score</span><span><i class="dashed"></i>Target 90</span></div>
  <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Shift score from ${values[0].score} to ${values.at(-1).score}">
  <defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4285ff" stop-opacity=".23"/><stop offset="1" stop-color="#4285ff" stop-opacity=".01"/></linearGradient></defs>
- ${[50,60,70,80,90,100].map(v=>`<text x="1" y="${y(v)+4}">${v}</text><line x1="${L}" x2="${w-R}" y1="${y(v)}" y2="${y(v)}" stroke="${v===90?'#e89a28':'#e7edf5'}" stroke-dasharray="${v===90?'6 5':'3 3'}"/>`).join('')}
- <path d="${line}L${w-R},${h-B}H${L}Z" fill="url(#fill)"/><path d="${line}" fill="none" stroke="#2867ef" stroke-width="3"/>
- ${values.map((r,i)=>`<g tabindex="0" aria-label="${date(r.at,true)} UTC · ${r.score}" data-tip="${date(r.at,true)} UTC · Shift score ${r.score}"><circle cx="${x(i)}" cy="${y(r.score)}" r="${i===values.length-1?5:3.4}" fill="${i===values.length-1?'#2867ef':'white'}" stroke="#2867ef" stroke-width="2"/><rect x="${x(i)-14}" y="4" width="28" height="${h-B}" fill="transparent"/>${i%2===0?`<text text-anchor="middle" x="${x(i)}" y="${h-6}">${date(r.at)}</text>`:''}</g>`).join('')}</svg></section>`
+ ${[50, 60, 70, 80, 90, 100].map((v) => `<text x="1" y="${y(v) + 4}">${v}</text><line x1="${L}" x2="${w - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 90 ? "#e89a28" : "#e7edf5"}" stroke-dasharray="${v === 90 ? "6 5" : "3 3"}"/>`).join("")}
+ <path d="${line}L${w - R},${h - B}H${L}Z" fill="url(#fill)"/><path d="${line}" fill="none" stroke="#2867ef" stroke-width="3"/>
+ ${values.map((r, i) => `<g tabindex="0" aria-label="${date(r.at, true)} UTC · ${r.score}" data-tip="${date(r.at, true)} UTC · Shift score ${r.score}"><circle cx="${x(i)}" cy="${y(r.score)}" r="${i === values.length - 1 ? 5 : 3.4}" fill="${i === values.length - 1 ? "#2867ef" : "white"}" stroke="#2867ef" stroke-width="2"/><rect x="${x(i) - 14}" y="4" width="28" height="${h - B}" fill="transparent"/>${i % 2 === 0 ? `<text text-anchor="middle" x="${x(i)}" y="${h - 6}">${date(r.at)}</text>` : ""}</g>`).join("")}</svg></section>`;
 }
-function risk(){
- const list=D.fleet.filter(a=>a.blocked).sort((a,b)=>b.rate-a.rate).slice(0,5)
- return `<section class="panel risk"><div class="between"><h2>Aircraft at risk ${info(helpRate)}</h2>${link('fleet','View fleet')}</div><small>Top blocked aircraft by late-hour rate</small>
- <div class="risklist">${list.map((a,i)=>`<button class="riskitem" data-air="${a.id}" data-tip="${a.blocked} blocked jobs · Release unknown · ${a.rate} units per late hour"><span>${a.id}</span><div class="track"><div style="width:${a.rate/list[0].rate*100}%;background:${['#ed6556','#f18752','#f0a539','#f2b44d','#f2bf63'][i]}"></div></div><b>${a.rate} u/h</b></button>`).join('')}</div>
- <div class="row foot">${ico('info',15)} Fleet penalty unknown · ${D.fleet.filter(a=>!a.finish).length} releases unresolved</div></section>`
+function risk() {
+  const list = D.fleet
+    .filter((a) => a.blocked)
+    .sort((a, b) => b.rate - a.rate)
+    .slice(0, 5);
+  return `<section class="panel risk"><div class="between"><h2>Aircraft at risk ${info(helpRate)}</h2>${link("fleet", "View fleet")}</div><small>Top blocked aircraft by late-hour rate</small>
+ <div class="risklist">${list.map((a, i) => `<button class="riskitem" data-air="${a.id}" data-tip="${a.blocked} blocked jobs · Release unknown · ${a.rate} units per late hour"><span>${a.id}</span><div class="track"><div style="width:${(a.rate / list[0].rate) * 100}%;background:${["#ed6556", "#f18752", "#f0a539", "#f2b44d", "#f2bf63"][i]}"></div></div><b>${a.rate} u/h</b></button>`).join("")}</div>
+ <div class="row foot">${ico("info", 15)} Fleet penalty unknown · ${D.fleet.filter((a) => !a.finish).length} releases unresolved</div></section>`;
 }
-function overview(){
- const score=D.trend.at(-1).score, change=(score-D.trend.at(-2).score).toFixed(1);
- return title('Shift overview',`${ico('calendar',15)} Tuesday, Mar 18, 2031 &nbsp; · &nbsp; Day shift &nbsp; · &nbsp; 06:00–18:00 UTC`,link('dispatch','Open dispatch','btn primary'))+
- `<div class="grid metrics">
- ${metric('Shift score',score+'<span>/ 100</span>',`<b class="positive">${ico('trend',15)} +${change}</b> vs previous shift`,'bars','blue','go:performance',helpScore)}
- ${metric('Assigned jobs',next().length,`<b class="positive">${unique(next().flatMap(j=>j.crew)).length} people</b> · ${next().filter(j=>j.protected).length} protected jobs`,'list','green','go:dispatch',helpShift)}
- ${metric('Blocked jobs',D.jobs.filter(j=>j.reason).length,''+D.jobs.filter(root).length+' direct blockers · '+D.jobs.filter(j=>j.reason&&!root(j)).length+' dependent','alert','red','go:support',helpBlocked)}
- ${metric('Late parts',D.parts.length,'Across '+unique(D.parts.map(p=>p.aircraft)).length+' aircraft','box','orange','go:supply','Open shortages past the required time. Estimated arrival does not release work.')}
- </div><div class="grid split">${chart()}${risk()}</div>`+queue()
+function overview() {
+  const score = D.trend.at(-1).score,
+    change = (score - D.trend.at(-2).score).toFixed(1);
+  return (
+    title(
+      "Shift overview",
+      `${ico("calendar", 15)} Tuesday, Mar 18, 2031 &nbsp; · &nbsp; Day shift &nbsp; · &nbsp; 06:00–18:00 UTC`,
+      link("dispatch", "Open dispatch", "btn primary"),
+    ) +
+    `<div class="grid metrics">
+ ${metric("Shift score", score + "<span>/ 100</span>", `<b class="positive">${ico("trend", 15)} +${change}</b> vs previous shift`, "bars", "blue", "go:performance", helpScore)}
+ ${metric("Assigned jobs", next().length, `<b class="positive">${unique(next().flatMap((j) => j.crew)).length} people</b> · ${next().filter((j) => j.protected).length} protected jobs`, "list", "green", "go:dispatch", helpShift)}
+ ${metric("Blocked jobs", D.jobs.filter((j) => j.reason).length, "" + D.jobs.filter(root).length + " direct blockers · " + D.jobs.filter((j) => j.reason && !root(j)).length + " dependent", "alert", "red", "go:support", helpBlocked)}
+ ${metric("Late parts", D.parts.length, "Across " + unique(D.parts.map((p) => p.aircraft)).length + " aircraft", "box", "orange", "go:supply", "Open shortages past the required time. Estimated arrival does not release work.")}
+ </div><div class="grid split">${chart()}${risk()}</div>` +
+    queue()
+  );
 }
 
-
-function table(headers,rows){
- return rows.length?`<div class="tablewrap"><table><thead><tr>${headers.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'<div class="empty">No matching records. Try a different filter.</div>'
+function table(headers, rows) {
+  return rows.length
+    ? `<div class="tablewrap"><table><thead><tr>${headers.map((h) => "<th>" + h + "</th>").join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`
+    : '<div class="empty">No matching records. Try a different filter.</div>';
 }
-function crew(j){
- if(!j.crew.length)return `<span class="muted">${j.reason==='parts'?'Supply chain':j.reason==='hold'?'Production support':'Awaiting release'}</span>`;
- return `<div class="row" data-tip="${j.crew.join(', ')}">${avatar(j.crew[0])}${j.crew[0]}${j.crew.length>1?' +1':''}</div>`
+function crew(j) {
+  if (!j.crew.length)
+    return `<span class="muted">${j.reason === "parts" ? "Supply chain" : j.reason === "hold" ? "Production support" : "Awaiting release"}</span>`;
+  return `<div class="row" data-tip="${j.crew.join(", ")}">${avatar(j.crew[0])}${j.crew[0]}${j.crew.length > 1 ? " +1" : ""}</div>`;
 }
-function jobrow(j){
- return `<tr data-job="${j.id}"><td><button class="jobtitle" data-job="${j.id}">${j.title} ${j.protected?ico('lock',13):''}</button><small>${j.id} &nbsp; · &nbsp; ${j.team}</small></td>
- <td>${j.aircraft}</td><td>${crew(j)}</td><td>${j.start?(j.status==='Forecast'?date(j.start,true):j.start.slice(11,16)+' – '+j.end.slice(11,16)):why(j)}</td><td>${status(j)}${latest(j.id)?'<small>'+latest(j.id).state+'</small>':''}</td><td><b>${j.rate}</b> <span class="muted">u/h</span></td><td>${ico('right',15)}</td></tr>`
+function jobrow(j) {
+  return `<tr data-job="${j.id}"><td><button class="jobtitle" data-job="${j.id}">${j.title} ${j.protected ? ico("lock", 13) : ""}</button><small>${j.id} &nbsp; · &nbsp; ${j.team}</small></td>
+ <td>${j.aircraft}</td><td>${crew(j)}</td><td>${j.start ? (j.status === "Forecast" ? date(j.start, true) : j.start.slice(11, 16) + " – " + j.end.slice(11, 16)) : why(j)}</td><td>${status(j)}${latest(j.id) ? "<small>" + latest(j.id).state + "</small>" : ""}</td><td><b>${j.rate}</b> <span class="muted">u/h</span></td><td>${ico("right", 15)}</td></tr>`;
 }
-const columns=['Operation','Aircraft','Assigned to / owner','UTC / constraint','Status','Rate '+info(helpRate),''];
-function queue(){
- const rows=D.jobs.filter(j=>j.status!=='Forecast'&&(segment==='All'||j.status===segment));
- return `<section class="panel tablepanel"><div class="between toolbar"><div class="row"><h2>Priority work</h2><span class="count">${rows.length}</span>${info(helpRate)}</div><div class="chips">${['All','This shift','Blocked'].map(v=>act(v,'segment:'+v,v===segment?'on':'')).join('')}</div></div>${table(columns,rows.slice(0,6).map(jobrow))}<div class="between paging"><small>Top 6 by exposure and dependencies</small>${link('jobs','View all jobs')}</div></section>`
+const columns = [
+  "Operation",
+  "Aircraft",
+  "Assigned to / owner",
+  "UTC / constraint",
+  "Status",
+  "Rate " + info(helpRate),
+  "",
+];
+function queue() {
+  const rows = D.jobs.filter(
+    (j) =>
+      j.status !== "Forecast" && (segment === "All" || j.status === segment),
+  );
+  return `<section class="panel tablepanel"><div class="between toolbar"><div class="row"><h2>Priority work</h2><span class="count">${rows.length}</span>${info(helpRate)}</div><div class="chips">${["All", "This shift", "Blocked"].map((v) => act(v, "segment:" + v, v === segment ? "on" : "")).join("")}</div></div>${table(columns, rows.slice(0, 6).map(jobrow))}<div class="between paging"><small>Top 6 by exposure and dependencies</small>${link("jobs", "View all jobs")}</div></section>`;
 }
-function jobsForPage(){
- let rows=D.jobs.slice();
- if(page==='dispatch')rows=next().sort((a,b)=>a.start.localeCompare(b.start));
- if(page==='mechanic')rows=next().filter(j=>j.crew.includes(person)).sort((a,b)=>a.start.localeCompare(b.start));
- if(page==='quality')rows=rows.filter(j=>j.team==='Quality');
- if(page==='support')rows=rows.filter(j=>j.reason);
- return rows.filter(j=>(!filters.air||j.aircraft===filters.air)&&(!filters.team||j.team===filters.team)&&(!filters.state||j.status===filters.state)&&(!filters.owner||(filters.owner==='Supply chain'?j.reason==='parts':filters.owner==='Production support'?j.reason==='hold':!root(j)))&&(!filters.protected||j.protected));
+function jobsForPage() {
+  let rows = D.jobs.slice();
+  if (page === "dispatch")
+    rows = next().sort((a, b) => a.start.localeCompare(b.start));
+  if (page === "mechanic")
+    rows = next()
+      .filter((j) => j.crew.includes(person))
+      .sort((a, b) => a.start.localeCompare(b.start));
+  if (page === "quality") rows = rows.filter((j) => j.team === "Quality");
+  if (page === "support") rows = rows.filter((j) => j.reason);
+  return rows.filter(
+    (j) =>
+      (!filters.air || j.aircraft === filters.air) &&
+      (!filters.team || j.team === filters.team) &&
+      (!filters.state || j.status === filters.state) &&
+      (!filters.owner ||
+        (filters.owner === "Supply chain"
+          ? j.reason === "parts"
+          : filters.owner === "Production support"
+            ? j.reason === "hold"
+            : !root(j))) &&
+      (!filters.protected || j.protected),
+  );
 }
-function jobpage(){
- const desc={
- jobs:['All work','Scheduled and unplaced operations · Ranked by aircraft rate and dependencies'],
- dispatch:['Lead dispatch','Verified next shift · 06:00–18:00 UTC · Start order, then exposure'],
- mechanic:['My work','Select a crew member to view assignments or send engineering feedback.'],
- quality:['Quality queue','Inspection and release gates · Open a job to check every predecessor.'],
- support:['Support desk','Resolve direct stops first. Select a dependent job to trace its root cause.']
- }[page];
- const rows=jobsForPage(),people=unique(next().flatMap(j=>j.crew));
- const n=12;
- return title(...desc,act('Export CSV','export','btn','download'))+
- (page==='mechanic'?`<section class="panel between mb"><div class="row">${avatar(person)}<div><h2>${person}</h2><small>${rows.length} assignments · ${rows.reduce((a,j)=>a+j.minutes,0)} standard minutes</small></div></div>${choose('Crew member',people,person)}</section>`:'')+
- (page==='quality'?`<div class="notice">${ico('shield')} Inspection appointments require actual predecessor release. Forecast slots are provisional.</div>`:'')+
- (page==='dispatch'?`<div class="notice">${ico('check')} Verified at 06:00 UTC · ${next().filter(j=>j.protected).length} locked assignments · Recheck live restrictions before work.</div>`:'')+
- `<div class="filters">${choose('Aircraft',D.fleet.map(a=>a.id),filters.air,'All aircraft')}
- ${!['quality','mechanic'].includes(page)?choose('Team',D.teams.map(t=>t.name),filters.team,'All teams'):''}
- ${['jobs','quality'].includes(page)?choose('Status',['This shift','Blocked','Forecast'],filters.state,'All statuses'):''}
- ${page==='support'?choose('Owner',['Supply chain','Production support','Dependent'],filters.owner,'All blockers'):''}
- ${page==='dispatch'?act('Protected only','pins',filters.protected?'btn primary':'btn','lock'):''}
- ${act('Reset','reset','plain')}</div>
- <section class="panel tablepanel"><div class="between toolbar"><h2>${page==='quality'?'Inspections':page==='support'?'Blocked operations':'Operations'} <span class="count">${rows.length}</span></h2>${act('Report issue','report','btn','flag')}</div>
- ${table(columns,rows.slice(offset,offset+n).map(jobrow))}
- <div class="between paging"><small>${rows.length?offset+1:0}–${Math.min(offset+n,rows.length)} of ${rows.length}</small><div class="row"><button class="btn" data-action="prev" ${offset===0?'disabled':''}>Previous</button><button class="btn" data-action="next" ${offset+n>=rows.length?'disabled':''}>Next</button></div></div></section>`+(['support','quality','mechanic'].includes(page)?ticketPanel(page==='quality'?'Quality':page==='mechanic'?'My reports':'Support'):'')
+function jobpage() {
+  const desc = {
+    jobs: [
+      "All work",
+      "Scheduled and unplaced operations · Ranked by aircraft rate and dependencies",
+    ],
+    dispatch: [
+      "Lead dispatch",
+      "Verified next shift · 06:00–18:00 UTC · Start order, then exposure",
+    ],
+    mechanic: [
+      "My work",
+      "Select a crew member to view assignments or send engineering feedback.",
+    ],
+    quality: [
+      "Quality queue",
+      "Inspection and release gates · Open a job to check every predecessor.",
+    ],
+    support: [
+      "Support desk",
+      "Resolve direct stops first. Select a dependent job to trace its root cause.",
+    ],
+  }[page];
+  const rows = jobsForPage(),
+    people = unique(next().flatMap((j) => j.crew));
+  const n = 12;
+  return (
+    title(...desc, act("Export CSV", "export", "btn", "download")) +
+    (page === "mechanic"
+      ? `<section class="panel between mb"><div class="row">${avatar(person)}<div><h2>${person}</h2><small>${rows.length} assignments · ${rows.reduce((a, j) => a + j.minutes, 0)} standard minutes</small></div></div>${choose("Crew member", people, person)}</section>`
+      : "") +
+    (page === "quality"
+      ? `<div class="notice">${ico("shield")} Inspection appointments require actual predecessor release. Forecast slots are provisional.</div>`
+      : "") +
+    (page === "dispatch"
+      ? `<div class="notice">${ico("check")} Verified at 06:00 UTC · ${next().filter((j) => latest(j.id)).length} acknowledged · ${next().filter((j) => latest(j.id)?.state === "Completion reported").length} completion reports · ${next().filter((j) => j.protected).length} locked assignments · Recheck live restrictions before work.</div>`
+      : "") +
+    `<div class="filters">${choose(
+      "Aircraft",
+      D.fleet.map((a) => a.id),
+      filters.air,
+      "All aircraft",
+    )}
+ ${
+   !["quality", "mechanic"].includes(page)
+     ? choose(
+         "Team",
+         D.teams.map((t) => t.name),
+         filters.team,
+         "All teams",
+       )
+     : ""
+ }
+ ${["jobs", "quality"].includes(page) ? choose("Status", ["This shift", "Blocked", "Forecast"], filters.state, "All statuses") : ""}
+ ${page === "support" ? choose("Owner", ["Supply chain", "Production support", "Dependent"], filters.owner, "All blockers") : ""}
+ ${page === "dispatch" ? act("Protected only", "pins", filters.protected ? "btn primary" : "btn", "lock") : ""}
+ ${act("Reset", "reset", "plain")}</div>
+ <section class="panel tablepanel"><div class="between toolbar"><h2>${page === "quality" ? "Inspections" : page === "support" ? "Blocked operations" : "Operations"} <span class="count">${rows.length}</span></h2>${act("Report issue", "report", "btn", "flag")}</div>
+ ${table(columns, rows.slice(offset, offset + n).map(jobrow))}
+ <div class="between paging"><small>${rows.length ? offset + 1 : 0}–${Math.min(offset + n, rows.length)} of ${rows.length}</small><div class="row"><button class="btn" data-action="prev" ${offset === 0 ? "disabled" : ""}>Previous</button><button class="btn" data-action="next" ${offset + n >= rows.length ? "disabled" : ""}>Next</button></div></div></section>` +
+    (["support", "quality", "mechanic"].includes(page)
+      ? ticketPanel(
+          page === "quality"
+            ? "Quality"
+            : page === "mechanic"
+              ? "My reports"
+              : "Support",
+        )
+      : "")
+  );
 }
-function fleetPage(){
- const safe=page==='customer', known=D.fleet.filter(a=>a.finish);
- const rows=D.fleet.slice().sort((a,b)=>safe?a.goal.localeCompare(b.goal):b.rate-a.rate);
- return title(safe?'Customer lookahead':'Fleet outlook',`Scheduled 744 goals · ${known.length} of ${rows.length} releases modeled · UTC`,
- safe?((location.pathname==='/customer'?'':'<a class="btn" href="/customer" target="_blank" rel="noopener">Clean view</a>')+act('Print outlook','print','btn','download')):link('customer','Customer view','btn'))+
- `<div class="notice">${ico('info')}Through-completion forecast as of ${date(D.cutoff,true)} UTC. Dates are estimates, not commitments. Unknown means open work lacks a verified placement.</div>
- <section class="panel tablepanel"><div class="between toolbar"><h2>Aircraft milestones</h2>${safe?badge('Customer summary','blue'):badge('Total penalty unknown','orange')}</div>`+
- table(['Aircraft','744 goal','Forecast release','Open jobs','Blocked',...(safe?[]:['Late rate','Penalty units']),'Outlook'],rows.map(a=>`<tr ${safe?'':'data-air="'+a.id+'"'}><td>${safe?a.id:act(a.id,'air:'+a.id,'plain')}</td><td>${date(a.goal)}</td><td>${date(a.finish,true)}</td><td>${a.open}</td><td>${a.blocked}</td>${safe?'':`<td>${a.rate} u/h</td><td>${fmt(a.cost)}</td>`}<td>${!a.finish?badge('Under review','orange'):a.finish.slice(0,10)>a.goal?badge('Past goal','red'):badge('On target','green')}</td></tr>`))+'</section>'
+function fleetPage() {
+  const safe = page === "customer",
+    known = D.fleet.filter((a) => a.finish);
+  const rows = D.fleet
+    .slice()
+    .sort((a, b) => (safe ? a.goal.localeCompare(b.goal) : b.rate - a.rate));
+  return (
+    title(
+      safe ? "Customer lookahead" : "Fleet outlook",
+      `Scheduled 744 goals · ${known.length} of ${rows.length} releases modeled · UTC`,
+      safe
+        ? (location.pathname === "/customer"
+            ? ""
+            : '<a class="btn" href="/customer" target="_blank" rel="noopener">Clean view</a>') +
+            act("Print outlook", "print", "btn", "download")
+        : link("customer", "Customer view", "btn"),
+    ) +
+    `<div class="notice">${ico("info")}Through-completion forecast as of ${date(D.cutoff, true)} UTC. Dates are estimates, not commitments. Unknown means open work lacks a verified placement.</div>
+ <section class="panel tablepanel"><div class="between toolbar"><h2>Aircraft milestones</h2>${safe ? badge("Customer summary", "blue") : badge("Total penalty unknown", "orange")}</div>` +
+    table(
+      [
+        "Aircraft",
+        "744 goal",
+        "Forecast release",
+        "Open jobs",
+        "Blocked",
+        ...(safe ? [] : ["Late rate", "Penalty units"]),
+        "Outlook",
+      ],
+      rows.map(
+        (a) =>
+          `<tr ${safe ? "" : 'data-air="' + a.id + '"'}><td>${safe ? a.id : act(a.id, "air:" + a.id, "plain")}</td><td>${date(a.goal)}</td><td>${date(a.finish, true)}</td><td>${a.open}</td><td>${a.blocked}</td>${safe ? "" : `<td>${a.rate} u/h</td><td>${fmt(a.cost)}</td>`}<td>${!a.finish ? badge("Under review", "orange") : a.finish.slice(0, 10) > a.goal ? badge("Past goal", "red") : badge("On target", "green")}</td></tr>`,
+      ),
+    ) +
+    "</section>"
+  );
 }
-function supply(){
- return title('Supply chain','Late parts · Synthetic shortage records ranked by affected aircraft rate',act('How impact works','help','btn','help'))+
- `<div class="notice">${ico('box')} A supplier estimate never clears a shortage. Check the receiving record before requesting replanning.</div><section class="panel tablepanel"><div class="between toolbar"><h2>Late part impact</h2>${badge(D.parts.length+' unresolved','red')}</div>`+
- table(['Part','Aircraft','Required UTC','Overdue','ETA · UTC','Jobs affected','Late rate','What if?'],D.parts.slice().sort((a,b)=>job(b.job).rate-job(a.job).rate).map(p=>`<tr data-job="${p.job}"><td><button class="jobtitle" data-job="${p.job}">${p.name}</button><small>${p.id} · ${p.job}</small></td><td>${p.aircraft}</td><td>${date(p.need,true)}</td><td>${badge(p.late+' h','red')}</td><td>${date(p.eta,true)}</td><td>${1+job(p.job).downstream.length}</td><td>${job(p.job).rate} u/h</td><td>${act('Receipt now','scenario:'+p.id,'plain','trend')}</td></tr>`))+'</section>'+ticketPanel('Supply chain')
+function supply() {
+  return (
+    title(
+      "Supply chain",
+      "Late parts · Synthetic shortage records ranked by affected aircraft rate",
+      act("How impact works", "help", "btn", "help"),
+    ) +
+    `<div class="notice">${ico("box")} A supplier estimate never clears a shortage. Check the receiving record before requesting replanning.</div><section class="panel tablepanel"><div class="between toolbar"><h2>Late part impact</h2>${badge(D.parts.length + " unresolved", "red")}</div>` +
+    table(
+      [
+        "Part",
+        "Aircraft",
+        "Required UTC",
+        "Overdue",
+        "ETA · UTC",
+        "Jobs affected",
+        "Late rate",
+        "What if?",
+      ],
+      D.parts
+        .slice()
+        .sort((a, b) => job(b.job).rate - job(a.job).rate)
+        .map(
+          (p) =>
+            `<tr data-job="${p.job}"><td><button class="jobtitle" data-job="${p.job}">${p.name}</button><small>${p.id} · ${p.job}</small></td><td>${p.aircraft}</td><td>${date(p.need, true)}</td><td>${badge(p.late + " h", "red")}</td><td>${date(p.eta, true)}</td><td>${1 + job(p.job).downstream.length}</td><td>${job(p.job).rate} u/h</td><td>${act("Receipt now", "scenario:" + p.id, "plain", "trend")}</td></tr>`,
+        ),
+    ) +
+    "</section>" +
+    ticketPanel("Supply chain")
+  );
 }
-function scoreDetails(){
- return `<h3>How the score works</h3><p>Pool frozen standard person-minutes. Subtract verified relief once. Throughput credits eligible extra work, while adherence counts only earned planned work.</p>
- <div class="formula">60 × throughput + 40 × adherence<br>− 10 × out-of-sequence / frozen</div><p>Throughput = (planned earned + eligible extra) / net plan, capped at 100%. Adherence = planned earned / net plan. Clamp to 0–100 and round once. Incomplete evidence or no net obligation withholds a score.</p><p>Target 90 is illustrative. Investigate blockers and evidence before attributing a shortfall. This synthetic measure is for teams, never individual appraisal.</p>`
+function scoreDetails() {
+  return `<h3>How the score works</h3><p>Pool frozen standard person-minutes. Subtract verified relief once. Throughput credits eligible extra work, while adherence counts only earned planned work.</p>
+ <div class="formula">60 × throughput + 40 × adherence<br>− 10 × out-of-sequence / frozen</div><p>Throughput = (planned earned + eligible extra) / net plan, capped at 100%. Adherence = planned earned / net plan. Clamp to 0–100 and round once. Incomplete evidence or no net obligation withholds a score.</p><p>Target 90 is illustrative. Investigate blockers and evidence before attributing a shortfall. This synthetic measure is for teams, never individual appraisal.</p>`;
 }
-function performance(){
- const rows=D.history.slice(-4)
- return title('Performance','Last closed shift · Mar 17, 18:00 – Mar 18, 06:00 UTC',act('Score guide','score','btn','info'))+
- `<div class="grid split">${chart()}<section class="panel risk"><h2>Shift score</h2><div class="gauge" style="--score:${D.trend.at(-1).score}%"><div><strong>${D.trend.at(-1).score}</strong><small>out of 100</small></div></div><div class="between"><small>Target 90 · All teams</small>${act('Show calculation','score','plain')}</div></section></div>
- <section class="panel tablepanel"><div class="between toolbar"><h2>Team performance</h2><small>Standard person-minutes</small></div>`+
- table(['Team','Frozen','Relief','Net','Earned','Extra','Out of sequence','Score'],rows.map((r,i)=>`<tr><td>${act(r.team,'team:'+r.team,'plain')}</td><td>${r.B}</td><td>${r.E}</td><td>${r.B-r.E}</td><td>${r.P}</td><td>${r.X}</td><td>${r.S}</td><td>${badge(D.teams[i].score,D.teams[i].score>=90?'green':'orange')}</td></tr>`))+'</section><p class="muted mt">Select a team for shift history. Validated relief is excluded from the net plan. Current reports never change the frozen score.</p>'
+function performance() {
+  const rows = D.history.slice(-4);
+  return (
+    title(
+      "Performance",
+      "Last closed shift · Mar 17, 18:00 – Mar 18, 06:00 UTC",
+      act("Score guide", "score", "btn", "info"),
+    ) +
+    `<div class="grid split">${chart()}<section class="panel risk"><h2>Shift score</h2><div class="gauge" style="--score:${D.trend.at(-1).score}%"><div><strong>${D.trend.at(-1).score}</strong><small>out of 100</small></div></div><div class="between"><small>Target 90 · ${(90 - D.trend.at(-1).score).toFixed(1)} points below</small>${act("Show calculation", "score", "plain")}</div></section></div>
+ <section class="panel tablepanel"><div class="between toolbar"><h2>Team performance</h2><small>Standard person-minutes</small></div>` +
+    table(
+      [
+        "Team",
+        "Frozen",
+        "Relief",
+        "Net",
+        "Earned",
+        "Gap",
+        "Extra",
+        "Out of sequence",
+        "Score",
+      ],
+      rows.map(
+        (r, i) =>
+          `<tr><td>${act(r.team, "team:" + r.team, "plain")}</td><td>${r.B}</td><td>${r.E}</td><td>${r.B - r.E}</td><td>${r.P}</td><td>${r.B - r.E - r.P}</td><td>${r.X}</td><td>${r.S}</td><td>${badge(D.teams[i].score, D.teams[i].score >= 90 ? "green" : "orange")}</td></tr>`,
+      ),
+    ) +
+    '</section><p class="muted mt">Gap is net planned minutes left unearned. Select a team for history and today’s priorities. Current reports never change the frozen score.</p>'
+  );
 }
-function ticketPanel(scope){
- const rows=reviews.slice().sort((a,b)=>Number(a.state==='Closed')-Number(b.state==='Closed')||job(a.job).rank-job(b.job).rank).filter(t=>scope==='My reports'?t.history[0].actor===person:scope==='Support'?true:scope==='Engineering'?t.owner.endsWith('engineering'):t.owner===scope)
- return `<section class="panel tablepanel mt"><div class="between toolbar"><h2>${scope==='My reports'?scope:'Issue reviews'} <span class="count">${rows.length}</span></h2>${act('New report','report','btn','plus')}</div>`+
- (rows.length?table(['Issue','Job','Rate','Owner','Status','Last response'],rows.map(t=>`<tr><td>${act('#'+t.id+' · '+t.kind,'ticket:'+t.id,'plain')}</td><td>${t.job}</td><td>${job(t.job).rate} u/h</td><td>${t.owner}</td><td>${badge(t.state,t.state==='Closed'?'green':'orange')}</td><td>${esc(t.history.at(-1).note.slice(0,44))}</td></tr>`)):'<div class="empty">No reports in this queue yet. Submit a job issue to start a review.</div>')+'</section>'
+function ticketPanel(scope) {
+  const rows = reviews
+    .slice()
+    .sort(
+      (a, b) =>
+        Number(a.state === "Closed") - Number(b.state === "Closed") ||
+        job(a.job).rank - job(b.job).rank,
+    )
+    .filter((t) =>
+      scope === "My reports"
+        ? t.history[0].actor === person
+        : scope === "Support"
+          ? true
+          : scope === "Engineering"
+            ? t.owner.endsWith("engineering")
+            : t.owner === scope,
+    );
+  return (
+    `<section class="panel tablepanel mt"><div class="between toolbar"><h2>${scope === "My reports" ? scope : "Issue reviews"} <span class="count">${rows.length}</span></h2>${act("New report", "report", "btn", "plus")}</div>` +
+    (rows.length
+      ? table(
+          ["Issue", "Job", "Rate", "Owner", "Status", "Last response"],
+          rows.map(
+            (t) =>
+              `<tr><td>${act("#" + t.id + " · " + t.kind, "ticket:" + t.id, "plain")}</td><td>${t.job}</td><td>${job(t.job).rate} u/h</td><td>${t.owner}</td><td>${badge(t.state, t.state === "Closed" ? "green" : "orange")}</td><td>${esc(t.history.at(-1).note.slice(0, 44))}</td></tr>`,
+          ),
+        )
+      : '<div class="empty">No reports in this queue yet. Submit a job issue to start a review.</div>') +
+    "</section>"
+  );
 }
-function engineering(){
- return title('Engineering feedback','Mechanic observations · Manufacturing and industrial engineering',act('Report issue','report','btn primary','flag'))+
- `<div class="notice">${ico('network')} Precedence reports route to manufacturing engineering. Duration discrepancies route to industrial engineering. Reviews never overwrite approved dependencies.</div>
- <div class="filters">${choose('Discipline',['Manufacturing engineering','Industrial engineering'],team,'All disciplines')}</div>`+
- ticketPanel(team||'Engineering')+`<section class="panel mt"><div class="between"><h2>Explore the precedence network</h2>${act('Find operation','search','btn','search')}</div><p class="muted mt">Select an operation to inspect the release path and planned duration.</p>${chain(['WO-4101','WO-4104','WO-4107','WO-4109','WO-4111'])}</section>`
+function engineering() {
+  return (
+    title(
+      "Engineering feedback",
+      "Mechanic observations · Manufacturing and industrial engineering",
+      act("Report issue", "report", "btn primary", "flag"),
+    ) +
+    `<div class="notice">${ico("network")} Precedence reports route to manufacturing engineering. Duration discrepancies route to industrial engineering. Reviews never overwrite approved dependencies.</div>
+ <div class="filters">${choose("Discipline", ["Manufacturing engineering", "Industrial engineering"], team, "All disciplines")}</div>` +
+    ticketPanel(team || "Engineering") +
+    `<section class="panel mt"><div class="between"><h2>Explore the precedence network</h2>${act("Find operation", "search", "btn", "search")}</div><p class="muted mt">Select an operation to inspect the release path and planned duration.</p>${chain(["WO-4101", "WO-4104", "WO-4107", "WO-4109", "WO-4111"])}</section>`
+  );
 }
-function sources(){
- return title('Data sources','Synthetic snapshot · '+D.revision,`<a class="btn" href="/openapi.json" target="_blank" rel="noopener">OpenAPI ${ico('arrow',16)}</a>`)+
- `<section class="panel"><h2>Authority by record</h2>${Object.entries(D.sources).map(([k,v])=>`<div class="source"><strong>${k}</strong><span>${v}</span></div>`).join('')}</section>
+function sources() {
+  return (
+    title(
+      "Data sources",
+      "Synthetic snapshot · " + D.revision,
+      `<a class="btn" href="/openapi.json" target="_blank" rel="noopener">OpenAPI ${ico("arrow", 16)}</a>`,
+    ) +
+    `<section class="panel"><h2>Authority by record</h2>${Object.entries(
+      D.sources,
+    )
+      .map(
+        ([k, v]) =>
+          `<div class="source"><strong>${k}</strong><span>${v}</span></div>`,
+      )
+      .join("")}</section>
  <section class="panel mt"><h2>Integration access</h2><p class="muted mt">REST v1 · Read-only MCP tools over stdio · Synchronous Agent Communication Protocol discovery and runs. All use this synthetic revision. Write access is limited to the local coordination and handoff logs.</p><div class="row mt"><a class="plain" href="/api/v1/sources" target="_blank" rel="noopener">Provenance JSON</a> · <a class="plain" href="/agents" target="_blank" rel="noopener">Agent catalog</a></div></section>`
+  );
 }
 
-
-function chain(ids){
- return `<div class="chain">${ids.length?ids.map(k=>{
- const j=job(k),p=part(k);
- return j?`<button class="node" data-job="${k}"><span>${k} · ${j.title}</span>${status(j)}</button>`:p?act(k+' · '+p.name,'part:'+k,'btn','box'):act(k,'air:'+k,'btn','plane')
- }).join(''):'<small>None</small>'}</div>`
+function chain(ids) {
+  return `<div class="chain">${
+    ids.length
+      ? ids
+          .map((k) => {
+            const j = job(k),
+              p = part(k);
+            return j
+              ? `<button class="node" data-job="${k}"><span>${k} · ${j.title}</span>${status(j)}</button>`
+              : p
+                ? act(k + " · " + p.name, "part:" + k, "btn", "box")
+                : act(k, "air:" + k, "btn", "plane");
+          })
+          .join("")
+      : "<small>None</small>"
+  }</div>`;
 }
-function details(obj){
- return '<dl>'+Object.entries(obj).map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')+'</dl>'
+function details(obj) {
+  return (
+    "<dl>" +
+    Object.entries(obj)
+      .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
+      .join("") +
+    "</dl>"
+  );
 }
-function openPanel(name,body,subtitle=''){
- if(finder.open)finder.close()
- drawer.innerHTML=`<div class="between dhead"><h2>${name}</h2><button data-action="close" class="icon" aria-label="Close panel">${ico('close',22)}</button></div><div class="dbody">${subtitle?`<p class="muted">${subtitle}</p>`:''}${body}</div>`;
- if(!drawer.open)drawer.showModal();drawer.scrollTop=0;drawer.querySelector('button').focus()
+function openPanel(name, body, subtitle = "") {
+  if (finder.open) finder.close();
+  drawer.innerHTML = `<div class="between dhead"><h2>${name}</h2><button data-action="close" class="icon" aria-label="Close panel">${ico("close", 22)}</button></div><div class="dbody">${subtitle ? `<p class="muted">${subtitle}</p>` : ""}${body}</div>`;
+  if (!drawer.open) drawer.showModal();
+  drawer.scrollTop = 0;
+  drawer.querySelector("button").focus();
+  labelTables();
 }
-function partDetail(p){
- return `<div class="issue"><h3>${ico('box')} ${p.id} · ${p.name}</h3><p>${p.late} h overdue. ETA: ${date(p.eta,true)}. No confirmed receipt.</p>${act('Simulate receipt now','scenario:'+p.id,'btn','trend')}</div>`
+function partDetail(p) {
+  return `<div class="issue"><h3>${ico("box")} ${p.id} · ${p.name}</h3><p>${p.late} h overdue. ETA: ${date(p.eta, true)}. No confirmed receipt.</p>${act("Simulate receipt now", "scenario:" + p.id, "btn", "trend")}</div>`;
 }
-async function inspect(k){
- const j=job(k);if(!j)return;
- const result=await api('jobs/'+k);
- if(result.revision!==D.revision)throw Error('Schedule changed. Refresh this view.');
- openPanel(j.title,`<div class="row mt">${status(j)}${j.protected?badge('Protected','blue'):''}${j.rework?badge('Rework','orange'):''}</div>
- ${details({'Aircraft':act(j.aircraft,'air:'+j.aircraft,'plain'),'Responsible team':j.team,'Assigned crew':j.crew.join(', ')||'Unassigned','Start · UTC':date(j.start,true),'Duration':j.minutes+' min','Tool':j.tool||'None','Late rate':j.rate+' units / h'})}
- ${j.reason?`<h3>What blocks this job?</h3>${result.causes.map(c=>`<div class="issue">${c.path.join(' → ')}<p>${c.reason}</p></div>`).join('')||why(j)}${result.causes.flatMap(c=>c.path.filter(part)).map(x=>partDetail(part(x))).join('')}`:''}
+async function inspect(k) {
+  const j = job(k);
+  if (!j) return;
+  const result = await api("jobs/" + k);
+  if (result.revision !== D.revision)
+    throw Error("Schedule changed. Refresh this view.");
+  openPanel(
+    j.title,
+    `<div class="row mt">${status(j)}${j.protected ? badge("Protected", "blue") : ""}${j.rework ? badge("Rework", "orange") : ""}</div>
+ ${details({ Aircraft: act(j.aircraft, "air:" + j.aircraft, "plain"), "Responsible team": j.team, "Assigned crew": j.crew.join(", ") || "Unassigned", "Start · UTC": date(j.start, true), Duration: j.minutes + " min", Tool: j.tool || "None", "Late rate": j.rate + " units / h" })}
+ ${
+   j.reason
+     ? `<h3>What blocks this job?</h3>${result.causes.map((c) => `<div class="issue">${c.path.join(" → ")}<p>${c.reason}</p></div>`).join("") || why(j)}${result.causes
+         .flatMap((c) => c.path.filter(part))
+         .map((x) => partDetail(part(x)))
+         .join("")}`
+     : ""
+ }
  ${handoffPanel(j)}
  <h3>Why this priority?</h3><p>${j.aircraft} carries ${j.rate} units per late hour. ${j.downstream.length} later operations depend on this job. Priority reflects the rate, then the number of dependent jobs, then timing. It does not override safety or locks.</p>
  <h3>Predecessors</h3>${chain(j.parents)}<h3>Direct successors</h3>${chain(j.children)}
- <div class="row mt">${act('Report issue','report:'+k,'btn primary','flag') }${act('Ask about job','ask:'+k,'btn','spark')}</div>
- <p class="muted small">Source · ${D.sources.plan} · ${D.revision}</p>`,k+' · '+j.aircraft)
+ <div class="row mt">${act("Report issue", "report:" + k, "btn primary", "flag")}${act("Ask about job", "ask:" + k, "btn", "spark")}</div>
+ <p class="muted small">Source · ${D.sources.plan} · ${D.revision}</p>`,
+    k + " · " + j.aircraft,
+  );
 }
-function airPanel(k){
- const a=aircraft(k),rows=D.jobs.filter(j=>j.aircraft===k);
- if(!a)return;
- openPanel(k,details({'Goal date':date(a.goal),'Forecast release':date(a.finish,true),'Modeled penalty':fmt(a.cost),'Rate':a.rate+' u/h','Blocked jobs':a.blocked})+
- '<h3>Direct blockers</h3>'+chain(rows.filter(root).map(j=>j.id))+'<h3>All open operations</h3>'+chain(rows.map(j=>j.id)))
+function airPanel(k) {
+  const a = aircraft(k),
+    rows = D.jobs.filter((j) => j.aircraft === k);
+  if (!a) return;
+  openPanel(
+    k,
+    details({
+      "Goal date": date(a.goal),
+      "Forecast release": date(a.finish, true),
+      "Modeled penalty": fmt(a.cost),
+      Rate: a.rate + " u/h",
+      "Blocked jobs": a.blocked,
+    }) +
+      "<h3>Direct blockers</h3>" +
+      chain(rows.filter(root).map((j) => j.id)) +
+      "<h3>All open operations</h3>" +
+      chain(rows.map((j) => j.id)),
+  );
 }
-function showScore(){
- const r=D.history.slice(-4),sum=k=>r.reduce((a,t)=>a+t[k],0),net=sum('B')-sum('E');
- openPanel('Shift score · '+D.trend.at(-1).score,scoreDetails()+details({'Frozen minutes':sum('B'),'Verified relief':sum('E'),'Net obligation':net,'Earned on plan':sum('P'),'Eligible extra':sum('X'),'Out of sequence':sum('S'),'Throughput points':(60*Math.min(1,(sum('P')+sum('X'))/net)).toFixed(2),'Adherence points':(40*sum('P')/net).toFixed(2),'Sequence deduction':(10*sum('S')/sum('B')).toFixed(2)}))
+function showScore() {
+  const r = D.history.slice(-4),
+    sum = (k) => r.reduce((a, t) => a + t[k], 0),
+    net = sum("B") - sum("E");
+  openPanel(
+    "Shift score · " + D.trend.at(-1).score,
+    scoreDetails() +
+      details({
+        "Frozen minutes": sum("B"),
+        "Verified relief": sum("E"),
+        "Net obligation": net,
+        "Earned on plan": sum("P"),
+        "Eligible extra": sum("X"),
+        "Out of sequence": sum("S"),
+        "Throughput points": (
+          60 * Math.min(1, (sum("P") + sum("X")) / net)
+        ).toFixed(2),
+        "Adherence points": ((40 * sum("P")) / net).toFixed(2),
+        "Sequence deduction": ((10 * sum("S")) / sum("B")).toFixed(2),
+      }),
+  );
 }
-function showHelp(){
- openPanel('Workspace guide',`<h3>Start with your role</h3><p>Leads use Dispatch to see the next shift. Mechanics use My work to check their crew and report issues. Quality checks inspection gates. Supply chain traces shortages. Engineering reviews feedback and requests details.</p>
+function showHelp() {
+  openPanel(
+    "Workspace guide",
+    `<h3>Start with your role</h3><p>Leads use Dispatch to see the next shift. Mechanics use My work to check their crew and report issues. Quality checks inspection gates. Supply chain traces shortages. Engineering reviews feedback and requests details.</p>
  <h3>What am I looking at?</h3><p>${helpShift} The clock is fixed to a synthetic shift. “This shift” is a verified booking, not evidence of completion. “Forecast” is future work. “Blocked” means unplaced.</p>
  <h3>Which job matters most?</h3><p>${helpRate} A missing release makes the fleet total unknown.</p>
  <h3>Find evidence</h3><p>Press / to search. Select an operation to follow predecessor links or submit a report. Ask FOCUS traces IDs in this snapshot. Escape closes a panel.</p>
- ${scoreDetails()}<p><b>Synthetic data only.</b> Role views are demonstrations, not access controls. Never enter real records or personal details.</p>`)
+ ${scoreDetails()}<p><b>Synthetic data only.</b> Role views are demonstrations, not access controls. Never enter real records or personal details.</p>`,
+  );
 }
-function report(k){
- const j=job(k)||jobsForPage()[0]||D.jobs[0]
- const opt=(v,s='')=>`<option value="${esc(v)}">${esc(v+s)}</option>`
- const jobs=D.jobs.map(x=>opt(x.id,' · '+x.title)).join('')
- openPanel('Report a job issue',`<form id="report"><label>Operation<select name="job">${jobs}</select></label>
- <label>Issue type<select name="kind">${Object.keys(D.routes).map(x=>opt(x)).join('')}</select></label>
+function report(k) {
+  const j = job(k) || jobsForPage()[0] || D.jobs[0];
+  const opt = (v, s = "") => `<option value="${esc(v)}">${esc(v + s)}</option>`;
+  const jobs = D.jobs.map((x) => opt(x.id, " · " + x.title)).join("");
+  openPanel(
+    "Report a job issue",
+    `<form id="report"><label>Operation<select name="job">${jobs}</select></label>
+ <label>Issue type<select name="kind">${Object.keys(D.routes)
+   .map((x) => opt(x))
+   .join("")}</select></label>
  <div class="notice" id="route"></div>
  <label id="related">Related operation<select name="related"><option value="">Choose an operation</option>${jobs}</select></label>
- <label>Reported by<select name="actor">${[...new Set([...(page==='mechanic'?[person]:[]),...j.crew,'Shift lead',...unique(next().flatMap(x=>x.crew))])].map(x=>opt(x)).join('')}</select></label>
+ <label>Reported by<select name="actor">${[...new Set([...(page === "mechanic" ? [person] : []), ...j.crew, "Shift lead", ...unique(next().flatMap((x) => x.crew))])].map((x) => opt(x)).join("")}</select></label>
  <label>Observation<textarea name="note" required maxlength="800" rows="5" placeholder="Which step needs to change and why? Use synthetic examples only."></textarea></label>
- <p class="error" role="alert"></p><button class="btn primary">Send to review</button></form>`,'Review requests cannot change the verified plan.')
- $('#report [name=job]').value=j.id;
- $('#report [name=kind]').value=page==='supply'?'Material':page==='quality'?'Inspection':team==='Industrial engineering'?'Duration':'Precedence';
- updateRoute();
+ <p class="error" role="alert"></p><button class="btn primary">Send to review</button></form>`,
+    "Review requests cannot change the verified plan.",
+  );
+  $("#report [name=job]").value = j.id;
+  $("#report [name=kind]").value =
+    page === "supply"
+      ? "Material"
+      : page === "quality"
+        ? "Inspection"
+        : team === "Industrial engineering"
+          ? "Duration"
+          : "Precedence";
+  updateRoute();
 }
-function updateRoute(){
- const kind=$('#report [name=kind]').value;
- $('#route').textContent='Goes to '+D.routes[kind];
- $('#related').hidden=kind!=='Precedence';$('#related select').required=!$('#related').hidden;
+function updateRoute() {
+  const kind = $("#report [name=kind]").value;
+  $("#route").textContent = "Goes to " + D.routes[kind];
+  $("#related").hidden = kind !== "Precedence";
+  $("#related select").required = !$("#related").hidden;
 }
-function ticket(id){
- const t=reviews.find(r=>r.id===+id);if(!t)return;
- let steps=D.steps[t.state]||[];
- openPanel('Issue #'+t.id+' · '+t.kind,`<div class="between mt">${badge(t.state,'blue')}<strong>${t.owner}</strong></div>
- ${chain([t.job,...(t.related?[t.related]:[])])}
- ${t.history.map(e=>`<div class="entry"><b>${esc(e.actor)} · ${e.state}</b><small>${e.created.slice(0,16).replace('T',' ')} UTC</small><p>${esc(e.note)}</p></div>`).join('')}
- ${steps.length?`<form id="reply"><input type="hidden" name="ticket" value="${t.id}"><input type="hidden" name="version" value="${t.version}">
- <label>Respond as<select name="actor">${unique([t.owner,t.history[0].actor,'Shift lead']).map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>
- <label>Next step<select name="state">${steps.map(x=>`<option>${x}</option>`).join('')}</select></label>
- <label>Response<textarea name="note" rows="3" required maxlength="800"></textarea></label><p class="error" role="alert"></p><button class="btn primary">Save response</button></form>`:badge('Review complete','green')}
- <p class="muted">The reporter can read replies in My work. Accepted recommendations still require independent validation and a new schedule.</p>`)
-}
-function find(){
- if(drawer.open)drawer.close();
- finder.innerHTML=`<div class="row">${ico('search')}<input type="search" aria-label="Search" placeholder="Job, aircraft, part, mechanic or team"><button class="icon" data-action="close" aria-label="Close search">${ico('close')}</button></div><div id="matches"></div>`;
- finder.showModal();finder.querySelector('input').focus();matches('')
-}
-function matches(x){
- const q=x.trim().toLowerCase()
- const ids=[...D.fleet.filter(a=>q&&a.id.toLowerCase().includes(q)).map(a=>a.id),...D.parts.filter(p=>q&&(p.name+p.id).toLowerCase().includes(q)).map(p=>p.id),...D.jobs.filter(j=>[j.title,j.team,j.aircraft,j.id,...j.crew].join(' ').toLowerCase().includes(q)).map(j=>j.id)];
- $('#matches').innerHTML=ids.length?chain(ids.slice(0,18)):'<div class="empty">No matching operations</div>'
-}
-function ask(k){
- openPanel('Ask FOCUS',`<p class="muted">Evidence guide · Uses this synthetic revision only. Select a link to inspect the source record.</p><div id="conversation"></div>
- <div class="suggestions">${['Top blockers','Late parts','Explain score'].map(s=>act(s,'query:'+s,'btn')).join('')}</div>
- <form id="ask"><div class="row"><input name="question" placeholder="Why is WO-4111 blocked?" aria-label="Ask about work" required maxlength="500"><button class="btn primary" aria-label="Send question">${ico('send')}</button></div><p class="error" role="alert"></p></form>`)
- conversation();if(k)query('Trace '+k);else $('#ask input').focus();
-}
-function conversation(){
- $('#conversation').innerHTML=chat.map(([q,r])=>`<div class="question">${esc(q)}</div><p>${esc(r.answer)}</p>${chain(r.links)}<small>Source · ${esc(r.source)} · ${r.revision}</small>`).join('');
- drawer.scrollTop=drawer.scrollHeight;
-}
-async function query(q){
- if(['Top blockers','Late parts','Explain score'].includes(q))context='';
- const r=await api('ask',{question:q,context});context=r.context;
- chat.push([q,r]);if($('#ask')){$('#ask').reset();conversation();$('#ask input').focus()}
-}
-
-
-function render(){
- const views={overview,dispatch:jobpage,mechanic:jobpage,quality:jobpage,support:jobpage,jobs:jobpage,customer:fleetPage,fleet:fleetPage,supply,engineering,performance,sources};
- $('#main').innerHTML=views[page]();
-}
-function route(){
- page=location.hash.slice(1);if(!Object.hasOwn(navs,page)&&page!=='jobs')page='overview';
- filters={};offset=0;segment='All';document.body.classList.remove('menu');drawer.close();finder.close();
- document.title=(navs[page]?.[0]||'All work')+' · FOCUS FGI';
- chrome();render();window.scrollTo(0,0)
-}
-function download(){
- const data=[['ID','Title','Aircraft','Team','Status','UTC start','UTC finish','Crew','Protected','Reason','Revision'],...jobsForPage().map(j=>[j.id,j.title,j.aircraft,j.team,j.status,j.start,j.end,j.crew.join('; '),j.protected,j.reason,D.revision])];
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data.map(row=>row.map(x=>'"'+String(x??'').replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}));a.download='synthetic-'+page+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
-}
-async function action(s){
- const [k,v]=s.split(':');
- if(k==='go'){location.hash=v;return}
- if(k==='segment')segment=v;
- else if(k==='prev')offset-=12;
- else if(k==='next')offset+=12;
- else if(k==='pins'){offset=0;filters.protected=!filters.protected}
- else if(k==='reset'){offset=0;filters={}}
- else if(k==='team')return openPanel(v+' · Closed shifts',table(['UTC','Net min','Earned','Extra','Sequence'],D.history.filter(x=>x.team===v).reverse().map(x=>`<tr><td>${date(x.at,true)}</td><td>${x.B-x.E}</td><td>${x.P}</td><td>${x.X}</td><td>${x.S}</td></tr>`)))
- else if(k==='scenario')return scenario(v)
- else if(k==='part')return inspect(part(v).job)
- else if(k==='print')return window.print()
- else if(k==='ticket'){reviews=await api('reviews');return ticket(v)}
- else return ({menu:()=>document.body.classList.toggle('menu'),search:find,ask,close:()=>{finder.close();drawer.close()},help:showHelp,air:airPanel,score:showScore,report,query,export:download})[k]?.(v)
- render()
-}
-document.addEventListener('click',async e=>{
- const t=e.target.closest('[data-action],[data-job],[data-air],[data-tip]');
- $('#tip').hidden=true;
- if(e.target===$('#shade')||e.target.closest('#nav a'))document.body.classList.remove('menu')
- if(e.target===drawer||e.target===finder){
- const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close()
+function ticket(id) {
+  const t = reviews.find((r) => r.id === +id);
+  if (!t) return;
+  let steps = D.steps[t.state] || [];
+  openPanel(
+    "Issue #" + t.id + " · " + t.kind,
+    `<div class="between mt">${badge(t.state, "blue")}<strong>${t.owner}</strong></div>
+ ${chain([t.job, ...(t.related ? [t.related] : [])])}
+ ${t.history.map((e) => `<div class="entry"><b>${esc(e.actor)} · ${e.state}</b><small>${e.created.slice(0, 16).replace("T", " ")} UTC</small><p>${esc(e.note)}</p></div>`).join("")}
+ ${
+   steps.length
+     ? `<form id="reply"><input type="hidden" name="ticket" value="${t.id}"><input type="hidden" name="version" value="${t.version}">
+ <label>Respond as<select name="actor">${unique([
+   t.owner,
+   t.history[0].actor,
+   "Shift lead",
+ ])
+   .map((x) => `<option>${esc(x)}</option>`)
+   .join("")}</select></label>
+ <label>Next step<select name="state">${steps.map((x) => `<option>${x}</option>`).join("")}</select></label>
+ <label>Response<textarea name="note" rows="3" required maxlength="800"></textarea></label><p class="error" role="alert"></p><button class="btn primary">Save response</button></form>`
+     : badge("Review complete", "green")
  }
- if(!t)return;
- try{
- if(t.dataset.action)await action(t.dataset.action)
- else if(t.dataset.job)await inspect(t.dataset.job)
- else if(t.dataset.air)airPanel(t.dataset.air)
- else if(t.matches('button.info'))showTip(t)
- else if(t.closest('[data-job]'))await inspect(t.closest('[data-job]').dataset.job)
- }catch(err){toast(err.message)}
+ <p class="muted">The reporter can read replies in My work. Accepted recommendations still require independent validation and a new schedule.</p>`,
+  );
+}
+function find() {
+  if (drawer.open) drawer.close();
+  finder.innerHTML = `<div class="row">${ico("search")}<input type="search" aria-label="Search" placeholder="Job, aircraft, part, mechanic or team"><button class="icon" data-action="close" aria-label="Close search">${ico("close")}</button></div><div id="matches"></div>`;
+  finder.showModal();
+  finder.querySelector("input").focus();
+  matches("");
+}
+function matches(x) {
+  const q = x.trim().toLowerCase();
+  const ids = [
+    ...D.fleet
+      .filter((a) => q && a.id.toLowerCase().includes(q))
+      .map((a) => a.id),
+    ...D.parts
+      .filter((p) => q && (p.name + p.id).toLowerCase().includes(q))
+      .map((p) => p.id),
+    ...D.jobs
+      .filter((j) =>
+        [j.title, j.team, j.aircraft, j.id, ...j.crew]
+          .join(" ")
+          .toLowerCase()
+          .includes(q),
+      )
+      .map((j) => j.id),
+  ];
+  $("#matches").innerHTML = ids.length
+    ? chain(ids.slice(0, 18))
+    : '<div class="empty">No matching operations</div>';
+}
+function ask(k) {
+  openPanel(
+    "Ask FOCUS",
+    `<p class="muted">Evidence guide · Uses this synthetic revision only. Select a link to inspect the source record.</p><div id="conversation"></div>
+ <div class="suggestions">${["Top blockers", "Late parts", "Explain score"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
+ <form id="ask"><div class="row"><input name="question" placeholder="Why is WO-4111 blocked?" aria-label="Ask about work" required maxlength="500"><button class="btn primary" aria-label="Send question">${ico("send")}</button></div><p class="error" role="alert"></p></form>`,
+  );
+  conversation();
+  if (k) query("Trace " + k);
+  else $("#ask input").focus();
+}
+function conversation() {
+  $("#conversation").innerHTML = chat
+    .map(
+      ([q, r]) =>
+        `<div class="question">${esc(q)}</div><p>${esc(r.answer)}</p>${chain(r.links)}<small>Source · ${esc(r.source)} · ${r.revision}</small>`,
+    )
+    .join("");
+  drawer.scrollTop = drawer.scrollHeight;
+}
+async function query(q) {
+  if (["Top blockers", "Late parts", "Explain score"].includes(q)) context = "";
+  const r = await api("ask", { question: q, context });
+  context = r.context;
+  chat.push([q, r]);
+  if ($("#ask")) {
+    $("#ask").reset();
+    conversation();
+    $("#ask input").focus();
+  }
+}
+
+function render() {
+  const views = {
+    overview,
+    dispatch: jobpage,
+    mechanic: jobpage,
+    quality: jobpage,
+    support: jobpage,
+    jobs: jobpage,
+    customer: fleetPage,
+    fleet: fleetPage,
+    supply,
+    engineering,
+    performance,
+    sources,
+    reference,
+  };
+  $("#main").innerHTML = views[page]();
+  labelTables();
+}
+function route() {
+  page = location.hash.slice(1);
+  if (!Object.hasOwn(navs, page) && page !== "jobs") page = "overview";
+  filters = {};
+  offset = 0;
+  segment = "All";
+  document.body.classList.remove("menu");
+  drawer.close();
+  finder.close();
+  document.title = (navs[page]?.[0] || "All work") + " · FOCUS FGI";
+  chrome();
+  render();
+  window.scrollTo(0, 0);
+}
+function download() {
+  const data = [
+    [
+      "ID",
+      "Title",
+      "Aircraft",
+      "Team",
+      "Status",
+      "UTC start",
+      "UTC finish",
+      "Crew",
+      "Protected",
+      "Reason",
+      "Revision",
+    ],
+    ...jobsForPage().map((j) => [
+      j.id,
+      j.title,
+      j.aircraft,
+      j.team,
+      j.status,
+      j.start,
+      j.end,
+      j.crew.join("; "),
+      j.protected,
+      j.reason,
+      D.revision,
+    ]),
+  ];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob(
+      [
+        data
+          .map((row) =>
+            row
+              .map((x) => '"' + String(x ?? "").replaceAll('"', '""') + '"')
+              .join(","),
+          )
+          .join("\r\n"),
+      ],
+      { type: "text/csv" },
+    ),
+  );
+  a.download = "synthetic-" + page + ".csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+async function action(s) {
+  const [k, v] = s.split(":");
+  if (k === "rnext" || k === "rprev") {
+    ref.offset += k === "rnext" ? 25 : -25;
+    return render();
+  }
+  if (k === "go") {
+    location.hash = v;
+    return;
+  }
+  if (k === "segment") segment = v;
+  else if (k === "prev") offset -= 12;
+  else if (k === "next") offset += 12;
+  else if (k === "pins") {
+    offset = 0;
+    filters.protected = !filters.protected;
+  } else if (k === "reset") {
+    offset = 0;
+    filters = {};
+  } else if (k === "team")
+    return openPanel(
+      v + " · Team evidence",
+      teamInfo(v) +
+        table(
+          ["UTC", "Net min", "Earned", "Extra", "Sequence"],
+          D.history
+            .filter((x) => x.team === v)
+            .reverse()
+            .map(
+              (x) =>
+                `<tr><td>${date(x.at, true)}</td><td>${x.B - x.E}</td><td>${x.P}</td><td>${x.X}</td><td>${x.S}</td></tr>`,
+            ),
+        ),
+    );
+  else if (k === "scenario") return scenario(v);
+  else if (k === "part") return inspect(part(v).job);
+  else if (k === "print") return window.print();
+  else if (k === "ticket") {
+    reviews = await api("reviews");
+    return ticket(v);
+  } else
+    return {
+      menu: () => document.body.classList.toggle("menu"),
+      search: find,
+      ask,
+      close: () => {
+        finder.close();
+        drawer.close();
+      },
+      help: showHelp,
+      air: airPanel,
+      score: showScore,
+      report,
+      query,
+      export: download,
+    }[k]?.(v);
+  render();
+}
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("[data-action],[data-job],[data-air],[data-tip]");
+  $("#tip").hidden = true;
+  if (e.target === $("#shade") || e.target.closest("#nav a"))
+    document.body.classList.remove("menu");
+  if (e.target === drawer || e.target === finder) {
+    const r = e.target.getBoundingClientRect();
+    if (
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom
+    )
+      e.target.close();
+  }
+  if (!t) return;
+  try {
+    if (t.dataset.action) await action(t.dataset.action);
+    else if (t.dataset.job) await inspect(t.dataset.job);
+    else if (t.dataset.air) airPanel(t.dataset.air);
+    else if (t.matches("button.info")) showTip(t);
+    else if (t.closest("[data-job]"))
+      await inspect(t.closest("[data-job]").dataset.job);
+  } catch (err) {
+    toast(err.message);
+  }
 });
-document.addEventListener('change',e=>{
- const t=e.target,s=t.dataset.select;
- if(t.closest('#report'))updateRoute();
- if(!s)return;
- if(s==='Chart range')chartRange=parseInt(t.value);
- else if(s==='Discipline')team=t.value;
- else if(s==='Crew member'){person=t.value;filters={}}
- else filters[{Aircraft:'air',Team:'team',Status:'state',Owner:'owner'}[s]]=t.value;
- offset=0;render()
+document.addEventListener("change", (e) => {
+  const t = e.target,
+    s = t.dataset.select;
+  if (t.closest("#report")) updateRoute();
+  if (!s) return;
+  if (s === "Replay cut" || s === "Replay state") {
+    ref[s === "Replay cut" ? "scene" : "status"] = t.value;
+    ref.offset = 0;
+    return render();
+  }
+  if (s === "Chart range") chartRange = parseInt(t.value);
+  else if (s === "Discipline") team = t.value;
+  else if (s === "Crew member") {
+    person = t.value;
+    filters = {};
+  } else
+    filters[
+      { Aircraft: "air", Team: "team", Status: "state", Owner: "owner" }[s]
+    ] = t.value;
+  offset = 0;
+  render();
 });
-document.addEventListener('submit',async e=>{
- e.preventDefault();const form=e.target,p=Object.fromEntries(new FormData(form));
- const button=form.querySelector('button');button.disabled=true;
- try{
- if(form.id==='ask')return await query(p.question)
- if(form.id==='handoff'){
-   await api('handoffs',{...p,version:+p.version,revision:D.revision})
-   handoffs=await api('handoffs');render();return await inspect(p.job)
- }
- if(form.id==='reply'){p.ticket=+p.ticket;p.version=+p.version}
- const result=await api('reviews',{...p,revision:D.revision});
- reviews=await api('reviews');render();ticket(result.ticket)
- }catch(err){form.querySelector('.error').textContent=err.message}
- finally{button.disabled=false}
-})
-document.addEventListener('input',e=>{if(e.target.closest('#finder'))matches(e.target.value)})
-document.addEventListener('keydown',e=>{
- if(e.key==='Escape'){document.body.classList.remove('menu');$('#tip').hidden=true}
- if(location.pathname!=='/customer'&&e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&D){e.preventDefault();find()}
-})
-function showTip(t){
- const tip=$('#tip'),r=t.getBoundingClientRect();tip.textContent=t.dataset.tip;tip.hidden=false;
- tip.style.left=Math.max(10,Math.min(innerWidth-tip.offsetWidth-12,r.left+r.width/2-tip.offsetWidth/2))+'px';
- tip.style.top=(r.top>tip.offsetHeight+15?r.top-tip.offsetHeight-8:r.bottom+8)+'px'
+document.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target,
+    p = Object.fromEntries(new FormData(form));
+  const button = form.querySelector("button");
+  if (form.id === "replay") {
+    ref.q = p.q.trim();
+    ref.offset = 0;
+    return render();
+  }
+  button.disabled = true;
+  try {
+    if (form.id === "ask") return await query(p.question);
+    if (form.id === "handoff") {
+      await api("handoffs", {
+        ...p,
+        version: +p.version,
+        revision: D.revision,
+      });
+      handoffs = await api("handoffs");
+      render();
+      return await inspect(p.job);
+    }
+    if (form.id === "reply") {
+      p.ticket = +p.ticket;
+      p.version = +p.version;
+    }
+    const result = await api("reviews", { ...p, revision: D.revision });
+    reviews = await api("reviews");
+    render();
+    ticket(result.ticket);
+  } catch (err) {
+    form.querySelector(".error").textContent = err.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+document.addEventListener("input", (e) => {
+  if (e.target.closest("#finder")) matches(e.target.value);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    document.body.classList.remove("menu");
+    $("#tip").hidden = true;
+  }
+  if (
+    location.pathname !== "/customer" &&
+    e.key === "/" &&
+    !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) &&
+    D
+  ) {
+    e.preventDefault();
+    find();
+  }
+});
+function showTip(t) {
+  const tip = $("#tip"),
+    r = t.getBoundingClientRect();
+  tip.textContent = t.dataset.tip;
+  tip.hidden = false;
+  tip.style.left =
+    Math.max(
+      10,
+      Math.min(
+        innerWidth - tip.offsetWidth - 12,
+        r.left + r.width / 2 - tip.offsetWidth / 2,
+      ),
+    ) + "px";
+  tip.style.top =
+    (r.top > tip.offsetHeight + 15
+      ? r.top - tip.offsetHeight - 8
+      : r.bottom + 8) + "px";
 }
-for(const ev of ['mouseover','focusin'])document.addEventListener(ev,e=>{const t=e.target.closest('[data-tip]');if(t)showTip(t)})
-for(const ev of ['mouseout','focusout','scroll'])document.addEventListener(ev,()=>$('#tip').hidden=true,true);
-window.addEventListener('hashchange',()=>{if(D&&location.pathname!=='/customer'){route();refreshLog().catch(()=>toast('Journal unavailable'))}});
-async function init(){
- if(location.pathname==='/customer'){
-   D=await api('customer');page='customer';document.body.className='customer';$('#main').innerHTML=fleetPage();return
- }
- [D,reviews,handoffs]=await Promise.all([api('snapshot'),api('reviews'),api('handoffs')]);
- person=next()[0].crew[0];route();
- setInterval(()=>{if(!document.hidden&&!drawer.open&&!finder.open)refreshLog().catch(()=>toast("Journal unavailable. Refresh before acting."))},15000);
+for (const ev of ["mouseover", "focusin"])
+  document.addEventListener(ev, (e) => {
+    const t = e.target.closest("[data-tip]");
+    if (t) showTip(t);
+  });
+for (const ev of ["mouseout", "focusout", "scroll"])
+  document.addEventListener(ev, () => ($("#tip").hidden = true), true);
+window.addEventListener("hashchange", () => {
+  if (D && location.pathname !== "/customer") {
+    route();
+    refreshLog().catch(() => toast("Journal unavailable"));
+  }
+});
+async function init() {
+  if (location.pathname === "/customer") {
+    D = await api("customer");
+    page = "customer";
+    document.body.className = "customer";
+    $("#main").innerHTML = fleetPage();
+    labelTables();
+    return;
+  }
+  [D, reviews, handoffs] = await Promise.all([
+    api("snapshot"),
+    api("reviews"),
+    api("handoffs"),
+  ]);
+  person = next()[0].crew[0];
+  route();
+  setInterval(() => {
+    if (!document.hidden && !drawer.open && !finder.open)
+      refreshLog().catch(() =>
+        toast("Journal unavailable. Refresh before acting."),
+      );
+  }, 15000);
 }
-init().catch(e=>$('#main').innerHTML='<div class="empty">Unable to load the verified board. '+esc(e.message)+' <a href="/">Retry</a></div>');
+init().catch(
+  (e) =>
+    ($("#main").innerHTML =
+      '<div class="empty">Unable to load the verified board. ' +
+      esc(e.message) +
+      ' <a href="/">Retry</a></div>'),
+);
 
-
-function handoffPanel(j){
- if(j.status!=='This shift')return '';
- const h=latest(j.id), done=h?.state==='Completion reported',state=!h||done?'Acknowledged':'Completion reported';
- return `<section class="handoff"><h3>Shift handoff</h3>
- <p>${h?esc(h.actor)+' · '+h.state:'Waiting for acknowledgment'}</p>
+function handoffPanel(j) {
+  if (j.status !== "This shift") return "";
+  const h = latest(j.id),
+    done = h?.state === "Completion reported",
+    state = !h || done ? "Acknowledged" : "Completion reported";
+  return `<section class="handoff"><h3>Shift handoff</h3>
+ <p>${h ? esc(h.actor) + " · " + h.state : "Waiting for acknowledgment"}</p>
  <form id="handoff">
- <input type="hidden" name="job" value="${j.id}"><input type="hidden" name="version" value="${h?.id||0}"><input type="hidden" name="state" value="${state}">
- <label>Crew member<select name="actor">${j.crew.map(n=>`<option ${person===n?'selected':''}>${n}</option>`).join('')}</select></label>
+ <input type="hidden" name="job" value="${j.id}"><input type="hidden" name="version" value="${h?.id || 0}"><input type="hidden" name="state" value="${state}">
+ <label>Crew member<select name="actor">${j.crew.map((n) => `<option ${person === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
  <p class="error" role="alert"></p>
- <button class="btn">${done?'Retract completion report':h?'Report completion':'Acknowledge assignment'}</button></form>
- <small>Simulation log only. A report cannot release work or change the score.</small></section>`
+ <button class="btn">${done ? "Retract completion report" : h ? "Report completion" : "Acknowledge assignment"}</button></form>
+ <small>Simulation log only. A report cannot release work or change the score.</small></section>`;
 }
 
-
-function scenario(k){
- const p=part(k), s=p.scenario
- openPanel('If '+k+' arrived now',`<div class="notice">${ico('shield')} Independently verified simulation · Frozen plan unchanged</div>
+function scenario(k) {
+  const p = part(k),
+    s = p.scenario;
+  openPanel(
+    "If " + k + " arrived now",
+    `<div class="notice">${ico("shield")} Independently verified simulation · Frozen plan unchanged</div>
  <h3>${p.name} · ${p.aircraft}</h3><p>Assume one confirmed receipt at 06:00 and solve the fleet again with the same protected commitments. The supplier ETA is not a receipt.</p>
- ${details({'Current release':'Unknown','Simulated release · UTC':date(s.release,true),'Simulated aircraft cost':fmt(s.cost)+' units','Known releases':s.coverage+' of '+D.fleet.length,'Protected assignments kept':s.protected_kept,'Changed shift bookings':s.displaced.length})}
+ ${details({ "Current release": "Unknown", "Simulated release · UTC": date(s.release, true), "Simulated aircraft cost": fmt(s.cost) + " units", "Known releases": s.coverage + " of " + D.fleet.length, "Protected assignments kept": s.protected_kept, "Changed shift bookings": s.displaced.length })}
  <p>Coverage changed, so fleet savings cannot be calculated.</p>
  <h3>Other releases delayed or lost</h3>${chain(s.moved_later)}
  <h3>Newly placed jobs · ${s.newly_placed.length}</h3><p class="muted small">Links below show the original plan.</p>${chain(s.newly_placed)}
- ${s.displaced.length?`<details class="mt"><summary>Displaced or reassigned shift work (${s.displaced.length})</summary>${chain(s.displaced)}</details>`:''}`)
+ ${s.displaced.length ? `<details class="mt"><summary>Displaced or reassigned shift work (${s.displaced.length})</summary>${chain(s.displaced)}</details>` : ""}`,
+  );
 }
-async function refreshLog(){
- const [r,h]=await Promise.all([api('reviews'),api('handoffs')]);
- if(JSON.stringify(r)===JSON.stringify(reviews)&&JSON.stringify(h)===JSON.stringify(handoffs))return;
- reviews=r;handoffs=h;
- if(!drawer.open&&!finder.open)render()
+async function refreshLog() {
+  const [r, h] = await Promise.all([api("reviews"), api("handoffs")]);
+  if (
+    JSON.stringify(r) === JSON.stringify(reviews) &&
+    JSON.stringify(h) === JSON.stringify(handoffs)
+  )
+    return;
+  reviews = r;
+  handoffs = h;
+  if (!drawer.open && !finder.open) render();
 }
 
+function labelTables() {
+  document.querySelectorAll("table").forEach((table) => {
+    const headers = [...table.querySelectorAll("th")].map((th) =>
+      th.textContent.trim(),
+    );
+    table
+      .querySelectorAll("tbody tr")
+      .forEach((tr) =>
+        [...tr.cells].forEach((td, i) => (td.dataset.label = headers[i])),
+      );
+  });
+}
+function teamInfo(name) {
+  const last = D.history.findLast((r) => r.team === name);
+  const priorities = next()
+    .filter((j) => j.team === name)
+    .slice(0, 3)
+    .map((j) => j.id);
+  const blocked = D.jobs
+    .filter((j) => j.team === name && j.reason)
+    .slice(0, 3)
+    .map((j) => j.id);
+  return `<h3>Last closed shift</h3>${details({ "Shift score": D.teams.find((t) => t.name === name).score + " / 100", "Net planned minutes": last.B - last.E, "Earned planned minutes": last.P, "Remaining gap": last.B - last.E - last.P })}
+ <h3>Highest exposure this shift</h3>${chain(priorities)}
+ <h3>Current blockers</h3>${chain(blocked)}
+ <p class="muted small">Today’s constraints do not establish the cause of a previous shift’s gap.</p>
+ <h3>Closed shift history</h3>`;
+}
+
+const ref = { scene: "initial", q: "", status: "This shift", offset: 0 };
+let generation = 0;
+function reference() {
+  const id = ++generation;
+  api("reference?" + new URLSearchParams(ref))
+    .then((r) => {
+      if (id !== generation || page !== "reference") return;
+      const receipt = r.receipt;
+      const summary = (name, value) =>
+        `<div class="metric"><div class="label">${name}</div><div class="value">${fmt(value)}</div></div>`;
+      $("#reference").innerHTML =
+        `<div class="grid metrics">
+  ${summary("Open jobs", receipt.open)}${summary("Assigned this shift", receipt.next_shift)}${summary("Releases modeled", receipt.covered + " / " + receipt.eligible)}${summary("Penalty units", receipt.penalty)}</div>
+  <section class="panel tablepanel mb"><div class="between toolbar"><h2>Verified readiness</h2>${badge(receipt.ordinary ? "Ordinary cycle" : "Separate timing", "blue")}</div>` +
+        table(
+          ["Refresh path", "Lead board", "Through completion"],
+          ["full", "delta", "reuse"].map(
+            (k, i) =>
+              `<tr><td>${["Full rebuild", "Incremental", "Verified reuse"][i]}</td><td>${r.timing[k][0].toFixed(3)} s</td><td>${r.timing[k][1].toFixed(3)} s</td></tr>`,
+          ),
+        ) +
+        `<div class="paging small muted">${fmt(receipt.planned)} placed · ${fmt(receipt.open - receipt.planned)} blocked · ${receipt.protected} protected · ${receipt.forecast.slice(0, 12)} · Synthetic benchmark, separate from the role demo</div></section>` +
+        (r.attached
+          ? `<form id="replay" class="filters"><input name="q" value="${esc(ref.q)}" placeholder="Aircraft, job or person ID" aria-label="Replay search" maxlength="64" style="max-width:300px">${choose("Replay state", ["This shift", "Forecast", "Blocked"], ref.status, "All work")}<button class="btn primary">Search replay</button></form>
+  <section class="panel tablepanel"><div class="between toolbar"><h2>${fmt(r.count)} matching jobs</h2><small>Cutoff · ${date(r.cutoff, true)} UTC</small></div>` +
+            table(
+              [
+                "Job",
+                "Aircraft",
+                "Type",
+                "Crew",
+                "Start UTC / reason",
+                "Status",
+              ],
+              r.items.map(
+                (x) =>
+                  `<tr><td>${esc(x.job)} ${x.protected ? ico("lock", 13) : ""}</td><td>${esc(x.aircraft)}</td><td>${x.rework ? "Rework" : "Baseline"}</td><td>${esc(x.crew.join(", ")) || "—"}</td><td>${x.start ? date(x.start, true) : esc(x.reason)}</td><td>${status(x)}</td></tr>`,
+              ),
+            ) +
+            `<div class="between paging"><small>${r.count ? ref.offset + 1 : 0}–${Math.min(ref.offset + 25, r.count)} of ${fmt(r.count)}</small><div class="row"><button class="btn" data-action="rprev" ${ref.offset === 0 ? "disabled" : ""}>Previous</button><button class="btn" data-action="rnext" ${ref.offset + 25 >= r.count ? "disabled" : ""}>Next</button></div></div></section>`
+          : `<div class="notice">Summary only. Start with --reference pointing to a completed 50,000-job run to search its verified bookings.</div>`);
+      labelTables();
+    })
+    .catch((e) => {
+      if (id === generation && $("#reference"))
+        $("#reference").textContent = "Verification unavailable. " + e.message;
+    });
+  return (
+    title(
+      "Scale replay",
+      "Read-only · 30 aircraft · 30,000 baseline and 20,000 rework jobs at initial cutoff",
+      choose(
+        "Replay cut",
+        ["initial", "quiet", "busy", "late", "removal", "fallback", "recovery"],
+        ref.scene,
+      ),
+    ) +
+    '<div id="reference" aria-live="polite" class="mt">Checking benchmark evidence…</div>'
+  );
+}
