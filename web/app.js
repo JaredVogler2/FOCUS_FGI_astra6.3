@@ -16,7 +16,7 @@ const date = (x, hour = false) =>
         month: "short",
         day: "numeric",
         timeZone: "UTC",
-      }) + (hour ? " · " + x.slice(11, 16) : "");
+      }) + (hour && x.length > 10 ? " · " + x.slice(11, 16) : "");
 const shift = new URLSearchParams(location.search).get("shift") || "day";
 const shiftNames = {
   day: "Mar 18 · 06:00",
@@ -398,39 +398,142 @@ function fleetPage() {
     "</section>"
   );
 }
+let supplyReading = false,
+  supplyGen = 0;
+const withObservations = () =>
+  page === "tracker" || (page === "supply" && supplyReading);
+const currentMaterials = () =>
+  withObservations() && progress?.asof === instant(elapsed)
+    ? progress.materials
+    : D.etracs;
+const instant = (m) =>
+  new Date(Date.parse(D.cutoff) + m * 60000).toISOString().slice(0, 16) +
+  "+00:00";
+const estimateText = (p) =>
+  date(p.ecd, true) + (p.ecd?.length === 10 ? " · date only" : "");
+const needText = (p) =>
+  p.late == null
+    ? "Need unknown"
+    : p.late
+      ? p.late + " h late"
+      : "Not past need";
+async function readTracker(minute) {
+  const t = await api("tracker?elapsed=" + minute);
+  if (
+    t.plan_id !== D.frozen.id ||
+    t.revision !== D.revision ||
+    t.asof !== instant(minute)
+  )
+    throw Error("Observation and plan do not match. Refresh before acting.");
+  return t;
+}
 function supply() {
+  const stamp = supplyReading ? instant(elapsed) : D.cutoff;
+  const rev = ++supplyGen;
+  if (supplyReading)
+    queueMicrotask(async () => {
+      try {
+        const t = await readTracker(elapsed);
+        if (rev !== supplyGen || page !== "supply") return;
+        progress = t;
+        $("#supplyBoard").innerHTML = materialBoard(t.materials);
+        labelTables();
+      } catch (e) {
+        if (rev === supplyGen && $("#supplyBoard"))
+          $("#supplyBoard").textContent = e.message;
+      }
+    });
   return (
     title(
       "Supply chain",
-      "Synthetic ETRAC · At " +
-        date(D.cutoff, true) +
+      "Synthetic ETRAC · " +
+        date(stamp, true) +
         " UTC · Ranked by aircraft rate",
       act("How impact works", "help", "btn", "help"),
     ) +
-    `<div class="notice">${ico("box")} An ECD is an estimated arrival. Only a confirmed receipt clears the part requirement. Use Shift tracker for newer observations.</div><section class="panel tablepanel"><div class="between toolbar"><h2>Late part impact</h2>${badge(D.parts.length + " unresolved", "red")}</div>` +
+    `<div class="between mb"><div role="group" aria-label="Material evidence time" class="materialSwitch">
+ <button aria-pressed="${!supplyReading}" data-action="supply:opening">At cutoff · ${clockAt(0)}</button>
+ <button aria-pressed="${supplyReading}" data-action="supply:tracker">Intrashift · ${clockAt(elapsed)}</button></div>
+ ${link("tracker", "Set tracker time")}</div>
+ <div class="notice">${ico("box")} <span>${supplyReading ? "Provisional observations. The dispatch list and crew stay frozen." : "Opening snapshot. Receipt simulations use the original cutoff."} An ECD is an estimated arrival. Only a confirmed receipt satisfies a required part.</span></div>
+ <div id="supplyBoard" aria-live="polite">${supplyReading ? "Loading observations…" : materialBoard(D.etracs)}</div>` +
+    ticketPanel("Supply chain")
+  );
+}
+function materialBoard(rows) {
+  const active = rows
+    .filter((p) => p.active && job(p.soi))
+    .sort((a, b) => job(a.soi).rank - job(b.soi).rank);
+  const changes = rows.filter(
+    (p) => !p.active || p.history.length > 1 || p.recorded_at > D.cutoff,
+  );
+  const count = active.filter((p) => p.ecd_state === "Past ECD").length;
+  const unknown = active.filter((p) => !p.ecd).length;
+  const affected = unique(
+    active.flatMap((p) => [p.soi, ...job(p.soi).downstream]),
+  );
+  return (
+    `<section class="panel tablepanel"><div class="between toolbar"><div><h2>Late part impact</h2><small>${affected.length} distinct jobs on affected paths · ${count} past ECD · ${unknown} ECD unknown</small></div>${badge(active.length + " unresolved", active.length ? "red" : "green")}</div>` +
     table(
       [
         "Part",
         "Line / aircraft",
-        "SOI · Job",
+        "SOI · Task",
         "Need · UTC",
         "ECD · UTC",
         "Jobs affected",
         "Late rate",
-        "What if?",
+        supplyReading ? "Action" : "What if?",
       ],
-      D.parts
-        .slice()
-        .sort((a, b) => job(b.job).rate - job(a.job).rate)
-        .map(
-          (p) =>
-            `<tr data-job="${p.job}"><td><button class="jobtitle" data-job="${p.job}">${p.name}</button><small>${p.part_number} · ${p.id}</small></td><td>${p.line_number}<small>${p.aircraft}</small></td><td>${p.soi}<small>${job(p.soi).title}</small></td><td>${date(p.need, true)}<small class="negative">${p.late == null ? "Need unknown" : p.late + " h late"}</small></td><td>${date(p.ecd, true)}<small class="${p.ecd_state === "Past ECD" ? "negative" : ""}">${p.ecd_state}</small></td><td>${1 + job(p.job).downstream.length}</td><td>${job(p.job).rate} u/h</td><td>${act("Receipt now", "scenario:" + p.id, "plain", "trend")}</td></tr>`,
-        ),
+      active.map((p) => {
+        const j = job(p.soi);
+        return `<tr data-job="${p.soi}"><td><button class="jobtitle" data-job="${p.soi}">${p.name}</button><small>${p.part_number} · ${act(p.id, "impact:" + p.id, "plain")}</small></td><td>${p.line_number}<small>${j.aircraft}</small></td><td>${p.soi}<small>${j.title}</small></td><td>${date(p.need, true)}<small class="${p.late ? "negative" : ""}">${needText(p)}</small></td>
+ <td>${estimateText(p)}<small class="${p.ecd_state === "Past ECD" ? "negative" : ""}">${p.ecd_state}</small></td>
+ <td>${1 + j.downstream.length}<small>${j.status === "This shift" ? "On dispatch" : ""}</small></td>
+ <td>${j.rate} u/h</td><td>${supplyReading ? act("Intervene", "supplyreport:" + p.id, "plain", "flag") : act("Receipt at cutoff", "scenario:" + p.id, "plain", "trend")}</td></tr>`;
+      }),
     ) +
     "</section>" +
-    materialLog(D.etracs) +
-    ticketPanel("Supply chain")
+    (changes.length ? materialLog(changes, "Updates & receipts") : "") +
+    '<p class="small muted mt">Select an ETRAC number to review its history. Job counts include downstream dependencies and can overlap. Rates are per aircraft.</p>'
   );
+}
+function impactPanel(id) {
+  const p = currentMaterials().find((r) => r.id === id);
+  if (!p) throw Error("No matching ETRAC at this time.");
+  const j = job(p.soi);
+  const events = p.history
+    .slice()
+    .sort((a, b) => b.recorded_at.localeCompare(a.recorded_at));
+  openPanel(
+    "ETRAC " + id,
+    `<h3>${p.name} · ${p.part_number}</h3><div class="row">${badge(p.ecd_state, p.active ? "orange" : "green")} ${badge(p.status)}</div>` +
+      details({
+        "Line number": p.line_number,
+        "Shop Order Identifier (SOI)": j
+          ? act(p.soi, "detail:" + p.soi, "plain")
+          : p.soi,
+        Task: j?.title || "Closed at cutoff",
+        "Needed by": date(p.need, true),
+        "Arrival ECD": estimateText(p),
+        "Dependent jobs": j?.downstream.length ?? "—",
+      }) +
+      `<h3>ETRAC history</h3><p class="muted small">Latest records first · UTC · Estimates never confirm receipt.</p>
+ ${events.map((r) => `<div class="deltaRow"><div class="between"><b>${date(r.recorded_at, true)}</b>${badge(r.status, r.status === "received" ? "green" : "blue")}</div><span>ECD · ${estimateText(r)}</span><small>Effective ${date(r.effective_at, true)} · Recorded ${date(r.recorded_at, true)}</small></div>`).join("")}
+ <div class="row mt">${j ? act("View SOI", "detail:" + p.soi, "btn") : ""}${p.active && j ? act("Report to supply chain", "supplyreport:" + p.id, "btn primary", "flag") : ""}</div>
+ <h3>Downstream jobs</h3>${chain(j?.downstream || [])}`,
+    withObservations()
+      ? "Provisional at " + clockText(elapsed)
+      : "At cutoff · " + date(D.cutoff, true) + " UTC",
+  );
+}
+function reportImpact(p) {
+  if (!p?.active) throw Error("This impact is no longer active.");
+  report(p.soi);
+  $("#report [name=kind]").value = "Material";
+  $("#report textarea").value =
+    `${withObservations() ? clockText(elapsed) : clockText(0)} · ${p.id} · ${p.name} · ${materialText(p)}. Please verify arrival and receipt.`;
+  updateRoute();
 }
 function scoreDetails() {
   return `<h3>How the score works</h3><p>Pool frozen standard person-minutes. Subtract verified relief once. Throughput credits eligible extra work, while adherence counts only earned planned work.</p>
@@ -529,7 +632,7 @@ function sources() {
           `<div class="source"><strong>${k}</strong><span>${v}</span></div>`,
       )
       .join("")}</section>
- <section class="panel mt"><h2>Integration access</h2><p class="muted mt">REST v1 · Read-only MCP tools over stdio · Synchronous Agent Communication Protocol discovery and runs. All use this synthetic revision. Write access is limited to the local coordination and handoff logs.</p><div class="row mt"><a class="plain" href="/api/v1/sources" target="_blank" rel="noopener">Provenance JSON</a> · <a class="plain" href="/agents" target="_blank" rel="noopener">Agent catalog</a></div></section>`
+ <section class="panel mt"><h2>Integration access</h2><p class="muted mt">REST v1 · Read-only MCP tools over stdio · Synchronous Agent Communication Protocol discovery and runs. All use this synthetic revision. Write access is limited to the local coordination and handoff logs.</p><div class="row mt"><a class="plain" href="/api/v1/sources?shift=${shift}" target="_blank" rel="noopener">Provenance JSON</a> · <a class="plain" href="/agents" target="_blank" rel="noopener">Agent catalog</a></div></section>`
   );
 }
 
@@ -539,13 +642,13 @@ function chain(ids) {
       ? ids
           .map((k) => {
             const j = job(k),
-              p = part(k);
+              p = currentMaterials().find((x) => x.id === k);
             if (D.completed[k])
               return `<div class="node"><span>SOI ${k} · ${date(D.completed[k], true)}</span>${badge("Completed", "green")}</div>`;
             return j
               ? `<button class="node" data-job="${k}"><span>${k} · ${j.title}</span>${status(j)}</button>`
               : p
-                ? act(k + " · " + p.name, "part:" + k, "btn", "box")
+                ? act(k + " · " + p.name, "impact:" + k, "btn", "box")
                 : act(k, "air:" + k, "btn", "plane");
           })
           .join("")
@@ -570,13 +673,32 @@ function openPanel(name, body, subtitle = "") {
   drawer.querySelector("button").focus();
   labelTables();
 }
+function observationCard(j, t) {
+  const r = t.rows.find((x) => x.soi === j.soi);
+  const impacts = t.materials.filter((p) => p.soi === j.soi);
+  if (!r && !impacts.length) return "";
+  const alerts = r ? isAttention(r) : impacts.some((p) => p.active);
+  return `<section class="observation ${alerts ? "attention" : ""}"><div class="between"><b>Tracker · ${date(t.asof, true)} UTC</b>
+    ${r ? badge(r.state, r.state === "Confirmed" ? "green" : alerts ? "red" : "blue") : badge("Observation", "blue")}</div>
+    ${r?.reason ? `<span>${r.reason}</span>` : ""}
+    ${r?.observed ? `<span>Finished ${r.finished.slice(11, 16)} · Confirmed ${r.observed.slice(11, 16)}</span>` : ""}
+    ${impacts.map((p) => `<span>${p.id} · ${p.part_number} · ${p.name} · ECD ${estimateText(p)} · ${p.ecd_state}</span>`).join("")}
+    ${r?.state === "Blocked" ? "<b>Blocked. Check with the lead before starting.</b>" : ""}
+    <small>Provisional observations leave the opening plan unchanged.</small>
+    ${r && alerts ? act("Intervene", "intervene:" + j.soi, "plain", "flag") : ""}</section>`;
+}
 function partDetail(p) {
-  return `<div class="issue"><h3>${ico("box")} ${p.id} · ${p.name}</h3><p>${p.part_number} · Line ${p.line_number} · SOI ${p.soi}<br>${p.late} h past need. ECD ${date(p.ecd, true)} · ${p.ecd_state}. No confirmed receipt.</p>${act("Simulate receipt now", "scenario:" + p.id, "btn", "trend")}</div>`;
+  return `<div class="issue"><h3>${ico("box")} ${p.id} · ${p.name}</h3><p>${p.part_number} · Line ${p.line_number} · SOI ${p.soi}<br>At cutoff · ${needText(p)}. ECD ${estimateText(p)} · ${p.ecd_state}. Receipt unconfirmed at cutoff.</p>${act("Simulate receipt at cutoff", "scenario:" + p.id, "btn", "trend")}</div>`;
 }
 async function inspect(k) {
   const j = job(k);
   if (!j) return;
-  const result = await api("jobs/" + k);
+  stopClock();
+  const [result, t] = await Promise.all([
+    api("jobs/" + k),
+    readTracker(elapsed),
+  ]);
+  progress = t;
   if (result.revision !== D.revision)
     throw Error("Schedule changed. Refresh this view.");
   openPanel(
@@ -591,6 +713,7 @@ async function inspect(k) {
          .join("")}`
      : ""
  }
+ ${observationCard(j, t)}
  ${handoffPanel(j)}
  <h3>Why this priority?</h3><p>${j.aircraft} carries ${j.rate} units per late hour. ${j.downstream.length} later operations depend on this job. Priority reflects the rate, then the number of dependent jobs, then timing. It does not override safety or locks.</p>
  <h3>Predecessors</h3>${chain(j.parents)}<h3>Direct successors</h3>${chain(j.children)}
@@ -646,7 +769,7 @@ function showHelp() {
     `<h3>Start with your role</h3><p>Leads use Dispatch to see the next shift. Mechanics use My work to check their crew and report issues. Quality checks inspection gates. Supply chain traces shortages. Engineering reviews feedback and requests details.</p>
  <h3>What am I looking at?</h3><p>${helpShift} The clock is fixed to a synthetic shift. “This shift” is a verified booking, not evidence of completion. “Forecast” is future work. “Blocked” means unplaced.</p>
  <h3>Which job matters most?</h3><p>${helpRate} A missing release makes the fleet total unknown.</p>
- <h3>How does a shift close?</h3><p>The opening snapshot freezes the dispatch list and crew. Shift tracker shows provisional progress and new material issues without changing that plan. Switch to the next snapshot to see the confirmed delta in Performance. Only verified completions count, and new or missing rows do not earn credit.</p><h3>Find evidence</h3><p>Press / to search. Select an operation to follow predecessor links or submit a report. Ask FOCUS traces IDs in this snapshot. Escape closes a panel.</p>
+ <h3>What identifies a job?</h3><p>SOI means Shop Order Identifier. Each SOI is one job. ETRAC links a part and its estimated arrival (ECD) to the affected line and SOI. Review the history under Supply chain.</p><h3>How does a shift close?</h3><p>The opening snapshot freezes the dispatch list and crew. Shift tracker shows provisional progress and new material issues without changing that plan. Switch to the next snapshot to see the confirmed delta in Performance. Only verified completions count, and new or missing rows do not earn credit.</p><h3>Find evidence</h3><p>Press / to search. Select an operation to follow predecessor links or submit a report. Ask FOCUS traces IDs in this snapshot. Escape closes a panel.</p>
  ${scoreDetails()}<p><b>Synthetic data only.</b> Role views are demonstrations, not access controls. Never enter real records or personal details.</p>`,
   );
 }
@@ -737,26 +860,41 @@ function find() {
 }
 function matches(x) {
   const q = x.trim().toLowerCase();
+  const terms = q.split(/\s+/);
+  const contains = (fields) =>
+    terms.every((w) => fields.join(" ").toLowerCase().includes(w));
   const ids = [
     ...D.fleet
       .filter((a) => q && a.id.toLowerCase().includes(q))
       .map((a) => a.id),
-    ...D.parts
+    ...currentMaterials()
       .filter(
         (p) =>
           q &&
-          [p.name, p.id, p.part_number, p.soi, p.line_number]
-            .join(" ")
-            .toLowerCase()
-            .includes(q),
+          contains([
+            p.name,
+            "ETRAC",
+            p.id,
+            p.part_number,
+            "SOI",
+            p.soi,
+            "Line",
+            p.line_number,
+          ]),
       )
       .map((p) => p.id),
     ...D.jobs
       .filter((j) =>
-        [j.title, j.team, j.aircraft, j.id, j.line_number, j.soi, ...j.crew]
-          .join(" ")
-          .toLowerCase()
-          .includes(q),
+        contains([
+          j.title,
+          j.team,
+          j.aircraft,
+          "SOI",
+          j.soi,
+          "Line",
+          j.line_number,
+          ...j.crew,
+        ]),
       )
       .map((j) => j.id),
   ];
@@ -767,8 +905,8 @@ function matches(x) {
 function ask(k) {
   openPanel(
     "Ask FOCUS",
-    `<p class="muted">Evidence guide · Uses this synthetic revision only. Select a link to inspect the source record.</p><div id="conversation"></div>
- <div class="suggestions">${["Top blockers", "Late parts", "Explain score"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
+    `<p class="muted">Evidence guide · Synthetic opening plan at ${clockText(0)}. ${withObservations() ? "Includes observations through " + clockText(elapsed) + "." : "Open Shift tracker for intrashift questions."} Select a link to inspect a source record.</p><div id="conversation"></div>
+ <div class="suggestions">${[...(withObservations() ? ["Shift progress"] : []), "Top blockers", "Late parts", "Explain score"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
  <form id="ask"><div class="row"><input name="question" placeholder="Why is WO-4111 blocked?" aria-label="Ask about work" required maxlength="500"><button class="btn primary" aria-label="Send question">${ico("send")}</button></div><p class="error" role="alert"></p></form>`,
   );
   conversation();
@@ -779,14 +917,23 @@ function conversation() {
   $("#conversation").innerHTML = chat
     .map(
       ([q, r]) =>
-        `<div class="question">${esc(q)}</div><p>${esc(r.answer)}</p>${chain(r.links)}<small>Source · ${esc(r.source)} · ${r.revision}</small>`,
+        `<div class="question">${esc(q)}</div><p>${esc(r.answer)}</p>${chain(r.links)}<small>Source · ${esc(r.source)} · ${date(r.asof, true)} UTC · ${r.revision}</small>`,
     )
     .join("");
   drawer.scrollTop = drawer.scrollHeight;
 }
 async function query(q) {
-  if (["Top blockers", "Late parts", "Explain score"].includes(q)) context = "";
-  const r = await api("ask", { question: q, context });
+  if (
+    ["Shift progress", "Top blockers", "Late parts", "Explain score"].includes(
+      q,
+    )
+  )
+    context = "";
+  const r = await api("ask", {
+    question: q,
+    context,
+    ...(withObservations() ? { elapsed } : {}),
+  });
   context = r.context;
   chat.push([q, r]);
   if ($("#ask")) {
@@ -887,6 +1034,13 @@ async function action(s) {
     trackState = v;
     return render();
   }
+  if (k === "supply") {
+    supplyReading = v === "tracker";
+    return render();
+  }
+  if (k === "impact") return impactPanel(v);
+  if (k === "supplyreport")
+    return reportImpact(currentMaterials().find((p) => p.id === v));
   if (k === "detail") return inspect(v);
   if (k === "play") return toggleClock();
   if (k === "delta") return showDelta(v);
@@ -934,7 +1088,6 @@ async function action(s) {
         ),
     );
   else if (k === "scenario") return scenario(v);
-  else if (k === "part") return inspect(part(v).job);
   else if (k === "print") return window.print();
   else if (k === "ticket") {
     reviews = await api("reviews");
@@ -1169,9 +1322,9 @@ function scenario(k) {
   const p = part(k),
     s = p.scenario;
   openPanel(
-    "If " + k + " arrived now",
+    "If " + k + " arrived at cutoff",
     `<div class="notice">${ico("shield")} Independently verified simulation · Frozen plan unchanged</div>
- <h3>${p.name} · ${p.aircraft}</h3><p>Assume one confirmed receipt at ${D.cutoff.slice(11, 16)} and solve the fleet again with the same protected commitments. The supplier ETA is not a receipt.</p>
+ <h3>${p.name} · ${p.aircraft}</h3><p>Assume one confirmed receipt at ${D.cutoff.slice(11, 16)} and solve the fleet again with the same protected commitments. The ECD only estimates arrival.</p>
  ${details({ "Current release": "Unknown", "Simulated release · UTC": date(s.release, true), "Simulated aircraft cost": fmt(s.cost) + " units", "Known releases": s.coverage + " of " + D.fleet.length, "Protected assignments kept": s.protected_kept, "Changed shift bookings": s.displaced.length })}
  <p>Unresolved finishes prevent a fleet savings claim.</p>
  <h3>Other releases delayed or lost</h3>${chain(s.moved_later)}
@@ -1398,10 +1551,8 @@ async function refreshTracker() {
   const n = ++trackGen;
   $("#when").textContent = clockText(elapsed);
   try {
-    const t = await api("tracker?elapsed=" + elapsed);
+    const t = await readTracker(elapsed);
     if (n !== trackGen || page !== "tracker") return;
-    if (t.plan_id !== D.frozen.id || t.revision !== D.revision)
-      throw Error("Plan changed. Reload to inspect.");
     progress = t;
     const rows = t.rows.filter(
       (r) =>
@@ -1436,7 +1587,7 @@ async function refreshTracker() {
  </div>
  <div class="grid split"><section class="panel chart">${paceChart(rows)}</section>
  <section class="panel teamPace"><div class="between"><h2>All teams</h2><small>Confirmed / due</small></div>
- ${t.teams.map((r) => `<button class="paceTeam" data-action="trackteam:${r.team}"><div class="between"><b>${r.team}</b><span>${r.confirmed} / ${r.due} · <strong class="${r.late ? "negative" : "positive"}">${r.late} late</strong></span></div><div class="track"><div style="width:${(100 * (r.due - r.late)) / (r.due || 1)}%;background:${r.late ? "#e69c31" : "#129878"}"></div></div></button>`).join("")}</section></div>
+ ${t.teams.map((r) => `<button class="paceTeam" data-action="trackteam:${r.team}"><div class="between"><b>${r.team}</b><span>${r.confirmed_due} / ${r.due} · <strong class="${r.late ? "negative" : "positive"}">${r.late} late</strong></span></div><div class="track"><div style="width:${(100 * (r.due - r.late)) / (r.due || 1)}%;background:${r.late ? "#e69c31" : "#129878"}"></div></div></button>`).join("")}</section></div>
  <section class="panel tablepanel mb"><div class="between toolbar"><h2>${trackState === "All" ? "Frozen assignments" : trackState} <span class="count">${visible.length}</span></h2><small>${date(t.asof, true)} UTC · Ranked by exposure</small></div>
  ${table(
    ["Operation", "Frozen crew", "Due UTC", "Progress", "Reason / evidence", ""],
@@ -1465,26 +1616,30 @@ function intervene(key) {
   stopClock();
   report(key);
   const row = progress.rows.find((r) => r.job === key);
-  const p = progress.materials.find((m) => m.job === key && m.active);
-  const kind = p ? "Material" : row.reason ? "Precedence" : "Access";
+  const impacts = progress.materials.filter((m) => m.job === key && m.active);
+  const kind = impacts.length
+    ? "Material"
+    : row.reason
+      ? "Precedence"
+      : "Access";
   $("#report [name=kind]").value = kind;
   if (kind === "Precedence")
-    $("#report [name=related]").value = job(key).parents[0] || "";
+    $("#report [name=related]").value = row.waiting_for[0] || "";
   $("#report textarea").value =
-    `${clockText(elapsed)} · ${key} · ${row.reason || row.late_minutes + " minutes past due"}. ${p ? materialText(p) : "Please check progress and dependencies."}`;
+    `${clockText(elapsed)} · ${key} · ${row.reason || row.late_minutes + " minutes past due"}. ${impacts.length ? impacts.map(materialText).join(" / ") : "Please check progress and dependencies."}`;
   updateRoute();
 }
 function materialText(p) {
-  return `${p.part_number} · Line ${p.line_number} · SOI ${p.soi} · ECD ${date(p.ecd, true)}`;
+  return `${p.part_number} · Line ${p.line_number} · SOI ${p.soi} · ECD ${estimateText(p)}`;
 }
 function materialLog(rows, name = "ETRAC at planning cutoff") {
   return (
     `<section class="panel tablepanel mt"><div class="between toolbar"><h2>${name}</h2><small>Latest known per impact · UTC</small></div>` +
     table(
-      ["ETRAC / part", "Line", "SOI · Job", "ECD", "State", "Recorded"],
+      ["ETRAC / part", "Line", "SOI · Task", "ECD", "State", "Recorded"],
       rows.map(
         (p) =>
-          `<tr><td>${p.id} · ${p.name}<small>${p.part_number}</small></td><td>${p.line_number}</td><td>${job(p.job) ? act(p.job, "detail:" + p.job, "plain") : p.job}</td><td>${date(p.ecd, true)}</td><td>${badge(p.ecd_state, p.active ? (p.ecd_state === "Past ECD" ? "red" : "orange") : "green")}<small>${p.status}</small></td><td>${date(p.recorded_at, true)}</td></tr>`,
+          `<tr><td>${act(p.id, "impact:" + p.id, "plain")} · ${p.name}<small>${p.part_number}</small></td><td>${p.line_number}</td><td>${job(p.job) ? act(p.job, "detail:" + p.job, "plain") : p.job}</td><td>${estimateText(p)}</td><td>${badge(p.ecd_state, p.active ? (p.ecd_state === "Past ECD" ? "red" : "orange") : "green")}<small>${p.status}</small></td><td>${date(p.recorded_at, true)}</td></tr>`,
       ),
     ) +
     "</section>"

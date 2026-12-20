@@ -1,6 +1,7 @@
 """Optional Playwright acceptance suite. Uses its own temporary review store."""
 
 import os
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
@@ -101,6 +102,29 @@ def exercise(browser, url):
     expect(loc("#drawer")).to_contain_text("PK-108")
     page.keyboard.press("Escape")
     page.keyboard.press("/")
+    loc("#finder input").fill("SOI WO-4186 line 0205")
+    click("#matches .node")
+    expect(loc("#drawer")).to_contain_text("Shop Order Identifier (SOI)")
+    expect(loc("#drawer .observation")).to_contain_text("PK-613")
+    expect(loc("#drawer .observation")).to_contain_text("Blocked")
+    page.keyboard.press("Escape")
+    expect(loc("#supplyBoard")).not_to_contain_text("PK-613")
+    click('[data-action="supply:tracker"]')
+    expect(loc("#supplyBoard")).to_contain_text("PK-613")
+    expect(loc("#supplyBoard")).to_contain_text("Past ECD")
+    click('[data-action="impact:PK-317"]')
+    expect(loc("#drawer")).to_contain_text("Mar 18 · 19:00")
+    expect(loc("#drawer")).to_contain_text("Mar 19 · 01:00")
+    page.keyboard.press("Escape")
+    click('[data-action="supplyreport:PK-613"]')
+    expect(loc("#route")).to_contain_text("Supply chain")
+    expect(loc("#report textarea")).to_have_value(
+        re.compile(".*PN-8613.*Line 0205.*SOI WO-4186.*")
+    )
+    page.keyboard.press("Escape")
+    click('[data-action="supply:opening"]')
+    expect(loc("#supplyBoard")).not_to_contain_text("PK-613")
+    page.keyboard.press("/")
     loc("#finder input").fill("WO-4111")
     click("#matches .node")
     expect(loc("#drawer")).to_contain_text("PK-108")
@@ -114,10 +138,17 @@ def exercise(browser, url):
     go("tracker")
     expect(loc("#tracking")).to_contain_text("PK-613")
     expect(loc("#tracking")).to_contain_text("180 minutes outstanding")
+    click(".ask")
+    click('[data-action="query:Shift progress"]')
+    expect(loc("#conversation")).to_contain_text("31 confirmed")
+    loc("#ask input").fill("Which SOI is impacted by PN-8613?")
+    loc("#ask input").press("Enter")
+    expect(loc("#conversation")).to_contain_text("SOI WO-4186")
+    page.keyboard.press("Escape")
     click('[data-action="intervene:WO-4186"]')
     expect(loc("#route")).to_contain_text("Supply chain")
     expect(loc("#report textarea")).to_have_value(
-        __import__("re").compile(".*Line 0205.*SOI WO-4186.*")
+        re.compile(".*Line 0205.*SOI WO-4186.*")
     )
     click("#report button")
     expect(loc(".entry p")).to_contain_text("PK-613")

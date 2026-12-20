@@ -87,3 +87,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python -m unittest test_shift_cycle -v` (14) and both `python -m unittest -q` and `python -O -m unittest -q` (58 each). Reopening SQLite reproduces the original plan. Conflicting captures, corrupt payloads, duplicate observations, future evidence and invalid cutoffs fail. Missing or mismatched completion evidence withholds the score. Self-reports cannot change it.
 - PASS `python audit_report.py results/verified/report.json --files` (21 matched paths). This audits the earlier benchmark, without remeasuring it or including the new dashboard in its timing.
 - Next expose as-of ETRAC history, support day-only estimates, keep multiple blocking parts visible, and replay the same shift IDs through agent clients.
+
+## As-of material and agent evidence 6e8b8828c7766e5168523db06b57bd6754f95280
+
+- PASS `python -m unittest -q` (62) and `ruff check *.py`. Day-only ECDs respect the site date. A received impact does not clear another SOI for the same part, and multiple open impacts on one SOI are retained. The 10:00 estimate revision is invisible until 10:10.
+- PASS `python check_acp.py` and `python check_mcp.py` with the optional SDKs. ACP returned the part, line, SOI and ECD. MCP retrieved the same identifier for the day baseline, noon tracker and night closeout. The optional MCP SDK still emitted the previously noted settings warning.
+- Next exercise supply-chain history, a combined SOI and line search, provisional job details and the intrashift assistant from a browser.
