@@ -177,3 +177,15 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python -m unittest -q` (84), `ruff check *.py` and `python check_acp.py` with the optional SDK. Day coverage and per-position summaries, third-shift attribution, scoped provisional priorities, credited shift lookups and exact SOI history were checked.
 - FAIL `python check_mcp.py` on the new structured client assertion. Discovery worked and the original text responses passed. The SDK provided no structured object for a bare dictionary return type. The test failed before checking the mechanic history and score objects.
 - Next declare the response object type explicitly on all six read-only tools and re-run both clients, preserving the text and structured checks.
+
+## Structured client check 255664db74561f657ff57d377f888d2e76d07806
+
+- PASS `python check_mcp.py` with mcp 1.29.0 and `python check_acp.py` with the optional Agent Communication Protocol SDK. Read-only discovery now identifies 6 MCP tools, 2 resources and 3 templates. Confirmed structured responses for assigned crew, the off-shift history, scoped intervention list and a full credited day of closed shifts. The text checks for the graph and both source lookups also passed.
+- Next verify the scale evidence links and make incomplete credit periods obvious on the phone.
+
+## Three-shift 50k results ebdb8f02c9df3a39e9548225edbec07d38544b23
+
+- PASS `python benchmark.py --three-shift --out results/rotation-control && python audit_report.py results/rotation-control/report.json --files`, then `python benchmark.py --three-shift --experience --out results/rotation-crew && python audit_report.py results/rotation-crew/report.json --files`. PASS `python audit_crews.py results/rotation-control results/rotation-crew > results/rotation-comparison.json` and `python audit_closures.py results/rotation-crew > results/rotation-closures.json`. Compare with `evidence/rotation-*.json`. Timings vary across runs. Other local testing overlapped portions of these trials.
+- All 42 paths passed. Each active shift uses a distinct roster with 146 mechanics and 12 inspectors. At the initial cut 50,000 jobs were placed, all 30 aircraft had modeled release dates, and the selected order cost 4,828,185 versus 6,130,275 units. The initial peak was 1,157 jobs per credit date. Incomplete cuts retain unknown fleet totals. Both fallback paths include the original failed attempt.
+- On 71,265 synthetic labor-clock entries, crew selection changed 76 assignments for the initial and quiet cuts and 81 on each remaining cut. No task time, protected assignment, finish or penalty changed. All 365 entries on each of six prior boards reconciled to raw observations. Third shift at 22:00 Jan 1 was credited to Jan 2. Worst ordinary boards were 15.3267 s for the control and 22.6768 s with experience. The latter forecast took 26.6640 s. See RESULTS.md for the distinct initial, recovery and in-cycle timings.
+- Next verify the received evidence on the scale view and preserve the original control browser gates.

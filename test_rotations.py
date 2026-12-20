@@ -76,3 +76,80 @@ class Rotations(unittest.TestCase):
                 ]
                 with self.assertRaises(ValueError):
                     verify(c, replace(plan, work=bad))
+
+
+class ReferenceEvidence(unittest.TestCase):
+    def test_three_shift_control_and_staffing_evidence(self):
+        import json
+        from audit_report import audit
+        from copy import deepcopy
+
+        root = Path(__file__).parent / "evidence"
+
+        def read(name):
+            return json.loads((root / ("rotation-" + name + ".json")).read_bytes())
+
+        control, staffed = read("control"), read("crew")
+        results = {r["scene"]: r for r in read("comparison")}
+        for report in (control, staffed):
+            self.assertLessEqual(audit(report), 900)
+            row = report["rows"][0]
+            self.assertEqual(
+                (row["penalty"], row["count_first_penalty"]), (4828185, 6130275)
+            )
+            self.assertEqual(
+                (row["next_shift"], row["shift"]["peak_credited_day"]), (365, 1157)
+            )
+            for key, value in (
+                ("credit_date", "2031-01-01"),
+                ("opening", "2031-01-02T22:00+00:00"),
+                ("shift_number", 1),
+            ):
+                bad = deepcopy(report)
+                for r in bad["rows"]:
+                    if r["scene"] == "quiet":
+                        r["shift"][key] = value
+                with self.assertRaisesRegex(ValueError, "attribution"):
+                    audit(bad)
+        for a, b in zip(control["rows"], staffed["rows"], strict=True):
+            r = results[b["scene"]]
+            self.assertEqual(b["experience"]["transactions"], 71265)
+            self.assertEqual(b["experience"]["changed"], r["crew_changes"])
+            self.assertEqual(r["compared"], b["planned"])
+            self.assertTrue(
+                all(
+                    r[k] == 0
+                    for k in (
+                        "slot_changes",
+                        "finish_changes",
+                        "penalty_changes",
+                        "protected_changes",
+                    )
+                )
+            )
+            for key in (
+                "source",
+                "decisions",
+                "open",
+                "penalty",
+                "covered",
+                "planned",
+                "shift",
+            ):
+                self.assertEqual(a[key], b[key])
+        rows = read("closures")
+        self.assertEqual([x["shift_number"] for x in rows], [2, 3, 1, 2, 3, 1])
+        for i, r in enumerate(rows):
+            receipt = next(
+                x
+                for x in staffed["rows"]
+                if x["scene"] == r["previous_scene"] and x["mode"] == "full"
+            )
+            self.assertEqual(r["credit_date"], receipt["shift"]["credit_date"])
+            self.assertEqual(r["board"], receipt["board"])
+            self.assertEqual(
+                (r["protected_earned"], r["planned"], r["planned_minutes"]),
+                (8, 365, 33210),
+            )
+            if i:
+                self.assertEqual(rows[i - 1]["next_plan_id"], r["plan_id"])
