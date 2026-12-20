@@ -1,4 +1,4 @@
-"""Audit invariants on permuted copies of one report. Timings here are not new measurements."""
+"""Reproduce recorded statistics and exercise audit failures with permuted fixtures."""
 
 import json
 import unittest
@@ -20,6 +20,18 @@ class SeriesChecks(unittest.TestCase):
             for n in range(0, len(rows), 3):
                 rows[n : n + 3] = rows[n + offset : n + 3] + rows[n : n + offset]
             self.series.append(trial)
+
+    def test_reproduce_three_measured_trials(self):
+        evidence = Path(__file__).parent / "evidence"
+
+        def read(name):
+            return json.loads((evidence / f"render-{name}.json").read_bytes())
+
+        result = compare([read(s) for s in ("verified", "1", "2")])
+        self.assertEqual(result, read("series"))
+        self.assertEqual(result["ordinary"]["n"], 45)
+        self.assertEqual(result["in_cycle_fallback"]["n"], 6)
+        self.assertLessEqual(result["ordinary"]["board_s"]["max"], 900)
 
     def test_matched_positions_and_classes(self):
         r = compare(self.series)

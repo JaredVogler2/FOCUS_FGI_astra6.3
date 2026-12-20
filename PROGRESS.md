@@ -269,3 +269,20 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `FGI_SCREENSHOTS=results/screens python check_ui.py`. Checked the default three-shift summary, switched to the 12-hour control and back, and exercised all 16 layouts across seven widths. The four screenshots in the README are direct Chromium captures of this temporary synthetic exercise.
 - PASS `python audit_report.py results/render-1/report.json --files` for the first order rotation at b9cb41f34103817bc5ec85d611e3538485a9fd3f. The highest observed board time was 32.9601 seconds on an ordinary fallback. Other local browser work overlapped this run. The second rotation is in progress.
 - Next confirm equality across all three sets of 21 paths. Document the distribution including the slowest ordinary fallback, initial builds and exceptional recoveries.
+
+## Three measured order rotations
+
+- PASS at 77efe79b10a23ae0b0924b7e93754daa2431bfe6 for `python check_readiness.py --out results/render-verified` and at b9cb41f34103817bc5ec85d611e3538485a9fd3f for `python check_readiness.py --out results/render-1 --order-offset 1` and `python check_readiness.py --out results/render-2 --order-offset 2`. No path was discarded.
+- PASS using the series auditor introduced at 77fd5f052bd5631ef6a15033a874e9ad8ebab45b with `python audit_series.py results/render-verified/report.json results/render-1/report.json results/render-2/report.json --files > results/render-series.json`. All 63 paths matched the corresponding source and result evidence. Each scenario and method ran in all three positions. See [measurements](RESULTS.md).
+- All 45 ordinary paths rendered and checked all 365 assignments on desktop and phone. Median 15.2420 s, worst 32.9601 s, worst verified forecast 35.4572 s. The six in-cycle fallbacks count toward these figures. The nine initial builds and nine exceptional recoveries are reported separately. Local replay excludes any live system or physical device delay.
+- Next test the typed API and timed delivery through the actual workspace navigation on a fresh database.
+
+## Typed API f17c4dfa432c079b0d54986a8ac0f80a592ab1fa
+
+- PASS `python -m unittest test_contracts -q` (3), `python check_contracts.py` (133 responses) and `FGI_REFERENCE=results/render-verified python check_contracts.py` (134). Both optional runs rejected the empty crew and customer cost disclosure fixtures. Validated 28 operations and 25 schema components using jsonschema 4.26.0. No live system is connected.
+- Next validate the MCP source manifest against the same frozen plan and test desktop and phone delivery.
+
+## Application traversal 333bf052270dc64e868307b8c61bb8231e871753
+
+- PASS `python -c 'from check_delivery import inspect, Path; inspect(Path("results/render-verified"),lambda:0)'` on the saved three-shift files. This was an untimed navigation check. Each layout checked the full 52-SOI roster and CSV, tracker, priorities, supply, closed score and every cell of seven 365-assignment lead boards.
+- Started `python check_delivery.py --out results/complete-delivery` at the same revision. Next audit the additional wall clock from source generation through the last application check, independently of the ordinary cycle results.

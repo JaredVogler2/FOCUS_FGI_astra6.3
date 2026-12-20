@@ -1,5 +1,36 @@
 # Reference measurements
 
+## 15-minute readiness check
+
+**45 of 45 ordinary cycles passed on local synthetic inputs.** Three independent trials used the same 30 aircraft, 50,000 initial jobs, 71,265 posted clock transactions, protected assignments and three-shift calendar. Each refresh method ran in each position exactly once per scenario. All 63 paths agreed on the corresponding source and result evidence across trials. Every cut rendered all 365 lead assignments in both browser contexts.
+
+|From cutoff or first pull, whichever comes first|Median seconds|Slowest seconds|
+|---|---:|---:|
+|Input read, normalization and cache validation|1.548|5.277|
+|Verified file after planning, independent verification and readback|13.296|29.931|
+|Desktop HTML, paint and complete cell check|14.061|31.633|
+|Phone HTML, paint and complete cell check following desktop|**15.242**|**32.960**|
+|Separately verified forecast publication|16.161|35.457|
+
+Times are cumulative, so do not add the rows. Both the slowest board and forecast occurred during an ordinary incremental refresh that detected invalid cache evidence. The failed attempt and complete rebuild used the original clock. Six ordinary cycles required this fallback. The other 18 runs were initial builds and exceptional cold recoveries, measured separately.
+
+|Path or class|Samples|Median board|Maximum board|Median forecast|Maximum forecast|
+|---|---:|---:|---:|---:|---:|
+|Full, ordinary|15|15.242|20.844|16.293|23.276|
+|Incremental, ordinary|15|15.354|32.960|16.161|35.457|
+|Verified reuse, ordinary|15|14.895|18.242|16.045|19.739|
+|Forced fallback, included above|6|16.888|32.960|18.168|35.457|
+|Initial build, separate|9|16.532|18.641|17.717|20.156|
+|Cold recovery, separate|9|16.286|20.352|17.635|22.376|
+
+The measured inputs are local files. Browser checks use Chromium over loopback with a clean desktop and phone context for each board. No live source, authentication, external network, physical device or release-approval latency is included. Other local testing overlapped parts of the trials. The samples do not establish which path would be faster in production or guarantee live readiness.
+
+Check [all distributions by cut, mode and position](evidence/render-series.json) against the three raw runs using
+
+```sh
+python audit_series.py evidence/render-verified.json evidence/render-1.json evidence/render-2.json | cmp - evidence/render-series.json
+```
+
 ## Three-shift exercise
 
 All measurements use synthetic local sources with Python 3.12.14. [Browser receipts](evidence/render-verified.json) contain four-decimal timings, counts, source hashes, output hashes and fallback records. [Progress](PROGRESS.md) pins each tested commit. Use `python audit_report.py evidence/render-verified.json` to check the receipts. Regenerate the run and add `--files` to verify the actual files, including the complete cell digest.
@@ -28,7 +59,7 @@ There were 365 assignments on every lead board. Comparing the previous forecast 
 
 [Six adjacent closeouts](evidence/rotation-closures.json) separately reconcile the previous **frozen** 365 assignments and 33,210 person-minutes against the next source cutoff. Credit follows the original shift. Sparse exercise completions are unsuitable for personnel assessment. The role exercise in [WORKSPACE.md](WORKSPACE.md) illustrates intrashift intervention and the performance calculation.
 
-### Verified readiness
+### First browser trial in detail
 
 For each path the elapsed seconds below are **file / desktop / phone / forecast**, all cumulative from the earlier of first pull and cutoff. A fresh browser context received the complete board on local HTTP, waited for fonts and paint and checked every cell, clipping, width and reachability of the final SOI and crew. Desktop was checked first at 1440 × 920, then phone at 390 × 844. The board timer stopped only after both. Forecast publication and readback followed. The source fixture, browser engine and empty delivery service were prepared before timing.
 
@@ -47,7 +78,7 @@ All **15 ordinary cycles** passed the local 900-second gate. The slowest board t
 |Initial build|16.512 / 17.933 / 18.641 / 20.156|15.071 / 16.327 / 17.360 / 18.822|15.735 / 17.475 / 18.450 / 19.580|
 |Cold recovery|14.201 / 15.182 / 16.277 / 17.635|13.306 / 14.305 / 14.933 / 15.586|13.134 / 14.076 / 15.029 / 15.840|
 
-Each cell is one observation. File-only runs with [no preference](evidence/rotation-control.json) and [with preference](evidence/rotation-crew.json) recorded worst ordinary file / forecast times of 15.3267 / 16.7651 and 22.6768 / 26.6640 s, respectively. Other local tests overlapped portions of those trials. Times from different trials cannot isolate the cost of one feature. There is no evidence here of a consistent speed advantage across scenarios. Production transport, source consistency, device performance and release approval remain unmeasured.
+Each cell in the two tables above is one observation from the first trial. File-only runs with [no preference](evidence/rotation-control.json) and [with preference](evidence/rotation-crew.json) recorded worst ordinary file / forecast times of 15.3267 / 16.7651 and 22.6768 / 26.6640 s, respectively. Other local tests overlapped portions of those trials. Times from different trials cannot isolate the cost of one feature. There is no evidence here of a consistent speed advantage across scenarios. Production transport, source consistency, device performance and release approval remain unmeasured.
 
 ## Original 12-hour control
 
