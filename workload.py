@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
 
-from model import Booking, Case, Edge, Job, Person, Rule, Slot
+from model import Holding, Case, Edge, Job, Person, Rule, Slot
 
 BASE = int(datetime(2031,1,1,6,tzinfo=timezone.utc).timestamp()/60)
 SCENES = ("initial","quiet","busy","late","removal","fallback","recovery")
@@ -76,7 +76,7 @@ def normalize(a, raw):
             raise ValueError("duplicate job")
         jobs[k] = Job(a,45 if qa else 90,("qa",) if qa else ("work",)*(1+extra),
                       (Edge(previous),) if linked else (),("stock",) if part else (),
-                      "kit" if tool else "",rework=rework)
+                      "kit" if tool else "",rework=rework,requirements=(("inspect","alternate"),) if qa else ())
         previous = k
     return jobs,events
 
@@ -85,7 +85,7 @@ def assemble(cut,rows,jobs,completed,locks=()):
     slots = []
     allowed = frozenset(r.aircraft for r in rows)
     for shift in range(160):
-        roster = {f"P{n:03}":Person("work" if n<170 else "qa") for n in range(184)}
+        roster = {f"P{n:03}":Person("work") if n<170 else Person("qa",holdings=(Holding("inspect",cut,cut+160*720),)) for n in range(184)}
         for offset in [15,165,330]:
             t = cut+shift*720+offset
             slots.append(Slot(t,t+120,shift,allowed,roster,{"kit":8},

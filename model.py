@@ -25,6 +25,16 @@ class Job:
     latest: int | None = None
     rework: bool = False
     hold: bool = False
+    # Every member needs one intact holding from each group. None = missing census.
+    requirements: tuple[tuple[str,...],...] | None = ()
+
+
+@dataclass(frozen=True)
+class Holding:
+    name: str
+    start: int
+    end: int
+    active: bool = True
 
 
 @dataclass(frozen=True)
@@ -33,6 +43,7 @@ class Person:
     valid_from: int = 0
     valid_until: int = 10**10
     budget: int = 430
+    holdings: tuple[Holding,...] = ()
 
 
 @dataclass(frozen=True)
@@ -123,11 +134,13 @@ def admit(c):
     for j in c.jobs.values():
         require(type(j.minutes) is int and j.minutes > 0 and j.roles and all(j.roles),
                 "demand")
+        if j.requirements is not None:
+            require(all(g and all(g) for g in j.requirements), "certification group")
         for e in j.parents:
-            require(e.kind in {"FS","SS","FF","SF","SAME","OVERLAP","AFTER"}
+            require(type(e.lag) is int and e.kind in {"FS","SS","FF","SF","SAME","OVERLAP","AFTER"}
                     and (len(e.kind) == 2 or not e.lag), "edge")
     for rule in c.rules.values():
-        require(rule.milestone in {"release", "handoff"} and rule.lag >= 0
+        require(type(rule.lag) is int and rule.milestone in {"release", "handoff"} and rule.lag >= 0
                 and (rule.milestone != "release" or rule.lag == 0), "milestone")
         require(rule.curve and rule.curve[0][0] == 0
                 and all(type(x) is int and x >= 0 for pair in rule.curve for x in pair)
@@ -142,4 +155,5 @@ def admit(c):
         require(all(p.pool and p.budget >= 0 and p.valid_from <= p.valid_until
                     for p in s.roster.values()), "person")
         require(all(type(n) is int and n >= 0 for n in s.tools.values()), "tool")
+    require(all(b.crew and len(set(b.crew)) == len(b.crew) for b in c.locks), "invalid lock")
     require(len({b.key for b in c.locks}) == len(c.locks), "duplicate lock")

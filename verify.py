@@ -18,6 +18,20 @@ def verify(c, plan):
     check(len(by_key) == len(plan.work) and not by_key.keys() & plan.blocked.keys()
           and by_key.keys() | plan.blocked.keys() == required.keys()
           and all(plan.blocked.values()), "census")
+    for k, reason in plan.blocked.items():
+        j = c.jobs[k]
+        if required[k].active_constraints or j.hold:
+            check(reason == "hold", "hold reason")
+        elif j.requirements is None:
+            check(reason == "unknown certification requirements", "certification reason")
+        elif any(part not in c.receipts for part in j.parts):
+            check(reason == "parts", "parts reason")
+        elif any(e.parent not in required and e.parent not in c.completed for e in j.parents):
+            check(reason == "external or missing predecessor", "external reason")
+        elif any(e.parent not in by_key and e.parent not in c.completed for e in j.parents):
+            check(reason == "unresolved dependency or cycle", "dependency reason")
+        else:
+            check(reason == "no placement within horizon", "unplaced reason")
     check(all(by_key.get(b.key) == b for b in c.locks), "protected")
     slots = {s.start:s for s in c.slots}
     times = dict(c.completed)
@@ -47,6 +61,12 @@ def verify(c, plan):
             p = s.roster.get(name)
             check(p and p.pool == role and p.valid_from <= b.start
                   and end <= p.valid_until, "qualification")
+            check(j.requirements is not None, "missing certification census")
+            if j.requirements:
+                valid = {h.name for h in p.holdings if h.active and
+                         h.start <= b.start and h.end >= end}
+                check(all(valid.intersection(group) for group in j.requirements),
+                      "certification")
             duties[s.shift,name].append((b.start,end,a,s.end))
     active = Counter()
     population = {}

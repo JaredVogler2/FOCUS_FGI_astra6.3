@@ -64,7 +64,7 @@ class Ledger:
                     (s.roster[name].pool,), (name,), external=True):
                 raise ValueError("external duty")
 
-    def book(self, a, duration, roles, fixed=(), external=False):
+    def book(self, a, duration, roles, fixed=(), external=False, requirements=()):
         s = self.slot
         crew = {}
         new = Counter()
@@ -78,6 +78,11 @@ class Ledger:
                 p = pool[name]
                 if not external and not (p.valid_from <= s.start
                                          and s.start + duration <= p.valid_until):
+                    continue
+                if requirements and any(
+                        not any(h.active and h.name in alternatives and h.start <= s.start
+                                and s.start + duration <= h.end for h in p.holdings)
+                        for alternatives in requirements):
                     continue
                 travel = 0
                 if name in self.last:
@@ -131,6 +136,8 @@ def decode(c, order):
     for k, j in jobs.items():
         if j.aircraft in held or j.hold:
             blocked[k] = "hold"
+        elif j.requirements is None:
+            blocked[k] = "unknown certification requirements"
         elif not c.receipts.issuperset(j.parts):
             blocked[k] = "parts"
         elif any(e.parent not in jobs and e.parent not in times for e in j.parents):
@@ -154,7 +161,7 @@ def decode(c, order):
             k = item[-1]
             j = jobs[k]
             lock = locks.get(k)
-            signature = (j.aircraft, j.minutes, j.roles)
+            signature = (j.aircraft, j.minutes, j.roles, j.requirements)
             end = s.start + j.minutes
             if ((lock and lock.start != s.start) or j.aircraft not in s.allowed
                     or s.start < j.earliest or end > s.end
@@ -165,7 +172,7 @@ def decode(c, order):
                     or not respects(j, s.start, times)):
                 retry.append(item)
                 continue
-            crew = ledger.book(j.aircraft, j.minutes, j.roles, lock.crew if lock else ())
+            crew = ledger.book(j.aircraft, j.minutes, j.roles, lock.crew if lock else (), requirements=j.requirements)
             if not crew:
                 if not lock:
                     failed.add(signature)

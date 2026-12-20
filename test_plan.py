@@ -149,3 +149,65 @@ class Replay(unittest.TestCase):
         self.assertFalse(p.blocked)
         with self.assertRaisesRegex(ValueError,"tool"):
             verify(d,p)
+
+class Adversarial(unittest.TestCase):
+    def test_certification(self):
+        from model import Holding
+        c = pair()
+        t = c.cutoff
+        job = Job("A",requirements=(("a","b"),("c",)))
+        def scenario(certs):
+            roster = {n:Person("work",holdings=certs) for n in ["one","two"]}
+            return replace(c,jobs=dict(c.jobs,a1=job),
+                           slots=tuple(replace(s,roster=roster) for s in c.slots))
+        valid = Holding("c",t,t+90)
+        p = solve(scenario((valid,Holding("b",t,t+90))))
+        self.assertFalse(p.blocked)
+        for certs in [(valid,), (valid,Holding("a",t,t+90,False)),
+                      (valid,Holding("a",t,t+45),Holding("b",t+45,t+90))]:
+            d = scenario(certs)
+            self.assertIn("a1",solve(d).blocked)
+            with self.assertRaisesRegex(ValueError,"certification"):
+                verify(d,p)
+        self.assertIn("a1",solve(replace(c,jobs=dict(c.jobs,a1=Job("A",requirements=None)))).blocked)
+
+    def test_reject_malformed_locked_predecessor(self):
+        c = pair()
+        with self.assertRaisesRegex(ValueError,"protected"):
+            solve(replace(c,locks=(Booking("a2",c.cutoff,("one",)),)))
+
+    def test_corruptions(self):
+        c = pair()
+        p = solve(c)
+        first,second,last = p.work
+        for corrupt,reason in [
+            ([first,second,replace(last,start=first.start)],"overlap"),
+            ([first,second,replace(last,start=first.start,crew=("two",))],"activation"),
+            ([replace(first,crew=("one","one")),second,last],"crew size"),
+            ([first,second,last,last],"census"),
+        ]:
+            with self.assertRaisesRegex(ValueError,reason):
+                verify(c,replace(p,work=corrupt))
+        q = solve(example(0))
+        q.blocked["c"] = "no placement within horizon"
+        with self.assertRaisesRegex(ValueError,"hold reason"):
+            verify(example(0),q)
+
+    def test_concurrent_and_signed(self):
+        c = pair()
+        r = {str(i):Person("work") for i in range(5)}
+        for kind,lag in [("SAME",0),("OVERLAP",0),("FS",-90)]:
+            d = replace(c,slots=tuple(replace(s,roster=r) for s in c.slots),
+                        jobs=dict(c.jobs,a2=Job("A",parents=(Edge("a1",kind,lag),))))
+            p = solve(d)
+            times = {b.key:b.start for b in p.work}
+            self.assertEqual(times["a1"], times["a2"])
+            verify(d,p)
+
+    def test_station_bounds(self):
+        c = pair()
+        for j in [Job("B",earliest=c.slots[-1].start+1),Job("B",latest=c.cutoff+89)]:
+            d = replace(c,jobs=dict(c.jobs,b=j))
+            self.assertIn("b",solve(d).blocked)
+            with self.assertRaisesRegex(ValueError,"calendar"):
+                verify(d,solve(c))
