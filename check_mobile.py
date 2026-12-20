@@ -199,6 +199,33 @@ def mobile(browser, url, engine, width):
     loc('[data-manage="date"]').fill("2031-03-20")
     expect(loc("#performanceResults")).to_contain_text("No closed shift")
     expect(loc(".gauge")).to_have_count(0)
+    for day, expected, score in [
+        ("2031-03-17", "Sunday 22:00 → Monday credit", "75.0"),
+        ("2031-03-13", "Wednesday 22:00 → Thursday credit", "78.6"),
+    ]:
+        page.goto(url + "?period=day&date=" + day + "&duty=3#performance")
+        expect(loc(".closed")).to_contain_text(expected)
+        expect(loc("#selectedCloses tbody tr")).to_have_count(1)
+        expect(loc("#selectedCloses")).to_contain_text(expected)
+        expect(loc(".gauge strong")).to_have_text(score)
+        fits()
+    page.goto(url + "?shift=night&elapsed=0#tracker")
+    expect(loc("#when")).to_have_text("22:00 UTC")
+    expect(loc(".title")).to_contain_text("Tuesday 22:00 → Wednesday credit")
+    expect(loc("#tracking")).to_contain_text("Confirmed")
+    page.reload()
+    expect(loc("#scrub")).to_have_value("0")
+    fits()
+    page.goto(url + "?work=impact&elapsed=0#priorities")
+    expect(loc('[data-manage="priorityStatus"]')).to_have_value("If missed")
+    tap('[data-action="miss:WO-4100"]')
+    expect(loc("#drawer")).to_contain_text("protected commitment")
+    fits()
+    close()
+    tap('[data-action="miss:WO-4120"]')
+    expect(loc("#drawer")).to_contain_text("+3,360 units")
+    fits()
+    close()
     assert not errors, errors
     page.close()
     print(

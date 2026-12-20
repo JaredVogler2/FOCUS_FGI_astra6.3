@@ -21,6 +21,13 @@ let perfResult = null,
 let directorySearch = "",
   directoryTeam = "",
   rosterShift = "on";
+const priorityViews = {
+  open: "Open priorities",
+  attention: "Needs attention",
+  impact: "If missed",
+  assigned: "This shift",
+  blocked: "Blocked at cutoff",
+};
 const scopeNames = {
   fgi: "All FGI",
   mbu: "MBU",
@@ -30,6 +37,16 @@ const scopeNames = {
 const shiftOrdinal = (n) => ["", "1st", "2nd", "3rd"][n];
 function creditLabel(x) {
   return date(x.credit_date) + " · " + shiftOrdinal(x.shift_number) + " shift";
+}
+function overnightCredit(x) {
+  if (x.shift_number !== 3) return "";
+  const day = (s) =>
+    new Date(s).toLocaleDateString("en-US", {
+      weekday: "long",
+      timeZone: "UTC",
+    });
+  // Dates in this UTC exercise are already site dates. A viewer's phone may be elsewhere.
+  return day(x.at || x.start) + " 22:00 → " + day(x.credit_date) + " credit";
 }
 function scopeText() {
   return management.level === "fgi"
@@ -81,6 +98,37 @@ function setOrg(level, unit) {
 }
 function initializeSelection() {
   const params = new URLSearchParams(location.search);
+  function valid(key, values) {
+    if (
+      params.has(key) &&
+      (params.getAll(key).length !== 1 || !values.includes(params.get(key)))
+    )
+      throw Error(
+        "Invalid " + key + " in this link. Reset the filters to continue.",
+      );
+  }
+  valid("shift", D.shifts);
+  valid("level", Object.keys(scopeNames));
+  valid("work", Object.keys(priorityViews));
+  valid("period", ["shift", "day", "range"]);
+  valid("duty", ["1", "2", "3", "all"]);
+  valid("group", ["mbu", "team", "superintendent"]);
+  valid(
+    "plan_id",
+    D.trend.map((x) => x.plan_id),
+  );
+  if (params.has("elapsed")) {
+    const t = params.get("elapsed");
+    if (
+      params.getAll("elapsed").length !== 1 ||
+      !/^\d{1,3}$/.test(t) ||
+      Number(t) >= D.span
+    )
+      throw Error("Invalid observation time. Use a minute in this shift.");
+    elapsed = Number(t);
+  }
+  priorityStatus = priorityViews[params.get("work") || "open"];
+
   const list = D.trend;
   const v = management;
   v.date = v.end = list.at(-1).credit_date;
@@ -88,11 +136,12 @@ function initializeSelection() {
   v.plan_id = list.at(-1).plan_id;
   const level = params.get("level"),
     unit = params.get("unit");
-  if (
-    ["mbu", "superintendent", "team"].includes(level) &&
-    D.organization.some((o) => o[level] === unit)
-  )
+  if (params.getAll("unit").length > 1) throw Error("Choose one organization.");
+  if (["mbu", "superintendent", "team"].includes(level)) {
+    if (!D.organization.some((o) => o[level] === unit))
+      throw Error("Unknown organization in this link.");
     setOrg(level, unit);
+  } else if (unit) throw Error("Choose a level for this organization.");
   if (["day", "range", "shift"].includes(params.get("period")))
     v.period = params.get("period");
   if (["1", "2", "3", "all"].includes(params.get("duty")))
@@ -109,13 +158,25 @@ function initializeSelection() {
       new Date(value).toISOString().slice(0, 10) === value
     )
       v[k] = value;
+    else if (params.has(k)) throw Error("Invalid credit date in this link.");
+    if (params.getAll(k).length > 1)
+      throw Error("Duplicate date in this link.");
   }
+  if (v.period === "range" && (!params.has("start") || !params.has("end")))
+    throw Error("Both credit dates are needed for a range.");
 }
 function rememberFilters() {
   const target = new URL(location.href);
   const v = management,
     q = target.searchParams;
-  for (const k of Object.keys(v)) q.delete(k);
+  for (const k of [...Object.keys(v), "elapsed", "work"]) q.delete(k);
+  if (elapsed !== 360 && page !== "performance") q.set("elapsed", elapsed);
+  if (page === "priorities" && priorityStatus !== priorityViews.open) {
+    const choice = Object.entries(priorityViews).find(
+      ([, v]) => v === priorityStatus,
+    );
+    if (choice) q.set("work", choice[0]);
+  }
   if (v.level !== "fgi") {
     q.set("level", v.level);
     q.set("unit", v.unit);
@@ -276,7 +337,8 @@ async function loadPerformance() {
         date(selected.at, true) +
         " · Ends " +
         date(instantFrom(selected.at, D.span), true) +
-        " UTC"
+        " UTC" +
+        (selected.shift_number === 3 ? " · " + overnightCredit(selected) : "")
       : "Pooled person-minutes · Inclusive credit dates";
     const total =
       score == null
@@ -338,7 +400,7 @@ async function loadPerformance() {
       .reverse()
       .map(
         (x) =>
-          `<tr><td>${act(creditLabel(x), "delta:" + x.plan_id, "plain")}</td><td>${date(x.at, true)}</td><td>${scoreBadge(x.score)}</td><td>${x.earned} / ${x.planned}</td><td>${fmt(x.P)} / ${fmt(x.B)}</td><td>${fmt(x.gap)}</td></tr>`,
+          `<tr><td>${act(creditLabel(x), "delta:" + x.plan_id, "plain")}</td><td>${date(x.at, true)}${x.shift_number === 3 ? `<small>${overnightCredit(x)}</small>` : ""}</td><td>${scoreBadge(x.score)}</td><td>${x.earned} / ${x.planned}</td><td>${fmt(x.P)} / ${fmt(x.B)}</td><td>${fmt(x.gap)}</td></tr>`,
       ),
   )}</section>
   <p class="muted small">Review the SOI evidence before attributing a gap. A missed job can have material, staffing, access or quality constraints.</p>`;
@@ -502,13 +564,7 @@ function priorityView() {
  ${selectField(
    "Work list",
    "priorityStatus",
-   [
-     "Open priorities",
-     "Needs attention",
-     "If missed",
-     "This shift",
-     "Blocked at cutoff",
-   ].map((s) => [s, s]),
+   Object.values(priorityViews).map((s) => [s, s]),
    priorityStatus,
  )}
  <label class="field"><span>Search priority work</span><input id="prioritySearch" type="search" placeholder="SOI, line or mechanic" value="${esc(priorityQuery)}"></label></div>
@@ -842,6 +898,7 @@ document.addEventListener("change", (e) => {
     render();
   } else if (key === "priorityStatus") {
     priorityStatus = value;
+    rememberFilters();
     priorityPage = 0;
     renderPriorities();
   } else if (key === "rosterShift") {

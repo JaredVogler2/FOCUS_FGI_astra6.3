@@ -88,6 +88,31 @@ class ManagementTest(unittest.TestCase):
         self.assertEqual([r["rank"] for r in rows], sorted(r["rank"] for r in rows))
         self.assertNotIn("Forecast", [r["status"] for r in rows])
 
+    def test_sunday_and_wednesday_rollups_use_following_credit_day(self):
+        for night, day, jobs, score in (
+            ("2031-03-16", "2031-03-17", 21, 75.0),
+            ("2031-03-12", "2031-03-13", 22, 78.6),
+        ):
+            q = dict(period="day", date=day, duty="3")
+            r = self.read("rollup", **q)
+            self.assertEqual(
+                (r["summary"]["earned"], r["summary"]["score"]), (jobs, score)
+            )
+            self.assertEqual(r["coverage"], dict(closed=1, expected=1, complete=True))
+            (row,) = [x for x in r["trend"] if x["selected"]]
+            self.assertEqual(row["at"], night + "T22:00+00:00")
+            close = self.read("closure", plan_id=row["plan_id"])
+            self.assertEqual((close["credit_date"], close["shift_number"]), (day, 3))
+            self.assertEqual(close["earned"], jobs)
+            previous = self.read("rollup", period="day", date=night)
+            self.assertNotIn(
+                row["plan_id"],
+                [x["plan_id"] for x in previous["trend"] if x["selected"]],
+            )
+            for group in ("team", "superintendent", "mbu"):
+                grouped = self.read("rollup", group=group, **q)
+                self.assertEqual(sum(g["earned"] for g in grouped["groups"]), jobs)
+
     def test_bad_query(self):
         for q in (
             dict(level="team", unit="Missing"),

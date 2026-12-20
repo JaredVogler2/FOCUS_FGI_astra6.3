@@ -245,3 +245,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 
 - PASS `ENGINES=chromium,webkit,firefox python check_mobile.py` (6 journeys at 320 and 390 CSS pixels). The noon list omits confirmed WO-4120. Opening the top remaining assignment WO-4126 shows a 165-minute later forecast and +1,155 units on AC-202 with the whole-fleet change unknown. The tracker still shows WO-4186 and its ETRAC intervention. Original duty, exposure, coverage, export and credit tests still pass.
 - Next rotate the order of the three matched refresh paths in two additional 50,000-job browser runs. Compare each measured position and require all non-timing evidence to remain identical.
+
+## Series safeguards 77fd5f052bd5631ef6a15033a874e9ad8ebab45b
+
+- PASS `python -m unittest test_series -q` (3), `ruff check *.py` and `git diff --check`. Unit fixtures permute the first report to check sample counts and reject duplicate run order and inconsistent evidence. These fixtures supply no new measurements.
+- Started `python check_readiness.py --out results/render-1 --order-offset 1` followed by `python check_readiness.py --out results/render-2 --order-offset 2` at b9cb41f34103817bc5ec85d611e3538485a9fd3f. Recheck each path and the full series when complete.
+- Next check Sunday and Wednesday 22:00 from bookmarked mobile scorecards and distinguish the opening minute from the provisional noon view.

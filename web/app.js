@@ -26,7 +26,10 @@ const shiftLabel = () =>
   " · " +
   hours() +
   (D.schedule[shift].shift_number === 3
-    ? " · Starts " + date(D.cutoff) + " (prior day)"
+    ? " · Starts " +
+      date(D.cutoff) +
+      " (prior day) · " +
+      overnightCredit(D.schedule[shift])
     : "");
 let elapsed = 360,
   trackTeam = "",
@@ -1091,6 +1094,7 @@ function route() {
   drawer.close();
   finder.close();
   document.title = (navs[page]?.[0] || "All work") + " · FOCUS FGI";
+  rememberFilters();
   chrome();
   render();
   window.scrollTo(0, 0);
@@ -1465,7 +1469,7 @@ init().catch(
     ($("#main").innerHTML =
       '<div class="empty">Unable to load the verified board. ' +
       esc(e.message) +
-      ' <a href="/">Retry</a></div>'),
+      ' <a href="/">Reset and retry</a></div>'),
 );
 
 function handoffPanel(j) {
@@ -1736,6 +1740,7 @@ function paceChart(rows) {
 async function refreshTracker() {
   if (page !== "tracker" || !$("#tracking")) return;
   const n = ++trackGen;
+  rememberFilters();
   $("#when").textContent = clockText(elapsed);
   try {
     const t = await readTracker(elapsed);
