@@ -31,6 +31,23 @@ Check [all distributions by cut, mode and position](evidence/render-series.json)
 python audit_series.py evidence/render-verified.json evidence/render-1.json evidence/render-2.json | cmp - evidence/render-series.json
 ```
 
+## From generation to the application
+
+**The fresh batch took 476.5547 seconds (7 min 57 s) including shutdown.** The last client check finished at 476.2084 seconds. This is an extra stress test of the delivery path. Its clock begins before generating the synthetic inputs and runs across all 21 paths, including initial builds and cold recoveries, before the application opens. Each ordinary path still has its own 900-second limit. This batch is separate from the three rotated trials above.
+
+|Milestone in the same run|Elapsed seconds|
+|---|---:|
+|All 21 solves, both browser layouts for each path, forecast publication and file audit|360.3714|
+|Desktop role checks, including all 52 dispatch SOIs and CSV|366.7359|
+|Desktop opened all seven complete lead boards|419.7669|
+|Phone role checks and CSV|422.4804|
+|Phone opened all seven complete lead boards|476.1829|
+|Both clients checked and local service shut down|476.5547|
+
+An empty database and a fresh browser start after the benchmark. Both clients use the application itself to navigate from the overview to dispatch, tracker, supply, prioritized interventions, performance and scale replay. The 52 named role assignments are a separate scenario from the 365 assignments in each scale board. The two clients checked **5,110 scale rows and 45,990 cells** through the workspace. Every lead board matched its browser-verified receipt. The role exports matched an independent reconstruction of all 52 jobs and crews. The worst single ordinary path in this run took 17.9627 s through desktop and phone. The slowest forecast was ready at 19.0716 s.
+
+Recheck the [raw run](evidence/complete-run.json) and [client receipt](evidence/complete-delivery.json) with `python audit_delivery.py evidence/complete-run.json evidence/complete-delivery.json`. See [the guide](WORKSPACE.md) for the fresh-run command and on-disk file checks. The reports are local observations and the digests are consistency checks. They do not certify production performance.
+
 ## Three-shift exercise
 
 All measurements use synthetic local sources with Python 3.12.14. [Browser receipts](evidence/render-verified.json) contain four-decimal timings, counts, source hashes, output hashes and fallback records. [Progress](PROGRESS.md) pins each tested commit. Use `python audit_report.py evidence/render-verified.json` to check the receipts. Regenerate the run and add `--files` to verify the actual files, including the complete cell digest.

@@ -93,3 +93,14 @@ class DeliveryAudit(unittest.TestCase):
         self.run_data["phone"]["boards"][4]["elapsed_s"] = 601
         with self.assertRaisesRegex(ValueError, "out of order"):
             check(self.raw, self.run_data)
+
+    def test_actual_delivery_and_previous_matching_trials(self):
+        from audit_series import compare
+
+        report = (EVIDENCE / "complete-run.json").read_bytes()
+        receipt = json.loads((EVIDENCE / "complete-delivery.json").read_bytes())
+        self.assertLessEqual(check(report, receipt), 900)
+        orders = [json.loads(report)]
+        for offset in (1, 2):
+            orders.append(json.loads((EVIDENCE / f"render-{offset}.json").read_bytes()))
+        self.assertTrue(compare(orders)["matched"])

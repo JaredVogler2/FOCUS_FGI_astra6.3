@@ -1,0 +1,115 @@
+{
+  "worst_ordinary_s": 17.9627,
+  "paths": 21,
+  "report": "e6ca58660232a346e10e90d528fb2a97da0af01c8719298baf9f08bad3931c50",
+  "benchmark_done_s": 360.3714,
+  "desktop": {
+    "width": 1440,
+    "dispatch": {
+      "plan_id": "127fce5cb15841ac16315a381b9fd4142c9a9c09ceb475f33d6d6aae896ed6ba",
+      "rows": 52,
+      "export": "fc352cd9979a532d6baad12c553d7dcfba6625bf2cb66858b34b9da01fe1e1cb"
+    },
+    "role_s": 366.7359,
+    "boards": [
+      {
+        "scene": "initial",
+        "rows": 365,
+        "cells": "1ef8dbf5d158a60775d05822ba43cda4fb70534fb1f45b65bf2aa2ec79ab9bd3",
+        "elapsed_s": 373.9608
+      },
+      {
+        "scene": "quiet",
+        "rows": 365,
+        "cells": "665f4003fc3502a04adbb614a83072f73d8828572be7198ef62105c94050a029",
+        "elapsed_s": 383.6235
+      },
+      {
+        "scene": "busy",
+        "rows": 365,
+        "cells": "2f4b823f097e28a59a8610e4ba09654af3d596df87b42a711927c2787f6dc645",
+        "elapsed_s": 391.3049
+      },
+      {
+        "scene": "late",
+        "rows": 365,
+        "cells": "b82660e1d02c776ca46ca10d100c261b6170bb9aaf648aa6cb67c867b43521f5",
+        "elapsed_s": 400.0443
+      },
+      {
+        "scene": "removal",
+        "rows": 365,
+        "cells": "09e2845e187ba885eb29fd1fac24af16018b6aa43ab2acf7aa4a80452405e39c",
+        "elapsed_s": 406.8278
+      },
+      {
+        "scene": "fallback",
+        "rows": 365,
+        "cells": "d87b8e7f3760307112ac72628c0dfde58a6a721caf6be003cdc63ab77905db92",
+        "elapsed_s": 413.215
+      },
+      {
+        "scene": "recovery",
+        "rows": 365,
+        "cells": "947c37c08f984cf712dc00dc2f3e26103ecd8d09ef586227c891d4c954c43c69",
+        "elapsed_s": 419.7669
+      }
+    ]
+  },
+  "phone": {
+    "width": 390,
+    "dispatch": {
+      "plan_id": "127fce5cb15841ac16315a381b9fd4142c9a9c09ceb475f33d6d6aae896ed6ba",
+      "rows": 52,
+      "export": "fc352cd9979a532d6baad12c553d7dcfba6625bf2cb66858b34b9da01fe1e1cb"
+    },
+    "role_s": 422.4804,
+    "boards": [
+      {
+        "scene": "initial",
+        "rows": 365,
+        "cells": "1ef8dbf5d158a60775d05822ba43cda4fb70534fb1f45b65bf2aa2ec79ab9bd3",
+        "elapsed_s": 430.4251
+      },
+      {
+        "scene": "quiet",
+        "rows": 365,
+        "cells": "665f4003fc3502a04adbb614a83072f73d8828572be7198ef62105c94050a029",
+        "elapsed_s": 438.2862
+      },
+      {
+        "scene": "busy",
+        "rows": 365,
+        "cells": "2f4b823f097e28a59a8610e4ba09654af3d596df87b42a711927c2787f6dc645",
+        "elapsed_s": 445.025
+      },
+      {
+        "scene": "late",
+        "rows": 365,
+        "cells": "b82660e1d02c776ca46ca10d100c261b6170bb9aaf648aa6cb67c867b43521f5",
+        "elapsed_s": 452.0771
+      },
+      {
+        "scene": "removal",
+        "rows": 365,
+        "cells": "09e2845e187ba885eb29fd1fac24af16018b6aa43ab2acf7aa4a80452405e39c",
+        "elapsed_s": 460.0644
+      },
+      {
+        "scene": "fallback",
+        "rows": 365,
+        "cells": "d87b8e7f3760307112ac72628c0dfde58a6a721caf6be003cdc63ab77905db92",
+        "elapsed_s": 468.3007
+      },
+      {
+        "scene": "recovery",
+        "rows": 365,
+        "cells": "947c37c08f984cf712dc00dc2f3e26103ecd8d09ef586227c891d4c954c43c69",
+        "elapsed_s": 476.1829
+      }
+    ]
+  },
+  "complete_s": 476.2084,
+  "charged_s": 476.5547,
+  "within_900s": true
+}
