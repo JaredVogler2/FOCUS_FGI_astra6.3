@@ -18,3 +18,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 
 - FAIL `python benchmark.py --jobs 1500 --out results/smoke`: initial modes matched, quiet rejected an unmet protected commitment. A tentative future operation was selected as a lock without evidence its prior chain had completed. The safety rejection is correct and remains enforced.
 - Next supply independent exact protected inputs with explicit follow-up completion observations. Compare the entire previous projection separately for churn. Re-run at 3k and 50k.
+
+## Scale e51e38fd4030a65efb6f3a9d244c86b867b505fb
+
+- PASS `python benchmark.py --jobs 3000 --out results/pins` (21 matched runs) and `python benchmark.py --out results/reference` (21 matched runs, evidence/first-run.json). All 50,000 initial operations placed, 30/30 covered, 6,030,885 synthetic units. Worst ordinary verified board 8.3136 s. Injected cache failures recovered in the measured cycle. Quiet, busy, late, fallback and recovery have unknown fleet totals due to explicit stops. Only one assignment per shift is protected. Almost all tentative next-shift jobs churn because the source does not confirm most prior work.
+- PASS `python -m unittest -q` at 1b9be86c1fd51734abb413891cfc592cde7a24b4 (20). Optional Ruff lint at this revision reported unused Booking import. Removed in the next change.
+- FAIL `python -m unittest -q` at 0c04470809572e5829d9cc3bf10cc9bd621adb0d (24 passed, one fixture error). The new concurrency case replaced the external worker's roster entry. Retain it and recheck. Next verify every HTML cell and test individual certification bundles on the reference load.

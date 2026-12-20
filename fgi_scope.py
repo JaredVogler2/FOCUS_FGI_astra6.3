@@ -1,4 +1,5 @@
 """Synthetic FGI eligibility reference. This module does not schedule jobs."""
+
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from typing import Iterable
@@ -23,7 +24,9 @@ class Result:
     status: str
 
 
-def evaluate(events: Iterable[Event], cutoff: datetime, site_zone: str) -> tuple[Result, ...]:
+def evaluate(
+    events: Iterable[Event], cutoff: datetime, site_zone: str
+) -> tuple[Result, ...]:
     """Replay known events through cutoff; never equate missing date with not due."""
     if cutoff.utcoffset() is None:
         raise ValueError("cutoff requires a timezone")
@@ -58,8 +61,18 @@ def evaluate(events: Iterable[Event], cutoff: datetime, site_zone: str) -> tuple
             raise ValueError(f"unsupported event kind: {e.kind}")
         states[e.aircraft] = (due, jobs, constraints)
     return tuple(
-        Result(a, due, tuple(sorted(jobs)), tuple(sorted(constraints)),
-               "no_open_work" if not jobs else "unknown_date" if due is None
-               else "in_scope" if due <= site_day else "pre_gate")
+        Result(
+            a,
+            due,
+            tuple(sorted(jobs)),
+            tuple(sorted(constraints)),
+            "no_open_work"
+            if not jobs
+            else "unknown_date"
+            if due is None
+            else "in_scope"
+            if due <= site_day
+            else "pre_gate",
+        )
         for a, (due, jobs, constraints) in sorted(states.items())
     )

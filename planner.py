@@ -1,4 +1,5 @@
 """Serial schedule generation with multiple fleet orders and hard verification."""
+
 from collections import Counter, defaultdict
 from fractions import Fraction
 from heapq import heapify, heappop, heappush
@@ -8,9 +9,10 @@ from model import Booking, Plan, admit, eligible, goal
 
 
 def price(rule, late):
-    return sum(rate * max(0, min(late, stop) - start)
-               for (start, rate), (stop, _) in
-               zip(rule.curve, (*rule.curve[1:], (late, 0))))
+    return sum(
+        rate * max(0, min(late, stop) - start)
+        for (start, rate), (stop, _) in zip(rule.curve, (*rule.curve[1:], (late, 0)))
+    )
 
 
 def outcomes(c, ends):
@@ -34,7 +36,8 @@ def respects(j, start, times):
         lo, hi = times[e.parent]
         if len(e.kind) == 2:
             if (lo if e.kind[0] == "S" else hi) + e.lag > (
-                    start if e.kind[1] == "S" else start + j.minutes):
+                start if e.kind[1] == "S" else start + j.minutes
+            ):
                 return False
         elif e.kind == "SAME" and start != lo:
             return False
@@ -47,8 +50,10 @@ def respects(j, start, times):
 
 class Ledger:
     def __init__(self, roster):
-        self.cap = {p: n * 85 // 100 for p, n in
-                    Counter(x.pool for x in roster.values()).items()}
+        self.cap = {
+            p: n * 85 // 100
+            for p, n in Counter(x.pool for x in roster.values()).items()
+        }
         self.used = Counter()
         self.last = {}
         self.heads = Counter()
@@ -60,8 +65,9 @@ class Ledger:
             self.free[p.pool][name] = p
         self.tools = s.tools.copy()
         for name, a in s.external:
-            if name not in s.roster or not self.book(a, s.end-s.start,
-                    (s.roster[name].pool,), (name,), external=True):
+            if name not in s.roster or not self.book(
+                a, s.end - s.start, (s.roster[name].pool,), (name,), external=True
+            ):
                 raise ValueError("external duty")
 
     def book(self, a, duration, roles, fixed=(), external=False, requirements=()):
@@ -72,17 +78,24 @@ class Ledger:
             return
         for i, role in enumerate(roles):
             pool = self.free[role]
-            for name in ((fixed[i],) if fixed else pool):
+            for name in (fixed[i],) if fixed else pool:
                 if name in crew or name not in pool:
                     continue
                 p = pool[name]
-                if not external and not (p.valid_from <= s.start
-                                         and s.start + duration <= p.valid_until):
+                if not external and not (
+                    p.valid_from <= s.start and s.start + duration <= p.valid_until
+                ):
                     continue
                 if requirements and any(
-                        not any(h.active and h.name in alternatives and h.start <= s.start
-                                and s.start + duration <= h.end for h in p.holdings)
-                        for alternatives in requirements):
+                    not any(
+                        h.active
+                        and h.name in alternatives
+                        and h.start <= s.start
+                        and s.start + duration <= h.end
+                        for h in p.holdings
+                    )
+                    for alternatives in requirements
+                ):
                     continue
                 travel = 0
                 if name in self.last:
@@ -129,9 +142,18 @@ def decode(c, order):
                 stack.append(e.parent)
 
     def push(k):
-        heappush(ready, (locks[k].start if k in locks else
-                         float("inf") if k not in urgent else 10**15,
-                         rank[jobs[k].aircraft], k))
+        heappush(
+            ready,
+            (
+                locks[k].start
+                if k in locks
+                else float("inf")
+                if k not in urgent
+                else 10**15,
+                rank[jobs[k].aircraft],
+                k,
+            ),
+        )
 
     for k, j in jobs.items():
         if j.aircraft in held or j.hold:
@@ -163,16 +185,26 @@ def decode(c, order):
             lock = locks.get(k)
             signature = (j.aircraft, j.minutes, j.roles, j.requirements)
             end = s.start + j.minutes
-            if ((lock and lock.start != s.start) or j.aircraft not in s.allowed
-                    or s.start < j.earliest or end > s.end
-                    or (j.latest is not None and end > j.latest)
-                    or (s.last_start is not None and s.start > s.last_start)
-                    or (j.tool and ledger.tools.get(j.tool, 0) < 1)
-                    or (not lock and signature in failed)
-                    or not respects(j, s.start, times)):
+            if (
+                (lock and lock.start != s.start)
+                or j.aircraft not in s.allowed
+                or s.start < j.earliest
+                or end > s.end
+                or (j.latest is not None and end > j.latest)
+                or (s.last_start is not None and s.start > s.last_start)
+                or (j.tool and ledger.tools.get(j.tool, 0) < 1)
+                or (not lock and signature in failed)
+                or not respects(j, s.start, times)
+            ):
                 retry.append(item)
                 continue
-            crew = ledger.book(j.aircraft, j.minutes, j.roles, lock.crew if lock else (), requirements=j.requirements)
+            crew = ledger.book(
+                j.aircraft,
+                j.minutes,
+                j.roles,
+                lock.crew if lock else (),
+                requirements=j.requirements,
+            )
             if not crew:
                 if not lock:
                     failed.add(signature)
@@ -191,21 +223,33 @@ def decode(c, order):
     if not set(c.locks).issubset(work):
         raise ValueError("unmet protected commitment")
     for k in jobs.keys() - times.keys():
-        blocked.setdefault(k, "unresolved dependency or cycle" if waiting.get(k)
-                           else "no placement within horizon")
-    return Plan(work, blocked, *outcomes(c, {k:v[1] for k,v in times.items()}))
+        blocked.setdefault(
+            k,
+            "unresolved dependency or cycle"
+            if waiting.get(k)
+            else "no placement within horizon",
+        )
+    return Plan(work, blocked, *outcomes(c, {k: v[1] for k, v in times.items()}))
 
 
 def solve(c):
     from verify import verify
+
     admit(c)
-    rows = {r.aircraft:r for r in c.rows if r.status == "in_scope"}
+    rows = {r.aircraft: r for r in c.rows if r.status == "in_scope"}
     count = sorted(rows, key=lambda a: (len(rows[a].open_jobs), a))
+
     def density(a):
         rule = c.rules.get(a)
-        effort = sum(c.jobs[k].minutes * len(c.jobs[k].roles) for k in rows[a].open_jobs)
-        return (rule is None, -Fraction(max(rate for _,rate in rule.curve), effort)
-                if rule else 0, a)
+        effort = sum(
+            c.jobs[k].minutes * len(c.jobs[k].roles) for k in rows[a].open_jobs
+        )
+        return (
+            rule is None,
+            -Fraction(max(rate for _, rate in rule.curve), effort) if rule else 0,
+            a,
+        )
+
     orders = [tuple(count), tuple(sorted(rows, key=density))]
     if len(rows) <= 5 and len(c.jobs) <= 40:
         orders.extend(permutations(count))
@@ -221,12 +265,16 @@ def solve(c):
         if best is None:
             best = trial
             continue
+
         def unknown(p):
-            return {a for a,x in p.penalties.items() if x is None}
+            return {a for a, x in p.penalties.items() if x is None}
+
         def score(p):
             return sum(x for x in p.penalties.values() if x is not None), len(p.blocked)
-        if (unknown(trial) < unknown(best) or
-                (unknown(trial) == unknown(best) and score(trial) < score(best))):
+
+        if unknown(trial) < unknown(best) or (
+            unknown(trial) == unknown(best) and score(trial) < score(best)
+        ):
             best = trial
     if best is None:
         raise ValueError("unmet protected commitment")

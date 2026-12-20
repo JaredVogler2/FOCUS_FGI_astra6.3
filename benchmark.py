@@ -1,157 +1,226 @@
 """Measure from simulated cutoff/first local pull through verified readback."""
+
 import argparse
+import json
+import platform
 from collections import Counter
 from dataclasses import replace
 from datetime import datetime, timezone
 from html import escape
-import json
 from pathlib import Path
-import platform
 from time import perf_counter
 
 from model import Booking, Plan, eligible
 from planner import solve
-from refresh import Store, InvalidCache
-from verify import verify
-from workload import BASE, SCENES, capture, encode, digest
+from refresh import InvalidCache, Store
+from verify import verify, verify_board
+from workload import BASE, SCENES, capture, digest, encode
 
-MODES = ("full","delta","reuse")
+MODES = ("full", "delta", "reuse")
 
 
 def stamp(t):
-    return datetime.fromtimestamp(t*60,timezone.utc).strftime("%Y-%m-%d %H:%M")
+    return datetime.fromtimestamp(t * 60, timezone.utc).strftime("%Y-%m-%d %H:%M")
 
 
-def lead(c,p):
-    return sorted((b for b in p.work if b.start < c.cutoff+720),
-                  key=lambda b:(b.start,b.key))
+def lead(c, p):
+    starts = {s.start for s in c.slots if s.shift == c.slots[0].shift}
+    return sorted(
+        (b for b in p.work if b.start in starts), key=lambda b: (b.start, b.key)
+    )
 
 
-def board(c,p):
-    work = lead(c,p)
-    lines = ['<!doctype html><html lang="en"><meta charset="utf-8">',
-             '<title>FGI | Synthetic lead board</title>',
-             '<style>body{font:16px system-ui;margin:2rem;color:#173244}table{width:100%;'
-             'border-collapse:collapse}th,td{padding:.55rem;text-align:left;border-bottom:1px solid #bcc}'
-             'thead{position:sticky;top:0;background:#173244;color:white}tr:nth-child(even){background:#eff6f6}'
-             '@media print{thead{position:static}}</style>',
-             '<h1>FGI · Synthetic lead board</h1><b>Research only · No dispatch authority</b>',
-             f'<p>{stamp(c.cutoff)} – {stamp(c.cutoff+720)} UTC · {len(work)} assignments'
-             f' · {len(p.blocked)} unplaced in horizon</p>',
-             '<table><thead><tr><th>UTC start<th>End<th>Aircraft<th>Operation<th>Type'
-             '<th>Crew (role)<th>Tool<th>Parts<th>Protected</tr></thead><tbody>']
+def board(c, p):
+    work = lead(c, p)
+    missing = ", ".join(
+        escape(r.aircraft) for r in c.rows if r.status == "unknown_date"
+    )
+    last = max(
+        (s.end for s in c.slots if s.shift == c.slots[0].shift), default=c.cutoff
+    )
+    lines = [
+        '<!doctype html><html lang="en"><meta charset="utf-8">',
+        "<title>FGI | Synthetic lead board</title>",
+        "<style>body{font:16px system-ui;margin:2rem;color:#173244}table{width:100%;"
+        "border-collapse:collapse}th,td{padding:.55rem;text-align:left;border-bottom:1px solid #bcc}"
+        "thead{position:sticky;top:0;background:#173244;color:white}tr:nth-child(even){background:#eff6f6}"
+        "@media print{thead{position:static}}</style>",
+        "<h1>FGI · Synthetic lead board</h1><b>Research only · No dispatch authority</b>",
+        f"<p>{stamp(c.cutoff)} – {stamp(last)} UTC · {len(work)} assignments"
+        f" · {len(p.blocked)} unplaced in horizon</p>",
+        f"<p>Missing goals · {missing or 'None'}</p>",
+        "<table><thead><tr><th>UTC start<th>End<th>Aircraft<th>Operation<th>Type"
+        "<th>Crew (role)<th>Tool<th>Parts<th>Protected</tr></thead><tbody>",
+    ]
     for b in work:
         j = c.jobs[b.key]
-        values = [stamp(b.start),stamp(b.start+j.minutes),j.aircraft,b.key,
-                  "Rework" if j.rework else "Baseline",
-                  ", ".join(f"{n} ({role})" for n,role in zip(b.crew,j.roles)),
-                  j.tool or "—",", ".join(j.parts) or "—","Yes" if b in c.locks else ""]
-        lines.append("<tr>"+"".join("<td>"+escape(x)+"</td>" for x in values)+"</tr>")
+        values = [
+            stamp(b.start),
+            stamp(b.start + j.minutes),
+            j.aircraft,
+            b.key,
+            "Rework" if j.rework else "Baseline",
+            ", ".join(f"{n} ({role})" for n, role in zip(b.crew, j.roles)),
+            j.tool or "—",
+            ", ".join(j.parts) or "—",
+            "Yes" if b in c.locks else "",
+        ]
+        lines.append(
+            "<tr>" + "".join("<td>" + escape(x) + "</td>" for x in values) + "</tr>"
+        )
     lines.append("</tbody></table></html>")
     return "\n".join(lines).encode()
 
 
 def serialize(p):
-    return encode(dict(work=[[b.key,b.start,b.crew] for b in p.work],
-                       blocked=p.blocked,finish=p.finish,penalties=p.penalties))
+    return encode(
+        dict(
+            work=[[b.key, b.start, b.crew] for b in p.work],
+            blocked=p.blocked,
+            finish=p.finish,
+            penalties=p.penalties,
+        )
+    )
 
 
 def restore(data):
     obj = json.loads(data)
-    obj["work"] = [Booking(k,t,tuple(names)) for k,t,names in obj["work"]]
+    obj["work"] = [Booking(k, t, tuple(names)) for k, t, names in obj["work"]]
     return Plan(**obj)
 
 
 def changes(prior, current):
-    old = {b.key:b for b in prior}
-    new = {b.key:b for b in current}
-    same = len(set(prior)&set(current))
-    return dict(kept=same,changed=len(old.keys()&new.keys())-same,
-                removed=len(old.keys()-new.keys()),added=len(new.keys()-old.keys()))
+    old = {b.key: b for b in prior}
+    new = {b.key: b for b in current}
+    same = len(set(prior) & set(current))
+    return dict(
+        kept=same,
+        changed=len(old.keys() & new.keys()) - same,
+        removed=len(old.keys() - new.keys()),
+        added=len(new.keys() - old.keys()),
+    )
 
 
-def cycle(root, out, store, mode, scene, prior, pins=(),cut_clock=None):
+def cycle(root, out, store, mode, scene, prior, pins=(), cut_clock=None):
     start = perf_counter()
     if cut_clock is not None:
-        start = min(cut_clock,start)
+        start = min(cut_clock, start)
     fallback = False
     try:
-        c,fetched,reused = store.pull(root,scene,mode,pins)
+        c, fetched, reused = store.pull(root, scene, mode, pins)
     except InvalidCache:
         fallback = True
-        c,fetched,reused = store.pull(root,scene,"full",pins)
-    pull = perf_counter()-start
+        c, fetched, reused = store.pull(root, scene, "full", pins)
+    pull = perf_counter() - start
     p = solve(c)
-    verify(c,p)
-    out.mkdir(parents=True,exist_ok=True)
+    verify(c, p)
+    out.mkdir(parents=True, exist_ok=True)
     data = serialize(p)
     detached = restore(data)
-    verify(c,detached)
-    html = board(c,detached)
-    page = out/"lead.html"
-    page.write_bytes(html)
-    if page.read_bytes()!=board(c,p) or html.count(b"<tr>") != len(lead(c,p))+1:
+    verify(c, detached)
+    html = board(c, detached)
+    page = out / "lead.html"
+    pending = out / "lead.pending"
+    pending.write_bytes(html)
+    rendered = pending.read_bytes()
+    verify_board(c, p, rendered)
+    if rendered != board(c, p) or html.count(b"<tr>") != len(lead(c, p)) + 1:
         raise ValueError("board readback")
-    ready = perf_counter()-start
-    forecast = out/"forecast.json"
-    forecast.write_bytes(data)
-    readback = forecast.read_bytes()
-    if readback!=data:
+    pending.replace(page)
+    ready = perf_counter() - start
+    forecast = out / "forecast.json"
+    pending = out / "forecast.pending"
+    pending.write_bytes(data)
+    readback = pending.read_bytes()
+    if readback != data:
         raise ValueError("forecast readback")
-    verify(c,restore(readback))
-    finished = perf_counter()-start
-    current = lead(c,p)
+    verify(c, restore(readback))
+    pending.replace(forecast)
+    finished = perf_counter() - start
+    current = lead(c, p)
     jobs = eligible(c)
-    daily = Counter((b.start-c.cutoff)//1440 for b in p.work)
+    daily = Counter((b.start - c.cutoff) // 1440 for b in p.work)
     rework = sum(j.rework for j in jobs.values())
-    ordinary = scene not in ("initial","recovery")
-    record = dict(scene=scene,mode=mode,ordinary=ordinary,fallback=fallback,
-                  fetched=fetched,reused=reused,source=digest((root/scene).read_bytes()),
-                  pull_s=round(pull,4),board_s=round(ready,4),forecast_s=round(finished,4),
-                  within_900s=ready<=900 if ordinary else None,
-                  board=digest(html),forecast=digest(data),verified=True,
-                  eligible=len(p.finish),open=len(jobs),baseline=len(jobs)-rework,rework=rework,
-                  planned=len(p.work),blocked=dict(Counter(p.blocked.values())),
-                  covered=sum(v is not None for v in p.finish.values()),
-                  penalty=p.total,known_subtotal=sum(x for x in p.penalties.values() if x is not None),
-                  next_shift=len(current),protected=sum(b in c.locks for b in current),
-                  churn=changes(prior,current) if prior is not None else None,
-                  peak_day=max(daily.values(),default=0),
-                  days=max(daily,default=-1)+1)
-    next_work = [b for b in p.work if c.cutoff+720<=b.start<c.cutoff+1440]
-    return record,next_work
+    ordinary = scene not in ("initial", "recovery")
+    record = dict(
+        scene=scene,
+        mode=mode,
+        ordinary=ordinary,
+        fallback=fallback,
+        fetched=fetched,
+        reused=reused,
+        source=digest((root / scene).read_bytes()),
+        pull_s=round(pull, 4),
+        board_s=round(ready, 4),
+        forecast_s=round(finished, 4),
+        within_900s=ready <= 900 if ordinary else None,
+        board=digest(html),
+        forecast=digest(data),
+        verified=True,
+        eligible=len(p.finish),
+        open=len(jobs),
+        baseline=len(jobs) - rework,
+        rework=rework,
+        planned=len(p.work),
+        blocked=dict(Counter(p.blocked.values())),
+        covered=sum(v is not None for v in p.finish.values()),
+        penalty=p.total,
+        known_subtotal=sum(x for x in p.penalties.values() if x is not None),
+        next_shift=len(current),
+        protected=sum(b in c.locks for b in current),
+        churn=changes(prior, current) if prior is not None else None,
+        peak_day=max(daily.values(), default=0),
+        days=max(daily, default=-1) + 1,
+    )
+    next_work = [b for b in p.work if c.cutoff + 720 <= b.start < c.cutoff + 1440]
+    return record, next_work
 
 
-def run(size=50000,directory="results"):
+def run(size=50000, directory="results"):
     home = Path(directory)
-    root = home/"source"
-    capture(root,size)
-    stores = {m:Store() for m in MODES}
+    root = home / "source"
+    capture(root, size)
+    stores = {m: Store() for m in MODES}
     prior = None
-    report = {"python":platform.python_version(),"size":size,"rows":[]}
-    for i,scene in enumerate(SCENES):
+    report = {"python": platform.python_version(), "size": size, "rows": []}
+    for i, scene in enumerate(SCENES):
         # Exact reservations are input facts, independent of candidate selection.
-        pins = [Booking(f"A00-{20+10*j:04}",BASE+720*j+15,("P001",))
-                for j in range(i,len(SCENES)) if (size+29)//30 > 80]
-        if scene=="recovery":
-            stores = {m:Store() for m in MODES}
-        if scene=="fallback":
-            for m in ("delta","reuse"):
+        pins = [
+            Booking(f"A00-{20 + 10 * j:04}", BASE + 720 * j + 15, ("P001",))
+            for j in range(i, len(SCENES))
+            if (size + 29) // 30 > 80
+        ]
+        if scene == "recovery":
+            stores = {m: Store() for m in MODES}
+        if scene == "fallback":
+            for m in ("delta", "reuse"):
                 store = stores[m]
                 entry = store.entries["A28"]
-                store.entries["A28"] = replace(entry,row=replace(entry.row,open_jobs=()))
+                store.entries["A28"] = replace(
+                    entry, row=replace(entry.row, open_jobs=())
+                )
         reference = None
-        for mode in MODES[i%3:]+MODES[:i%3]:
-            row,next_work = cycle(root,home/scene/mode,stores[mode],mode,scene,prior,pins)
+        for mode in MODES[i % 3 :] + MODES[: i % 3]:
+            row, next_work = cycle(
+                root, home / scene / mode, stores[mode], mode, scene, prior, pins
+            )
             report["rows"].append(row)
-            (home/"report.json").write_text(json.dumps(report,indent=2)+"\n")
-            print(scene, mode, row["board_s"],row["forecast_s"],row["covered"],
-                  row["penalty"],row["reused"],flush=True)
-            key = (row["source"],row["board"],row["forecast"])
+            (home / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+            print(
+                scene,
+                mode,
+                row["board_s"],
+                row["forecast_s"],
+                row["covered"],
+                row["penalty"],
+                row["reused"],
+                flush=True,
+            )
+            key = (row["source"], row["board"], row["forecast"])
             if reference is not None and key != reference:
                 raise ValueError("mode divergence")
             reference = key
-            if row["fallback"] != (scene=="fallback" and mode!="full"):
+            if row["fallback"] != (scene == "fallback" and mode != "full"):
                 raise ValueError("wrong fallback path")
         prior = next_work
     if any(r["within_900s"] is False for r in report["rows"]):
@@ -161,7 +230,7 @@ def run(size=50000,directory="results"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--jobs",type=int,default=50000)
-    parser.add_argument("--out",default="results")
+    parser.add_argument("--jobs", type=int, default=50000)
+    parser.add_argument("--out", default="results")
     args = parser.parse_args()
-    run(args.jobs,args.out)
+    run(args.jobs, args.out)

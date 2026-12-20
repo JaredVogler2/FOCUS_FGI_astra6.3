@@ -1,4 +1,5 @@
 """Synthetic normalized facts. Integer minutes since epoch, half-open intervals."""
+
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
@@ -26,7 +27,7 @@ class Job:
     rework: bool = False
     hold: bool = False
     # Every member needs one intact holding from each group. None = missing census.
-    requirements: tuple[tuple[str,...],...] | None = ()
+    requirements: tuple[tuple[str, ...], ...] | None = ()
 
 
 @dataclass(frozen=True)
@@ -43,7 +44,7 @@ class Person:
     valid_from: int = 0
     valid_until: int = 10**10
     budget: int = 430
-    holdings: tuple[Holding,...] = ()
+    holdings: tuple[Holding, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -106,8 +107,12 @@ def goal(row, zone):
 
 
 def eligible(case):
-    return {k: case.jobs[k] for r in case.rows if r.status == "in_scope"
-            for k in r.open_jobs}
+    return {
+        k: case.jobs[k]
+        for r in case.rows
+        if r.status == "in_scope"
+        for k in r.open_jobs
+    }
 
 
 def admit(c):
@@ -121,30 +126,53 @@ def admit(c):
     for r in c.rows:
         require(r.aircraft not in aircraft, "duplicate aircraft")
         aircraft.add(r.aircraft)
-        status = ("no_open_work" if not r.open_jobs else
-                  "unknown_date" if r.scheduled_date is None else
-                  "in_scope" if r.scheduled_date <= day else "pre_gate")
+        status = (
+            "no_open_work"
+            if not r.open_jobs
+            else "unknown_date"
+            if r.scheduled_date is None
+            else "in_scope"
+            if r.scheduled_date <= day
+            else "pre_gate"
+        )
         require(status == r.status, "scope mismatch")
         for k in r.open_jobs:
-            require(k not in seen and k in c.jobs and c.jobs[k].aircraft == r.aircraft,
-                    "job identity")
+            require(
+                k not in seen and k in c.jobs and c.jobs[k].aircraft == r.aircraft,
+                "job identity",
+            )
             seen.add(k)
     for k, (start, end) in c.completed.items():
         require(k not in seen and start <= end <= c.cutoff, "invalid completion")
     for j in c.jobs.values():
-        require(type(j.minutes) is int and j.minutes > 0 and j.roles and all(j.roles),
-                "demand")
+        require(
+            type(j.minutes) is int and j.minutes > 0 and j.roles and all(j.roles),
+            "demand",
+        )
         if j.requirements is not None:
             require(all(g and all(g) for g in j.requirements), "certification group")
         for e in j.parents:
-            require(type(e.lag) is int and e.kind in {"FS","SS","FF","SF","SAME","OVERLAP","AFTER"}
-                    and (len(e.kind) == 2 or not e.lag), "edge")
+            require(
+                type(e.lag) is int
+                and e.kind in {"FS", "SS", "FF", "SF", "SAME", "OVERLAP", "AFTER"}
+                and (len(e.kind) == 2 or not e.lag),
+                "edge",
+            )
     for rule in c.rules.values():
-        require(type(rule.lag) is int and rule.milestone in {"release", "handoff"} and rule.lag >= 0
-                and (rule.milestone != "release" or rule.lag == 0), "milestone")
-        require(rule.curve and rule.curve[0][0] == 0
-                and all(type(x) is int and x >= 0 for pair in rule.curve for x in pair)
-                and all(a[0] < b[0] for a,b in zip(rule.curve,rule.curve[1:])), "curve")
+        require(
+            type(rule.lag) is int
+            and rule.milestone in {"release", "handoff"}
+            and rule.lag >= 0
+            and (rule.milestone != "release" or rule.lag == 0),
+            "milestone",
+        )
+        require(
+            rule.curve
+            and rule.curve[0][0] == 0
+            and all(type(x) is int and x >= 0 for pair in rule.curve for x in pair)
+            and all(a[0] < b[0] for a, b in zip(rule.curve, rule.curve[1:])),
+            "curve",
+        )
     end = c.cutoff
     shifts = {}
     last = -1
@@ -152,8 +180,15 @@ def admit(c):
         require(end <= s.start < s.end and last <= s.shift, "calendar")
         end, last = s.end, s.shift
         require(shifts.setdefault(last, s.roster) == s.roster, "mixed roster")
-        require(all(p.pool and p.budget >= 0 and p.valid_from <= p.valid_until
-                    for p in s.roster.values()), "person")
+        require(
+            all(
+                p.pool and p.budget >= 0 and p.valid_from <= p.valid_until
+                for p in s.roster.values()
+            ),
+            "person",
+        )
         require(all(type(n) is int and n >= 0 for n in s.tools.values()), "tool")
-    require(all(b.crew and len(set(b.crew)) == len(b.crew) for b in c.locks), "invalid lock")
+    require(
+        all(b.crew and len(set(b.crew)) == len(b.crew) for b in c.locks), "invalid lock"
+    )
     require(len({b.key for b in c.locks}) == len(c.locks), "duplicate lock")
