@@ -296,3 +296,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 
 - PASS `python check_mcp.py` and `python check_acp.py` using their separate SDK environments. All six MCP tools, two resources and three templates were available. The source manifest matched the frozen plan, credit, opening, materials and labor. ACP handled discovery and synchronous graph queries.
 - Added an independent receipt checker and corruption fixtures for the cold traversal. Next run `python -m unittest test_delivery -q`, validate the measured receipt with its actual files, then publish both receipts and compare with the earlier trials.
+
+## Application audit controls aede9c86be786c746d2498f4cbf31ad1fecf7bff
+
+- PASS `python -m unittest test_delivery -q` (4) and `ruff check *.py`. Rejected a truncated phone board, wrong cell hash, two identically corrupted exports, partial path set, early completion, clock reversal, invalid or excessive end time and missing success flag. These clock fixtures are tests only.
+- PASS `python audit_report.py results/complete-delivery/report.json --files` on all 21 paths being checked in the fresh application run. The worst ordinary board was 17.9627 seconds. Both cache failures incurred a full rebuild. No client completion claim until the last phone check.
+- Next test the exact 900 s bound and the two possible clock starts, then compare the actual traversal receipt to every delivered board.

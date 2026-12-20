@@ -168,3 +168,48 @@ class Pipeline(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, bad + " display incomplete"):
                     cycle(*args, probe=display)
                 self.assertFalse((self.root / bad / "forecast.json").exists())
+
+    def test_display_deadline_includes_wait_and_fallback(self):
+        """Boundary tests with a controlled clock, independent of host performance."""
+        from unittest.mock import patch
+        from workload import Calendar
+        from xml.etree.ElementTree import fromstring
+
+        clock = Calendar.THREE_SHIFT
+        capture(self.root, 300, clock)
+
+        def complete(path, view):
+            data = path.read_bytes()
+            body = data[data.index(b"<tbody>") : data.index(b"</tbody>") + 8]
+            return [[cell.text or "" for cell in row] for row in fromstring(body)]
+
+        for i, (cutoff, finished, expected, passed) in enumerate(
+            [
+                (900, 1800, 900, True),
+                (900, 1800.001, 900.001, False),
+                (1100, 1900.001, 900.001, False),
+            ]
+        ):
+            store = Store(clock)
+            store.pull(self.root, "initial", "reuse")
+            entry = store.entries["A28"]
+            store.entries["A28"] = replace(entry, row=replace(entry.row, open_jobs=()))
+            # First pull, normalized data, verified file, desktop, phone, forecast.
+            times = [1000, 1010, 1020, 1050, finished, 2001]
+            with patch("benchmark.perf_counter", side_effect=times):
+                row, _ = cycle(
+                    self.root,
+                    self.root / str(i),
+                    store,
+                    "reuse",
+                    "quiet",
+                    None,
+                    cut_clock=cutoff,
+                    probe=complete,
+                )
+            self.assertTrue(row["ordinary"] and row["fallback"])
+            self.assertEqual(row["pull_s"], 1010 - min(1000, cutoff))
+            self.assertLess(row["desktop_s"], 900)
+            self.assertEqual(row["board_s"], expected)
+            self.assertEqual(row["within_900s"], passed)
+            self.assertGreater(row["forecast_s"], 900)
