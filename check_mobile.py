@@ -178,6 +178,8 @@ if __name__ == "__main__":
                     if name == "chromium"
                     else {}
                 )
+                if os.getenv(name.upper()):
+                    args["executable_path"] = os.getenv(name.upper())
                 browser = getattr(pw, name).launch(**args)
                 for w in (390, 320):
                     mobile(browser, f"http://127.0.0.1:{server.server_port}/", name, w)

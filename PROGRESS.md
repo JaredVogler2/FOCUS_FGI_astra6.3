@@ -143,3 +143,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 
 - PASS `FGI_REFERENCE=results/verified python check_ui.py` (14 original views × 4 widths), `node --check web/app.js`, `node --check web/management.js`, `git diff --check`. The private role exercise uses a separate database so the previous fixture's immutable baselines remain intact. Confirmed a shared plan ID in the 06:00 tracker and the 14:00 closure on the new listener.
 - Next exercise touch navigation and date filters across browser engines, with a client time zone different from the site's. Include the credited night in the CSV and validate both management scopes and clock details.
+
+## Touch checks 307e3997209c51bcaf130d12e973d4cdb6cda466
+
+- PASS `FGI_REFERENCE=results/verified python check_ui.py` (16 views × 7 widths from 320 to 1440 px). PASS `ENGINES=chromium python check_mobile.py` and `ENGINES=firefox python check_mobile.py` at 320 and 390 px. The browser was set to Los Angeles, the synthetic site to UTC. The Mar 18 CSV included shift 3 starting Mar 17 at 22:00 and shifts 1 and 2 on Mar 18. Three plan IDs and 9,405 verified person-minutes matched.
+- FAIL `ENGINES=webkit python check_mobile.py` at startup. Playwright reported missing shared libraries on the host. An isolated headless runtime with the missing text libraries started the process but the first browser page also required GLES. No application assertions ran on those attempts.
+- Next try an isolated headless WebKit runtime with its graphics library and exercise a separate three-shift scale benchmark with staff rotating at the shift boundary. Keep the original matched 12-hour control unchanged.
