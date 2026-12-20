@@ -84,7 +84,11 @@ class Ledger:
                 if name in crew or name not in pool:
                     continue
                 p = pool[name]
-                if not external and (p.team or p.pool) != (team or role):
+                # A matching trade cannot stand in for a missing team assignment.
+                # Anonymous legacy fixtures use the role as their only pool on both sides.
+                if not external and (
+                    p.team != team or (team is None) != (p.bemsid is None)
+                ):
                     continue
                 if not external and not (
                     p.valid_from <= s.start and s.start + duration <= p.valid_until

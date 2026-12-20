@@ -78,7 +78,11 @@ def verify(c, plan):
             check(
                 p
                 and p.pool == role
-                and (p.team or p.pool) == (j.team or role)
+                and p.team == j.team
+                and (
+                    (p.team is None and p.bemsid is None)
+                    or (p.team is not None and p.bemsid is not None)
+                )
                 and p.valid_from <= b.start
                 and end <= p.valid_until,
                 "qualification",

@@ -108,6 +108,8 @@ class PreferenceTest(unittest.TestCase):
         h = labor({("B", "J"): 12})
         for name, change in (
             ("other team", dict(team="Red")),
+            ("unresolved team", dict(team=None)),
+            ("unresolved employee", dict(bemsid=None)),
             ("wrong trade", dict(pool="other")),
             ("expired", dict(holdings=(Holding("task", 100, 129),))),
             ("inactive", dict(holdings=(Holding("task", 100, 140, False),))),
@@ -178,3 +180,30 @@ class PreferenceTest(unittest.TestCase):
         c.slots[0].roster["B"] = replace(c.slots[0].roster["B"], bemsid="A")
         with self.assertRaisesRegex(ValueError, "ambiguous mechanic"):
             solve(c)
+
+    def test_same_named_trade_does_not_fill_missing_team(self):
+        c = example()
+        c = replace(c, jobs={"J": replace(c.jobs["J"], team="trade")})
+        s = c.slots[0]
+        p = {k: replace(v, team="trade") for k, v in s.roster.items()}
+        p["A"] = replace(p["A"], team=None)
+        c = replace(c, slots=(replace(s, roster=p),))
+        h = labor({("A", "J"): 25, ("B", "J"): 2})
+        result = solve(c, experience=h)
+        self.assertEqual(result.work, [Booking("J", 110, ("B",))])
+        with self.assertRaises(ValueError):
+            verify(c, replace(result, work=[Booking("J", 110, ("A",))]))
+
+    def test_no_forecast_crew_displacement(self):
+        c = example(400)
+        c = replace(
+            c,
+            jobs={"J": replace(c.jobs["J"], earliest=230)},
+            slots=(*c.slots, replace(c.slots[0], start=230, end=300, shift=1)),
+        )
+        original = solve(c)
+        self.assertEqual(original.work, [Booking("J", 230, ("A",))])
+        other = replace(original, work=[Booking("J", 230, ("B",))])
+        verify(c, other)
+        with self.assertRaisesRegex(ValueError, "forecast assignment"):
+            verify_schedule_priority(c, original, other)

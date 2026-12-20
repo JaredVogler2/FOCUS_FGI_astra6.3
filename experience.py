@@ -151,11 +151,17 @@ def verify_schedule_priority(c, original, preferred):
         or original.penalties != preferred.penalties
     ):
         raise ValueError("experience changed the schedule")
+    lead = {s.start for s in c.slots if s.shift == c.slots[0].shift}
+    if any(
+        a.start not in lead and a.crew != b.crew
+        for a, b in zip(original.work, preferred.work, strict=True)
+    ):
+        raise ValueError("experience changed a forecast assignment")
     verify(c, preferred)
 
 
 def _eligible(p, job, role, start):
-    if p.pool != role or (p.team or p.pool) != (job.team or role):
+    if not p.bemsid or not job.team or p.pool != role or p.team != job.team:
         return False
     end = start + job.minutes
     if not p.valid_from <= start < end <= p.valid_until or job.requirements is None:
