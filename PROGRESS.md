@@ -228,3 +228,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 
 - FAIL `python -m unittest test_workspace.WorkspaceTest.test_review_follows_closed_job_without_backdating -q`. The second shift saw zero reviews instead of one after the SOI left the open census. The journal filtered by just the current revision.
 - Next retain the original plan, duration, parents and reporting organization with the review and restrict reads to the selected archive prefix. Keep the dispatch handoff log shift-specific. Reconcile through third shift and the next first shift.
+
+## Cross-shift review 3ed7ced98b9f644883747427889df405f9698e23
+
+- PASS `python -m unittest -q` (90) and `FGI_REFERENCE=results/render-verified python check_ui.py`. Completed SOI WO-4103 retains its predecessor evidence. Replies through night shift carry the next day's credit. Returning to an earlier shift hides later replies and rejects stale updates. The browser carried a supply-chain exception and an industrial engineering duration variance of +15 min forward.
+- PASS serving `python workspace.py --reference results/render-verified`, matching the downloaded `/api/v1/reference/board?scene=quiet` byte for byte against `results/render-verified/quiet/full/lead.html`. Its 365 rows were credited to third shift Jan 2. The Sunday and Wednesday 22:00 calendar responses, 24 of 72 rostered mechanics, midday tracker and daily rollup also passed.
+- Next expose a verified sensitivity analysis for missing a specific dispatch SOI. Pin every unaffected lead assignment. Withhold unknown totals.
