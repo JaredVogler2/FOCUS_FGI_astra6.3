@@ -112,7 +112,7 @@ class Network:
                     "forecast",
                 )
             return answer(
-                f"{key} · {p['name']} is {p['late']} hours late. It gates {j['id']} and {len(j['downstream'])} downstream jobs on {j['aircraft']}. ETA: {p['eta'] or 'unknown'}. Receipt remains unconfirmed.",
+                f"{key} · {p['name']} is {p['late']} hours late. It gates {j['id']} and {len(j['downstream'])} downstream jobs on {j['aircraft']}. Line {p['line_number']} · {p['shop_order']} · {p['soi_task']} · {p['part_number']} · ECD: {p['ecd'] or 'unknown'}. Receipt remains unconfirmed.",
                 [j["id"], *j["downstream"]],
                 "materials",
             )

@@ -2,7 +2,8 @@
 
 import json
 from collections import defaultdict
-from dataclasses import replace
+from dataclasses import replace, asdict
+import etrac
 from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from hashlib import sha256
@@ -56,18 +57,11 @@ TEMPLATE = [
     ("Inspect cabin finish", 3, (8,)),
     ("Complete release inspection", 3, (9, 10)),
 ]
-SUPPLY = {
-    (0, 1): ("Connector kit", "PK-108", 32, 8),
-    (3, 0): ("Panel seal", "PK-216", 19, 5),
-    (6, 5): ("Partition bracket", "PK-317", 10, 13),
-    (8, 8): ("Trim clip set", "PK-441", 6, None),
-    (10, 4): ("Terminal block", "PK-512", 3, 21),
-}
 SOURCES = {
     "scope": "Synthetic event ledger • scheduled 744, open work and active holds",
     "plan": "FGI solve + independent verification • named next-shift assignments",
     "forecast": "Verified finite-horizon simulation • conditional on unchanged facts",
-    "materials": "Synthetic shortage ledger • required parts, need times and estimates. Only confirmed receipts release work.",
+    "materials": "Synthetic ETRAC history • exact line, shop order, SOI task, part and ECD. Only confirmed receipts release work.",
     "performance": "Synthetic frozen shift ledger • standard person-minutes, verified earnings and relief",
     "feedback": "Local review log • reported exceptions and dispositions, never an approved network edit",
     "policy": "Synthetic escalation rates in units per hour of additional late time • final release milestone",
@@ -91,7 +85,8 @@ def fixture():
         )
         for i, name in enumerate(NAMES)
     }
-    events, jobs, rules, labels, shortages = [], {}, {}, {}, []
+    events, jobs, rules, labels = [], {}, {}, {}
+    shortages=[p for p in etrac.current(CUT) if p["active"]]
 
     def event(a, k, v):
         events.append(
@@ -108,21 +103,9 @@ def fixture():
         for n, (title, pool, parents) in enumerate(TEMPLATE):
             k = key(i, n)
             event(a, "open_job", k)
-            parts = ()
-            if (i, n) in SUPPLY:
-                name, part, late, eta = SUPPLY[i, n]
-                shortages.append(
-                    dict(
-                        id=part,
-                        name=name,
-                        job=k,
-                        aircraft=a,
-                        late=late,
-                        need=stamp(CUT - late * 60),
-                        eta=stamp(CUT + eta * 60) if eta else None,
-                    )
-                )
-                parts = (part,)
+            parts=tuple(p["id"] for p in shortages if p["job"]==k)
+            for p in shortages:
+                if p["job"]==k:p["aircraft"]=a
             jobs[k] = Job(
                 a,
                 45 if pool == 3 else 90,
@@ -233,6 +216,7 @@ def snapshot(case=None, labels=None, shortages=None):
 
     active = {k for r in case.rows if r.status == "in_scope" for k in r.open_jobs}
     jobs = []
+    index=etrac.demo_index()
     for k in sorted(active):
         j = case.jobs[k]
         b = bookings.get(k)
@@ -246,6 +230,7 @@ def snapshot(case=None, labels=None, shortages=None):
             dict(
                 id=k,
                 title=labels.get(k, k),
+                **(asdict(index[k]) if k in index else {}),
                 team=j.roles[0],
                 aircraft=a,
                 rate=rate,
