@@ -2211,6 +2211,9 @@ form .notice {
   }
 }
 @media (max-width: 365px) {
+  .reportfields {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .pulseTime > svg {
     display: none;
   }
@@ -2228,6 +2231,11 @@ form .notice {
   }
   .pulse .btn {
     padding-inline: 9px;
+  }
+}
+@media screen and (max-width: 680px) {
+  #selectedCloses td:nth-child(2) > span {
+    text-align: right;
   }
 }
 .missButton {

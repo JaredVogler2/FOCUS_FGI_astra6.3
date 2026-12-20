@@ -400,7 +400,7 @@ async function loadPerformance() {
       .reverse()
       .map(
         (x) =>
-          `<tr><td>${act(creditLabel(x), "delta:" + x.plan_id, "plain")}</td><td>${date(x.at, true)}${x.shift_number === 3 ? `<small>${overnightCredit(x)}</small>` : ""}</td><td>${scoreBadge(x.score)}</td><td>${x.earned} / ${x.planned}</td><td>${fmt(x.P)} / ${fmt(x.B)}</td><td>${fmt(x.gap)}</td></tr>`,
+          `<tr><td>${act(creditLabel(x), "delta:" + x.plan_id, "plain")}</td><td><span>${date(x.at, true)}${x.shift_number === 3 ? `<small>${overnightCredit(x)}</small>` : ""}</span></td><td>${scoreBadge(x.score)}</td><td>${x.earned} / ${x.planned}</td><td>${fmt(x.P)} / ${fmt(x.B)}</td><td>${fmt(x.gap)}</td></tr>`,
       ),
   )}</section>
   <p class="muted small">Review the SOI evidence before attributing a gap. A missed job can have material, staffing, access or quality constraints.</p>`;

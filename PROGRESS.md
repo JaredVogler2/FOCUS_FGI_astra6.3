@@ -251,3 +251,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python -m unittest test_series -q` (3), `ruff check *.py` and `git diff --check`. Unit fixtures permute the first report to check sample counts and reject duplicate run order and inconsistent evidence. These fixtures supply no new measurements.
 - Started `python check_readiness.py --out results/render-1 --order-offset 1` followed by `python check_readiness.py --out results/render-2 --order-offset 2` at b9cb41f34103817bc5ec85d611e3538485a9fd3f. Recheck each path and the full series when complete.
 - Next check Sunday and Wednesday 22:00 from bookmarked mobile scorecards and distinguish the opening minute from the provisional noon view.
+
+## Linked-shift trial d66b3d5e5b966dbc7cc0fb37fab4847f2674d242
+
+- PASS `python -m unittest test_management.ManagementTest.test_sunday_and_wednesday_rollups_use_following_credit_day -q`. The Monday and Thursday shifts earned 21 and 22 of 28 jobs in the historical replay. Both were excluded from the previous day across all groupings.
+- FAIL `ENGINES=chromium,webkit,firefox python check_mobile.py` on WebKit at 320 px after both Chromium widths and WebKit at 390 px passed. The shift-type control needed 144 px in a 129 px field. The scorecard filter panel measured 296 px in a 294 px box. The test stopped before Firefox.
+- e0fe6bb2b6161efef029aab9126bd3c8ac259ee2 also added the archived three-shift view and original control switch. PASS `node --check web/app.js` and `ruff check *.py`. Next give narrow filters a full row, keep the existing overflow assertion and rerun all three engines plus the default workspace.
