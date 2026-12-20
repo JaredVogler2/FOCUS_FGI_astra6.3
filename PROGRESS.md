@@ -234,3 +234,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python -m unittest -q` (90) and `FGI_REFERENCE=results/render-verified python check_ui.py`. Completed SOI WO-4103 retains its predecessor evidence. Replies through night shift carry the next day's credit. Returning to an earlier shift hides later replies and rejects stale updates. The browser carried a supply-chain exception and an industrial engineering duration variance of +15 min forward.
 - PASS serving `python workspace.py --reference results/render-verified`, matching the downloaded `/api/v1/reference/board?scene=quiet` byte for byte against `results/render-verified/quiet/full/lead.html`. Its 365 rows were credited to third shift Jan 2. The Sunday and Wednesday 22:00 calendar responses, 24 of 72 rostered mechanics, midday tracker and daily rollup also passed.
 - Next expose a verified sensitivity analysis for missing a specific dispatch SOI. Pin every unaffected lead assignment. Withhold unknown totals.
+
+## Missed-job sensitivity be37b2b8ba7cc38f0e4760fc819e95c1de67372f
+
+- PASS `python -m unittest test_sensitivity -q` (5), `ruff check *.py`, `python check_mcp.py` and `python check_acp.py`. For the role exercise, all 138 lead SOIs across the four cuts received a protected flag or a separately verified missed-shift scenario. Preserved all unaffected shift bookings. A protected successor prevents simulating a miss of its parent.
+- WO-4120 at opening affects three assignments. Its scenario pins 49 unaffected assignments and increases AC-202's penalty by 3,360 units for 480 extra minutes. The fleet change remains unknown. A different scenario in which both aircraft are fully priced checks that improvements elsewhere count too. An altered baseline and a mismatched recovery are both rejected.
+- Next test the phone priority list, ensuring completed jobs stay out of the intervention view and the original plan remains inspectable.

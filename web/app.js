@@ -793,6 +793,7 @@ async function inspect(k) {
      : ""
  }
  ${observationCard(j, t)}
+ ${j.status === "This shift" ? act("If this job slips", "miss:" + j.soi, "btn mt", "trend") : ""}
  ${crewEvidence(j)}
  ${handoffPanel(j)}
  <h3>Why this priority?</h3><p>${j.aircraft} carries ${j.rate} units per late hour. ${j.downstream.length} later operations depend on this job. Priority reflects the rate, then the number of dependent jobs, then timing. It does not override safety or locks.</p>

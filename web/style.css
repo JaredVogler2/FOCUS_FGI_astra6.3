@@ -2230,3 +2230,23 @@ form .notice {
     padding-inline: 9px;
   }
 }
+.missButton {
+  justify-content: center;
+  padding: 10px;
+  min-height: 44px;
+  margin-bottom: 6px;
+  background: #edf4ff;
+  color: #174ba6;
+  border-color: #ccdefc;
+  white-space: normal;
+}
+.missEffect {
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+.missEffect .between {
+  flex-wrap: wrap;
+}
+.missEffect p {
+  margin-block: 6px 2px;
+}

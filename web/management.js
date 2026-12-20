@@ -415,12 +415,87 @@ function exportPeriod() {
   );
 }
 
+let impacts = null,
+  impactRequest = null;
+function loadMisses() {
+  if (!impactRequest)
+    impactRequest = api("miss-impact")
+      .then((data) => {
+        if (data.plan_id !== D.frozen.id || data.revision !== D.revision)
+          throw Error("Original plan changed.");
+        impacts = new Map(
+          data.items.map((x, index) => [x.soi, { ...x, order: index }]),
+        );
+        if (
+          impacts.size !== D.frozen.assignments.length ||
+          D.frozen.assignments.some((a) => !impacts.has(a.soi))
+        ) {
+          impacts = null;
+          throw Error("Incomplete impact evidence.");
+        }
+        return impacts;
+      })
+      .catch((e) => {
+        impactRequest = null;
+        throw e;
+      });
+  return impactRequest;
+}
+function missLabel(x) {
+  const hit = x.largest_increase;
+  if (x.lost?.length) return "Release at risk · " + x.lost.join(", ");
+  if (hit) return `${hit.aircraft} · +${fmt(hit.delta)} units`;
+  return x.outcome;
+}
+const signed = (n, unit) =>
+  n == null ? "Unknown" : (n > 0 ? "+" : "") + fmt(n) + " " + unit;
+async function missPanel(soi) {
+  openPanel(
+    "If this job slips",
+    '<div id="missRead" role="status">Verifying the opening scenario…</div>',
+    soi,
+  );
+  const wait = $("#missRead");
+  try {
+    const x = (await loadMisses()).get(soi);
+    if (!wait.isConnected || !drawer.open) return;
+    const r = progress?.rows.find((row) => row.soi === soi);
+    const state =
+      r && progress.asof === instant(elapsed)
+        ? `<div class="notice">${ico("clock")}<span>Tracker · ${clockText(elapsed)} · ${esc(r.state)}<br>Scenario uses only the opening snapshot.</span></div>`
+        : "";
+    wait.innerHTML =
+      state +
+      `<h3>${esc(missLabel(x))}</h3>` +
+      (x.verified
+        ? `<p>Assume ${soi} misses this shift. Its dependent work also waits until at least ${date(D.frozen.end, true)} UTC. All ${x.unaffected} other shift assignments keep their exact times and crews.</p>
+       ${details({ "Affected shift jobs": x.deferred.length, "Fleet penalty change": signed(x.fleet_delta, "units"), "Aircraft with comparable costs": x.priced + " of " + x.fleet_size })}
+       <h3>Release effects · UTC</h3>
+       ${x.effects
+         .map(
+           (
+             row,
+           ) => `<div class="missEffect"><div class="between">${act(esc(row.aircraft), "air:" + row.aircraft, "plain", "plane")} ${badge(signed(row.delta, "units"), row.delta > 0 ? "orange" : "blue")}</div>
+       <p>${date(row.release, true)} → ${date(row.simulated, true)}</p>
+       <small>${row.delay_minutes === null ? "Timing change unknown" : row.delay_minutes === 0 ? "Release unchanged" : signed(row.delay_minutes, "minutes")}</small></div>`,
+         )
+         .join("")}
+       <small>Includes the target aircraft and every changed release. Unknown finishes or missing rates withhold the fleet total. Each miss is a separate scenario and impacts can overlap.</small>
+       ${x.newly_unplaced.length ? `<h3>Newly unplaced</h3>${chain(x.newly_unplaced)}` : ""}`
+        : `<p>${x.protected.length ? "This chain contains a protected commitment." : "The solver could not verify a recovery."} Escalate to the lead. No change in timing or cost can be verified.</p>${chain(x.protected)}`) +
+      `<h3>Shift jobs on this path</h3>${chain(x.deferred)}
+       <p class="muted small">Synthetic analysis at cutoff · Plan ${D.frozen.id.slice(0, 8)}. Dispatch and performance stay unchanged.</p>`;
+    labelTables();
+  } catch (e) {
+    if (wait.isConnected) wait.textContent = "Impact unavailable. " + e.message;
+  }
+}
 function priorityView() {
   queueMicrotask(loadPriorities);
   return (
     title(
       "Priority work",
-      "Open SOIs · Highest aircraft exposure first",
+      "Dispatch and blockers · Select If missed to model a delay",
       link("tracker", "Track shift", "btn"),
     ) +
     `<div class="priorityFilters mb">${organizationControl()}
@@ -430,6 +505,7 @@ function priorityView() {
    [
      "Open priorities",
      "Needs attention",
+     "If missed",
      "This shift",
      "Blocked at cutoff",
    ].map((s) => [s, s]),
@@ -453,11 +529,27 @@ async function loadPriorities() {
 }
 function renderPriorities() {
   if (!$("#priorities") || !progress) return;
+  const box = $("#priorities");
+  const testMiss = priorityStatus === "If missed";
+  if (testMiss && !impacts) {
+    box.textContent = "Verifying missed-job scenarios…";
+    loadMisses()
+      .then(() => {
+        if (box.isConnected && priorityStatus === "If missed")
+          renderPriorities();
+      })
+      .catch((e) => {
+        if (box.isConnected && priorityStatus === "If missed")
+          box.textContent = "Impact unavailable. " + e.message;
+      });
+    return;
+  }
   const observed = new Map(progress.rows.map((r) => [r.soi, r]));
   const instant = clockText(elapsed);
   const items = D.jobs.filter((j) => {
     const row = observed.get(j.id);
     if (!inScopeRow(j) || j.status === "Forecast") return false;
+    if (testMiss && (!row || row.state === "Confirmed")) return false;
     if (priorityStatus === "Needs attention" && !(row && isAttention(row)))
       return false;
     if (priorityStatus === "Blocked at cutoff" && j.status !== "Blocked")
@@ -479,6 +571,8 @@ function renderPriorities() {
       .toLowerCase()
       .includes(priorityQuery.trim().toLowerCase());
   });
+  if (testMiss)
+    items.sort((a, b) => impacts.get(a.soi).order - impacts.get(b.soi).order);
   const size = 12;
   priorityPage = Math.min(
     priorityPage,
@@ -502,6 +596,7 @@ function renderPriorities() {
   <div class="row statusline">${r ? badge(r.state, r.state === "Confirmed" ? "green" : isAttention(r) ? "red" : "blue") : badge("Blocked at cutoff", "orange")}
    <span>${j.start ? j.start.slice(11, 16) + "–" + j.end.slice(11, 16) : why(j)}</span></div>
   <p>${r?.reason || owner}</p>
+  ${testMiss ? act(esc(missLabel(impacts.get(j.soi))), "miss:" + j.soi, "missButton btn", "trend") : ""}
   <div class="between footline">${act("Inspect", "detail:" + j.id, "plain", "right")}
   ${r && isAttention(r) ? act("Intervene", "intervene:" + j.id, "plain", "flag") : j.reason ? act("Report", "report:" + j.id, "plain", "flag") : ""}</div>
   </article>`;
@@ -509,6 +604,7 @@ function renderPriorities() {
     .join("");
   $("#priorities").innerHTML =
     `<div class="between mb"><b>${items.length} SOIs · ${scopeText()}</b><small>Tracker ${instant} ${info(helpRate)}</small></div>
+ ${testMiss ? `<div class="notice">${ico("info")}<span>Protected work and lost releases first, then later releases by largest individual aircraft penalty increase. Unpriced work needs review. Tap an impact for details. Scenarios overlap and leave dispatch unchanged.</span></div>` : ""}
  <div class="priorityCards">${cards || '<p class="empty">No matches for these filters.</p>'}</div><div class="between paging"><small>${items.length ? priorityPage + 1 : 0}–${Math.min(items.length, priorityPage + size)} of ${items.length}</small><div class="row">
  <button class="btn" data-action="priorityprev" ${priorityPage ? "" : "disabled"}>Previous</button><button class="btn" data-action="prioritynext" ${priorityPage + size >= items.length ? "disabled" : ""}>Next</button></div></div>`;
 }
@@ -655,6 +751,7 @@ function crewEvidence(j) {
 }
 
 const managerActions = {
+  miss: missPanel,
   overviewtrack: () => {
     trackTeam = trackPerson = "";
     trackState = "Needs attention";
