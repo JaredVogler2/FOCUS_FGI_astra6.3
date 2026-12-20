@@ -6,40 +6,40 @@ The supported domain consists of globally unique synthetic remaining operations,
 
 ## Crosswalk
 
-All booking rules below are independently reconstructed by `verify.verify` after shared input admission. Symbols refer to `model.py`, `planner.py`, `refresh.py`, `benchmark.py` and `fgi_scope.py`. Test names omit the `test_` prefix. Run `python -m unittest -v` for the named tests and `python benchmark.py` for the reference assertions. The last column identifies omissions or deliberate policy changes. No legacy parity claim is made.
+All booking rules below are independently reconstructed by `verify.verify` after shared input admission. Symbols refer to the normalized planner and replay, with ETRAC evidence in `etrac.py`, labor in `experience.py`, frozen obligations in `shift_cycle.py` and reporting in `management.py`. Test names omit the `test_` prefix. Run `python -m unittest -v` for the named tests and the commands in [README](README.md) for matched reference runs. The last column identifies omissions or deliberate policy changes. No legacy parity claim is made.
 
 |Group|Implementation|Test or evidence|Limit or change|
 |---|---|---|---|
 |G00 scope|evaluate, eligible|ScopeTest, history|FGI replaces full-WIP dispatch|
-|G01 identity|admit, Store.pull|input, bad_source|No source revision joins|
-|G02 cut|evaluate, Store.pull|fold, visibility_boundary|No live freshness guarantees|
-|G03 progress|Case.completed, decode|history|No partial clock reconciliation|
+|G01 identity|admit, Store.pull, materialize, History|input, bad_source, soi_is_the_job, bad_labor|Exact synthetic line and SOI, BEMSID and clock revisions. No operational joins|
+|G02 cut|evaluate, Store.pull, materialize, History|fold, visibility_boundary, history_visible_at_observation_time_only, transaction_touches_as_of|No live freshness guarantees|
+|G03 progress|Case.completed, decode, compare, track|history, boundary_credit_original_effort_and_unscheduled, unknown_evidence_withholds_grade|Source-confirmed completion only. No prorated relief from partial clock time|
 |G04 conservation|eligible, verify|readback, corruptions|No splitting or raw phase expansion|
 |G05 duration|Job.minutes, Ledger.book|crew, calendar|Normalized demand only|
 |G06 rework|normalize, cycle|reference mix assertion|Explicit synthetic durations, no historical estimation|
-|G07 precedence|respects, decode|graph, concurrent_and_signed|No advisory templates|
+|G07 precedence|respects, decode, Log.append|graph, concurrent_and_signed, precedence_proposals|Feedback proposals are advisory. No automatic template edits|
 |G08 concurrency|respects|concurrent_and_signed, graph|Require explicit SAME, OVERLAP or AFTER|
 |G09 repair|Job.parents, decode|graph, rework_release|Explicit edges only, no automatic linkage or started-root logic|
-|G10 calendar|Slot.allowed, decode|calendar|No raw night-shift derivation|
+|G10 calendar|Slot.allowed, decode, shift_calendar.credit and window|calendar, sunday_wednesday_and_boundaries, dst_changes_elapsed_time_only, adjacent_rosters|Local credit at 22:00 for next day. Dispatch uses the physical opening and explicit duty windows. No raw calendar intake|
 |G11 breaks|admit, Slot.end|calendar, input, fold|Disjoint precomputed windows only|
 |G12 start|Slot.last_start, decode|calendar, station_bounds|Slot starts only|
 |G13 simultaneous demand|Ledger.book|crew, corruptions|Fixed roles|
-|G14 certification|Holding, Ledger.book|certification, crew|Normalized AND of OR groups, no raw course mapping|
-|G15 pure pools|admit, Ledger.begin|crew, tool_and_inspector|No loans or attendance inference|
+|G14 certification|Holding, Ledger.book, prefer_crews|certification, team_shift_certification_and_availability_before_exposure|Full-task AND of OR groups, no course mapping|
+|G15 pure pools|admit, Ledger.begin and book, verify|crew, tool_and_inspector, same_named_trade_does_not_fill_missing_team, off_shift_history_cannot_cover_a_critical_job|Named work requires exact team, active shift roster and BEMSID. Original anonymous control remains separate. No loans or attendance inference|
 |G16 duty|Ledger.begin and book|history, corruptions|Globally disjoint slots only|
 |G17 transfers|Ledger.last, book|travel|Reserve 15 minutes inside preceding window on each aircraft change|
 |G18 budgets|Ledger.used|travel|Regular minutes only, no OT or split duty classifications|
 |G19 activation|Ledger.cap and heads|crew_and_capacity_boundaries, corruptions|Floor 85% per admitted pool|
 |G20 tools|Slot.tools, decode|shared_tool_contention, tool_and_inspector|Whole-slot reservation|
 |G21 quality|Job.roles and parents|tool_and_inspector|Explicit inspector and AND gates only, no allocation, embedded deduction or WAIT expansion|
-|G22 parts|Case.receipts, decode|parts|Explicit inherited requirements, no ETA credit or raw shortage expansion|
+|G22 parts|Case.receipts, materialize, decode|parts, estimate_received_and_reopened, impact_level_receipts_removals_and_event_order, all_active_shortages_on_one_soi|Synthetic ETRAC per line, SOI and part. ECD confers no release. No inventory allocation or external feed|
 |G23 station|Job.earliest and latest|station_bounds|Resolved bounds only, no generation reconciliation|
 |G24 virtual|Slot.roster, Ledger.book|crew, tool_and_inspector|Only named fixture staff, no separate virtual support or origin verification|
 |G25 defense|Case.locks, decode|lock, reject_malformed_locked_predecessor|Exact pins mandatory, unsafe or unmet causes rejection, no alternate/move ladder|
-|G26 freeze|cycle, changes|independent_projection, churn|Local readback only, no acceptance service or frozen grades|
+|G26 freeze|freeze, Archive.record, compare, track|frozen_dispatch_exact_and_distinct_from_forecast, archive_conflict_corruption_and_rollback, tracker_time_travel_and_plan_integrity|Immutable local snapshots. No production acceptance or authenticated approval|
 |G27 finish|outcomes|history, economics|All required releases, configurable synthetic handoff|
-|G28 objective|Rule, price, solve|economics, reference comparison|FGI date replaces prior offsets, no approved rates or liability history|
+|G28 objective|Rule, price, solve, verify_schedule_priority|economics, milestone_and_unknown_coverage, no_forecast_crew_displacement, three_shift_control_and_staffing_evidence|FGI date replaces prior offsets. Labor preference follows the verified schedule. No approved rates, optimality certificate or liability history|
 |G29 isolation|run, local output paths|cache_corruption_and_clock|Synthetic-only process, no scenario publication|
-|G30 integrity|seal, verify, verify_board|bad_source, independent_projection, readback, reference_claims|No concurrent head transaction or authenticated source|
-|G31 dispatch|Store.pull, evaluate|verified_reuse, history|Cutoff checks only, no live recheck or dispatch|
-|G32 evaluation|cycle, changes|churn, reference report|No historical scoring service|
+|G30 integrity|seal, verify, verify_board, audit, Archive.record|bad_source, independent_projection, readback, reference_claims, partial_or_reordered_browser_output_cannot_pass|Local content and readback checks. No concurrent production head transaction or authenticated source|
+|G31 dispatch|Store.pull, evaluate, freeze, track|verified_reuse, history, provisional_evidence, reports_separate_and_no_backdating|Intrashift visibility and self-reports only. No live recheck, release or dispatch authority|
+|G32 evaluation|cycle, changes, compare, grade, rollup|churn, adjacent_closure_and_distinct_next_assignments, pool_closed_shifts_by_credit_date, organization_and_position|Reconcile adjacent source captures separately from forecast churn. Synthetic scoring, no production relief or sequence policy|

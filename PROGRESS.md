@@ -217,3 +217,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 
 - PASS `python -m unittest test_rotations test_benchmark -q` (12) and `ruff check *.py`. A truncated row count, wrong phone dimensions or incorrect timing on all three refresh paths fails the audit even if the paths match.
 - Next exercise the complete-board link from a single-job search, reproduce the legacy control in the browser and inspect the explicit in-cycle fallback indicator.
+
+## Complete lead board baf5c7cc468e62f6c5382c84141c722df046ecfe
+
+- PASS `FGI_REFERENCE=results/render-verified python check_ui.py` and `FGI_REFERENCE=results/verified python check_ui.py`. Each checked 16 views at seven widths. A search narrowed to one matching SOI opened the complete, independently revalidated board with all 365 or 425 assignments. Verified the rendered timing columns on the new run, the file-only label on the original control and both fallback markers.
+- PASS `python -m unittest test_workspace -q` (9), `node --check web/app.js` and `ruff check *.py`. No unattached board can be returned. Updated the 33-group crosswalk, the scale tables and the synthetic source contract.
+- Next carry a mechanic's report forward even if the original job closes. Preserve the original context, reject stale replies and keep future review events off earlier shifts.

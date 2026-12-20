@@ -1,8 +1,61 @@
 # Reference measurements
 
+## Three-shift exercise
+
+All measurements use synthetic local sources with Python 3.12.14. [Browser receipts](evidence/render-verified.json) contain four-decimal timings, counts, source hashes, output hashes and fallback records. [Progress](PROGRESS.md) pins each tested commit. Use `python audit_report.py evidence/render-verified.json` to check the receipts. Regenerate the run and add `--files` to verify the actual files, including the complete cell digest.
+
+All 30 aircraft were eligible at each cut. The opening snapshot had 30,000 baseline and 20,000 rework SOIs. All 50,000 jobs had verified placements and all 30 aircraft had modeled releases. The chosen order cost **4,828,185** synthetic units, versus **6,130,275** for job count first. The difference was **1,302,090 units (21.2%)** under the illustrative rules. This compares two feasible schedules. The search does not certify optimality.
+
+The opening forecast spanned 44 consecutive 24-hour periods measured from the cutoff and peaked at **1,157** jobs per credited day. The 600–1,200 range is a calibration check only. Three disjoint rosters each contain 146 mechanics and 12 inspectors. The first test opening is Jan 1, 2031 at 14:00 UTC. The next is 22:00 that evening, credited as third shift for Jan 2. Physical times determine visibility and 744 eligibility throughout.
+
+|Cut|Local opening|Credit / shift|Open|Placed|On hold|Finishes|Fleet penalty|Known subtotal|
+|---|---|---|---:|---:|---:|---:|---:|---:|
+|Initial|Jan 1 14:00|Jan 1 / 2|50,000|50,000|0|30/30|4,828,185|4,828,185|
+|Quiet|Jan 1 22:00|Jan 2 / 3|49,992|48,326|1,666|29/30|Unknown|4,661,505|
+|Busy|Jan 2 06:00|Jan 2 / 1|49,520|47,854|1,666|29/30|Unknown|4,693,680|
+|Late|Jan 2 14:00|Jan 2 / 2|49,512|46,195|3,317|28/30|Unknown|4,615,110|
+|Removal|Jan 2 22:00|Jan 3 / 3|49,504|49,504|0|30/30|5,133,330|5,133,330|
+|Fallback|Jan 3 06:00|Jan 3 / 1|49,496|47,845|1,651|29/30|Unknown|4,847,235|
+|Recovery|Jan 3 14:00|Jan 3 / 2|49,488|47,837|1,651|29/30|Unknown|4,922,805|
+
+A verified partial placement can be feasible for dispatch and still leave the fleet completion cost unknown. Quiet adds a hold, busy carries it forward with a batch of completions, late adds a backdated stop and corrects a goal, and removal withdraws both holds. Fallback adds a material review. The removal schedule cost 5,133,330 versus 6,425,430 units for job count first.
+
+### Staffing and stability
+
+[Comparison against the same schedule without the touch preference](evidence/rotation-comparison.json) checked every assignment, release and cost. On 71,265 synthetic clock transactions the preference changed 76 lead crews in each of the first two cuts and 81 in each later cut. Initially, 74 changes were critical and two were development assignments. No task, start, forecast crew, blocked set, protected booking, release or penalty changed. All three refresh paths produced identical choices.
+
+There were 365 assignments on every lead board. Comparing the previous forecast for that same absolute window to the new board, all eight exact protected assignments survived unchanged. For the busy shift nine assignments stayed identical, 16 changed start or crew, 340 were removed and 340 added. For each of the other five transitions eight remained identical, none changed and 357 were replaced. This high tentative churn matters. The sparse source exercise confirms few prior assignments and the solver only pins explicit commitments.
+
+[Six adjacent closeouts](evidence/rotation-closures.json) separately reconcile the previous **frozen** 365 assignments and 33,210 person-minutes against the next source cutoff. Credit follows the original shift. Sparse exercise completions are unsuitable for personnel assessment. The role exercise in [WORKSPACE.md](WORKSPACE.md) illustrates intrashift intervention and the performance calculation.
+
+### Verified readiness
+
+For each path the elapsed seconds below are **file / desktop / phone / forecast**, all cumulative from the earlier of first pull and cutoff. A fresh browser context received the complete board on local HTTP, waited for fonts and paint and checked every cell, clipping, width and reachability of the final SOI and crew. Desktop was checked first at 1440 × 920, then phone at 390 × 844. The board timer stopped only after both. Forecast publication and readback followed. The source fixture, browser engine and empty delivery service were prepared before timing.
+
+|Cycle|Full rebuild|Incremental|Verified reuse|Aircraft reused|
+|---|---:|---:|---:|---:|
+|Quiet|15.291 / 15.992 / 17.049 / 18.815|16.528 / 18.332 / 19.730 / 21.529|15.882 / 16.989 / 18.239 / 19.223|28|
+|Busy|17.091 / 18.994 / 20.131 / 21.646|18.226 / 19.430 / 20.492 / 21.944|16.261 / 17.259 / 18.021 / 19.349|0|
+|Late|13.669 / 14.389 / 15.317 / 16.283|11.970 / 12.808 / 13.559 / 14.643|12.431 / 13.365 / 14.352 / 15.290|27|
+|Removal|13.296 / 13.967 / 14.985 / 16.293|12.345 / 13.371 / 14.078 / 15.027|11.300 / 12.335 / 13.357 / 14.713|27|
+|Fallback|12.599 / 13.436 / 14.330 / 15.504|13.663 / 14.639 / 15.534 / 16.596|12.982 / 13.650 / 14.625 / 15.925|0|
+
+All **15 ordinary cycles** passed the local 900-second gate. The slowest board took **20.4922 s** and forecast **21.9438 s**. During fallback both incremental paths detected an invalid cache, pulled all 30 aircraft and verified the full rebuild on the original timer.
+
+|Separate cycles|Full rebuild|Incremental|Verified reuse|
+|---|---:|---:|---:|
+|Initial build|16.512 / 17.933 / 18.641 / 20.156|15.071 / 16.327 / 17.360 / 18.822|15.735 / 17.475 / 18.450 / 19.580|
+|Cold recovery|14.201 / 15.182 / 16.277 / 17.635|13.306 / 14.305 / 14.933 / 15.586|13.134 / 14.076 / 15.029 / 15.840|
+
+Each cell is one observation. File-only runs with [no preference](evidence/rotation-control.json) and [with preference](evidence/rotation-crew.json) recorded worst ordinary file / forecast times of 15.3267 / 16.7651 and 22.6768 / 26.6640 s, respectively. Other local tests overlapped portions of those trials. Times from different trials cannot isolate the cost of one feature. There is no evidence here of a consistent speed advantage across scenarios. Production transport, source consistency, device performance and release approval remain unmeasured.
+
+## Original 12-hour control
+
+The earlier exercise below uses a different calendar and roster. It remains available for regression tests. A [staffed run](evidence/crew-reference.json) with 23,755 postings also preserved the [control schedule](evidence/crew-comparison.json) and [closeout evidence](evidence/crew-closures.json). Its worst file / forecast times were 14.2893 / 15.4212 seconds.
+
 One matched run per mode and scenario on the local cloud workspace with Python 3.12.14. [Raw receipts](evidence/reference.json) contain full precision to four decimal places, hashes, counts, fallback flags and churn. See [PROGRESS](PROGRESS.md) for the exact tested revision. Recheck the published evidence with `python audit_report.py evidence/reference.json`.
 
-## Fleet outcome
+### Fleet outcome
 
 All 30 aircraft are eligible on every cut. The initial case contains 30,000 baseline and 20,000 rework operations. All 50,000 received verified placements. The forecast spans 57 days with a peak of 915 placements per day. This reflects the configured synthetic roster, slot windows and demand. The calibration range of 600–1,200 jobs per day is never a scheduling limit.
 
@@ -20,7 +73,7 @@ The two verified initial orders cost 7,721,130 units for job count and **6,040,7
 
 A verified partial forecast remains incomplete. A late stop and a backdated goal correction are introduced together. Removing the two stops restores full coverage. The fallback scene adds another stop. Unknown totals cannot be compared by substituting the subtotal.
 
-## Shift changes
+### Shift changes
 
 Eight exact, protected bookings were kept in every lead shift. Zero protected bookings moved, changed crew or disappeared. The table compares the previous forecast for the same absolute shift with the new lead board. Changed means the same operation with different start or people. Removed and added count membership changes. Most tentative work changes because few prior completions are observed and the scheduler only protects explicit locks. No forecast is promoted to observed history.
 
@@ -33,7 +86,7 @@ Eight exact, protected bookings were kept in every lead shift. Zero protected bo
 |fallback|8|0|415|417|
 |recovery|8|0|415|417|
 
-## Readiness in elapsed seconds
+### Readiness in elapsed seconds
 
 Each cell gives **verified board / verified forecast** from the same origin. Initial and cold recovery are reported separately from the five ordinary cuts. Delta and reuse both encounter deliberate cache corruption during fallback. Their times include the failed attempt and verified full rebuild. The full path is the control. All three paths agree on inputs, candidate economics and complete output hashes per cut.
 

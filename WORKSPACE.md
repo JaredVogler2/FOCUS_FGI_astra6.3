@@ -1,73 +1,133 @@
 # FGI operations workspace
 
-Run `python workspace.py` with Python 3.12. The default listener is local to this computer on port 3000. The interactive example starts at 06:00 UTC on March 18, 2031. Its synthetic inputs are created by `operations.fixture`, passed through the existing cutoff evaluator and scheduler, then independently verified before serving. No operational feed is read. This demo has no identity provider or role enforcement. Keep it private. Never enter real data.
+Run `python workspace.py` with Python 3.12 and open [the local workspace](http://127.0.0.1:3000/). The default listener is local. This exercise uses only synthetic inputs. No live ETRAC, labor-clock, HR, maintenance or customer source is connected. Do not enter operational or personal data. A role view and an actor selector demonstrate workflows. There is no authentication, production authorization or external delivery.
 
 ## Try a shift
 
-|View|What to do|
+1. Open [Overview](http://127.0.0.1:3000/). The site is set to UTC for this exercise. At 06:00 on March 18, 2031, 12 aircraft have 144 open jobs. There are 52 assignments for the shift, 63 additional placements in the forecast and 29 unplaced jobs. Two exact crew and time commitments are protected. A score of 89.3 belongs to the most recent **closed** shift.
+2. Open [Lead dispatch](http://127.0.0.1:3000/#dispatch). Check the protected filter, open a job for the crew, task certifications and dependencies, then export the filtered rows. The opening snapshot is the accepted obligation for this exercise. Future placements stay separate.
+3. Open [Shift tracker](http://127.0.0.1:3000/#tracker). Scrub from 09:59 to 10:00 to see PK-613 appear on part PN-8613, line 0205, SOI WO-4186. An SOI is the Shop Order Identifier and is the job itself. At 12:00, 31 of 33 due assignments are confirmed, 180 person-minutes are outstanding, and there are three blocked assignments. Blocked and overdue populations can overlap. Use Intervene to draft a routed report. Neither reports nor new observations change the plan or authorize work against a new restriction.
+4. Scrub to 13:59 for 44 confirmations. Open the [14:00 snapshot](http://127.0.0.1:3000/?shift=second#performance) for 45 verified completions out of 52. Select **Review delta** and filter to the seven open SOIs. WO-4186 retains its original crew even though a shortage keeps it off the new dispatch list. One newly opened job is shown separately. At the cutoff 3,870 of 4,500 person-minutes were earned, giving 86.0 points.
+5. In [third shift](http://127.0.0.1:3000/?shift=night#tracker), check the physical opening and credit date. At the [following first shift](http://127.0.0.1:3000/?shift=following#performance), the prior third shift closes with 21 of 28 jobs and 77.4 points.
+6. Open the [full March 18 scorecard](http://127.0.0.1:3000/?shift=following&period=day&date=2031-03-18#performance). The three closed shifts earned 9,405 of 10,845 person-minutes and completed 109 of 125 SOIs. The score is **86.7/100**. Switch the organization, regroup by superintendent position or MBU, choose a duty number and an inclusive date range, or export the underlying shift rows. A partial day shows how many shifts have closed. A date without evidence has no score.
+
+The mobile navigation links Overview, Priorities, Tracker and Performance. More opens all roles. Organization filters can narrow the dashboard, priority queue, dispatch, all work, support, supply chain, tracker and reconciliation. A superintendent selection represents a position at the time of the plan. Team relationships are frozen on each assignment. Performance links preserve filter choices on reload. The snapshot selector chooses a new exercise cutoff. Tap information controls for definitions or use keyboard focus and hover on desktop.
+
+### Physical time and credit date
+
+Use `shift_calendar.credit` with an offset-aware timestamp and the site's IANA time zone. For the illustrative first and second shifts, the hours below are assumptions. Third shift opens the prior evening as specified. The demo clock is fixed at UTC. Calendar helpers also test non-UTC zones and 7/9-hour elapsed nights at daylight-saving transitions.
+
+|Credited day D|Site-local physical interval, end excluded|
 |---|---|
-|Overview|Look at the last closed shift score, then check today's assigned and blocked jobs. Hover over a chart point or focus the information controls. Press / to find an ID, crew member or operation.|
-|Lead dispatch|Filter the 52 verified assignments by aircraft, team or protection. Open a row to see the whole crew, dependencies and tool. Export the filtered rows to CSV.|
-|My work|Select a mechanic. Acknowledge an assignment, report completion or submit an issue. The assigned crew can retract an incorrect completion after dependent reports have been retracted. These local events never count as verified work.|
-|All work|Use View all jobs in Overview. Compare the three distinct states for 144 jobs. The fixture places 52 in the next shift and another 63 in the forecast. Seven direct stops also prevent 22 downstream jobs.|
-|Fleet outlook|Inspect each goal, projected release, known penalty and unresolved aircraft. No fleet total is available while any required release is unknown.|
-|Customer view|Select Clean view or open `/customer` for a printable projection. Only the customer endpoint is requested there. The application itself still exposes other endpoints to anyone with workspace access. Do not use this route as an external security boundary.|
-|Quality|Check inspection appointments, staffing and all required predecessors. The next-shift plan does not prove current physical readiness.|
-|Supply chain|Choose Receipt now for PK-317. The hypothetical receipt makes a sixth aircraft forecastable but delays two other releases. Examine displaced work. This calculation does not confirm a receipt.|
-|Support desk|Filter by missing receipt, production hold or dependency. Follow a blocked release back to its root, then open the linked job or submit a report.|
-|Engineering|Review the two discipline queues. A proposed predecessor must finish before the target starts. Adding a duplicate or cyclic edge and removing an absent edge are rejected. Select Review for an ambiguous conflict. Industrial engineers see observed elapsed minutes against the job's planned duration.|
-|Performance|Compare pooled standard minutes, verified relief and the unearned gap. Select a team to see history alongside today's key jobs. Current stops cannot establish why a prior shift missed its target.|
-|Scale replay|Choose an initial, quiet, busy, late, removal, fallback or recovery cut. Review all three timings and, when attached, search individual bookings by operation, aircraft or person ID.|
-|Data sources|See ownership of each fact, the schedule revision, API contract and discovery links.|
+|3rd shift|22:00 on D − 1 through 06:00 on D|
+|1st shift|06:00 through 14:00 on D|
+|2nd shift|14:00 through 22:00 on D|
 
-### Score and priority
+Sunday at 22:00 counts for Monday. Wednesday at 22:00 counts for Thursday. Midnight does not open a new shift. The reporting date never advances 744 eligibility. An aircraft with a Monday goal cannot enter Sunday’s 22:00 planning cutoff on the basis of shift credit. The next modeled cutoff is Monday at 06:00. Labor and material history remain available through their actual observation cutoffs.
 
-The demonstration follows the earlier team scoring method. It uses a separate synthetic ledger of closed shifts, independent of future placements and local reports. Sum standard person-minutes before calculating. B is the frozen obligation including approved additions, E verified relief, P earned planned minutes, X eligible extra work and S deliberate out-of-sequence minutes. With net obligation D = B − E the score is
+The role replay has 42 historical training shifts followed by four selectable openings. The training exercise uses short, verified plans with explicit carryover and separate completion events. The four demonstration cutoffs use fixed input CSVs and an independently checked network. The 50,000-job reference is a separate replay, with deliberately sparse completions. Its diagnostic closeouts have no personnel meaning.
+
+## Who uses which evidence
+
+|View|Purpose|
+|---|---|
+|Priority work|Check open commitments and blocked work by aircraft rate, dependents and time. Filter to Needs attention for current overdue and blocked commitments. Search by line, SOI, aircraft, crew name or synthetic BEMSID.|
+|Lead dispatch and My work|Inspect the verified slot and crew, acknowledge, report completion or retract an incorrect report. Reports have their own journal. Actual completion credit requires source evidence.|
+|Mechanic history|Filter by duty and team. Open a BEMSID, then a historical SOI to inspect distinct labor transactions. Profiles show frozen assignments and the duty roster.|
+|Quality|Check inspection appointments and all required predecessor releases. A planned inspection still requires a physical release.|
+|Supply chain|Compare opening ETRAC records with intrashift revisions and missed ECDs. Trace each line and SOI, view its affected jobs, or simulate an isolated receipt. PK-317 makes a sixth release forecastable but moves two other releases later.|
+|Support desk|Find direct stops and affected dependents. Open an operation for its root cause, evidence links and issue routing.|
+|Manufacturing and industrial engineering|Review mechanic proposals for precedence and reported duration differences. An incorrect, duplicate, cyclic or missing relationship can be refused. A disposition cannot modify the authoritative schedule or network.|
+|Fleet and customer|Compare goal, projected release, coverage and open work. The [printable customer route](http://127.0.0.1:3000/customer) requests only the customer projection, omitting economics and crews. Anyone with access to the application can still reach the other APIs.|
+|Performance|Review the most recent closed score, pooled periods, trends, position and team contributions and original SOI outcomes. The daily grade and intrashift observations have separate purposes.|
+|Scale replay and Data sources|Inspect the matched runs, coverage, blocked counts, measured readiness and prior-board reconciliation. Open the source catalog and contracts.|
+
+### How assignments use experience
+
+The task schedule comes first. The planner selects a verified fleet schedule using the configured milestone and penalty curve. A separate deterministic pass can change named crew on the lead shift before freeze. It cannot move a task, change forecast personnel, lose a placement, change a release or penalty, or move protected commitments. It retries substitutions and same-slot swaps, rechecks the affected shift ledger and independently verifies the result. This is a bounded preference search, with no claim of finding every possible crew combination.
+
+Only the task team on the active roster with the role, full-window certification groups, availability and sufficient hours may work. The example uses 72 synthetic identities on three disjoint 24-person rosters. External duties, activation limits, travel, protected crews and other hard constraints still apply. A worker on a later shift can appear in history without entering the current candidate pool.
+
+A **touch** is one distinct, valid, positive-duration posted clock transaction on the exact BEMSID and SOI, known at the planning cutoff. The latest visible revision wins. Duplicate imports add nothing. A void removes the touch. Ambiguous revisions, changed identity and invalid intervals fail validation. A complete fixture census permits a zero count. Uncovered history is unknown. The archive binds the as-of postings, covered identities, SOIs and policy to the plan.
+
+- Below the **synthetic 90-minute** slack threshold, prefer more touches. WO-4120 has 60 minutes. SIM-M004 has six prior touches and is eligible. SIM-M028 has nine and is off shift.
+- At or above 90 minutes, prefer fewer touches where feasible for development. WO-4182 illustrates a qualified zero-touch assignment.
+- Unknown slack, unknown incumbent history, protected work and inspection pools retain the original assignment. Slack here is a conservative estimate to the next fixed dependency, station bound or goal/release bound. It gives no permission to delay work. The clock preference does not shorten durations or confer qualifications.
+
+Touch count measures exposure. Rework, split clocks and interruptions can increase it. A fresh unique SOI may have no history. Validate against duration, first-pass quality and supervision needs before treating it as a proficiency signal. No tenure, pay or individual performance grades are inferred.
+
+### One score with a traceable denominator
+
+For each plan, reconcile its original assignments against the **next source cutoff**. Use completions with matching SOI and aircraft, physical finish in (opening, closing] and observation by closing. Credit the original duration times crew size exactly once. Missing rows without proof stay unresolved and withhold the affected score. New jobs, self-reports and unrelated completions cannot earn planned credit. Copying or comparing two dispatch lists alone would lose the distinction between blocked and finished work.
+
+Pool standard person-minutes before calculating. B is frozen obligation, E verified relief, P earned planned minutes, X eligible extra work and S deliberate sequence exceptions. With D = B − E, the synthetic formula is
 
 ```text
 60 × min(1, (P + X) / D) + 40 × P / D − 10 × S / B
 ```
 
-Clamp to 0–100 and round half up once to one decimal. Missing evidence or no net obligation yields no score. The example scores 89.3 against a synthetic target of 90. Actual performance rules, eligibility for relief and attributed causality are unconfirmed. No individual scores are computed.
+Clamp to 0–100 and round half up once to one decimal. Missing evidence or no net obligation withholds the score. The target of 90 and adjustment rules are unconfirmed. The replay grants no implicit relief, extra credit or sequence deduction, so E, X and S are zero. A lower score can reflect missing parts, access, staffing or quality gates. Inspect the original work before attributing cause.
 
-Operational priority sorts by aircraft late-hour rate, number of distinct downstream operations, start time and ID. The lead view uses scheduled time first. Do not add the rates of jobs on the same aircraft. The rate is exposure per additional late hour after the goal, not the savings from doing a specific job. This example uses constant synthetic curves through final release. The five receipt simulations solve and verify new schedules, retaining the same mandatory crew and slot pins. They compare newly placed jobs, changed shift assignments and later or lost releases. A change in known aircraft coverage prevents a fleet savings claim.
+Job priority uses synthetic late-hour exposure per aircraft, then distinct downstream jobs, start time and ID. The lead list puts scheduled time first. Multiple jobs on one aircraft share its rate. Do not sum those rates or interpret one as guaranteed savings. Receipt scenarios re-solve and verify all protected bookings. A change in forecast coverage prevents a fleet savings claim.
 
-## Source ownership and integration
+## Storage and sources of truth
 
-The authoritative evidence in this sandbox is the cutoff event stream and explicit model facts for scope, the verified solution for planned assignments, the synthetic shortage ledger for estimates, the confirmed receipt set for actual material availability and the independent historical ledger for scoring. The append-only SQLite journal is authoritative only for the simulation's reports and replies. A review disposition cannot approve a network change or modify a schedule. A production adapter would need independently authorized sources, identity, role checks, freshness controls, immutable acceptance records and the open rules in [CONSTRAINTS.md](CONSTRAINTS.md).
+The default database is `results/roster-workspace.sqlite3`. Set `--db` to isolate exercises. The archive is append-once per cutoff, with content and identity checked on readback. A conflicting capture fails. Use a separate database for a different fixture or calendar. Earlier two-shift exercises remain in their own databases. The journal records feedback and handoffs at their actual recording time. The tracker uses simulated observations, from elapsed minute 0 through 479, defaulting to 360. The UI polls the journal every 15 seconds while visible outside a dialog. It does not poll production systems.
 
-The default log is `results/reviews.sqlite3`. Set `--db` to isolate exercises. Workflows are scoped to a deterministic snapshot revision. UI polling refreshes journals every 15 seconds while visible outside a dialog. Journal times use the actual recording clock. Plan times use the synthetic UTC clock. Reviews progress from Reported to In review, then Accepted or Declined and Closed. Needs detail sends the matter back for a Reported reply. Decisions remain visible in My work. No messages are sent externally.
+|Fact|Synthetic authority|
+|---|---|
+|Scope and obligations|Cutoff events, explicit work, calendars, staff and protected slots in `demo_shifts.py`. The independently checked frozen baseline owns the dispatch list.|
+|Completion and intrashift evidence|`fixtures/synthetic_completions.csv` for demonstration shifts, with separate finish and observation times.|
+|Material status|`fixtures/synthetic_etrac.csv` contains per-impact part number, exact line string, SOI, need, ECD, status, effective time and recorded time. Both times must be visible. An estimate never releases work. Only a confirmed receipt satisfies an active requirement. A removal withdraws that requirement. Reopening reinstates the stop.|
+|Labor|`fixtures/synthetic_clock.csv` contains revisioned postings per BEMSID and SOI. `workforce.py` supplies the synthetic directory and positions.|
+|Reported activity|SQLite journals with revision and version checks. Review states include Reported, In review, Needs detail, Accepted, Declined and Closed. A new report or a review cannot replan work.|
+|Forecast and performance|The verified solver creates conditional forecasts. The next source snapshot closes the previous frozen plan. These are distinct records.|
 
-### REST v1
+Production integration would require authorized feeds, identity and field-level access, freshness and correction rules, acceptance records, change approval and resolution of the limits in [CONSTRAINTS.md](CONSTRAINTS.md). No real mappings, credentials or project-specific endpoints belong here.
 
-The application serves OpenAPI at `/openapi.json`. All paths below use the `/api/v1` prefix. Requests with bodies use JSON.
+## Integration contract
+
+OpenAPI is served at `/openapi.json`. All paths in the table use the `/api/v1` prefix. The four selectable role snapshots are `?shift=day` (default), `second`, `night` and `following`. The lookup key is a replay selector. Use the returned `shift_number` and `credit_date` for reporting. Match responses by revision and frozen plan ID before combining facts. Send JSON bodies for writes. Writes are confined to the exercise journal.
 
 |Path|Contract|
 |---|---|
-|GET /snapshot, /sources|Verified projection or source catalog with cutoff and revision.|
-|GET /jobs, /dispatch|Filter by aircraft, team, status or exact person. Dispatch restricts results to the verified next shift.|
-|GET /jobs/{id}|Operation, aircraft, dependencies and root-cause paths.|
-|GET /fleet, /customer, /shortages, /performance|Role projections. Customer omits internal costs, crews and review notes. Null finishes and penalties indicate unknowns.|
-|GET /reference|Read-only benchmark with scene, status, q and offset filters. Page size 25. Kept separate from shift evidence.|
-|GET /reviews, /events, /handoffs|Review threads, incremental review journal after integer cursor `after`, or crew handoff journal.|
-|POST /reviews|New issue with revision, job, actor, kind and note. Precedence needs related ID and optionally relation. Duration may include integer observed minutes. Reply with revision, ticket, version, actor, state and note.|
-|POST /handoffs|Send revision, job, assigned actor, state and version. Start with version 0 and Acknowledged. Next use the last event ID and Completion reported. Retraction returns to Acknowledged. Stale versions return HTTP 409.|
-|POST /ask|Question and optional prior context ID. Returns answer, evidence links, context, source and revision.|
+|GET /snapshot, /sources|Verified view and revision or the catalog of synthetic source responsibilities.|
+|GET /calendar|Pass an offset-aware ISO timestamp with `at`. Omit it for the selected opening. Returns physical window, zone, credit date and shift number.|
+|GET /baseline, /closure|Frozen dispatch for the selected opening, or the previous shift's outcome. Pass `plan_id` for a specific previously closed shift visible at this cutoff.|
+|GET /jobs, /dispatch|Filter by aircraft, team, status, exact person, BEMSID, SOI or line number. Dispatch contains only verified lead work.|
+|GET /jobs/{id}|SOI, aircraft, predecessor paths and causes.|
+|GET /tracker|Supply `elapsed` in the range 0–479 for provisional totals, reports, ETRAC changes and assignment evidence. The end of the shift belongs to the next source snapshot.|
+|GET /priorities|Opening work ordered by exposure. Excludes forecasts. With `elapsed`, set `view=open` to omit confirmed work or `view=attention` for overdue or blocked dispatch assignments.|
+|GET /etracs, /shortages|Revision history known at opening or at optional `elapsed`. Exact `etrac_id`, `part_number`, `line_number` and `soi` filters. Shortages returns active opening impacts with receipt simulations.|
+|GET /mechanics, /labor|Search mechanics by `bemsid`, `soi`, `team` or `duty` (all, on, 1, 2, 3). Labor requires both BEMSID and SOI and returns the underlying posted clock entries.|
+|GET /performance, /rollup|History and latest close or period-specific closed performance. Use `period=shift` and optional `plan_id`, `period=day&date=YYYY-MM-DD` or `period=range&start=...&end=...`. Optional duty 1, 2, 3 or all. Group by team, superintendent or MBU. `coverage` reports expected and closed shifts.|
+|GET /fleet, /customer|Internal forecast or limited lookahead. An unresolved finish or cost is null.|
+|GET /reference, /reference/closure|Independent scale evidence. Specify `scene` and optionally `status`, `q` and `offset`. Pages contain up to 25 jobs. A prior-board comparison requires the original run directory.|
+|GET /reference/board|Complete verified static HTML from an attached experiment for `scene`. Independent of page and search filters. The scale summary includes `display_timing` only for browser-measured runs.|
+|GET /reviews, /events, /handoffs|Review threads, incremental review events after integer cursor `after`, or a crew handoff journal.|
+|POST /reviews|New ticket with revision, job, actor, kind and note. Supply related SOI and relation for precedence or observed minutes for duration. Reply with revision, ticket, version, actor, state and note.|
+|POST /handoffs|Submit revision, job, assigned actor, state, version and optionally elapsed minute. Start at version 0 with Acknowledged. Use the last event ID and Completion reported next. A retraction returns to Acknowledged. Stale versions and backdated updates are rejected.|
+|POST /ask|Question, optional prior context ID and optional elapsed minute. Returns an answer, linked IDs, context, source, as-of time and revision.|
 
-For example, to follow a release into its dependency network:
+The tracker, priorities, mechanics, closure and rollup projections accept `level=fgi`, or `level=team`, `superintendent` or `mbu` with a corresponding `unit`. A date range or duty filter selects from the history visible at that cutoff. Check the selection markers on the trend before aggregating. The pooled summary and the group totals are already calculated on the selected shifts.
 
 ```sh
-curl -s http://127.0.0.1:3000/api/v1/jobs/WO-4111
-curl -s http://127.0.0.1:3000/api/v1/ask -H 'Content-Type: application/json' -d '{"question":"Why is WO-4111 blocked?"}'
-curl -s http://127.0.0.1:3000/api/v1/ask -H 'Content-Type: application/json' -d '{"question":"Which part?","context":"WO-4111"}'
+base=http://127.0.0.1:3000/api/v1
+curl -s "$base/calendar?at=2026-12-20T22:00:00Z"
+curl -s "$base/etracs?line_number=0205&soi=WO-4186&elapsed=360"
+curl -s "$base/dispatch?bemsid=SIM-M004&soi=WO-4120"
+curl -s "$base/labor?bemsid=SIM-M004&soi=WO-4120"
+curl -s "$base/priorities?level=team&unit=Structures&elapsed=360&view=attention"
+curl -s "$base/rollup?shift=following&period=day&date=2031-03-18&level=mbu&unit=Assembly&group=superintendent"
+curl -s "$base/ask" -H 'Content-Type: application/json' -d '{"question":"Which SOI is impacted by PN-8613?","elapsed":360}'
 ```
-
-Ask FOCUS uses deterministic graph traversal and keyword matching. It can follow a job to predecessors, material evidence and its aircraft, explain a team score, search a crew name, or show a receipt simulation. It has no external model, arbitrary database access or authority to change evidence.
 
 ### Agent clients
 
-- **MCP** uses the Model Context Protocol over stdio. With `mcp==1.29.0` installed, configure a client to run `python /absolute/path/to/agent_stdio.py`. Read-only tools are `trace_job`, `lead_assignments` and `ask_focus`. JSON resources are `fgi://snapshot/customer` and `fgi://snapshot/sources`. This process regenerates the same deterministic snapshot and excludes local journal writes.
-- **ACP** means Agent Communication Protocol here. The HTTP process supports GET `/ping`, `/agents`, `/agents/fgi-guide` and synchronous POST `/runs` with one plain-text question. Streaming, stored runs, cancellation, sessions and other ACP variants are outside this subset. No external agent endpoint is contacted.
+Ask FOCUS uses deterministic graph traversal and keyword matching. Try `Why WO-4111?`, `Which part?`, `Touches for SIM-M004 on WO-4120`, `FGI score 2031-03-18` or `Sunday 10pm credit date`. It has no external model, arbitrary query execution or authority to change evidence.
+
+- **Model Context Protocol** uses stdio. With `mcp==1.29.0`, configure a client to run `python /absolute/path/to/agent_stdio.py`. The six read-only tools are `trace_job`, `lead_assignments`, `ask_focus`, `mechanic_history`, `closed_performance` and `priority_work`. Tools support structured objects and text. Resources include `fgi://snapshot/customer`, `fgi://snapshot/sources`, `fgi://shift/{shift}/baseline`, `fgi://shift/{shift}/closure` and `fgi://shift/{shift}/tracker/{elapsed}`. This process rebuilds the synthetic cutoffs independently and excludes local journal writes.
+- **ACP** means Agent Communication Protocol in this exercise. The service supports GET `/ping`, `/agents`, `/agents/fgi-guide` and synchronous POST `/runs` with one plain-text question. Streaming, stored runs, cancellation, sessions and other ACP variants are outside this subset. No external agent endpoint is contacted.
 
 ```sh
 curl -s http://127.0.0.1:3000/runs -H 'Content-Type: application/json' -d '{"agent_name":"fgi-guide","mode":"sync","input":[{"role":"user","parts":[{"content_type":"text/plain","content":"What if PK-317 arrived now?"}]}]}'
@@ -75,19 +135,21 @@ curl -s http://127.0.0.1:3000/runs -H 'Content-Type: application/json' -d '{"age
 
 ### Verification
 
-Run `python -m unittest -v` for the standard-library suite. Optional checks below require their own local dependencies and permission for loopback or subprocess communication. Use separate virtual environments if SDK dependency ranges differ.
+Run `python -m unittest -v` for the standard-library suite. Optional browser checks use Playwright 1.62.0, a compatible local Chromium and installed Firefox and WebKit engines. Override `CHROMIUM`, `FIREFOX` or `WEBKIT` with an executable path as needed. The test creates a separate temporary database. Use isolated Python environments for SDKs whose dependency ranges differ.
 
 ```sh
-# Playwright 1.62.0 and Chromium. Override CHROMIUM if necessary.
 python check_ui.py
-# Optional complete reference artifacts
-python benchmark.py --out results/repeat
-FGI_REFERENCE=results/repeat python check_ui.py
-python workspace.py --reference results/repeat
-# MCP 1.29.0
+ENGINES=chromium,webkit,firefox python check_mobile.py
+# Attach the three-shift 50k run generated by the README commands
+FGI_REFERENCE=results/rotation-crew python check_ui.py
+python workspace.py --reference results/rotation-crew
+# Optional complete timed browser benchmark in a fresh output directory
+python check_readiness.py --out results/render-verified
+python audit_report.py results/render-verified/report.json --files
+FGI_REFERENCE=results/render-verified python check_ui.py
+# Optional SDK checks
 python check_mcp.py
-# acp-sdk 1.0.3
 python check_acp.py
 ```
 
-The 50k read-only view audits the matched report and hashes, rebuilds normalized facts for the chosen cut and independently rechecks the saved full forecast and HTML board before exposing job pages. The interactive role fixture and benchmark use distinct clocks and identifiers. The measured offline benchmark time in [RESULTS.md](RESULTS.md) excludes this new web interface.
+The scale view checks matched hashes, reconstructs normalized facts and verifies the saved forecast and lead board before exposing a page. Comparing successive sources is extra diagnostic work. No partial page stops a readiness timer. Browser simulations test small viewports and touch interactions, with Firefox using its touch-enabled narrow desktop viewport. They do not certify physical phones or external-network latency.
