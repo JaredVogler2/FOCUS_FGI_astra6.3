@@ -97,9 +97,9 @@ class MaterialTest(unittest.TestCase):
         self.assertTrue(state(301, "PK-216")["active"])
         self.assertEqual(state(249, "PK-317")["ecd"], "2031-03-18T19:00+00:00")
         self.assertEqual(state(250, "PK-317")["ecd"], "2031-03-19T01:00+00:00")
-        self.assertTrue(state(539, "PK-108")["active"])
-        self.assertFalse(state(540, "PK-108")["active"])
-        self.assertEqual(state(540, "PK-108")["effective_at"], "2031-03-18T14:51+00:00")
+        self.assertTrue(state(464, "PK-108")["active"])
+        self.assertFalse(state(465, "PK-108")["active"])
+        self.assertEqual(state(465, "PK-108")["effective_at"], "2031-03-18T13:36+00:00")
         self.assertFalse(state(899, "PK-613")["active"])
         self.assertTrue(state(900, "PK-613")["active"])
 
@@ -239,6 +239,7 @@ class ReplayTest(unittest.TestCase):
         cls.path = Path(tmp.name) / "workspace.db"
         cls.app = App(cls.path)
         cls.day = cls.app.data
+        cls.second = cls.app.view("second").data
         cls.night = cls.app.view("night").data
         cls.following = cls.app.view("following").data
 
@@ -246,7 +247,7 @@ class ReplayTest(unittest.TestCase):
         return self.app.read("/api/v1/" + name, query)
 
     def test_frozen_dispatch_exact_and_distinct_from_forecast(self):
-        for d in (self.day, self.night, self.following):
+        for d in (self.day, self.second, self.night, self.following):
             dispatch = keyed(self.read("dispatch", shift=d["shift"])["items"])
             frozen = self.read("baseline", shift=d["shift"])
             assignments = keyed(frozen["assignments"], "soi")
@@ -277,8 +278,9 @@ class ReplayTest(unittest.TestCase):
 
     def test_adjacent_closure_and_distinct_next_assignments(self):
         for d, n, expected in (
-            (self.day, self.night, (52, 45, 7, 86.0)),
-            (self.night, self.following, (45, 39, 6, 85.9)),
+            (self.day, self.second, (52, 45, 7, 86.0)),
+            (self.second, self.night, (45, 39, 6, 85.9)),
+            (self.night, self.following, (28, 21, 7, 77.4)),
         ):
             plan = d["frozen"]
             r = self.read("closure", shift=n["shift"], plan_id=plan["id"])
@@ -300,7 +302,7 @@ class ReplayTest(unittest.TestCase):
                     if r["state"] == "Completed"
                 )
             )
-        close = self.night["last_close"]
+        close = self.second["last_close"]
         self.assertEqual(
             (close["earned_minutes"], close["planned_minutes"]), (3870, 4500)
         )
@@ -309,28 +311,28 @@ class ReplayTest(unittest.TestCase):
         self.assertEqual(
             keyed(close["outcomes"], "soi")["WO-4186"]["state"], "Still open"
         )
-        self.assertEqual(keyed(self.night["jobs"])["WO-4186"]["status"], "Blocked")
+        self.assertEqual(keyed(self.second["jobs"])["WO-4186"]["status"], "Blocked")
         with self.assertRaises(ValueError):
             self.read("closure", plan_id=self.day["frozen"]["id"])
 
     def test_etrac_match_and_lifecycle(self):
         q = dict(line_number="0205", soi="WO-4186")
         self.assertEqual(self.read("etracs", **q)["items"], [])
-        (row,) = self.read("etracs", shift="night", **q)["items"]
+        (row,) = self.read("etracs", shift="second", **q)["items"]
         self.assertEqual((row["job"], row["part_number"]), ("WO-4186", "PN-8613"))
         self.assertEqual(
-            self.read("etracs", shift="night", line_number="205", soi="WO-4186")[
+            self.read("etracs", shift="second", line_number="205", soi="WO-4186")[
                 "items"
             ],
             [],
         )
         self.assertEqual(
-            self.read("jobs", shift="night", **q)["items"][0]["reason"], "parts"
+            self.read("jobs", shift="second", **q)["items"][0]["reason"], "parts"
         )
-        self.assertEqual(self.read("dispatch", shift="night", **q)["items"], [])
+        self.assertEqual(self.read("dispatch", shift="second", **q)["items"], [])
         self.assertEqual(self.read("dispatch", **q)["items"][0]["id"], "WO-4186")
         self.assertEqual(self.read("dispatch", soi="WO-4101")["items"], [])
-        night = self.read("dispatch", shift="night", soi="WO-4101")["items"]
+        night = self.read("dispatch", shift="second", soi="WO-4101")["items"]
         self.assertTrue(night[0]["protected"])
         self.assertEqual(
             keyed(self.following["etracs"])["PK-613"]["status"], "reopened"
@@ -349,8 +351,8 @@ class ReplayTest(unittest.TestCase):
         self.assertEqual(at(0)["summary"]["confirmed"], 0)
         self.assertNotIn("PK-613", keyed(at(239)["materials"]))
         self.assertTrue(keyed(at(240)["materials"])["PK-613"]["active"])
-        self.assertTrue(keyed(at(539)["materials"])["PK-108"]["active"])
-        self.assertFalse(keyed(at(540)["materials"])["PK-108"]["active"])
+        self.assertTrue(keyed(at(464)["materials"])["PK-108"]["active"])
+        self.assertFalse(keyed(at(465)["materials"])["PK-108"]["active"])
         t = at(360)
         self.assertTrue(t["provisional"])
         self.assertEqual(t["plan_id"], self.day["frozen"]["id"])
@@ -369,8 +371,8 @@ class ReplayTest(unittest.TestCase):
             [52, 33, 31, 2, 3, 180],
         )
         self.assertIn("WO-4141", keyed(t["rows"], "job")["WO-4144"]["reason"])
-        self.assertEqual(at(719)["summary"]["confirmed"], 44)
-        self.assertEqual(self.night["last_close"]["earned"], 45)
+        self.assertEqual(at(SPAN - 1)["summary"]["confirmed"], 44)
+        self.assertEqual(self.second["last_close"]["earned"], 45)
         self.assertEqual(frozen, json.dumps(self.read("baseline")))
         self.assertEqual(0, at(0)["summary"]["confirmed"])
 
@@ -388,7 +390,7 @@ class ReplayTest(unittest.TestCase):
         r = self.read("etracs", part_number="PN-8613", elapsed="240")
         self.assertEqual(r["items"][0]["soi"], "WO-4186")
         self.assertFalse(self.read("etracs")["provisional"])
-        for minute in (-1, True, 5.1, None, "", "720"):
+        for minute in (-1, True, 5.1, None, "", "480", "720"):
             for endpoint in ("tracker", "etracs"):
                 with self.assertRaises(ValueError):
                     self.read(endpoint, elapsed=minute)
@@ -407,9 +409,9 @@ class ReplayTest(unittest.TestCase):
         self.assertIn(
             "PK-613", ask("What parts impact WO-4186?", elapsed=360)["answer"]
         )
-        self.assertIn("unconfirmed", ask("Has PK-108 arrived?", elapsed=539)["answer"])
+        self.assertIn("unconfirmed", ask("Has PK-108 arrived?", elapsed=464)["answer"])
         self.assertIn(
-            "received recorded", ask("Has PK-108 arrived?", elapsed=540)["answer"]
+            "received recorded", ask("Has PK-108 arrived?", elapsed=465)["answer"]
         )
         r = ask("What needs intervention?", elapsed=360)
         self.assertEqual(r["source"], "intrashift")
@@ -435,7 +437,7 @@ class ReplayTest(unittest.TestCase):
         with self.assertRaises(Conflict):
             self.app.log.handoff(p | dict(job="WO-4144", elapsed=350))
         with self.assertRaises(Conflict):
-            self.app.view("night").log.handoff(p)
+            self.app.view("second").log.handoff(p)
         for elapsed, state in (
             (349, None),
             (350, "Acknowledged"),
@@ -446,9 +448,9 @@ class ReplayTest(unittest.TestCase):
             r = keyed(t["rows"], "job")[k]
             self.assertEqual((r["state"], r["reported"]), ("Overdue", state))
         self.assertEqual(self.read("tracker", elapsed="360")["summary"], prior)
-        self.assertEqual(self.read("handoffs", shift="night"), [])
-        restarted = App(self.path, shift="night")
-        self.assertEqual(restarted.data, self.night)
+        self.assertEqual(self.read("handoffs", shift="second"), [])
+        restarted = App(self.path, shift="second")
+        self.assertEqual(restarted.data, self.second)
         self.assertEqual(
             keyed(restarted.data["last_close"]["outcomes"], "soi")[k]["state"],
             "Still open",

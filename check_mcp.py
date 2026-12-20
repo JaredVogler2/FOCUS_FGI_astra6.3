@@ -39,7 +39,7 @@ async def check():
 
         plan = await resource("day/baseline")
         tracker = await resource("day/tracker/360")
-        close = await resource("night/closure")
+        close = await resource("second/closure")
         assert tracker["plan_id"] == close["plan_id"] == plan["id"]
         assert (
             tracker["summary"]["confirmed"] == 31
@@ -51,7 +51,7 @@ async def check():
         )
         assert not result.isError and "SOI WO-4186" in result.content[0].text
         result = await client.call_tool(
-            "lead_assignments", dict(soi="WO-4101", line_number="0201", shift="night")
+            "lead_assignments", dict(soi="WO-4101", line_number="0201", shift="second")
         )
         assert not result.isError and "WO-4101" in result.content[0].text
         print("MCP stdio • 3 tools, 2 resources, 3 templates •", revision)

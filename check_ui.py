@@ -163,7 +163,7 @@ def exercise(browser, url):
     loc("#scrub").focus()
     page.keyboard.press("End")
     expect(loc("#tracking .metric .value").nth(1)).to_have_text("44")
-    click('.title a[href*="shift=night"]')
+    click('.title a[href*="shift=second"]')
     expect(loc(".closed")).to_contain_text("45 of 52 completed")
     click(".closed button")
     expect(loc("#drawer")).to_contain_text("3,870 / 4,500")

@@ -188,7 +188,7 @@ class Log:
         if rev != p.get("revision"):
             raise Conflict("Revision changed.")
         elapsed = p.get("elapsed", 360)
-        if type(elapsed) is not int or not 0 <= elapsed < 720:
+        if type(elapsed) is not int or not 0 <= elapsed < self.data["span"]:
             raise ValueError("Outside frozen shift")
         j = self.jobs.get(p.get("job")) if isinstance(p.get("job"), str) else None
         if not j or j["status"] != "This shift":

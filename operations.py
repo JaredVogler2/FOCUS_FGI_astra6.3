@@ -3,13 +3,15 @@
 import json
 from collections import defaultdict
 from dataclasses import asdict, replace
+from datetime import datetime
 from hashlib import sha256
 
 import etrac
 import workforce
-from demo_shifts import SHIFTS, SPAN, TEAMS, bundle, incoming, reports
+from demo_shifts import SHIFTS, SPAN, START, TEAMS, bundle, incoming, reports, utc
 from demo_shifts import fixture as fixture
 from planner import solve
+from shift_calendar import credit
 from shift_cycle import freeze, track
 from shift_cycle import grade as grade
 from verify import verify
@@ -54,6 +56,8 @@ def snapshot(case=None, labels=None, shortages=None, *, shift="day", archive=Non
     if archive is not None:
         sequence = archive.record(sequence)
     closes = reports(sequence)
+    for close in closes:
+        close.update(credit(datetime.fromisoformat(close["start"]), case.zone))
     baseline = sequence[-1]
     bookings = {b.key: b for b in plan.work}
     lead = {s.start for s in case.slots if s.shift == case.slots[0].shift}
@@ -163,6 +167,15 @@ def snapshot(case=None, labels=None, shortages=None, *, shift="day", archive=Non
         history=ledger,
         shift=shift,
         shifts=SHIFTS,
+        span=SPAN,
+        zone=case.zone,
+        schedule={
+            key: dict(
+                start=stamp(START + i * SPAN),
+                **credit(utc(START + i * SPAN), case.zone),
+            )
+            for i, key in enumerate(SHIFTS)
+        },
         frozen=baseline.public(),
         etracs=etrac.current(case.cutoff, history=True),
         completed={
@@ -170,7 +183,14 @@ def snapshot(case=None, labels=None, shortages=None, *, shift="day", archive=Non
         },
         last_close=closes[-1],
         trend=[
-            dict(at=r["start"], score=r["score"], plan_id=r["plan_id"]) for r in closes
+            dict(
+                at=r["start"],
+                score=r["score"],
+                plan_id=r["plan_id"],
+                shift_number=r["shift_number"],
+                credit_date=r["credit_date"],
+            )
+            for r in closes
         ],
         teams=[
             dict(name=t, score=grade([r for r in ledger[-4:] if r["team"] == t]))

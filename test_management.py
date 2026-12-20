@@ -21,10 +21,13 @@ class ManagementTest(unittest.TestCase):
     def read(self, name, **query):
         return self.app.read("/api/v1/" + name, query)
 
-    def test_pool_closed_shifts_by_local_start_date(self):
+    def test_pool_closed_shifts_by_credit_date(self):
         day = dict(period="day", date="2031-03-18")
-        self.assertIsNone(self.read("rollup", **day)["summary"]["score"])
-        evening = self.read("rollup", shift="night", **day)
+        self.assertIsNone(
+            self.read("rollup", period="day", date="2031-03-19")["summary"]["score"]
+        )
+        self.assertEqual(self.read("rollup", **day)["summary"]["score"], 89.3)
+        evening = self.read("rollup", shift="second", **day, duty="1")
         self.assertEqual(evening["summary"]["score"], 86)
         report = self.read("rollup", shift="following", **day)
         self.assertEqual(
@@ -32,10 +35,10 @@ class ManagementTest(unittest.TestCase):
                 report["summary"][k]
                 for k in ("count", "planned", "earned", "B", "P", "score")
             ],
-            [2, 97, 84, 8325, 7155, 85.9],
+            [3, 125, 109, 10845, 9405, 86.7],
         )
         self.assertEqual(
-            self.read("rollup", shift="following", duty="night", **day)["summary"][
+            self.read("rollup", shift="following", duty="2", **day)["summary"][
                 "earned"
             ],
             39,
@@ -47,7 +50,7 @@ class ManagementTest(unittest.TestCase):
             end="2031-03-18",
             shift="following",
         )
-        self.assertEqual(r["summary"]["count"], 4)
+        self.assertEqual(r["summary"]["count"], 6)
         self.assertEqual(sum(g["P"] for g in r["groups"]), r["summary"]["P"])
         self.assertIsNone(aggregate([])["score"])
         self.assertIsNone(
@@ -66,10 +69,10 @@ class ManagementTest(unittest.TestCase):
         self.assertEqual(
             {g["name"] for g in position["groups"]}, {"Interiors", "Quality"}
         )
-        self.assertEqual(assembly["summary"]["P"] + position["summary"]["P"], 7155)
-        team = self.read("rollup", level="team", unit="Systems", shift="night")
+        self.assertEqual(assembly["summary"]["P"] + position["summary"]["P"], 9405)
+        team = self.read("rollup", level="team", unit="Systems", shift="second")
         self.assertEqual(team["summary"]["score"], 80)
-        close = self.read("closure", level="team", unit="Systems", shift="night")
+        close = self.read("closure", level="team", unit="Systems", shift="second")
         self.assertEqual(close["score"], 80)
         self.assertEqual(close["planned"], team["summary"]["planned"])
         self.assertTrue(all(r["team"] == "Systems" for r in close["outcomes"]))
@@ -129,8 +132,8 @@ class ManagementTest(unittest.TestCase):
         self.assertEqual(self.read("labor", **q)["touches"], 3)
         self.assertEqual(self.read("labor", shift="night", **q)["touches"], 4)
 
-    def test_control_comparison_for_all_three_shifts(self):
-        for shift in ("day", "night", "following"):
+    def test_control_comparison_for_all_four_snapshots(self):
+        for shift in ("day", "second", "night", "following"):
             c, _, _, p, captures = bundle(shift)
             control = solve(c)
             verify_schedule_priority(c, control, p)

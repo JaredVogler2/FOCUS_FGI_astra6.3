@@ -2,6 +2,7 @@
 
 from datetime import date, datetime
 
+from shift_calendar import credit
 from shift_cycle import grade
 
 LEVELS = ("fgi", "mbu", "superintendent", "team")
@@ -41,6 +42,7 @@ def aggregate(rows):
 
 def selected_close(data, c, q):
     applies = scope(data["organization"], q)
+    c = {**c, **credit(datetime.fromisoformat(c["start"]), data["zone"])}
     if q.get("level", "fgi") == "fgi":
         return c
     teams = [r for r in c["teams"] if applies(r)]
@@ -73,7 +75,7 @@ def rollup(data, q):
     group = q.get("group", "team")
     if (
         period not in ("shift", "day", "range")
-        or duty not in ("all", "day", "night")
+        or duty not in ("all", "1", "2", "3")
         or group not in LEVELS[1:]
     ):
         raise ValueError("Invalid reporting period, shift type or grouping")
@@ -88,8 +90,8 @@ def rollup(data, q):
             raise ValueError("Use YYYY-MM-DD")
         return parsed
 
-    # The demo site uses UTC. A cross-midnight shift belongs to its opening date.
-    today = day(choices[-1]["at"][:10])
+    # The credit date is independent of the cutoff used to evaluate scheduling scope.
+    today = day(choices[-1]["credit_date"])
     if period == "day":
         start = end = day(q["date"]) if "date" in q else today
     elif period == "range":
@@ -101,13 +103,13 @@ def rollup(data, q):
     eligible = []
     trend = []
     for shift in choices:
-        at = datetime.fromisoformat(shift["at"])
-        kind = "day" if at.hour == 6 else "night"
+        at = day(shift["credit_date"])
+        kind = str(shift["shift_number"])
         rows = [r for r in data["history"] if r["at"] == shift["at"] and applies(r)]
         active = (
             shift["plan_id"] == ident
             if period == "shift"
-            else start <= at.date() <= end and duty in ("all", kind)
+            else start <= at <= end and duty in ("all", kind)
         )
         trend.append({**shift, "kind": kind, "selected": active, **aggregate(rows)})
         if active:
@@ -127,6 +129,6 @@ def rollup(data, q):
         trend=trend,
         groups=groups,
         summary=aggregate(eligible),
-        first=choices[0]["at"][:10],
+        first=choices[0]["credit_date"],
         last=today.isoformat(),
     )

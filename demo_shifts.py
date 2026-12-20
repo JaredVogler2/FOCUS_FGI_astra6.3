@@ -1,4 +1,4 @@
-"""Consecutive synthetic 12-hour cuts. The CSV provides facts independent of dispatch."""
+"""Consecutive synthetic 8-hour cuts. The CSV provides facts independent of dispatch."""
 
 import csv
 from dataclasses import replace
@@ -13,9 +13,10 @@ from model import Booking, Case, Edge, Holding, Job, Person, Rule, Slot
 from planner import solve
 from shift_cycle import Completion, compare, freeze
 
-SPAN = 720
+SPAN = 480
+PAST_SHIFTS = 42
 START = int(datetime(2031, 3, 18, 6, tzinfo=timezone.utc).timestamp() / 60)
-SHIFTS = ("day", "night", "following")
+SHIFTS = ("day", "second", "night", "following")
 TEAMS = ("Structures", "Systems", "Interiors", "Quality")
 CARRY = ("WO-4120", "WO-4141", "WO-4162")
 
@@ -222,7 +223,7 @@ def advance(c, labels, observed):
         jobs[k] = replace(j, parts=impacts)
     slots = tuple(s for s in c.slots if s.start >= at)
     receipts = frozenset(r["id"] for r in records if r["status"] == "received")
-    # Night shift reservations are new input facts, never promotions from the forecast.
+    # Second shift reservations are new input facts, never promotions from the forecast.
     locks = (
         (
             Booking("WO-4101", at + 15, ("Cameron Bell",)),
@@ -249,7 +250,7 @@ def advance(c, labels, observed):
 
 def historical_inputs(template):
     """Build small training shifts with actual bookings, carryover and separate completion evidence."""
-    first = START - 14 * SPAN
+    first = START - PAST_SHIFTS * SPAN
     slots = template.slots[:3]
     roster = {
         name: replace(p, holdings=tuple(replace(h, start=first) for h in p.holdings))
@@ -257,10 +258,10 @@ def historical_inputs(template):
     }
     waiting = {}
     previous = ()
-    for i in range(14):
+    for i in range(PAST_SHIFTS):
         at = first + i * SPAN
         jobs = waiting.copy()
-        if i == 13:
+        if i == PAST_SHIFTS - 1:
             jobs.update({k: template.jobs[k] for k in CARRY})
         for n, team in enumerate(TEAMS):
             count = 7 - sum(j.roles == (team,) for j in jobs.values())
@@ -311,13 +312,13 @@ def historical_inputs(template):
         )
         yield frozen
         # An explicit group of unfinished work rolls into the next source census.
-        if i == 13:
+        if i == PAST_SHIFTS - 1:
             missing = set(CARRY)
         else:
             missing = {
                 a.job
                 for n, a in enumerate(frozen.assignments)
-                if (n * 11 + i * 3) % 28 < (8 - i // 3 + (i % 3))
+                if (n * 11 + i * 3) % 28 < (8 - (i % 14) // 3 + (i % 3))
             }
         waiting = {k: jobs[k] for k in sorted(missing)}
         previous = tuple(

@@ -12,10 +12,10 @@ from operations import customer, observe, snapshot
 from shift_cycle import Archive
 
 mcp = FastMCP("FOCUS FGI • synthetic")
-Shift = Literal["day", "night", "following"]
+Shift = Literal["day", "second", "night", "following"]
 
 
-@lru_cache(maxsize=3)
+@lru_cache(maxsize=4)
 def model(shift: Shift):
     """Build the same synthetic cuts with an isolated in-memory archive."""
     archive = Archive(":memory:")
@@ -35,7 +35,7 @@ def trace_job(job_id: str, shift: Shift = "day") -> dict:
 def ask_focus(
     question: str, context: str = "", shift: Shift = "day", elapsed: int | None = None
 ) -> dict:
-    """Query the synthetic graph. Pass elapsed 0–719 to include intrashift evidence."""
+    """Query the synthetic graph. Pass elapsed 0–479 to include intrashift evidence."""
     network, baseline = model(shift)
     view = observe(network.data, baseline, elapsed) if elapsed is not None else None
     return network.ask(question, context, progress=view)

@@ -115,3 +115,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python -m unittest -q` and `python -O -m unittest -q` (75 each), `ruff check *.py` and `python audit_closures.py results/verified`. Adding frozen assignment identifiers and reporting dimensions changed the plan hashes. All six outcomes and underlying board hashes match the previous audit. The original day fixture changes 8 of 52 crews before freezing. A separate solve without the preference has identical task times, blockage, releases and penalties.
 - This first reporting pass credited the two-shift fixture by start date. The clarified third-shift rule supersedes that convention. Next ensure the 22:00 start is credited to the following local calendar date while retaining physical cutoff scope.
 - PASS optional 3,000-job smoke test `python benchmark.py --out results/crew-smoke --experience --jobs 3000` with all 21 paths during preparation of the next benchmark checkpoint. Next time the 50k version, using the unchanged reference clock for comparison.
+
+## Directory and benchmark startup
+
+- PASS at 4bad51fe19e23c20471e53821b4149edc762e560 using `python -m unittest -q` and `python -O -m unittest -q` (75 each). Confirmed SOI-specific posted transaction counts and position, MBU and full-site totals. The earlier two-shift date assumptions are retained in that revision for comparison.
+- PASS at bd9561f85c9440f8a60e5548448e6c4444ee614a using `python benchmark.py --out results/crew-smoke --experience --jobs 3000` (21 paths). Started `python benchmark.py --out results/crew-verified --experience` on the original matched synthetic benchmark clock. The new role calendar is independent.
+- Next exercise physical 06:00, 14:00 and 22:00 role cutoffs and assign third shift to the next local reporting date. Preserve the prior checks for assignment identity, exposure and schedule integrity.
