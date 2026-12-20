@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
 
-from model import Case, Edge, Holding, Job, Person, Rule, Slot
+from model import Booking, Case, Edge, Holding, Job, Person, Rule, Slot
 
 BASE = int(datetime(2031, 1, 1, 6, tzinfo=timezone.utc).timestamp() / 60)
 SCENES = ("initial", "quiet", "busy", "late", "removal", "fallback", "recovery")
@@ -19,6 +19,21 @@ def encode(data):
     return json.dumps(
         data, sort_keys=True, separators=(",", ":"), allow_nan=False
     ).encode()
+
+
+def protected(size, shift):
+    # Independent roots with distinct, preassigned people. The small fixture
+    # uses a single pin if it lacks room for all 56 roots.
+    count = (size + 29) // 30
+    width = 8 if count > 570 else 1 if count > 80 else 0
+    return [
+        Booking(
+            f"A00-{20 + 10 * (shift * width + h):04}",
+            BASE + shift * 720 + 15,
+            (f"P{1 + h:03}",),
+        )
+        for h in range(width)
+    ]
 
 
 def capture(root, size=50000):
@@ -59,16 +74,25 @@ def capture(root, size=50000):
             events = histories[a][1]
             events.append([at, 100000 + 30 * len(events) + int(a[1:]), kind, value])
 
-        if i and len(histories["A00"][0]) > 80:
-            event("A00", "complete_job", f"A00-{10 + i * 10:04}", cut - 500)
+        if i:
+            for b in protected(size, i - 1):
+                event("A00", "complete_job", b.key, b.start + 90)
         if scene == "quiet":
             event("A29", "add_constraint", "review")
         if scene == "busy":
             for a, (rows, _) in histories.items():
-                for row in rows[: min(16, len(rows) - 1)]:
-                    event(a, "complete_job", row[0], cut - 60)
+                if a == "A29":
+                    continue
+                reserved = {
+                    b.key
+                    for shift in range(len(SCENES))
+                    for b in protected(size, shift)
+                }
+                roots = [r for r in rows if not r[3] and r[0] not in reserved]
+                for n, row in enumerate(roots[: min(16, len(rows) - 1)]):
+                    event(a, "complete_job", row[0], cut - 540 + 150 * (n // 5))
         if scene == "late":
-            event("A01", "add_constraint", "late stop", BASE - 100)
+            event("A01", "add_constraint", "late stop", cut - 719)
             event("A02", "scheduled_date", "2030-12-24", BASE - 200)
         if scene == "removal":
             event("A01", "remove_constraint", "late stop")

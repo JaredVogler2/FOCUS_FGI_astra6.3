@@ -232,7 +232,7 @@ def decode(c, order):
     return Plan(work, blocked, *outcomes(c, {k: v[1] for k, v in times.items()}))
 
 
-def solve(c):
+def solve(c, *, observe=None):
     from verify import verify
 
     admit(c)
@@ -262,12 +262,16 @@ def solve(c):
                 raise
             continue
         verify(c, trial)
+        if observe is not None:
+            observe(order, trial)
         if best is None:
             best = trial
             continue
 
         def unknown(p):
-            return {a for a, x in p.penalties.items() if x is None}
+            return {("penalty", a) for a, x in p.penalties.items() if x is None} | {
+                ("finish", a) for a, x in p.finish.items() if x is None
+            }
 
         def score(p):
             return sum(x for x in p.penalties.values() if x is not None), len(p.blocked)

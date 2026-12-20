@@ -14,7 +14,7 @@ from model import Booking, Plan, eligible
 from planner import solve
 from refresh import InvalidCache, Store
 from verify import verify, verify_board
-from workload import BASE, SCENES, capture, digest, encode
+from workload import SCENES, capture, digest, encode, protected
 
 MODES = ("full", "delta", "reuse")
 
@@ -112,7 +112,21 @@ def cycle(root, out, store, mode, scene, prior, pins=(), cut_clock=None):
         fallback = True
         c, fetched, reused = store.pull(root, scene, "full", pins)
     pull = perf_counter() - start
-    p = solve(c)
+    trials = []
+
+    def observe(order, candidate):
+        trials.append(
+            dict(
+                order=order,
+                total=candidate.total,
+                unknown=sorted(a for a, v in candidate.penalties.items() if v is None),
+                known_subtotal=sum(
+                    v for v in candidate.penalties.values() if v is not None
+                ),
+            )
+        )
+
+    p = solve(c, observe=observe)
     verify(c, p)
     out.mkdir(parents=True, exist_ok=True)
     data = serialize(p)
@@ -157,6 +171,9 @@ def cycle(root, out, store, mode, scene, prior, pins=(), cut_clock=None):
         board=digest(html),
         forecast=digest(data),
         verified=True,
+        candidates=len(trials),
+        count_first_penalty=trials[0]["total"],
+        decisions=digest(encode(trials)),
         eligible=len(p.finish),
         open=len(jobs),
         baseline=len(jobs) - rework,
@@ -185,11 +202,7 @@ def run(size=50000, directory="results"):
     report = {"python": platform.python_version(), "size": size, "rows": []}
     for i, scene in enumerate(SCENES):
         # Exact reservations are input facts, independent of candidate selection.
-        pins = [
-            Booking(f"A00-{20 + 10 * j:04}", BASE + 720 * j + 15, ("P001",))
-            for j in range(i, len(SCENES))
-            if (size + 29) // 30 > 80
-        ]
+        pins = [b for j in range(i, len(SCENES)) for b in protected(size, j)]
         if scene == "recovery":
             stores = {m: Store() for m in MODES}
         if scene == "fallback":
@@ -216,12 +229,35 @@ def run(size=50000, directory="results"):
                 row["reused"],
                 flush=True,
             )
-            key = (row["source"], row["board"], row["forecast"])
+            key = (row["source"], row["board"], row["forecast"], row["decisions"])
             if reference is not None and key != reference:
                 raise ValueError("mode divergence")
             reference = key
             if row["fallback"] != (scene == "fallback" and mode != "full"):
                 raise ValueError("wrong fallback path")
+            if row["planned"] + sum(row["blocked"].values()) != row["open"]:
+                raise ValueError("census drift")
+            if size == 50000:
+                if scene == "initial" and (row["baseline"], row["rework"]) != (
+                    30000,
+                    20000,
+                ):
+                    raise ValueError("reference mix")
+                if row["protected"] != 8 or (prior and row["churn"]["kept"] < 8):
+                    raise ValueError("lost protected work")
+                if (
+                    row["covered"]
+                    != dict(
+                        initial=30,
+                        quiet=29,
+                        busy=29,
+                        late=28,
+                        removal=30,
+                        fallback=29,
+                        recovery=29,
+                    )[scene]
+                ):
+                    raise ValueError("unexpected coverage")
         prior = next_work
     if any(r["within_900s"] is False for r in report["rows"]):
         raise TimeoutError("ordinary board exceeded 900 seconds")
