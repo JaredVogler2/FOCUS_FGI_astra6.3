@@ -260,3 +260,77 @@ class Adversarial(unittest.TestCase):
             self.assertIn("b", solve(d).blocked)
             with self.assertRaisesRegex(ValueError, "calendar"):
                 verify(d, solve(c))
+
+    def test_milestone_and_unknown_coverage(self):
+        c = pair()
+        for invalid in [
+            Rule(((0, -1),), "release"),
+            Rule(((0, 2), (0, 5)), "release"),
+            Rule(((0, 3),), "unconfirmed"),
+            Rule(((0, 1),), "release", 15),
+        ]:
+            with self.assertRaises(ValueError):
+                solve(replace(c, rules={"A": invalid}))
+        d = replace(c, rules={"A": c.rules["A"]})
+        p = solve(d)
+        self.assertIsNotNone(p.finish["B"])
+        self.assertIsNone(p.penalties["B"])
+        self.assertIsNone(p.total)
+        d = replace(c, slots=c.slots[:1])
+        p = solve(d)
+        self.assertEqual(set(p.blocked), {"a1", "a2"})
+        self.assertIsNone(p.finish["A"])
+        self.assertIsNone(p.total)
+
+    def test_boundary_and_withdrawal(self):
+        t = datetime(2030, 1, 3, tzinfo=ZoneInfo("UTC"))
+        h = [
+            Event(t, 1, "A", "scheduled_date", "2030-01-03"),
+            Event(t, 2, "A", "open_job", "root"),
+            Event(t, 3, "A", "actual_unload", "done"),
+            Event(t, 4, "A", "scheduled_date", ""),
+        ]
+        self.assertEqual(evaluate(h[:3], t, "UTC")[0].status, "in_scope")
+        self.assertEqual(evaluate(h, t, "UTC")[0].status, "unknown_date")
+        with self.assertRaisesRegex(ValueError, "timezone"):
+            evaluate(h, t.replace(tzinfo=None), "UTC")
+
+    def test_external_anchor(self):
+        c = example(1)
+        # External completion is evidence, absence from the eligible set is not.
+        d = replace(
+            c,
+            rows=tuple(
+                replace(r, open_jobs=(), status="no_open_work")
+                if r.aircraft == "X"
+                else r
+                for r in c.rows
+            ),
+        )
+        self.assertIn("waiting", solve(d).blocked)
+        p = solve(replace(d, completed=dict(d.completed, x=(d.cutoff - 90, d.cutoff))))
+        self.assertNotIn("waiting", p.blocked)
+        self.assertNotIn("x", [b.key for b in p.work])
+
+    def test_hold_and_demand(self):
+        c = pair()
+        p = solve(c)
+        with self.assertRaisesRegex(ValueError, "hold"):
+            verify(replace(c, jobs=dict(c.jobs, b=Job("B", hold=True))), p)
+        with self.assertRaisesRegex(ValueError, "demand"):
+            solve(replace(c, jobs=dict(c.jobs, b=Job("B", minutes=0))))
+
+    def test_pair_exhaustive(self):
+        from itertools import permutations
+
+        c = pair()
+        # One active person and one externally occupied window, no idle benefit.
+        # Enumerate feasible slot assignments independently of the decoder.
+        values = []
+        for x, y, z in permutations([s.start for s in c.slots if not s.external], 3):
+            if y < x + 90:
+                continue
+            values.append(
+                10 * max(0, y + 90 - c.cutoff - 1440) + max(0, z + 90 - c.cutoff - 1440)
+            )
+        self.assertEqual(min(values), solve(c).total)

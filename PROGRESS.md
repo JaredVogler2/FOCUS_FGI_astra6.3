@@ -24,3 +24,8 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python benchmark.py --jobs 3000 --out results/pins` (21 matched runs) and `python benchmark.py --out results/reference` (21 matched runs, evidence/first-run.json). All 50,000 initial operations placed, 30/30 covered, 6,030,885 synthetic units. Worst ordinary verified board 8.3136 s. Injected cache failures recovered in the measured cycle. Quiet, busy, late, fallback and recovery have unknown fleet totals due to explicit stops. Only one assignment per shift is protected. Almost all tentative next-shift jobs churn because the source does not confirm most prior work.
 - PASS `python -m unittest -q` at 1b9be86c1fd51734abb413891cfc592cde7a24b4 (20). Optional Ruff lint at this revision reported unused Booking import. Removed in the next change.
 - FAIL `python -m unittest -q` at 0c04470809572e5829d9cc3bf10cc9bd621adb0d (24 passed, one fixture error). The new concurrency case replaced the external worker's roster entry. Retain it and recheck. Next verify every HTML cell and test individual certification bundles on the reference load.
+
+## Readback ffa9d5595edf28938edb430b78a1c19dffd19ffc
+
+- PASS `python -m unittest -q` (26), `python replay.py`, optional `ruff check *.py` (0.11.12). Corrected roster fixture retains outside duty. HTML projections with a swapped operation or person fail independent parsing. The same cutoff and phase checks remain mandatory.
+- Next remeasure with eight independently specified protected slots per shift, observed completion events for those slots and explicit inspector credentials. Preserve the first trial for comparison rather than pooling unlike runs.
