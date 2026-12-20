@@ -14,13 +14,13 @@ const management = {
 };
 let perfResult = null,
   perfGen = 0,
-  perfView = null,
   priorityStatus = "Open priorities",
   priorityQuery = "",
   priorityPage = 0,
   watchGen = 0;
 let directorySearch = "",
-  directoryTeam = "";
+  directoryTeam = "",
+  rosterShift = "on";
 const scopeNames = {
   fgi: "All FGI",
   mbu: "MBU",
@@ -78,6 +78,61 @@ function setOrg(level, unit) {
   priorityPage = 0;
   offset = 0;
 }
+function initializeSelection() {
+  const params = new URLSearchParams(location.search);
+  const list = D.trend;
+  const v = management;
+  v.date = v.end = list.at(-1).credit_date;
+  v.start = list[Math.max(0, list.length - 21)].credit_date;
+  v.plan_id = list.at(-1).plan_id;
+  const level = params.get("level"),
+    unit = params.get("unit");
+  if (
+    ["mbu", "superintendent", "team"].includes(level) &&
+    D.organization.some((o) => o[level] === unit)
+  )
+    setOrg(level, unit);
+  if (["day", "range", "shift"].includes(params.get("period")))
+    v.period = params.get("period");
+  if (["1", "2", "3", "all"].includes(params.get("duty")))
+    v.duty = params.get("duty");
+  if (["team", "superintendent", "mbu"].includes(params.get("group")))
+    v.group = params.get("group");
+  if (list.some((x) => x.plan_id === params.get("plan_id")))
+    v.plan_id = params.get("plan_id");
+  for (const k of ["date", "start", "end"]) {
+    const value = params.get(k) || "";
+    if (
+      /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+      Number.isFinite(Date.parse(value)) &&
+      new Date(value).toISOString().slice(0, 10) === value
+    )
+      v[k] = value;
+  }
+}
+function rememberFilters() {
+  const target = new URL(location.href);
+  const v = management,
+    q = target.searchParams;
+  for (const k of Object.keys(v)) q.delete(k);
+  if (v.level !== "fgi") {
+    q.set("level", v.level);
+    q.set("unit", v.unit);
+  }
+  if (page === "performance") {
+    if (v.group !== "team") q.set("group", v.group);
+    if (v.period === "shift") {
+      if (v.plan_id && v.plan_id !== D.trend.at(-1).plan_id)
+        q.set("plan_id", v.plan_id);
+    } else {
+      q.set("period", v.period);
+      if (v.duty !== "all") q.set("duty", v.duty);
+      for (const k of v.period === "day" ? ["date"] : ["start", "end"])
+        q.set(k, v[k]);
+    }
+  }
+  if (target.href !== location.href) history.replaceState(null, "", target);
+}
 function phoneBar() {
   const links = [
     ["overview", "Overview"],
@@ -97,7 +152,7 @@ function phoneBar() {
 function performanceFilters() {
   const v = management,
     choices = D.trend;
-  if (!v.date) {
+  if (!v.plan_id) {
     v.date = v.end = choices.at(-1).credit_date;
     v.start = choices[Math.max(0, choices.length - 21)].credit_date;
     v.plan_id = choices.at(-1).plan_id;
@@ -165,8 +220,29 @@ async function loadPerformance() {
   const box = $("#performanceResults");
   if (!box || page !== "performance") return;
   perfResult = null;
+  rememberFilters();
+  const guide = $('#main [data-action="score"]');
+  if (guide) guide.disabled = true;
   try {
-    const data = await api("rollup?" + new URLSearchParams(management));
+    const q = new URLSearchParams(management);
+    if (
+      management.period === "range" &&
+      (!management.start ||
+        !management.end ||
+        management.end < management.start)
+    ) {
+      box.innerHTML =
+        '<div class="panel empty">Choose both dates, with the end on or after the start.</div>';
+      return;
+    }
+    if (management.period === "day" && !management.date) {
+      box.innerHTML = '<div class="panel empty">Choose a credit date.</div>';
+      return;
+    }
+    box.setAttribute("aria-busy", "true");
+    box.innerHTML =
+      '<section class="panel" role="status">Checking the selected shifts…</section>';
+    const data = await api("rollup?" + q);
     if (id !== perfGen || !box.isConnected) return;
     if (data.revision !== D.revision)
       throw Error("Plan revision changed. Reload the page.");
@@ -208,7 +284,7 @@ async function loadPerformance() {
     box.innerHTML = `<div class="grid split performanceGrid">
     <section class="panel scorepanel"><div class="between"><h2>${one ? "Shift score" : "Period score"}</h2>${info(helpScore)}</div>${total}
     <div class="between"><small>${status}</small>${act("Show calculation", "score", "plain")}</div></section>
-    ${chart(data.trend)}
+    ${chart(trendThroughSelection(data))}
   </div>
   <section class="panel closed mb"><div class="between"><div><h2>${one ? "Shift close" : "Period total"} · ${r.earned} of ${r.planned} completed</h2><p class="muted">${titleText} · ${scopeText()}</p></div>
   ${one ? act("Review delta", "delta:" + selected.plan_id, "btn primary", "list") : act("View shifts", "jumpcloses", "btn primary", "list")}</div>
@@ -261,7 +337,19 @@ async function loadPerformance() {
     labelTables();
   } catch (e) {
     if (id === perfGen && box.isConnected) box.textContent = e.message;
+  } finally {
+    if (id === perfGen && box.isConnected) {
+      box.removeAttribute("aria-busy");
+      if (guide) guide.disabled = false;
+    }
   }
+}
+function trendThroughSelection(data) {
+  // Never plot dates after an earlier selected period or outside a chosen duty type.
+  const last = data.trend.findLastIndex((r) => r.selected);
+  return data.trend
+    .slice(0, last + 1)
+    .filter((r) => data.duty === "all" || r.kind === data.duty);
 }
 function scoreBadge(value) {
   return badge(
@@ -380,6 +468,10 @@ function renderPriorities() {
       .includes(priorityQuery.trim().toLowerCase());
   });
   const size = 12;
+  priorityPage = Math.min(
+    priorityPage,
+    Math.max(0, Math.floor((items.length - 1) / size) * size),
+  );
   const cards = items
     .slice(priorityPage, priorityPage + size)
     .map((j) => {
@@ -420,7 +512,19 @@ function mechanicsView() {
     ) +
     `<div class="notice">${ico("shield")}<span>Team, shift and task certifications come first. Touches measure prior time entries on the same SOI. They do not establish proficiency.</span></div>
  <div class="priorityFilters mb"><label class="field"><span>Find a mechanic or SOI</span><input type="search" id="mechanicSearch" placeholder="BEMSID, name or SOI" value="${esc(directorySearch)}"></label>
- ${selectField("Roster team", "directoryTeam", [["", "All teams"], ...D.teams.map((t) => [t.name, t.name])], directoryTeam)}</div>
+ ${selectField("Roster team", "directoryTeam", [["", "All teams"], ...D.teams.map((t) => [t.name, t.name])], directoryTeam)}
+ ${selectField(
+   "Duty roster",
+   "rosterShift",
+   [
+     ["on", "On this shift"],
+     ["all", "All mechanics"],
+     ["1", "1st shift"],
+     ["2", "2nd shift"],
+     ["3", "3rd shift"],
+   ],
+   rosterShift,
+ )}</div>
  <section class="panel tablepanel" id="mechanicRows"></section>`
   );
 }
@@ -430,6 +534,10 @@ function renderMechanics() {
   const q = directorySearch.trim().toLowerCase();
   const rows = D.mechanics.filter(
     (m) =>
+      (rosterShift === "all" ||
+        (rosterShift === "on"
+          ? m.on_shift !== false
+          : m.shift_numbers?.includes(Number(rosterShift)))) &&
       (!directoryTeam || m.team === directoryTeam) &&
       [m.bemsid, m.name, ...m.assignments, ...m.history.map((h) => h.soi)]
         .join(" ")
@@ -437,11 +545,12 @@ function renderMechanics() {
         .includes(q),
   );
   box.innerHTML =
-    `<div class="between toolbar"><h2>Shift roster · ${rows.length}</h2><small>Open a profile for transaction details</small></div>` +
+    `<div class="between toolbar"><h2>${rosterShift === "all" ? "Mechanic directory" : "Shift roster"} · ${rows.length}</h2><small>Open a profile for transaction details</small></div>` +
     table(
       [
         "Mechanic / BEMSID",
         "Team",
+        "Duty roster",
         "Assigned SOIs",
         "Historical SOI · touches",
       ],
@@ -449,7 +558,7 @@ function renderMechanics() {
         (
           m,
         ) => `<tr><td>${act(m.name, "worker:" + m.bemsid, "jobtitle")}<small>${m.bemsid}</small></td><td>${m.team}</td>
- <td>${m.assignments.length}</td><td><span class="touchlinks">${m.history.map((h) => act(h.soi + " · " + h.touches, "labor:" + m.bemsid + "|" + h.soi, "plain")).join("") || "No posted time"}</span></td></tr>`,
+ <td>${rosterBadge(m)}</td><td>${m.assignments.length}</td><td><span class="touchlinks">${m.history.map((h) => act(h.soi + " · " + h.touches, "labor:" + m.bemsid + "|" + h.soi, "plain")).join("") || "No posted time"}</span></td></tr>`,
       ),
     );
   labelTables();
@@ -464,6 +573,13 @@ function assignmentHelp() {
  <div class="notice">${D.crew_policy.changed} crew choices changed before freeze. No task moved.</div>`,
   );
 }
+function rosterBadge(m) {
+  const shiftName = (m.shift_numbers || []).map(shiftOrdinal).join(", ");
+  return badge(
+    shiftName + (m.on_shift ? " · On shift" : " · Off shift"),
+    m.on_shift ? "green" : "",
+  );
+}
 function workerPanel(id) {
   const m = D.mechanics.find((r) => r.bemsid === id);
   if (!m) return;
@@ -472,6 +588,7 @@ function workerPanel(id) {
     details({
       BEMSID: m.bemsid,
       Team: m.team,
+      "Duty roster": rosterBadge(m),
       "Superintendent position": m.superintendent,
       MBU: m.mbu,
       "Roster credentials":
@@ -492,7 +609,8 @@ function workerPanel(id) {
 async function laborPanel(key) {
   const [bemsid, soi] = key.split("|");
   const r = await api("labor?" + new URLSearchParams({ bemsid, soi }));
-  if (r.revision !== D.revision) throw Error("Clock revision changed");
+  if (r.revision !== D.revision || r.labor_revision !== D.frozen.labor_revision)
+    throw Error("Clock revision changed");
   openPanel(
     "Labor transactions",
     `<div class="between mt">${act(bemsid, "worker:" + bemsid, "plain")}${badge(r.touches + " touches", "blue")}</div>
@@ -534,6 +652,7 @@ const managerActions = {
     Object.assign(management, {
       period: "shift",
       date: "",
+      plan_id: "",
       duty: "all",
       group: "team",
     });
@@ -605,11 +724,15 @@ document.addEventListener("change", (e) => {
   const value = e.target.value;
   if (key === "organization") {
     setOrg(...value.split("|"));
+    rememberFilters();
     render();
   } else if (key === "priorityStatus") {
     priorityStatus = value;
     priorityPage = 0;
     renderPriorities();
+  } else if (key === "rosterShift") {
+    rosterShift = value;
+    renderMechanics();
   } else if (key === "directoryTeam") {
     directoryTeam = value;
     renderMechanics();

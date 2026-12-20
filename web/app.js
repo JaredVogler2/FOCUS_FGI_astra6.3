@@ -108,7 +108,7 @@ const status = (j) =>
 const helpRate =
   "Synthetic units per additional late hour for this aircraft. Shared by its jobs, never additive. Priority sorts by rate, then downstream count and time. This is not a guaranteed saving.";
 const helpScore =
-  "Last closed shift, 0–100. 60 points for throughput, 40 for plan adherence, less a sequence deduction. Based on standard person-minutes after verified relief.";
+  "Closed work, 0–100. 60 points for throughput, 40 for plan adherence, less a sequence deduction. Based on standard person-minutes after verified relief.";
 const helpShift =
   "Named and verified at the cutoff. Recheck prerequisites and current restrictions before work. Synthetic plan only.";
 const helpBlocked =
@@ -168,7 +168,7 @@ function chrome() {
   phoneBar();
   $("#top").innerHTML =
     `<button class="icon mobile" aria-label="Navigation" data-action="menu">${ico("menu")}</button>
- <button class="search" data-action="search">${ico("search")}<span>Search SOI, line, people...</span><kbd>/</kbd></button>
+ <button class="search" aria-label="Search SOI, line, part or BEMSID" data-action="search">${ico("search")}<span>Search SOI, line, people...</span><kbd>/</kbd></button>
  <div style="flex:1"></div><select class="shiftpick" data-select="Shift snapshot" aria-label="Shift snapshot" data-tip="Choose a credited shift. Third shift starts the prior evening at 22:00 UTC.">${Object.entries(
    D.schedule,
  )
@@ -193,7 +193,8 @@ function chart(series = D.trend) {
     T = 12,
     B = 29;
   const low = values.some((r) => r.score != null && r.score < 50) ? 0 : 50;
-  const x = (i) => L + ((w - L - R) * i) / Math.max(1, values.length - 1),
+  const x = (i) =>
+      values.length === 1 ? w / 2 : L + ((w - L - R) * i) / (values.length - 1),
     y = (v) => T + ((100 - v) * (h - T - B)) / (100 - low);
   const pts = values.map((r, i) => [
     x(i),
@@ -213,7 +214,7 @@ function chart(series = D.trend) {
  <svg viewBox="0 0 ${w} ${h}" role="group" aria-label="Review a closed shift">
  <defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4285ff" stop-opacity=".23"/><stop offset="1" stop-color="#4285ff" stop-opacity=".01"/></linearGradient></defs>
  ${(low === 0 ? [0, 20, 40, 60, 80, 90, 100] : [50, 60, 70, 80, 90, 100]).map((v) => `<text x="1" y="${y(v) + 4}">${v}</text><line x1="${L}" x2="${w - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 90 ? "#e89a28" : "#e7edf5"}" stroke-dasharray="${v === 90 ? "6 5" : "3 3"}"/>`).join("")}
- <path d="${line}L${w - R},${h - B}H${L}Z" fill="${values.some((x) => x.score == null) ? "none" : "url(#fill)"}"/><path d="${line}" fill="none" stroke="#2867ef" stroke-width="3"/>
+ ${values.length > 1 && values.every((x) => x.score != null) ? `<path d="${line}L${w - R},${h - B}H${L}Z" fill="url(#fill)"/>` : ""}<path d="${line}" fill="none" stroke="#2867ef" stroke-width="3"/>
  ${values
    .map(
      (
@@ -221,7 +222,7 @@ function chart(series = D.trend) {
        i,
      ) => `<g tabindex="0" role="button" data-action="delta:${r.plan_id}" aria-label="Review ${creditLabel(r)}, score ${r.score ?? "withheld"}" data-tip="${creditLabel(r)} · Score ${r.score ?? "withheld"} · Review SOIs">
  ${r.score === null ? `<text x="${x(i)}" y="${h - B - 5}" text-anchor="middle">?</text>` : `<circle cx="${x(i)}" cy="${y(r.score)}" r="${r.selected || i === values.length - 1 ? 5 : 3.4}" fill="${r.selected || i === values.length - 1 ? "#2867ef" : "white"}" stroke="#2867ef" stroke-width="2"/>`}
- <rect x="${x(i) - 14}" y="4" width="28" height="${h - B}" fill="transparent"/>${i === 0 || r.credit_date !== values[i - 1].credit_date ? `<text text-anchor="middle" x="${x(i)}" y="${h - 6}">${date(r.credit_date)}</text>` : ""}</g>`,
+ <rect x="${x(i) - 14}" y="4" width="28" height="${h - B}" fill="transparent"/>${i === 0 || (r.credit_date !== values[i - 1].credit_date && (values.length <= 8 || i % 2 === 0 || r.credit_date === values[i + 1]?.credit_date)) ? `<text text-anchor="middle" x="${x(i)}" y="${h - 6}">${date(r.credit_date)}</text>` : ""}</g>`,
    )
    .join("")}</svg></section>`;
 }
@@ -736,6 +737,11 @@ function airPanel(k) {
   );
 }
 function showScore() {
+  if (page === "performance" && !perfResult)
+    return openPanel(
+      "Score guide",
+      scoreDetails() + "<p>Choose a closed period to see the calculation.</p>",
+    );
   const r =
     page === "performance" && perfResult
       ? [perfResult.summary]
@@ -771,7 +777,7 @@ function showHelp() {
     `<h3>Start with your role</h3><p>Leads use Dispatch to see the next shift. Mechanics use My work to check their crew and report issues. Quality checks inspection gates. Supply chain traces shortages. Engineering reviews feedback and requests details.</p>
  <h3>What am I looking at?</h3><p>${helpShift} The clock is fixed to a synthetic shift. “This shift” is a verified booking, not evidence of completion. “Forecast” is future work. “Blocked” means unplaced.</p>
  <h3>Which job matters most?</h3><p>${helpRate} A missing release makes the fleet total unknown.</p>
- <h3>What identifies a job?</h3><p>SOI means Shop Order Identifier. Each SOI is one job. ETRAC links a part and its estimated arrival (ECD) to the affected line and SOI. Review the history under Supply chain.</p><h3>How does a shift close?</h3><p>The opening snapshot freezes the dispatch list and crew. Shift tracker shows provisional progress and new material issues without changing that plan. Switch to the next snapshot to see the confirmed delta in Performance. Only verified completions count, and new or missing rows do not earn credit.</p><h3>Find evidence</h3><p>Press / to search. Select an operation to follow predecessor links or submit a report. Ask FOCUS traces IDs in this snapshot. Escape closes a panel.</p>
+ <h3>What identifies a job?</h3><p>SOI means Shop Order Identifier. Each SOI is one job. ETRAC links a part and its estimated arrival (ECD) to the affected line and SOI. Review the history under Supply chain.</p><h3>How does a shift close?</h3><p>The opening snapshot freezes the dispatch list and crew. Shift tracker shows provisional progress and new material issues without changing that plan. Switch to the next snapshot to see the confirmed delta in Performance. Only verified completions count, and new or missing rows do not earn credit.</p><h3>Which day counts?</h3><p>Third shift starts at 22:00 site time the prior evening. Sunday at 22:00 is Monday’s third shift. Wednesday at 22:00 is Thursday’s. The physical cutoff still controls 744 eligibility.</p><h3>How do I check a team?</h3><p>Choose an organization in Priorities, Tracker or Performance. In Performance, select a shift, a credit date or an inclusive date range. You can also compare the same shift type across days.</p><h3>Find evidence</h3><p>Press / to search. Select an operation to follow predecessor links or submit a report. Ask FOCUS traces IDs in this snapshot. Escape closes a panel.</p>
  ${scoreDetails()}<p><b>Synthetic data only.</b> Role views are demonstrations, not access controls. Never enter real records or personal details.</p>`,
   );
 }
@@ -865,6 +871,20 @@ function matches(x) {
   const terms = q.split(/\s+/);
   const contains = (fields) =>
     terms.every((w) => fields.join(" ").toLowerCase().includes(w));
+  const people = q
+    ? D.mechanics
+        .filter((m) => contains(["BEMSID", m.bemsid, m.name]))
+        .slice(0, 6)
+        .map((m) =>
+          act(
+            m.name + " · " + m.bemsid,
+            "worker:" + m.bemsid,
+            "node",
+            "person",
+          ),
+        )
+        .join("")
+    : "";
   const ids = [
     ...D.fleet
       .filter((a) => q && a.id.toLowerCase().includes(q))
@@ -901,9 +921,13 @@ function matches(x) {
       )
       .map((j) => j.id),
   ];
-  $("#matches").innerHTML = ids.length
-    ? chain(ids.slice(0, 18))
-    : '<div class="empty">No matching operations</div>';
+  $("#matches").innerHTML =
+    people +
+    (ids.length
+      ? chain(ids.slice(0, 18))
+      : people
+        ? ""
+        : '<div class="empty">No matching records</div>');
 }
 function ask(k) {
   openPanel(
@@ -988,6 +1012,9 @@ function download() {
     [
       "SOI",
       "Line number",
+      "Credit date",
+      "Shift",
+      "Frozen plan ID",
       "Title",
       "Aircraft",
       "Team",
@@ -1005,6 +1032,9 @@ function download() {
     ...jobsForPage().map((j) => [
       j.soi,
       j.line_number,
+      j.status === "This shift" ? D.schedule[shift].credit_date : "",
+      j.status === "This shift" ? D.schedule[shift].shift_number : "",
+      j.status === "This shift" ? D.frozen.id : "",
       j.title,
       j.aircraft,
       j.team,
@@ -1324,7 +1354,8 @@ async function init() {
     api("reviews"),
     api("handoffs"),
   ]);
-  person = next()[0].crew[0];
+  person = next()[0]?.crew[0] || "";
+  initializeSelection();
   route();
   setInterval(() => {
     if (!document.hidden && !drawer.open && !finder.open)
@@ -1617,6 +1648,8 @@ async function refreshTracker() {
       (p) =>
         job(p.soi) &&
         inScopeRow(job(p.soi)) &&
+        (!trackTeam || job(p.soi).team === trackTeam) &&
+        (!trackPerson || job(p.soi).crew.includes(trackPerson)) &&
         (p.effective_at > D.cutoff ||
           p.recorded_at > D.cutoff ||
           p.ecd_state === "Past ECD"),
@@ -1732,7 +1765,7 @@ function showClose(c) {
  <p class="muted small">Each job earns its original duration × crew size once. Missing evidence withholds a grade. Neither the next dispatch list nor mechanic reports count as source completions.</p>
  ${c.new_open ? `<details><summary>Outside the frozen plan · ${c.new_open.length} new · ${c.unplanned.length} other completions</summary><p>New open work · ${c.new_open.join(", ") || "None"}</p><p>Other completions · ${c.unplanned.join(", ") || "None"}</p></details>` : ""}
  <div class="between mt"><h3>Original assignments</h3>${choose("Delta status", ["All", "Completed", "Still open", "Unresolved"], closeFilter)}</div>
- <div class="filters"><input id="deltaSearch" type="search" placeholder="SOI, line, team or crew" aria-label="Search assignments">
+ <div class="filters"><input id="deltaSearch" type="search" placeholder="SOI, line, BEMSID or crew" aria-label="Search assignments">
  ${act("Export matches", "deltaexport", "btn", "list")}</div><small id="deltaCount"></small><div id="deltaRows"></div>`,
   );
   deltaTable();
@@ -1745,7 +1778,18 @@ function deltaMatches() {
   return selectedClose.outcomes.filter(
     (r) =>
       (closeFilter === "All" || r.state === closeFilter) &&
-      ["SOI", r.soi, "Line", r.line_number, r.aircraft, r.team, ...r.crew]
+      [
+        "SOI",
+        r.soi,
+        "Line",
+        r.line_number,
+        r.aircraft,
+        r.team,
+        r.superintendent,
+        r.mbu,
+        ...r.crew,
+        ...(r.bemsids || []),
+      ]
         .join(" ")
         .toLowerCase()
         .includes(q),
@@ -1761,6 +1805,11 @@ function downloadDelta() {
         "Aircraft",
         "Team",
         "Crew",
+        "BEMSID",
+        "Superintendent position",
+        "MBU",
+        "Credit date",
+        "Shift",
         "Planned start UTC",
         "Planned end UTC",
         "Protected",
@@ -1778,6 +1827,11 @@ function downloadDelta() {
         r.aircraft,
         r.team,
         r.crew.join("; "),
+        (r.bemsids || []).join("; "),
+        r.superintendent,
+        r.mbu,
+        c.credit_date,
+        c.shift_number,
         r.start,
         r.end,
         r.protected,
@@ -1803,7 +1857,7 @@ function deltaTable() {
         (
           r,
         ) => `<div class="deltaRow"><div class="between"><strong>SOI ${r.soi} · ${r.line_number ? "Line " + r.line_number : r.aircraft}</strong>${badge(r.state, r.state === "Completed" ? "green" : "orange")}</div>
- <small>${r.team} · ${r.crew.join(", ")} · ${r.minutes} person-min${r.protected ? " · Protected" : ""}</small>
+ <small>${r.team} · ${r.crew.join(", ")}${r.bemsids?.length ? " · " + r.bemsids.join(", ") : ""} · ${r.minutes} person-min${r.protected ? " · Protected" : ""}</small>
  <div>Planned ${r.start.slice(11, 16)}–${r.end.slice(11, 16)} · ${r.finished ? "Finished " + r.finished.slice(11, 16) + " · Seen " + r.observed.slice(11, 16) : "No completion at cutoff"}</div>
  ${r.state === "Still open" && job(r.job) ? act("See current placement", "detail:" + r.job, "plain") : ""}</div>`,
       )

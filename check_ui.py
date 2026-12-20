@@ -184,6 +184,10 @@ def exercise(browser, url):
         "Still open",
     )
     assert entry["Crew"] == "Drew Park" and len(entry["Plan ID"]) == 64
+    assert entry["BEMSID"] == "SIM-M004"
+    assert entry["Superintendent position"] == "Position A"
+    assert entry["MBU"] == "Assembly"
+    assert entry["Credit date"] == "2031-03-18" and entry["Shift"] == "1"
     page.keyboard.press("Escape")
     click('#nav a[href="#supply"]')
     expect(loc("main")).to_contain_text("Received")

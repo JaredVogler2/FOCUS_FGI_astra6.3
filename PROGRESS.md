@@ -160,3 +160,8 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python -m unittest -q` (79), `ruff check *.py`. The new negative cases reject a 22:00 assignment to the earlier shift's mechanic and a rendered board with a wrong credit date, shift number or end. The 3,000-job trial during this build passed all paths with `python benchmark.py --three-shift --experience --jobs 3000 --out results/night-smoke`.
 - Started `python benchmark.py --three-shift --out results/rotation-control` followed by `python benchmark.py --three-shift --experience --out results/rotation-crew`. Each cycle uses three disjoint duty rosters, 480-minute physical cuts, protected work across scenes and no daily completion cap. The original 720-minute flag-free control remains available.
 - Next validate all 42 paths, re-open the saved boards and compare exact crew, slot, coverage and penalty outcomes. Carry this rotation through the role exercise too.
+
+## Distinct role rosters 89ae7bef9e1705311822e811719ae6c006291011
+
+- PASS `python -m unittest -q`, `python -O -m unittest -q` (81 each), `python -m unittest test_management -q` and `ruff check *.py`. All three teams of 24 simulated staff have disjoint identifiers, and the next first shift reuses the first roster. An off-shift nine-touch candidate cannot displace an eligible six-touch candidate on WO-4120. A same-count correction to underlying labor evidence produces an archive conflict on replay. As-of drilldowns keep their original evidence.
+- Next test the duty filter on mobile, link to a selected historical date directly and export original crew IDs and the credited date on reconciliations. Keep pre-rotation databases separate.
