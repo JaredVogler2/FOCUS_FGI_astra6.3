@@ -108,3 +108,30 @@ class Pipeline(unittest.TestCase):
         ]:
             with self.assertRaisesRegex(ValueError, "board projection"):
                 verify_board(c, p, wrong)
+
+    def test_reference_claims(self):
+        from audit_report import audit
+
+        path = Path(__file__).parent / "evidence" / "reference.json"
+        report = json.loads(path.read_bytes())
+        self.assertLessEqual(audit(report), 900)
+        for field, value in [
+            ("forecast", "truncated"),
+            ("verified", False),
+            ("board_s", 901),
+            ("covered", 30),
+            ("reused", 0),
+            ("penalty", 0),
+        ]:
+            damaged = json.loads(path.read_bytes())
+            row = next(
+                r
+                for r in damaged["rows"]
+                if r["mode"] == "reuse" and r["scene"] == "quiet"
+            )
+            row[field] = value
+            with self.assertRaises(ValueError):
+                audit(damaged)
+        report["rows"].pop()
+        with self.assertRaisesRegex(ValueError, "dimensions"):
+            audit(report)

@@ -19,7 +19,7 @@ All booking rules below are independently reconstructed by `verify.verify` after
 |G06 rework|normalize, cycle|reference mix assertion|Explicit synthetic durations, no historical estimation|
 |G07 precedence|respects, decode|graph, concurrent_and_signed|No advisory templates|
 |G08 concurrency|respects|concurrent_and_signed, graph|Require explicit SAME, OVERLAP or AFTER|
-|G09 repair|Job.parents, decode|graph, tool_and_inspector|Explicit edges only, no automatic linkage or started-root logic|
+|G09 repair|Job.parents, decode|graph, rework_release|Explicit edges only, no automatic linkage or started-root logic|
 |G10 calendar|Slot.allowed, decode|calendar|No raw night-shift derivation|
 |G11 breaks|admit, Slot.end|calendar, input, fold|Disjoint precomputed windows only|
 |G12 start|Slot.last_start, decode|calendar, station_bounds|Slot starts only|
@@ -29,8 +29,8 @@ All booking rules below are independently reconstructed by `verify.verify` after
 |G16 duty|Ledger.begin and book|history, corruptions|Globally disjoint slots only|
 |G17 transfers|Ledger.last, book|travel|Reserve 15 minutes inside preceding window on each aircraft change|
 |G18 budgets|Ledger.used|travel|Regular minutes only, no OT or split duty classifications|
-|G19 activation|Ledger.cap and heads|crew, corruptions|Floor 85% per admitted pool|
-|G20 tools|Slot.tools, decode|tool_and_inspector|Whole-slot reservation|
+|G19 activation|Ledger.cap and heads|crew_and_capacity_boundaries, corruptions|Floor 85% per admitted pool|
+|G20 tools|Slot.tools, decode|shared_tool_contention, tool_and_inspector|Whole-slot reservation|
 |G21 quality|Job.roles and parents|tool_and_inspector|Explicit inspector and AND gates only, no allocation, embedded deduction or WAIT expansion|
 |G22 parts|Case.receipts, decode|parts|Explicit inherited requirements, no ETA credit or raw shortage expansion|
 |G23 station|Job.earliest and latest|station_bounds|Resolved bounds only, no generation reconciliation|
@@ -40,6 +40,6 @@ All booking rules below are independently reconstructed by `verify.verify` after
 |G27 finish|outcomes|history, economics|All required releases, configurable synthetic handoff|
 |G28 objective|Rule, price, solve|economics, reference comparison|FGI date replaces prior offsets, no approved rates or liability history|
 |G29 isolation|run, local output paths|cache_corruption_and_clock|Synthetic-only process, no scenario publication|
-|G30 integrity|seal, verify, verify_board|bad_source, independent_projection, readback|No concurrent head transaction or authenticated source|
+|G30 integrity|seal, verify, verify_board|bad_source, independent_projection, readback, reference_claims|No concurrent head transaction or authenticated source|
 |G31 dispatch|Store.pull, evaluate|verified_reuse, history|Cutoff checks only, no live recheck or dispatch|
 |G32 evaluation|cycle, changes|churn, reference report|No historical scoring service|

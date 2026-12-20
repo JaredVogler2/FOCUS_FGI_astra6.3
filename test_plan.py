@@ -334,3 +334,54 @@ class Adversarial(unittest.TestCase):
                 10 * max(0, y + 90 - c.cutoff - 1440) + max(0, z + 90 - c.cutoff - 1440)
             )
         self.assertEqual(min(values), solve(c).total)
+
+    def test_shared_tool_contention(self):
+        c = pair()
+        jobs = dict(c.jobs, a1=Job("A", tool="shared"), b=Job("B", tool="shared"))
+        roster = {"one": Person("work"), "two": Person("work"), "three": Person("work")}
+
+        def fixture(capacity):
+            return replace(
+                c,
+                jobs=jobs,
+                slots=tuple(
+                    replace(s, roster=roster, tools={"shared": capacity})
+                    for s in c.slots
+                ),
+            )
+
+        constrained = solve(fixture(1))
+        starts = {b.key: b.start for b in constrained.work}
+        self.assertNotEqual(starts["a1"], starts["b"])
+        with self.assertRaisesRegex(ValueError, "tool"):
+            verify(fixture(1), solve(fixture(2)))
+
+    def test_crew_and_capacity_boundaries(self):
+        c = pair()
+        for n in [0, 1, 2, 10]:
+            roster = {str(i): Person("work") for i in range(n)}
+            s = replace(c.slots[0], roster=roster)
+            cap = 85 * n // 100
+            good = replace(s, external=tuple((str(i), "outside") for i in range(cap)))
+            d = replace(c, slots=(good,))
+            self.assertFalse(solve(d).work)
+            if cap < n:
+                over = replace(good, external=good.external + ((str(cap), "outside"),))
+                with self.assertRaisesRegex(ValueError, "external duty"):
+                    solve(replace(c, slots=(over,)))
+                with self.assertRaisesRegex(ValueError, "activation"):
+                    verify(replace(c, slots=(over,)), solve(d))
+
+    def test_rework_release(self):
+        c = pair()
+        child = replace(c.jobs["a1"], rework=True, parts=("missing",))
+        d = replace(c, jobs=dict(c.jobs, a1=child))
+        p = solve(d)
+        self.assertEqual(
+            p.blocked, {"a1": "parts", "a2": "unresolved dependency or cycle"}
+        )
+        released = replace(d, receipts=frozenset({"missing"}))
+        q = solve(released)
+        self.assertFalse(q.blocked)
+        with self.assertRaisesRegex(ValueError, "parts"):
+            verify(d, q)
