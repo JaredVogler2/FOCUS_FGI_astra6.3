@@ -15,6 +15,7 @@ from time import perf_counter
 
 from playwright.sync_api import expect, sync_playwright
 
+from audit_delivery import check
 from audit_report import audit
 from check_readiness import DISPLAY, exercise
 from workload import SCENES, digest, encode
@@ -90,6 +91,38 @@ def check_roles(page, url, frozen):
     }
 
 
+def check_readout(page, scene, report):
+    """Check the selected trial and each displayed cumulative time in the workspace."""
+    ordinary = [r for r in report["rows"] if r["ordinary"]]
+    expect(page.locator("#cycleHealth")).to_contain_text("15/15 within 15 min")
+    for index, key in enumerate(("board_s", "forecast_s")):
+        label = page.locator(".clockStats strong").nth(index).inner_text()
+        require(
+            label.endswith(" s")
+            and abs(float(label[:-2]) - max(r[key] for r in ordinary)) <= 0.00501,
+            "Displayed maximum does not match the trial",
+        )
+    expect(page.locator(".clockStats strong").last).to_have_text("2")
+    require(
+        page.locator("#readiness .tablewrap").evaluate(
+            "n => n.scrollWidth <= n.clientWidth + 1"
+        ),
+        "Clipped timing panel",
+    )
+    stages = ("pull_s", "file_s", "desktop_s", "board_s", "forecast_s")
+    rows = page.locator("#readiness tbody tr")
+    expect(rows).to_have_count(3)
+    for i, mode in enumerate(("full", "delta", "reuse")):
+        r = next(x for x in report["rows"] if (x["scene"], x["mode"]) == (scene, mode))
+        cells = rows.nth(i).locator("td").all_text_contents()
+        require(("Fallback included" in cells[0]) == r["fallback"], "Fallback missing")
+        for label, key in zip(cells[1:], stages, strict=True):
+            require(
+                label.endswith(" s") and abs(float(label[:-2]) - r[key]) <= 0.000501,
+                "Displayed stage does not match the measured path",
+            )
+
+
 def check_client(browser, server, report, phone, since):
     width = 390 if phone else 1440
     url = f"http://127.0.0.1:{server.server_port}/"
@@ -122,6 +155,7 @@ def check_client(browser, server, report, phone, since):
                 "href", "/api/v1/reference/board?scene=" + scene, timeout=30000
             )
             expect(link).to_be_visible()
+            check_readout(page, scene, report)
             with page.expect_popup() as popup:
                 link.click()
             lead = popup.value
@@ -201,6 +235,12 @@ def run(home):
     receipt["within_900s"] = elapsed <= 900
     (home / "delivery.json").write_text(json.dumps(receipt, indent=2) + "\n")
     require(receipt["within_900s"], "Cold batch exceeded 900 s")
+    # Reconcile the saved receipts outside the measured client interaction.
+    check(
+        (home / "report.json").read_bytes(),
+        json.loads((home / "delivery.json").read_bytes()),
+        home,
+    )
     print(
         "PASS all paths and both application clients", receipt["complete_s"], "seconds"
     )

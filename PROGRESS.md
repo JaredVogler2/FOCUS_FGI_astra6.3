@@ -315,3 +315,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python audit_delivery.py evidence/complete-run.json evidence/complete-delivery.json`, `python -m unittest test_delivery test_benchmark -q` (15) and `ruff check *.py`. This includes comparison of the fresh run to both rotated trials, checking all non-timing evidence.
 - Added the audited trial summary to `GET /api/v1/reference` and an expandable 15-minute check with cumulative input, verified file, desktop, phone and forecast times. Only fully rendered trials may show a pass. The control keeps its file and forecast timings.
 - Next check all entries against the report, compare the two samples, test the narrow phone presentation and independently retest delivery on the new build.
+
+## Trial dashboard c4b65ea6468d4a87fe7c678ad58f4ce96f8f6756
+
+- PASS `python -m unittest -q` and `python -O -m unittest -q` (109 each), `FGI_SCREENSHOTS=results/screens python check_ui.py` (16 views at seven widths) and `ENGINES=chromium,webkit,firefox python check_mobile.py` (six touch journeys). Both checks require no readiness credit on the file control. All three engines showed the counted fallback at 320 and 390 px.
+- FAIL visual inspection of the tall phone capture `results/screens/mobile-ready.png`. The fixed toolbar covered a strip of the panel when Playwright scrolled to capture an element taller than the viewport. Excluded that image from the documentation. The interactive viewport checks passed. Next make the documentation canvas tall enough, assert the whole capture is clear of the toolbar, and keep the regular narrow-screen tests at their original dimensions.
+- Added a check of every displayed timing against the corresponding raw stage for every cut and path, plus explicit mobile single-line values. Next rerun the UI, phone and fresh delivery tests.

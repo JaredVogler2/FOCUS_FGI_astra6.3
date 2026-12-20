@@ -1594,7 +1594,7 @@ function readiness(r) {
       ? "Initial build · separate timing"
       : "Recovery · separate timing";
   return `<section class="panel tablepanel mb" id="readiness">
-    <div class="between toolbar" id="cycleHealth"><h2>15-minute test ${info(scope)}</h2>${verdict}</div>
+    <div class="between toolbar" id="cycleHealth"><div><h2>15-minute test ${info(scope)}</h2><small class="muted">Ordinary cycles in this trial</small></div>${verdict}</div>
     ${slowest}
     <details class="clockHelp"><summary>How is readiness measured?</summary>
       <p>${scope} The clock starts at the earlier of cutoff or first input pull. A verified file includes the solve, independent checks and full readback. A usable board requires the entire dispatch list to render. Forecast publication is timed separately from the same start.</p>

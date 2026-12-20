@@ -38,7 +38,7 @@ def capture_views(browser, url, folder):
         page = browser.new_page(
             viewport={
                 "width": 390 if phone else 1440,
-                "height": 860 if phone else 1000,
+                "height": 2100 if name.endswith("ready") else 860 if phone else 1000,
             },
             is_mobile=phone,
             has_touch=phone,
@@ -49,6 +49,14 @@ def capture_views(browser, url, folder):
             expect(page.locator(selector).first).to_contain_text(content)
             page.evaluate("document.fonts.ready")
             target = page.locator("#readiness") if name.endswith("ready") else page
+            if name.endswith("ready"):
+                assert target.evaluate(
+                    """section => {
+                        const rect=section.getBoundingClientRect();
+                        const head=document.getElementById("top").getBoundingClientRect();
+                        return rect.top >= head.bottom && rect.bottom <= innerHeight;
+                    }"""
+                ), "Readiness capture would obscure content"
             target.screenshot(
                 path=folder / (name + ".png"), animations="disabled", scale="css"
             )

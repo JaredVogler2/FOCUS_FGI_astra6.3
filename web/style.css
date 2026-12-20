@@ -2314,6 +2314,7 @@ form .notice {
     border-block-start: 1px solid var(--line);
   }
   #readiness td {
+    display: block;
     padding: 0;
     min-width: 0;
     border: none;

@@ -236,6 +236,14 @@ def mobile(browser, url, engine, width):
     expect(loc("#readiness tbody small")).to_have_count(2)
     expect(loc("#readiness")).to_contain_text("Ordinary cycle")
     expect(loc('#readiness td[data-stage="Phone"]')).to_have_count(3)
+    assert loc("#readiness td[data-stage]").evaluate_all(
+        """cells=>cells.every(cell=>{
+            const range=document.createRange();
+            range.selectNodeContents(cell);
+            return cell.scrollWidth<=cell.clientWidth+1 && range.getClientRects().length===1
+                && getComputedStyle(cell,"::before").content.includes(cell.dataset.stage);
+        })"""
+    ), "Truncated or split stage value"
     assert loc("#readiness .tablewrap").evaluate(
         "n => n.scrollWidth <= n.clientWidth + 1"
     )
