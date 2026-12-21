@@ -10,6 +10,7 @@ witness. Only fleet_certificate.certify can give its bound.
 
 from bisect import bisect_left
 from itertools import pairwise
+import warnings
 
 from fleet_certificate import certify
 
@@ -17,7 +18,7 @@ SCALE = 1_000_000
 
 
 def propose(instance):
-    from scipy.optimize import linprog
+    from scipy.optimize import OptimizeWarning, linprog
     from scipy.sparse import coo_matrix
 
     points = (0, *instance.capacity)
@@ -54,14 +55,22 @@ def propose(instance):
     matrix = coo_matrix(
         (values, (rows, cols)), shape=(len(bounds), width + offsets)
     ).tocsc()
-    result = linprog(
-        [0] * (width - 1) + [-1] * (offsets + 1),
-        matrix,
-        bounds,
-        bounds=[(0, 0)] * 2 + [(None, None)] * (width + offsets - 2),
-        method="highs-ds",
-        options={"time_limit": 30},
-    )
+    # HiGHS shares a process-wide scheduler across SciPy's LP and MILP
+    # interfaces. Use the same worker count in either initialization order.
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            category=OptimizeWarning,
+            message=r"Unrecognized options detected: .*threads.*",
+        )
+        result = linprog(
+            [0] * (width - 1) + [-1] * (offsets + 1),
+            matrix,
+            bounds,
+            bounds=[(0, 0)] * 2 + [(None, None)] * (width + offsets - 2),
+            method="highs-ds",
+            options={"time_limit": 30, "threads": 1},
+        )
     if not result.success:
         raise ValueError(f"Relaxation did not solve ({result.status}) {result.message}")
     slopes = [

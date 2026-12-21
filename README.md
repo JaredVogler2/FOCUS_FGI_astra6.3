@@ -4,32 +4,54 @@ FOCUS FGI builds a verified next-shift work list and a separate fleet forecast u
 
 ## Fleet scheduler
 
-**Bounded search is the best verified plan found on this synthetic workload.** It starts from the frozen scheduler, tries different orders for shared crews and tools, and keeps a change only after hard-rule verification and a fleet-wide price comparison. Across 15 fully priced snapshots the mean cost was 7,112,707 synthetic units, 29.70% below the control. It beat the control and the delay-based method in all ten fully priced held-out cases. The six partial cases improved on the same priced aircraft. Their fleet totals remain unknown. The independently checked upper bound on the optimality gap is 7.90% across fully priced cases. Unprotected projections changed frequently. All 168 protected assignments stayed fixed.
+Compare the frozen scheduler, integrated cost-of-delay dispatch, bounded search and whole-fleet capacity search on identical cutoffs. Each challenger starts with a verified plan. A proposed change must pass the hard rules and improve the actual combined aircraft charges. The [decision table](FLEET_DECISION.md) gives every paired cost, blocked count, coverage, timing and change to dispatch. See the [experiment guide](FLEET_SEARCH.md) and [constraint inventory](CONSTRAINTS.md) for assumptions and limits.
 
-Use [Fleet decisions](http://127.0.0.1:3000/#economics) in the local workspace to inspect the selected economic method. The [decision table](FLEET_DECISION.md) compares the frozen control, delay-based dispatch and bounded search on identical source snapshots. The [experiment guide](FLEET_SEARCH.md) gives the assumptions, limitations, oracle and benchmark commands. The [independent certificates](FLEET_QUALITY.md) bound the remaining improvement at each cutoff. The [rule inventory](CONSTRAINTS.md) identifies which inherited constraints can be represented.
+<!-- fleet-brief -->
+**Capacity search produced the best verified plan found.** On 25 fully priced synthetic cutoffs, the mean fleet penalty was 7,550,845.44 units, 28.28% below the frozen baseline. The selected plan improved on the baseline in 10 of 10 fully priced unseen cutoffs. The largest [verified upper bound on the optimality gap](FLEET_QUALITY.md) was 1.25% across fully priced cutoffs. Global optimality remains unproved.
+
+|Method|Mean fleet penalty|Full wins / ties / losses vs baseline|Worst full increase|Median / max board (s)|Max forecast (s)|
+|---|---:|---:|---:|---:|---:|
+|Frozen baseline|10,527,598.16|Reference|0|37.16 / 44.73|46.17|
+|Delay dispatch|8,310,655.32|25 / 0 / 0|0|41.58 / 50.60|51.90|
+|Bounded search|7,745,773.12|25 / 0 / 0|0|51.12 / 68.69|69.97|
+|**Capacity search**|7,550,845.44|25 / 0 / 0|0|69.13 / 102.07|103.55|
+
+The other 10 cutoffs have **unknown fleet totals**. The same aircraft were priced on both sides. Their subtotals showed 10 decreases, 0 ties and 0 increases. Across all shifts, 1,015 eligible aircraft observations yielded 990 finishes and 985 prices. The forecasts overlap. Do not add their differences as realized savings.
+
+**15-minute check** — 115 of 115 ordinary runs passed, including 22 in-cycle rebuilds. Across all methods and refresh modes the slowest board took 102.07 s and the slowest forecast took 103.55 s. For capacity search the longest ordinary fallback to a complete board was 102.07 s. Initial and exceptional recovery boards peaked separately at 65.22 and 70.63 s. Full rebuild had the lowest median in the matched [refresh runs](FLEET_DECISION.md#refresh-and-verified-delivery). The clock starts at the earlier of the cutoff or first pull and includes complete desktop and phone readback. It cannot establish production readiness.
+
+**Shift stability** — All 280 protected commitments stayed fixed. Compared with the previous projection for each shift, 240 SOIs were unchanged, 158 moved or changed crew, 11,372 were added and 10,503 dropped out. The crew tie-break met the target on 10,294 of 11,910 (86.4%) critical and 321 of 494 (65.0%) development opportunities. No start, finish or fleet price changed for experience.
+<!-- end-fleet-brief -->
+
+### Inspect the decision
 
 ```sh
 python fleet_oracle.py
-python fleet_decision.py evidence/fleet-{development,heldout,stress}.json
+python fleet_decision.py evidence/fleet-{development,heldout,stress,challenge_a,challenge_b}.json
 python fleet_evaluation.py --markdown
+python fleet_brief.py
 python workspace.py
 ```
 
-The first three commands can run offline with Python 3.12 and IANA time zones. The decision command uses Bash brace expansion. Use `python fleet_release.py --verify` for an independent full recheck of the held-out plans, including the three methods' saved assignments, timing receipts, lead views, forecasts, bounds and verified crew opportunities. It reconstructs the inputs and verifies every booked job. It does not remeasure a past wall clock.
+The commands above use Python 3.12, IANA time zones and Bash brace expansion. `python fleet_release.py --verify` reconstructs the source and independently rechecks all four methods on Replication A. It verifies every saved booking, crew preference, board, frozen plan, separate forecast, bound and timing receipt. `python fleet_quality.py` checks the additional lower-bound certificates for all five workloads. Neither command can recreate a past wall clock.
 
-Open the [overnight shift](http://127.0.0.1:3000/?cut=quiet#economics) to compare physical cutoff with shift credit. Select [heavy changes](http://127.0.0.1:3000/?cut=busy#economics) for a 30-aircraft, 50,000-job snapshot. **Open lead board** shows the full frozen shift. **Work list** distinguishes committed SOIs from future placements and unplaced work. **Crew details** explains the assessment preference on a booked SOI. **Limited slack** and **Protected** bring time-sensitive commitments into view. **8h delay exposure** reprices one aircraft at a time and labels missing estimates as unknown. **Evidence** compares the new list to the previous projection and closes the earlier frozen plan against observed completions.
+- Open the [scheduling study](http://127.0.0.1:3000/?study=all#economics) or [unseen comparisons](http://127.0.0.1:3000/?study=unseen&against=search#economics). Change the reference to see which step earned its place. Expand a cutoff for the largest aircraft charge increase and decrease, the other priced aircraft's net contribution and missing forecasts. The selection stays fixed.
+- Open [Fleet decisions](http://127.0.0.1:3000/#economics) for the measured Replication A replay. Compare the [overnight cutoff](http://127.0.0.1:3000/?cut=quiet#economics) with its next-day shift credit, then open [heavy changes](http://127.0.0.1:3000/?cut=busy#economics) for 30 aircraft and 50,000 open synthetic SOIs plus conditional inspection demand.
+- **Open lead board** shows the full frozen shift. **Work list** separates committed work from forecasts and blockers. Follow an SOI to its predecessor, successor, required part or inspection. **Crew** reports the assessed preference and the reason for exceptions. **Tracker** shows intrashift intervention needs on the same commitments. Close the shift against the adjacent source snapshot. The historical role exercise below has separate dates and assignments.
 
-To generate a new synthetic shift, install the optional Playwright and Chromium dependencies described in [the workspace guide](WORKSPACE.md), then run the following command in a fresh directory.
+![Paired methods and first usable lead board timing](evidence/fleet-study.png)
+
+For a fresh shift, install Playwright and Chromium as described in [the workspace guide](WORKSPACE.md). Use a new output directory.
 
 ```sh
 python fleet_plan.py --scene removal --out results/selected-one
 ```
 
-The output includes `shift/lead.html`, `shift/dispatch.json` and a separate `shift/forecast.json`. The default held-out case checks the new result against the archived hashes. The Python entry point `fleet_plan.recommend` accepts normalized cases, approved task assessments and an explicit crew policy. The policy and published decisions have no production authority.
+The output includes `shift/lead.html`, `shift/dispatch.json` and a separate `shift/forecast.json`. The default case checks the new artifacts against the archived hashes. `fleet_plan.recommend` accepts normalized cases, approved task assessments and an explicit crew policy. It produces an advisory forecast.
 
 ![Selected fleet costs and aircraft tradeoffs after holds were released](evidence/fleet-decisions.png)
 
-The example above shows the held-out release shift. Seventeen aircraft cost less and twelve cost more, with a net decrease of 2,870,699 synthetic units. Compare [the phone layout](evidence/mobile-fleet.png) with [a cutoff where four aircraft cannot be priced](evidence/mobile-unpriced.png).
+On this release shift, 18 aircraft cost less and 11 cost more than under the baseline. The fleet charge fell by 3,361,788 synthetic units. Compare [the phone layout](evidence/mobile-fleet.png) with [a cutoff where four aircraft cannot be priced](evidence/mobile-unpriced.png).
 
 ## Open the workspace
 
@@ -74,9 +96,7 @@ Only real SOIs and scheduled inspection duties reach the lead board. Resolve the
 
 ## Does it finish within 15 minutes?
 
-**Yes in the local synthetic method comparison.** Over 15 ordinary cycles the selected scheduler reached a verified, usable lead board in a median of 48.31 seconds. Its slowest took 55.61 seconds, and the longest time to a verified forecast was 56.98 seconds. The largest ordinary fallback took 52.63 seconds through the board. Initial board builds took up to 41.41 seconds and separate recovery up to 49.06 seconds. These results include complete readback in desktop and phone layouts. See the [matched refresh comparison](FLEET_DECISION.md#refresh-and-verified-delivery) for the separate full, incremental and reuse runs.
-
-**All 60 ordinary paths passed**, including 11 forced fallbacks across the method comparison and refresh study. The slowest usable board arrived in 57.87 seconds and the slowest verified forecast in 59.36 seconds. Across both studies cold boards took up to 48.07 seconds and separate recovery boards up to 52.20 seconds. The three input paths produced identical assignments. Full rebuild gave the lowest local median on the five paired ordinary cutoffs. This result is specific to local synthetic data.
+The [current decision table](#fleet-scheduler) and [stage timings](FLEET_DECISION.md#refresh-and-verified-delivery) cover the measured synthetic path through both complete displays. Replay timing excludes preparing the simulated upstream source. Live acquisition, identity checks, organizational service queues, physical handsets and a deployed network remain unmeasured.
 
 **Historical controls.** In the original control with 30 aircraft and 50,000 initial jobs, 75 ordinary cycles delivered every verified assignment on desktop and phone. Median elapsed time was 15.80 seconds. The slowest took 33.10 seconds. The separate forecast maximum was 38.035 seconds. All ten in-cycle rebuilds counted against the original cutoff. Two additional checks timed the whole 21-path batch through a fresh application in 7 min 57 s and 8 min 49 s. Live integrations, network distribution and physical device performance remain unmeasured.
 
