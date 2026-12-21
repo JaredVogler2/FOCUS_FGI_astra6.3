@@ -3,17 +3,17 @@
 <!-- release-checklist -->
 ## Release checklist
 
-Updated 2026-12-21 at 20:59 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
+Updated 2026-12-21 at 21:19 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
 
 - [x] Test the scope, exact small cases, full SOI finish rule, team reports, engineering and Fulfillment queues, training, Quality, phone and desktop navigation.
 - [x] Measure the arrivals-only control. 315 of 315 paths recorded.
 - [x] Reopen the control files and validate each shift group. 56 of 56 reconstructed in the fresh full audit.
 - [x] Measure projected arrivals and the 21-day cap. 135 of 135 paths recorded.
-- [ ] Rebuild all forward inputs and recheck every saved plan. 0 of 26 shift groups reconstructed.
+- [ ] Rebuild all forward inputs and recheck every saved plan. 8 of 26 shift groups reconstructed.
 - [ ] Verify the release archive, browsers, APIs, Kiro source import and Posit Connect packages.
 - [ ] Publish main and validate the synthetic Vercel site.
 
-All measured ordinary boards met 15 minutes, including fallback. The ECD forecast placed every eligible SOI at all 19 cutoffs. The offline replay is checking saved schedules against reconstructed inputs. The public site remains the pilot until the release checks pass.
+The 135 ECD plans passed the independent whole-SOI check. The complete input and schedule replay is running. Phone tests found a slow first team view and a slow first part trace. Those browser checks remain open at their original limits.
 <!-- /release-checklist -->
 
 Each entry pins the tested revision before the log update. Run from the checkout with Python 3.12 and system tzdata.
@@ -1223,3 +1223,11 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH=.
 - All 117 ordinary cycles delivered a complete verified board within 900 seconds including eight forced rebuilds. Across methods and refresh modes, the last ordinary board was ready by 327.12 s and the last forecast by 338.33 s. Initial boards took up to 149.66 s and exceptional recovery took up to 148.64 s. The lowest ordinary median for refresh came from processing deltas (102.44 s). Reuse had 129.97 s and full rebuild 140.34 s. Each used five normal shifts and matched every saved schedule.
 - PASS `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python fleet_plan.py --arrivals-only --scene removal --out results/window-single` at `c9292bf7c5f90c683f7e9ab07614456d85c11768`. The independent single-shift CLI reproduced the scheduled 49,979 jobs, 30 finishes, 411 frozen assignments and 8,342,445 modeled units. Board 161.95 s and forecast 164.80 s.
 - PASS `ENGINES=chromium,webkit,firefox WIDTHS=390,1440,320,768 python check_run_times.py --connect --timeline economics` at `dc7646badf0023ca432289a4c7f65acea94a945d`. All 12 layouts passed nested navigation, fallback, marker and CSV checks. Next verify the same round trip against the ECD release, full SOI links, archived plans, independent lower bounds and the remaining role views.
+
+## Whole-SOI evidence and browser follow-up at 823d2c8ba9e9bcd4cf44316ccfb71c02cdae4076
+
+- PASS `python -S -B check_finish_links.py results/forward-study/refresh` for the last 21 schedules. Across all 135, checked 5,808,738 forecast finish links, 29,268 frozen dispatch links, 52,898 assigned SOI observations and 280 appointments. PASS `python -S -B check_finish_links.py evidence evidence/forward` after packing both sets. Reopened 84 schedules, checking 3,579,666 forecast and 17,869 dispatch finish links.
+- PASS `python -S -B check_reason_evidence.py` on the forward release candidate. The six adjacent pairs captured 2,382 commitments, 71 completions and 2,311 misses exactly once. Of those misses 1,175 had a source signal. The other 1,136 still needed a reason. Replayed 7,706 synthetic journal events. Missing links, missing parts, search time and partial release notes never earned credit.
+- PASS `python -S -B -m unittest -q test_study_recovery test_fleet_brief test_fleet_explain test_forward_decision test_forward_study_view test_fleet_organization test_handoff test_replay_slice` (40) with the forward files staged locally, resolving the earlier missing-evidence failure. The first local README generator test had a newline escaping error detected by Ruff. Corrected before the passing run.
+- PASS `ENGINES=chromium,webkit,firefox WIDTHS=390,1440,320,768 python check_fleet_navigation.py` including a new round trip from Quality across both studies. On a cancelled read the first server emitted a broken pipe after navigation. At `50fd196b7c8b793bd3560b06b86f8d1765c94fba` the response writer closes a disconnected socket and never replays the request. Unrelated write errors still propagate. PASS `python -S -B -m unittest -q test_workspace test_hosted test_connect_review` (27) and the same browser test with `--connect` (12).
+- FAIL on Chromium at width 390 with `python check_study.py`, `python check_outlook.py` and `python check_hosted.py` under the same environment. The selected team was correct. The first organization report and material impact missed the five-second checks. Profiling found a cold reconstruction of 50,000 jobs for these views. Next package verified organization, crew and part projections, compare all 14 cutoffs to fresh reconstruction and repeat the original checks at their original limits. This read problem is separate from the measured time to the complete lead board.
