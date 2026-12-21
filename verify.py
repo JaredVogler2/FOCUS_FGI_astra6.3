@@ -166,10 +166,31 @@ def verify(c, plan):
         rule = c.rules[a]
         if rule.milestone == "handoff":
             expected[a] += rule.lag
-        midnight = datetime.fromisoformat(str(r.scheduled_date)).replace(
-            tzinfo=ZoneInfo(c.zone)
-        )
-        due = int((midnight + timedelta(days=1)).timestamp() / 60)
+        clock = rule.clock
+        anchor = {
+            "original_744": r.first_scheduled_date or r.scheduled_date,
+            "current_744": r.scheduled_date,
+            "fixed": clock.anchor,
+            "unconfirmed": None,
+        }[clock.basis]
+        if anchor is None:
+            continue
+        day = anchor + timedelta(days=clock.day_offset)
+        hh, mm = divmod(clock.minute_of_day, 60)
+        naive = datetime(day.year, day.month, day.day, hh, mm)
+        z = ZoneInfo(c.zone)
+        # Independently round-trip possible UTC instants through the site zone.
+        physical = {
+            int(naive.replace(tzinfo=z, fold=f).timestamp() / 60) for f in (0, 1)
+        }
+        valid = [
+            m
+            for m in physical
+            if datetime.fromtimestamp(m * 60, z).replace(tzinfo=None) == naive
+        ]
+        if len(valid) != 1:
+            continue
+        due = valid[0]
         remaining = expected[a] - due
         prices[a] = 0
         for threshold, rate in reversed(rule.curve):

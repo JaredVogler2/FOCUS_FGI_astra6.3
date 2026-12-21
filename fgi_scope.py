@@ -22,6 +22,7 @@ class Result:
     open_jobs: tuple[str, ...]
     active_constraints: tuple[str, ...]
     status: str
+    first_scheduled_date: date | None = None
 
 
 def evaluate(
@@ -38,6 +39,7 @@ def evaluate(
         if event.at.astimezone(timezone.utc) <= cutoff.astimezone(timezone.utc):
             visible.append(event)
     states = {}
+    original = {}
     seen = set()
     for e in sorted(visible, key=lambda x: (x.at.astimezone(timezone.utc), x.sequence)):
         key = (e.at.astimezone(timezone.utc), e.sequence)
@@ -47,6 +49,8 @@ def evaluate(
         due, jobs, constraints = states.setdefault(e.aircraft, (None, set(), set()))
         if e.kind == "scheduled_date":
             due = date.fromisoformat(e.value) if e.value else None
+            if due is not None:
+                original.setdefault(e.aircraft, due)
         elif e.kind == "actual_unload":
             continue
         elif e.kind == "open_job":
@@ -73,6 +77,7 @@ def evaluate(
             else "in_scope"
             if due <= site_day
             else "pre_gate",
+            original.get(a),
         )
         for a, (due, jobs, constraints) in sorted(states.items())
     )

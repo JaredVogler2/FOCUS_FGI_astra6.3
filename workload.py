@@ -6,7 +6,7 @@ from enum import IntEnum
 from hashlib import sha256
 from pathlib import Path
 
-from model import Booking, Case, Edge, Holding, Job, Person, Rule, Slot
+from model import Booking, Case, Edge, Holding, Job, PenaltyClock, Person, Rule, Slot
 
 BASE = int(datetime(2031, 1, 1, 6, tzinfo=timezone.utc).timestamp() / 60)
 SCENES = ("initial", "quiet", "busy", "late", "removal", "fallback", "recovery")
@@ -197,7 +197,13 @@ def assemble(cut, rows, jobs, completed, locks=(), calendar=Calendar.CONTROL):
                 )
             )
     rules = {
-        r.aircraft: Rule(((0, 1 + i % 7), (1440, 2 + i % 9)), "release")
+        # The historical control priced the latest date. Keep that convention
+        # explicit here only, so old receipts can still be independently read.
+        r.aircraft: Rule(
+            ((0, 1 + i % 7), (1440, 2 + i % 9)),
+            "release",
+            clock=PenaltyClock("current_744"),
+        )
         for i, r in enumerate(rows)
     }
     return Case(

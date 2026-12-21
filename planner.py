@@ -27,7 +27,9 @@ def outcomes(c, ends):
             finish[a] = max(ends[k] for k in r.open_jobs)
             if rule:
                 finish[a] += rule.lag
-                costs[a] = price(rule, finish[a] - goal(r, c.zone))
+                due = goal(r, c.zone, rule.clock)
+                if due is not None:
+                    costs[a] = price(rule, finish[a] - due)
     return finish, costs
 
 

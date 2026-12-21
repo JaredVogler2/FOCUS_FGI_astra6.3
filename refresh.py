@@ -29,6 +29,7 @@ def seal(entry):
                 digest(entry.raw),
                 r.aircraft,
                 str(r.scheduled_date),
+                str(r.first_scheduled_date),
                 r.open_jobs,
                 r.active_constraints,
                 r.status,

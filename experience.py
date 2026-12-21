@@ -97,7 +97,9 @@ def free_slack(c, plan):
     """
     booked = {b.key: b for b in plan.work}
     limits = {
-        r.aircraft: max(goal(r, c.zone), plan.finish[r.aircraft])
+        r.aircraft: max(
+            goal(r, c.zone, c.rules[r.aircraft].clock), plan.finish[r.aircraft]
+        )
         - c.rules[r.aircraft].lag
         for r in c.rows
         if plan.finish.get(r.aircraft) is not None

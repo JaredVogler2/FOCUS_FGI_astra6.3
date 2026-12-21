@@ -1,7 +1,7 @@
 """Synthetic normalized facts. Integer minutes since epoch, half-open intervals."""
 
 from dataclasses import dataclass, field
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
@@ -68,11 +68,22 @@ class Slot:
 
 
 @dataclass(frozen=True)
+class PenaltyClock:
+    """Synthetic contract. The first scheduled 744 stays separate from the admission gate."""
+
+    basis: str = "original_744"
+    day_offset: int = 1
+    minute_of_day: int = 0
+    anchor: date | None = None
+
+
+@dataclass(frozen=True)
 class Rule:
     # Marginal units per elapsed minute, changing at lateness offsets.
     curve: tuple[tuple[int, int], ...]
     milestone: str
     lag: int = 0
+    clock: PenaltyClock = PenaltyClock()
 
 
 @dataclass(frozen=True)
@@ -114,10 +125,29 @@ class Plan:
             return sum(self.penalties.values())
 
 
-def goal(row, zone):
-    # Synthetic 744 target at end of local goal date, even on DST days.
-    day = row.scheduled_date + timedelta(days=1)
-    return int(datetime.combine(day, time(), ZoneInfo(zone)).timestamp() // 60)
+def goal(row, zone, clock=PenaltyClock()):
+    """Return an unambiguous physical minute or withhold a missing contract clock."""
+    if clock.basis == "unconfirmed":
+        return None
+    if clock.basis == "fixed":
+        base = clock.anchor
+    elif clock.basis == "current_744":
+        base = row.scheduled_date
+    elif clock.basis == "original_744":
+        base = row.first_scheduled_date or row.scheduled_date
+    else:
+        raise ValueError("Unknown penalty basis")
+    if base is None:
+        return None
+    local = datetime.combine(base, time()) + timedelta(
+        days=clock.day_offset, minutes=clock.minute_of_day
+    )
+    z = ZoneInfo(zone)
+    first = local.replace(tzinfo=z)
+    # A repeated or missing wall-clock minute is not an approved economic timestamp.
+    if first.utcoffset() != first.replace(fold=1).utcoffset():
+        return None
+    return int(first.timestamp() // 60)
 
 
 def eligible(case):
@@ -176,6 +206,20 @@ def admit(c):
                 "edge",
             )
     for rule in c.rules.values():
+        clock = rule.clock
+        require(
+            isinstance(clock, PenaltyClock)
+            and clock.basis in ("original_744", "current_744", "fixed", "unconfirmed")
+            and type(clock.minute_of_day) is int
+            and 0 <= clock.minute_of_day < 1440
+            and type(clock.day_offset) is int
+            and (
+                clock.anchor is None
+                or clock.basis == "fixed"
+                and type(clock.anchor) is date
+            ),
+            "penalty clock",
+        )
         require(
             type(rule.lag) is int
             and rule.milestone in {"release", "handoff"}
