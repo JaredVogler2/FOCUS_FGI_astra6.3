@@ -22,6 +22,7 @@ Open [Shift overview](http://127.0.0.1:3000/). The 12-aircraft role exercise sta
 |During shift|[Shift tracker](http://127.0.0.1:3000/#tracker) replays source confirmations, self-reports and newly blocked work without changing commitments. [If missed](http://127.0.0.1:3000/?work=impact#priorities) shows which unconfirmed jobs could push releases later.|
 |At the next cutoff|[Performance](http://127.0.0.1:3000/?shift=second#performance) closes the prior plan against the new source evidence. Review every SOI in the delta. The next shift has its own plan.|
 |Across shifts|[Daily performance](http://127.0.0.1:3000/?shift=following&period=day&date=2031-03-18#performance) pools earned and planned minutes for a single score, with shift, date range, team, superintendent position and MBU filters. Incomplete periods show coverage.|
+|Customer inspections|[Inspection replay](http://127.0.0.1:3000/#inspections) shows issued tags replacing estimated work, quality appointments, assigned crew, open ETRAC impacts and the explicit signoff before revalidation. [Customer inspection outlook](http://127.0.0.1:3000/customer?view=inspections&shift=night) omits staffing and costs.|
 |When support is needed|[Supply chain](http://127.0.0.1:3000/#supply) shows synthetic ETRAC impacts by part, line number and SOI with estimated arrival (ECD). [Quality](http://127.0.0.1:3000/#quality), [support](http://127.0.0.1:3000/#support) and [engineering](http://127.0.0.1:3000/#engineering) can review issues across shifts. [Customer lookahead](http://127.0.0.1:3000/customer) omits internal economics and personnel.|
 
 <p>
@@ -36,9 +37,15 @@ A Shop Order Identifier (SOI) is the job itself. Match the assigned team, shift 
 
 The app offers a source catalog, OpenAPI, an evidence-based graph assistant, read-only MCP over stdio and a synchronous Agent Communication Protocol subset. Actor selection is a demonstration. There is no sign-in, access enforcement, outbound delivery or production write path. Use only synthetic entries.
 
+## Plan for findings before they exist
+
+Open [Customer inspections](http://127.0.0.1:3000/#inspections). The separate two-aircraft replay starts with nine applicable baselines and 30 expected findings each. With 12 tags written and five resolved on the first baseline, seven actual findings remain open and 18 estimates remain in the forecast. Confirmed completion of the inspection or write-up releases the unused 18. Every actual tag counts even above 30.
+
+Only real SOIs and scheduled inspection duties reach the lead board. Resolve the findings, revalidate successfully, then complete the baseline SOI. No forecast estimate or appointment earns a completed SOI. Read [the four-shift walkthrough and source contract](INSPECTIONS.md), or run `python inspection_demo.py`.
+
 ## Does it finish within 15 minutes?
 
-**Yes on local synthetic inputs.** At 30 aircraft and 50,000 initial jobs, 75 ordinary cycles delivered every verified assignment on desktop and phone. Median elapsed time was 15.80 seconds. The slowest took 33.10 seconds. The separate forecast maximum was 38.035 seconds. All ten in-cycle rebuilds counted against the original cutoff. Two additional checks timed the whole 21-path batch through a fresh application in 7 min 57 s and 8 min 49 s. Live integrations, network distribution and physical device performance remain unmeasured.
+**Yes on local synthetic inputs.** In the original control with 30 aircraft and 50,000 initial jobs, 75 ordinary cycles delivered every verified assignment on desktop and phone. Median elapsed time was 15.80 seconds. The slowest took 33.10 seconds. The separate forecast maximum was 38.035 seconds. All ten in-cycle rebuilds counted against the original cutoff. Two additional checks timed the whole 21-path batch through a fresh application in 7 min 57 s and 8 min 49 s. Live integrations, network distribution and physical device performance remain unmeasured.
 
 Open [Scale replay](http://127.0.0.1:3000/#reference) to inspect an individual trial or [measured results](RESULTS.md) for all five. Run `python audit_series.py --published` to verify the saved reports and application receipts. See [the phone timing panel](evidence/mobile-ready.png).
 
@@ -80,6 +87,18 @@ python audit_delivery.py results/complete-delivery/report.json results/complete-
 ```
 
 Inspect [Scale replay](http://127.0.0.1:3000/#reference) with the results attached. Search the forecast, open the entire lead board, and reconcile consecutive cutoffs. The full documents are in `initial/full/lead.html` and `initial/full/forecast.json` under the output directory. Without an attachment the scale view displays archived measurements. The original 12-hour control remains reproducible with `python benchmark.py --out results/verified`.
+
+### Customer inspection workload
+
+The [inspection scale sample](http://127.0.0.1:3000/?sample=inspections#reference) keeps all 50,000 initial SOIs and adds 8,100 estimated findings to the forecast. The job list and performance denominator exclude estimates and quality duties. The full board includes every scheduled duty. To reproduce the separate 21-path measurement and open its underlying boards, use a fresh directory.
+
+```sh
+python check_delivery.py --inspections --out results/ci-delivery
+python audit_delivery.py results/ci-delivery/report.json results/ci-delivery/delivery.json --files
+python workspace.py --inspection-reference results/ci-delivery
+```
+
+Use `--reference results/render-verified` on the same server to attach both experiments. For the inspection benchmark without the additional full workspace traversal, use `python check_inspection_scale.py --out results/ci-standalone --files`.
 
 ## Scope and evidence
 

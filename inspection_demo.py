@@ -6,7 +6,8 @@ from functools import lru_cache
 from demo_shifts import ROSTERS, SPAN, START, fixture, utc
 from etrac import Operation, materialize, stamp
 from fgi_scope import Event, evaluate
-from inspection_events import Fact, Inspection, Link
+from inspection_catalog import bind_baselines
+from inspection_events import Fact, Link
 from inspections import prepare
 from model import Booking, Case, Edge, Job, Rule
 from planner import solve
@@ -33,17 +34,21 @@ def demand(team, minutes, *, count=1, aircraft=AIRCRAFT, **kwargs):
 
 
 def families():
-    return tuple(
-        Inspection(
-            Link(AIRCRAFT, LINE, f"CHECK-{n:02}"),
-            f"CHECK-{n:02}",
-            30,
-            demand("Quality", 45),
-            demand("Interiors", 60, rework=True),
-            demand("Quality", 45),
+    # Synthetic normalized operation index and explicit per-SOI estimates.
+    index = [
+        (f"CHECK-{n:02}", Link(AIRCRAFT, LINE, f"CHECK-{n:02}")) for n in range(1, 10)
+    ]
+    index.append(("FINAL-RELEASE", Link(AIRCRAFT, LINE, "FINAL-RELEASE")))
+    allowances = {f"CHECK-{n:02}": 30 for n in range(1, 10)}
+
+    def requirements(link):
+        return (
+            demand("Quality", 45, aircraft=link.aircraft),
+            demand("Interiors", 60, rework=True, aircraft=link.aircraft),
+            demand("Quality", 45, aircraft=link.aircraft),
         )
-        for n in range(1, 10)
-    )
+
+    return bind_baselines(index, allowances, requirements)
 
 
 def history():

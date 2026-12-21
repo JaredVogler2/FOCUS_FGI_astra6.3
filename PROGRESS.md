@@ -424,3 +424,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - Verified the feature branch at this revision on the FGI remote. Preserved the historical inspection exercise and the previous reference samples.
 - Added scale selection, appointment review, and the inspection workload in the UI and API. The timed path and later closeout use the same source confirmations, public SOIs, crew assignments, original inspection evidence and plan ID. Commitment changes include a separate inspection duty delta.
 - The local edit passed `python -m unittest test_delivery test_benchmark test_inspection_edges test_inspection_planner test_contracts test_close_audit -q` (32), `node --check web/app.js` and `ruff check *.py`. The new archived sample will be added only after measurement. Next run `python check_delivery.py --inspections --out results/ci-delivery`, including control and inspection CSV verification, each displayed timing, all 14 dashboard board loads and an independent offline reread.
+
+## Catalog and prototype delivery 678e917405775d509b774cfe48cc772b424ed5dc
+
+- Started `python check_delivery.py --inspections --out results/ci-delivery` on this revision. The first boards included all 365 real SOIs and 30 unscored appointments. The independent verification and full application traversal remain pending.
+- Added the exact source SOI catalog and connected it to the four-shift exercise. Local `python inspection_demo.py` and `python -m unittest test_inspection_catalog test_inspection_events test_inspection_edges test_inspection_planner test_inspection_view -q` passed (26 tests). Tested 27 exact matches, lookalike rejection, a single signoff on one of three lines, and invariance to source order. Added the walkthrough and the updated rule inventory.
+- Next preserve this branch as the starting point for the requested fleet optimization experiments and finish the ongoing CI evidence checks separately.

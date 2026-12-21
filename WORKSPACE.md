@@ -35,6 +35,7 @@ The role replay has 42 historical training shifts followed by four selectable op
 |Lead dispatch and My work|Inspect the verified slot and crew, acknowledge, report completion or retract an incorrect report. Reports have their own journal. Actual completion credit requires source evidence.|
 |Mechanic history|Filter by duty and team. Open a BEMSID, then a historical SOI to inspect distinct labor transactions. Profiles show frozen assignments and the duty roster.|
 |Quality|Check inspection appointments and all required predecessor releases. A planned inspection still requires a physical release.|
+|Inspections|[Compare the frozen lead list with observed CI findings](INSPECTIONS.md). Check the remaining allowance per baseline, real crew effort, material receipt, signoff and revalidation. The separate [customer route](http://127.0.0.1:3000/customer?view=inspections) receives only the published inspection outlook.|
 |Supply chain|Compare opening ETRAC records with intrashift revisions and missed ECDs. Trace each line and SOI, view its affected jobs, or simulate an isolated receipt. PK-317 makes a sixth release forecastable but moves two other releases later.|
 |Support desk|Find direct stops and affected dependents. Open an operation for its root cause, evidence links and issue routing.|
 |Manufacturing and industrial engineering|Review mechanic proposals for precedence and reported duration differences. An incorrect, duplicate, cyclic or missing relationship can be refused. Select **Carried over** for earlier open issues. Each review stores the original context even when the SOI has since completed. Replies record the plan and credited shift of the response. Returning to an older snapshot hides later replies and rejects stale edits. A disposition cannot modify the authoritative schedule or network.|
@@ -96,6 +97,7 @@ The default database is `results/roster-workspace.sqlite3`. Set `--db` to isolat
 |Completion and intrashift evidence|`fixtures/synthetic_completions.csv` for demonstration shifts, with separate finish and observation times.|
 |Material status|`fixtures/synthetic_etrac.csv` contains per-impact part number, exact line string, SOI, need, ECD, status, effective time and recorded time. Both times must be visible. An estimate never releases work. Only a confirmed receipt satisfies an active requirement. A removal withdraws that requirement. Reopening reinstates the stop.|
 |Labor|`fixtures/synthetic_clock.csv` contains revisioned postings per BEMSID and SOI. `workforce.py` supplies the synthetic directory and positions.|
+|Customer inspection evidence|The separate synthetic exercise in `inspection_demo.py` supplies exact links and time-stamped source events. `inspection_events.py` folds visible revisions and `inspections.py` compiles the gates for the same planner. Read `plan_id` and `opening_revision` on this exercise. Do not join it to the control room by time alone.|
 |Reported activity|SQLite journals with revision and version checks. Review states include Reported, In review, Needs detail, Accepted, Declined and Closed. A new report or a review cannot replan work.|
 |Forecast and performance|The verified solver creates conditional forecasts. The next source snapshot closes the previous frozen plan. These are distinct records.|
 
@@ -107,7 +109,7 @@ Bookmark a replay time with `?shift=night&elapsed=0#tracker`. Priority links acc
 
 OpenAPI is served at `/openapi.json`. All paths in the table use the `/api/v1` prefix. The four selectable role snapshots are `?shift=day` (default), `second`, `night` and `following`. The lookup key is a replay selector. Use the returned `shift_number` and `credit_date` for reporting. Match responses by revision and frozen plan ID before combining facts. Send JSON bodies for writes. Writes are confined to the exercise journal.
 
-The OpenAPI 3.1 document describes the success payloads for all 28 versioned operations. `contracts.catalog` supplies the same source manifest over REST and MCP. Match `plan_id` and `revisions.opening`, `revisions.materials` and `revisions.labor` to the frozen plan. Check the reporting date against `credit_date`. The catalog names the authority for each fact and the keys used to join records. A source revision is evidence of which synthetic inputs were used. Real systems must also establish freshness and authorization.
+The OpenAPI 3.1 document describes the success payloads for all 30 versioned operations. `contracts.catalog` supplies the same source manifest over REST and MCP. Match `plan_id` and `revisions.opening`, `revisions.materials` and `revisions.labor` to the frozen plan. Check the reporting date against `credit_date`. The catalog names the authority for each fact and the keys used to join records. A source revision is evidence of which synthetic inputs were used. Real systems must also establish freshness and authorization.
 
 |Path|Contract|
 |---|---|
@@ -121,10 +123,12 @@ The OpenAPI 3.1 document describes the success payloads for all 28 versioned ope
 |GET /miss-impact|Read-only cutoff sensitivity for each frozen SOI. Filter by `soi`, `level` and `unit`. Each record gives its affected set, protected conflicts, independent bookings kept and per-aircraft changes if the alternative verified. `fleet_delta` requires both full totals.|
 |GET /etracs, /shortages|Revision history known at opening or at optional `elapsed`. Exact `etrac_id`, `part_number`, `line_number` and `soi` filters. Shortages returns active opening impacts with receipt simulations.|
 |GET /mechanics, /labor|Search mechanics by `bemsid`, `soi`, `team` or `duty` (all, on, 1, 2, 3). Labor requires both BEMSID and SOI and returns the underlying posted clock entries.|
+|GET /inspections|Read the separate inspection plan, observations, previous close, actual tags, allowances, ETRAC and sensitivity. Use `shift` and `elapsed` from 0 to 479. The API defaults to the cutoff. The shared screen clock opens at 360 by default. `revision` identifies the observation. `opening_revision` and `plan_id` stay fixed within the shift.|
+|GET /inspections/customer|Restricted published inspection summary for a shift. The customer route rejects intrashift filters and omits tag identifiers, personnel, estimated workloads and penalties.|
 |GET /performance, /rollup|History and latest close or period-specific closed performance. Use `period=shift` and optional `plan_id`, `period=day&date=YYYY-MM-DD` or `period=range&start=...&end=...`. Optional duty 1, 2, 3 or all. Group by team, superintendent or MBU. `coverage` reports expected and closed shifts.|
 |GET /fleet, /customer|Internal forecast or limited lookahead. An unresolved finish or cost is null.|
 |GET /reference, /reference/closure|Independent scale evidence. Specify `scene` and optionally `status`, `q` and `offset`. Pages contain up to 25 jobs. A prior-board comparison requires the original run directory. With no attachment the dashboard requests `sample=current` for the latest three-shift display measurements. The default API sample is the original file control.|
-|GET /reference/board|Complete verified static HTML from an attached experiment for `scene`. Independent of page and search filters. The scale summary includes `display_timing` only for browser-measured runs.|
+|GET /reference/board|Complete verified static HTML from an attached experiment for `scene`. Use `sample=inspections` on all three reference paths to select the separate CI run and bind `--inspection-reference` to its original directory for underlying jobs, appointments, closeout and board access. Independent of page and search filters. The scale summary includes `display_timing` only for browser-measured runs.|
 |GET /reviews, /events, /handoffs|Review threads and events include earlier plans in this archive through the selected snapshot. Each thread includes `origin`, `evidence`, `carried` and `history`. Use integer cursor `after` within a snapshot. Handoffs are specific to one plan.|
 |POST /reviews|New ticket with revision, job, actor, kind and note. Supply related SOI and relation for precedence or observed minutes for duration. Reply with revision, ticket, version, actor, state and note.|
 |POST /handoffs|Submit revision, job, assigned actor, state, version and optionally elapsed minute. Start at version 0 with Acknowledged. Use the last event ID and Completion reported next. A retraction returns to Acknowledged. Stale versions and backdated updates are rejected.|
@@ -137,6 +141,9 @@ base=http://127.0.0.1:3000/api/v1
 curl -s "$base/calendar?at=2026-12-20T22:00:00Z"
 curl -s "$base/etracs?line_number=0205&soi=WO-4186&elapsed=360"
 curl -s "$base/dispatch?bemsid=SIM-M004&soi=WO-4120"
+curl -s "$base/inspections?shift=second&elapsed=90"
+curl -s "$base/inspections/customer?shift=night"
+curl -s "$base/reference?sample=inspections&scene=removal"
 curl -s "$base/miss-impact?soi=WO-4120"
 curl -s "$base/labor?bemsid=SIM-M004&soi=WO-4120"
 curl -s "$base/priorities?level=team&unit=Structures&elapsed=360&view=attention"
@@ -148,7 +155,7 @@ curl -s "$base/ask" -H 'Content-Type: application/json' -d '{"question":"Which S
 
 Ask FOCUS uses deterministic graph traversal and keyword matching. Try `What if WO-4120 slips?`, `Why WO-4111?`, `Which part?`, `Touches for SIM-M004 on WO-4120`, `FGI score 2031-03-18` or `Sunday 10pm credit date`. It has no external model, arbitrary query execution or authority to change evidence.
 
-- **Model Context Protocol** uses stdio. With `mcp==1.29.0`, configure a client to run `python /absolute/path/to/agent_stdio.py`. The six read-only tools are `trace_job`, `lead_assignments`, `ask_focus`, `mechanic_history`, `closed_performance` and `priority_work`. Tools support structured objects and text. Set `include_miss=true` on `trace_job` to inspect an assigned job’s cutoff sensitivity. Resources include `fgi://snapshot/customer`, `fgi://snapshot/sources`, `fgi://shift/{shift}/baseline`, `fgi://shift/{shift}/closure` and `fgi://shift/{shift}/tracker/{elapsed}`. This process rebuilds the synthetic cutoffs independently and excludes local journal writes.
+- **Model Context Protocol** uses stdio. With `mcp==1.29.0`, configure a client to run `python /absolute/path/to/agent_stdio.py`. The seven read-only tools are `trace_job`, `lead_assignments`, `ask_focus`, `mechanic_history`, `closed_performance`, `priority_work` and `customer_inspections`. The last tool serves the internal synthetic inspection exercise. Ask about CHECK-01 or CI-01-012 with elapsed minute 360 for the first partial write-up. Tools support structured objects and text. Set `include_miss=true` on `trace_job` to inspect an assigned job’s cutoff sensitivity. Resources include `fgi://snapshot/customer`, `fgi://snapshot/sources`, `fgi://shift/{shift}/baseline`, `fgi://shift/{shift}/closure` and `fgi://shift/{shift}/tracker/{elapsed}`. This process rebuilds the synthetic cutoffs independently and excludes local journal writes.
 - **ACP** means Agent Communication Protocol in this exercise. The service supports GET `/ping`, `/agents`, `/agents/fgi-guide` and synchronous POST `/runs` with one plain-text question. Streaming, stored runs, cancellation, sessions and other ACP variants are outside this subset. No external agent endpoint is contacted.
 
 ```sh
@@ -162,6 +169,7 @@ Run `python -m unittest -v` for the standard-library suite. Optional browser che
 ```sh
 FGI_SCREENSHOTS=results/screens python check_ui.py
 ENGINES=chromium,webkit,firefox python check_mobile.py
+ENGINES=chromium,webkit,firefox python check_inspections.py
 # Attach the three-shift 50k run generated by the README commands
 FGI_REFERENCE=results/rotation-crew python check_ui.py
 python workspace.py --reference results/rotation-crew

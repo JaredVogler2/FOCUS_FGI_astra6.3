@@ -14,12 +14,12 @@ All booking rules below are independently reconstructed by `verify.verify` after
 |G01 identity|admit, Store.pull, materialize, History|input, bad_source, soi_is_the_job, bad_labor|Exact synthetic line and SOI, BEMSID and clock revisions. No operational joins|
 |G02 cut|evaluate, Store.pull, materialize, History|fold, visibility_boundary, history_visible_at_observation_time_only, transaction_touches_as_of|No live freshness guarantees|
 |G03 progress|Case.completed, decode, compare, track|history, boundary_credit_original_effort_and_unscheduled, unknown_evidence_withholds_grade|Source-confirmed completion only. No prorated relief from partial clock time|
-|G04 conservation|eligible, verify|readback, corruptions|No splitting or raw phase expansion|
+|G04 conservation|eligible, verify, verify_inspections|readback, corruptions, conservation_throughout_the_four_shifts|Separate real SOIs, conditional CI person-minutes and inspection duties. No arbitrary task splitting|
 |G05 duration|Job.minutes, Ledger.book|crew, calendar|Normalized demand only|
-|G06 rework|normalize, cycle|reference mix assertion|Explicit synthetic durations, no historical estimation|
+|G06 rework|normalize, inspection_events.replay, inspections.prepare|completed_and_cancelled_never_create_fresh_estimates, zero_findings_and_overrun, real_work_replaces_once_and_inherits_no_placeholder_staff|Exact synthetic bindings only. CI effort assumptions have no historical calibration|
 |G07 precedence|respects, decode, Log.append|graph, concurrent_and_signed, precedence_proposals|Feedback proposals are advisory. No automatic template edits|
 |G08 concurrency|respects|concurrent_and_signed, graph|Require explicit SAME, OVERLAP or AFTER|
-|G09 repair|Job.parents, decode|graph, rework_release|Explicit edges only, no automatic linkage or started-root logic|
+|G09 repair|Job.parents, decode, inspections.prepare|graph, rework_release, acceptance_before_completion_and_separate_appointment_credit|CI uses exact baseline links, explicit starts, issue and resolution events and finish gates. Other repairs require explicit edges|
 |G10 calendar|Slot.allowed, decode, shift_calendar.credit and window|calendar, sunday_wednesday_and_boundaries, dst_changes_elapsed_time_only, adjacent_rosters|Local credit at 22:00 for next day. Dispatch uses the physical opening and explicit duty windows. No raw calendar intake|
 |G11 breaks|admit, Slot.end|calendar, input, fold|Disjoint precomputed windows only|
 |G12 start|Slot.last_start, decode|calendar, station_bounds|Slot starts only|
@@ -31,7 +31,7 @@ All booking rules below are independently reconstructed by `verify.verify` after
 |G18 budgets|Ledger.used|travel|Regular minutes only, no OT or split duty classifications|
 |G19 activation|Ledger.cap and heads|crew_and_capacity_boundaries, corruptions|Floor 85% per admitted pool|
 |G20 tools|Slot.tools, decode|shared_tool_contention, tool_and_inspector|Whole-slot reservation|
-|G21 quality|Job.roles and parents|tool_and_inspector|Explicit inspector and AND gates only, no allocation, embedded deduction or WAIT expansion|
+|G21 quality|Job.roles and parents, verify_inspections|tool_and_inspector, only_explicit_writeup_then_revalidation_allows_close, reaching_target_does_not_authorize_revalidation|Named opening and recheck crews for configured CI baselines. No implicit inspection allocation, embedded deduction or general WAIT expansion|
 |G22 parts|Case.receipts, materialize, decode|parts, estimate_received_and_reopened, impact_level_receipts_removals_and_event_order, all_active_shortages_on_one_soi|Synthetic ETRAC per line, SOI and part. ECD confers no release. No inventory allocation or external feed|
 |G23 station|Job.earliest and latest|station_bounds|Resolved bounds only, no generation reconciliation|
 |G24 virtual|Slot.roster, Ledger.book|crew, tool_and_inspector|Only named fixture staff, no separate virtual support or origin verification|
