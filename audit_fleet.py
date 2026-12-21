@@ -850,7 +850,17 @@ def audit(doc, home=None, *, witnesses=False):
         and doc["scenario"] == "synthetic-economic-fleet"
         and doc["version"] == 3
         and set(doc["runtime"])
-        == {"python", "os", "arch", "numpy", "scipy", "playwright"}
+        == {
+            "python",
+            "os",
+            "arch",
+            "numpy",
+            "scipy",
+            "playwright",
+            "chromium",
+            "cpu_quota",
+            "memory_gib",
+        }
         and all(isinstance(s, str) and s for s in doc["runtime"].values())
         and doc["zone"] == "America/New_York"
         and doc["display"] == "complete-chromium-1440-390"

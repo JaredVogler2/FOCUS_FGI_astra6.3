@@ -111,6 +111,7 @@ def browser_probe():
                 finally:
                     page.close()
 
+            probe.chromium_version = browser.version
             yield probe
             browser.close()
         finally:

@@ -390,8 +390,11 @@ def tables(docs, verdict, summary):
     cost = result["all_cases"]["full"]
     partial = result["all_cases"]["partial"]
     close = summary["closeout"]
+    env = docs[0]["runtime"]
     evidence = [
         "## Promotion decision",
+        "",
+        f"Matched environment for the timed paths — {env['os']} {env['arch']}, Python {env['python']}, NumPy {env['numpy']}, SciPy {env['scipy']}, Playwright {env['playwright']} and Chromium {env['chromium']}. Reported CPU quota {env['cpu_quota']} cores and memory ceiling {env['memory_gib']} GiB. HiGHS used one worker. The timing includes local delivery to both screen sizes. It does not measure upstream factory systems or remote phones.",
         "",
         "A challenger needs a full-cost win on development and on unseen work, no full or comparable partial regression, identical coverage, no timeout, independently verified constraints and a complete ordinary display in 900 seconds. The two unseen workloads each have five fully priced and two partial cutoffs.",
         "",

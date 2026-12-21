@@ -78,7 +78,25 @@ def revision():
         return "unversioned"
 
 
-def metadata(suite, size, matrix, offset, source, refresh_method):
+def resource_limits(root=Path("/sys/fs/cgroup")):
+    """Record only quantitative ceilings when exposed by Linux cgroup v2."""
+    limits = {"cpu_quota": "unreported", "memory_gib": "unreported"}
+    try:
+        quota, period = (root / "cpu.max").read_text().split()
+        if quota.isdecimal() and period.isdecimal() and int(period):
+            limits["cpu_quota"] = f"{int(quota) / int(period):.4g}"
+    except (OSError, ValueError):
+        pass
+    try:
+        memory = (root / "memory.max").read_text().strip()
+        if memory.isdecimal():
+            limits["memory_gib"] = f"{int(memory) / 2**30:.4g}"
+    except (OSError, ValueError):
+        pass
+    return limits
+
+
+def metadata(suite, size, matrix, offset, source, refresh_method, *, chromium):
     return dict(
         version=3,
         refresh_method=refresh_method if matrix == "refresh" else None,
@@ -97,6 +115,8 @@ def metadata(suite, size, matrix, offset, source, refresh_method):
             numpy=version("numpy"),
             scipy=version("scipy"),
             playwright=version("playwright"),
+            chromium=chromium,
+            **resource_limits(),
         ),
         budget=asdict(CYCLE_BUDGET),
         policy=asdict(POLICY),
@@ -134,10 +154,18 @@ def run(
     sha = capture(source, size, suite)
     stores = {key: Store(CAL, zone=ZONE) for key in labels}
     past = {key: None for key in labels}
-    header = metadata(suite, size, matrix, offset, sha, refresh_method)
-    (home / "settings.json").write_bytes(encode(header))
     rows = []
     with browser_probe() as probe:
+        header = metadata(
+            suite,
+            size,
+            matrix,
+            offset,
+            sha,
+            refresh_method,
+            chromium=probe.chromium_version,
+        )
+        (home / "settings.json").write_bytes(encode(header))
         for i, scene in enumerate(SCENES):
             results = {}
             for j in range(len(labels)):
