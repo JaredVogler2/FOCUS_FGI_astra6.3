@@ -3,17 +3,17 @@
 <!-- release-checklist -->
 ## Release checklist
 
-Updated 2026-12-21 at 17:56 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
+Updated 2026-12-21 at 18:23 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
 
 - [x] Test the scope, exact small cases, full SOI finish rule, team reports, engineering and Fulfillment queues, training, Quality, phone and desktop navigation.
 - [x] Measure the arrivals-only control. 315 of 315 paths recorded.
-- [ ] Reopen the control files and validate each shift group. 24 of 56 reconstructed.
-- [ ] Measure projected arrivals and the 21-day cap. 37 of 135 paths recorded.
+- [ ] Reopen the control files and validate each shift group. 33 of 56 reconstructed.
+- [ ] Measure projected arrivals and the 21-day cap. 54 of 135 paths recorded.
 - [ ] Rebuild all forward inputs and recheck every saved plan. Starts after measurement.
 - [ ] Verify the release archive, browsers, APIs, Kiro source import and Posit Connect packages.
 - [ ] Publish main and validate the synthetic Vercel site.
 
-The live site still runs the earlier synthetic review. Wait for the verified release commit before a one-way Kiro transfer.
+All seven ECD shifts in the held-out sequence have completed their timed comparisons. Other workloads and independent checks are running. Wait for the verified release commit before a one-way Kiro transfer.
 <!-- /release-checklist -->
 
 Each entry pins the tested revision before the log update. Run from the checkout with Python 3.12 and system tzdata.
@@ -1166,3 +1166,9 @@ This entry fixes the study before generating the new validation or challenge inp
 
 - PASS `ENGINES=chromium WIDTHS=390 SCREENSHOTS=results/review python check_blockers.py --control --shared` within the three-engine matrix reported above. The five included views match the 390 × 850 captures from that run. The [walkthrough](SHIFT_REVIEW.md) shows how a mechanic's report reaches both engineering desks, how to find Fulfillment feedback and how a manager can trace a missed assignment from Results.
 - PASS `python -S check_reason_evidence.py --control`. The illustrated opening had 402 assignments, 19 confirmations, 383 misses and 182 automatic predecessor signals. Two team reports in the browser test include one of those signals, so 181 misses have only a signal and 200 need a reason. No automatic signal excuses the mechanic. Next finish the seven-cut held-out replay and verify each saved artifact.
+
+## Consecutive forward shifts at 3e32406b4e1898da8e78a06752fca612b6cc459e
+
+- PASS `python -B -S -c 'import json,forward_audit;forward_audit.audit(json.load(open("results/forward-study/heldout/report.json")))'`. All 42 held-out comparisons had complete forecast placement. Of the 30 ordinary measurements the median board took 78.20 seconds and the slowest took 167.85 seconds. The slowest of the six ordinary fallback boards took 153.30 seconds with a verified full rebuild inside its clock. The slowest ordinary verified forecast took 172.02 seconds.
+- The second-start search under heavy changes placed 50,000 jobs with 390 frozen SOIs. Supplier and hold estimates affected 1,673 SOIs. Its modeled cost was 7,983,336 versus 11,364,423 for the frozen baseline on the same 30 aircraft. On the late correction all 28 aircraft had placements but only 27 were priced. Keep that subtotal separate. These results cover one family. The selection gate still requires the full registered experiment.
+- PASS at `87760377a1658c57e493a091f546e46d800276ec` with `python -B -S check_finish_links.py results/forward-study/{development,heldout}` in Bash. Reconstructed 2,338,398 forecast and 11,656 dispatch finish links across 54 plans, 21,290 frozen SOIs and 223 on-board visit duties. Next verify the other five families, the three refresh paths per cutoff and the selected archive.
