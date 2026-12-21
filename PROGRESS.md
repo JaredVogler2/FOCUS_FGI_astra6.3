@@ -667,3 +667,18 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - Static review found a stale five-stream assertion and two additional receipt fields that would have changed the older measurements. Require exactly seven streams, retain all original field comparisons and emit the additional input fields only for the two new station variants. Check every mixed specialist identity independently of the roster compiler.
 - PASS `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m unittest -q test_fleet_intake test_fleet_observation` (6, run as separate modules), covering the original source checksum and the exact input records on all 28 paths of the 9,000-job four-method pilot. No acceptance criterion was relaxed. PASS `ruff check *.py experiments`.
 - The original preliminary windows used the final verified staffing. For method evaluation, recover the economic incumbent before the staff preference pass. PASS `python -c 'from pathlib import Path; from experiments.suffix import source; c,p,r=source(Path("results/order-smoke"),"late",before_crew=True); print(len(p.work),len(p.blocked),p.total,r["subtotal"])'` on the prior low-scale pilot (8,349 bookings, 608 blocked activities, unknown total, priced subtotal 1,442,467). The script verifies both schedules, time priority and evidence. Next perform the larger development comparison from that economic starting point.
+
+## Development limits and repeat visits on a4ab4de49844a3eaac1bd274703ef5687c15879b
+
+Reproduce from the four-method development forecasts with `export PYTHONPATH=. OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1` and `python experiments/local_search.py OPTIONS initial busy removal`. Replace OPTIONS as shown. Each run undoes the final staffing preference, checks the incumbent, reconstructs real bookings and compares independently repriced fleets with identical coverage. Local timings omit the rest of the delivery cycle. Several offline checks shared this machine, so these screens guide development only.
+
+|Receipt in evidence/fleet-closeout-*.jsonl|Options|Initial decrease|Busy matched subtotal decrease|Removal decrease|
+|---|---|---:|---:|---:|
+|base3|`--passes 3`|21,840|16,575|24,900|
+|tight3|`--passes 3 --tight`|21,840|16,575|24,900|
+|balanced3|`--passes 3 --balanced --tight`|21,840|16,575|24,900|
+|r2-16|`--width 16 --group 1 --radius 2 --passes 2`|5,820|4,710|4,815|
+|r2-24|`--width 24 --group 2 --radius 2 --passes 2 --tight`|LIMIT|19,155|23,010|
+
+- PASS all nine ordinary radius-one development passes per configuration. Changing the pairs on the second visit saved 10,740 then 6,270 partial and 8,595. The third saved another 0, 615 partial and 2,760. The strongest propagation matched cost using at most 2.30 s in a single window, compared with 6.84 s without it and 7.64 s with extra balance constraints. The latter equations added no measured value. The single-release version stopped improving after one pass.
+- FAIL radius two in the 24-slot test exceeded the 20 s solver allowance during the initial cutoff. Its entire proposal was discarded. Elapsed window time includes setup. Keep this trial as a failure even though the busy subtotal improved. Next implement a transaction covering multiple passes with explicit evidence for each intermediate schedule, check the other four development shifts and compare additional filters. No held-out results entered these parameter choices.
