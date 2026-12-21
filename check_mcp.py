@@ -86,6 +86,9 @@ async def check():
 
         econ = await tool("fleet_economics", scene="busy")
         assert econ["penalty"] is None and econ["priced"] == 28
+        pins = await tool("fleet_work", scene="busy", focus="protected")
+        assert pins["total"] == econ["protected"]
+        assert all(x["preference"]["protected"] for x in pins["items"])
         blocked = await tool("fleet_work", scene="busy", status="Blocked", q="A13-0141")
         assert blocked["total"] == 1 and blocked["items"][0]["reason"] == "parts"
         frozen = json.loads(

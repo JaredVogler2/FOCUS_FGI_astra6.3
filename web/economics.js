@@ -22,6 +22,12 @@ const fleetView = (() => {
     people: "Crew",
     evidence: "Evidence",
   };
+  const focuses = {
+    critical: "Limited slack",
+    protected: "Protected",
+    unknown: "Unknown slack",
+    development: "Verified openings",
+  };
   const reasons = {
     pre_gate: "Before 744",
     no_open_work: "No open work",
@@ -178,12 +184,14 @@ const fleetView = (() => {
     const d = data;
     const filters = {
       "": "All aircraft",
+      exposure: "8h delay exposure",
       higher: "Higher cost",
       lower: "Lower cost",
       unknown: "Missing prices",
       outside: "Outside scope",
     };
     const visible = d.aircraft.filter((a) => {
+      if (planeFilter === "exposure") return a.status === "in_scope";
       if (planeFilter === "higher") return a.change > 0;
       if (planeFilter === "lower") return a.change < 0;
       if (planeFilter === "unknown")
@@ -194,16 +202,18 @@ const fleetView = (() => {
     const up = active().filter((a) => a.change > 0),
       down = active().filter((a) => a.change < 0);
     const gross = (rows) => sign(rows.reduce((sum, a) => sum + a.change, 0));
+    const risk = planeFilter === "exposure";
+    const value = (a) => (risk ? a.delay_480 : a.change);
     const byMagnitude = (a, b) => {
       const bucket = (p) =>
         p.status !== "in_scope" ? 2 : p.change == null ? 0 : 1;
       return (
         bucket(a) - bucket(b) ||
-        Math.abs(b.change) - Math.abs(a.change) ||
+        Math.abs(value(b)) - Math.abs(value(a)) ||
         a.aircraft.localeCompare(b.aircraft)
       );
     };
-    const largest = Math.max(1, ...d.aircraft.map((a) => Math.abs(a.change)));
+    const largest = Math.max(1, ...d.aircraft.map((a) => Math.abs(value(a))));
     function row(a) {
       const outside = a.status !== "in_scope",
         missing = !outside && a.penalty == null;
@@ -218,20 +228,24 @@ const fleetView = (() => {
             : a.change > 0
               ? "Higher cost"
               : "Unchanged";
-      return `<button class="evPlane" data-action="econ:inspect-${a.aircraft}" aria-label="Inspect ${a.aircraft} · ${label}">
+      return `<button class="evPlane" data-action="econ:inspect-${a.aircraft}" aria-label="Inspect ${a.aircraft} · ${risk && value(a) != null ? sign(value(a)) + " units for eight hours" : label}">
         <span class="evName"><strong>${a.aircraft}</strong><small>${"744 · " + (a.scheduled ? date(a.scheduled) : "Missing")}</small></span>
         <span class="evFinish">${outside ? "Outside scope" : time(a.finish)}<small>${outside ? "" : a.lag ? "Handoff" : "Release"}</small></span>
         <span class="evUnits">${outside ? "—" : fmt(a.penalty)}<small>${outside ? "" : a.before == null ? "Unpriced" : "from " + fmt(a.before)}</small></span>
-        <span class="evDelta ${tone(a.change)}">${a.change == null ? label : sign(a.change)}
-          ${a.change != null ? `<i aria-hidden="true"><i style="width:${(Math.abs(a.change) / largest) * 100}%"></i></i>` : ""}</span>
+        <span class="evDelta ${tone(value(a))}">${value(a) == null ? label : sign(value(a))}
+          ${value(a) != null ? `<i aria-hidden="true"><i style="width:${(Math.abs(value(a)) / largest) * 100}%"></i></i>` : ""}</span>
         ${ico("right", 15)}
       </button>`;
     }
     return `<section class="evPanel">
-      <div class="evSection"><div><h2>Where the cost changed ${info("Change equals the selected penalty minus the baseline for that aircraft. Longer waits can help the fleet if other costs fall further.")}</h2>
-      <p><b class="evGain">${gross(down)}</b> across ${down.length} aircraft · <b class="evCost">${gross(up)}</b> across ${up.length} · ${partial() ? "Priced aircraft only" : "vs baseline"}</p></div>
+      <div class="evSection"><div>${
+        risk
+          ? `<h2>If one finish slips eight hours</h2><p>Each row holds all other finishes fixed. These separate scenarios cannot be added or attributed to individual SOIs.</p>`
+          : `<h2>Where the cost changed ${info("Change equals the selected penalty minus the baseline for that aircraft. Longer waits can help the fleet if other costs fall further.")}</h2>
+      <p><b class="evGain">${gross(down)}</b> across ${down.length} aircraft · <b class="evCost">${gross(up)}</b> across ${up.length} · ${partial() ? "Priced aircraft only" : "vs baseline"}</p>`
+      }</div>
       <select id="evAircraftFilter" aria-label="Aircraft comparison">${opts(filters, planeFilter)}</select></div>
-      <div class="evPlane evLabels"><span>Aircraft</span><span>Forecast finish · ET</span><span>Penalty</span><span>Change · units</span><span></span></div>
+      <div class="evPlane evLabels"><span>Aircraft</span><span>Forecast finish · ET</span><span>Penalty</span><span>${risk ? "8h extra units" : "Change · units"}</span><span></span></div>
       ${visible.length ? visible.sort(byMagnitude).map(row).join("") : '<p class="empty">No aircraft match this filter.</p>'}
     </section>`;
   }
@@ -300,6 +314,10 @@ const fleetView = (() => {
             ["Baseline units", fmt(a.before)],
             ["Selected units", fmt(a.penalty)],
             ["Cost change", sign(a.change)],
+            [
+              "If finish slips 8h",
+              a.delay_480 == null ? "Unknown" : sign(a.delay_480) + " units",
+            ],
           ]
         : []),
     ];
@@ -311,7 +329,12 @@ const fleetView = (() => {
       <h3>Penalty curve</h3>
       <p>Each additional late minute is charged at the rate for its tier.</p>
       <div class="evTiers">${a.curve.map(([t, rate]) => `<div><span>From ${fmt(t)} min</span><b>${rate} units / min</b></div>`).join("")}</div>
-      ${outside ? "" : button("View " + key + " work", "jobs-" + key, "btn primary", "list")}
+      ${
+        outside
+          ? ""
+          : `<p>The 8h sensitivity holds other aircraft fixed. A single late SOI may have a different effect.</p>
+        <div class="suggestions">${button("View " + key + " work", "jobs-" + key, "btn primary", "list")}${button("Limited slack", "tight-" + key, "btn", "clock")}</div>`
+      }
       </div>`,
       "Synthetic Eastern replay · " + time(data.cutoff) + " ET",
     );
@@ -324,9 +347,9 @@ const fleetView = (() => {
     return `<section class="evPanel">
       <div class="evSection"><div><h2>Open work</h2><p>${fmt(data.baseline)} baseline · ${fmt(data.rework)} rework · ${fmt(data.conditional)} estimates kept separate</p></div></div>
       <form id="fleetFilter" class="evFilters">
-        <label>Find a job<input type="search" name="q" autocomplete="off" maxlength="150" value="${esc(queryText)}" placeholder="SOI, line or assigned BEMSID"></label>
+        <label>Find a job<input type="search" name="q" autocomplete="off" maxlength="150" value="${esc(queryText)}" placeholder="SOI, part, line or BEMSID"></label>
         <label>Aircraft<select name="air">${opts({ "": "All aircraft", ...Object.fromEntries(active().map((a) => [a.aircraft, a.aircraft])) }, air)}</select></label>
-        <label>Work status<select name="status">${opts({ "": "All statuses", Committed: "Committed", Forecast: "Forecast", Blocked: "Blocked" }, state)}</select></label>
+        <label>Work status<select name="status">${opts({ "": "All statuses", Committed: "Committed", Forecast: "Forecast", Blocked: "Blocked", ...focuses }, state)}</select></label>
         <button class="btn primary" type="submit">Search</button><button class="btn" type="button" data-action="econ:reset">Clear</button>
       </form>
       <div id="evList" aria-live="polite"></div></section>`;
@@ -347,7 +370,7 @@ const fleetView = (() => {
     const q = new URLSearchParams({ scene, offset: start });
     if (queryText) q.set("q", queryText);
     if (air) q.set("aircraft", air);
-    if (state) q.set("status", state);
+    if (state) q.set(Object.hasOwn(focuses, state) ? "focus" : "status", state);
     try {
       const results = await api("economics/forecast?" + q);
       if (id !== sequence || !box.isConnected) return;
@@ -360,17 +383,29 @@ const fleetView = (() => {
       const rows = results.items.map(
         (
           x,
-        ) => `<tr><td><b>${esc(x.soi)}</b>${x.line_number ? `<small>Line ${esc(x.line_number)}</small>` : ""}</td>
+        ) => `<tr><td><b>${esc(x.soi)}</b>${x.line_number ? `<small>Line ${esc(x.line_number)}</small>` : ""}${x.material ? `<small>${esc(x.material.part_number)} · ${esc(x.material.ecd_state)}</small>` : ""}</td>
         <td>${button(esc(x.aircraft), "inspect-" + x.aircraft, "plain")}</td><td>${x.start ? time(x.start) : esc(why(x))}</td>
         <td>${x.crew.length ? esc(x.crew.join(" · ")) : "Unassigned"}${x.bemsids.length ? `<small>${esc(x.bemsids.join(" · "))}</small>` : ""}${x.preference ? button("Crew details", "crew-" + x.job, "plain") : ""}</td>
-        <td>${badge(x.status, x.status === "Committed" ? "green" : x.reason ? "orange" : "blue")}</td></tr>`,
+        <td>${badge(x.status, x.status === "Committed" ? "green" : x.reason ? "orange" : "blue")}${x.preference ? `<small>${x.preference.protected ? "Protected" : x.preference.slack_minutes == null ? "Unknown slack" : fmt(x.preference.slack_minutes) + " min slack"}</small>` : ""}</td></tr>`,
       );
       function pager() {
         return `<div class="evPage"><span>${results.total ? fmt(start + 1) + "–" + fmt(start + rows.length) + " of " + fmt(results.total) : "0 matches"}</span>
           <button ${!start ? "disabled" : ""} class="btn" data-action="econ:previous">Previous</button>
           <button ${results.next_offset == null ? "disabled" : ""} class="btn" data-action="econ:next">Next</button></div>`;
       }
-      box.innerHTML = `<p class="evHint">Only committed SOIs belong to the frozen plan. Future crew and times are estimates. See the board for unscored inspection duties.</p>
+      const hint = {
+        critical:
+          "These unprotected, committed SOIs have less than " +
+          data.training_minutes +
+          " minutes of usable slack with other bookings fixed. Check protected work and unknown slack separately.",
+        protected:
+          "These frozen SOIs retain their required time and mechanics.",
+        unknown:
+          "No verified slack is available for these unprotected SOIs. Do not treat them as training opportunities.",
+        development:
+          "These committed jobs have an independently verified alternative start and an assessed opportunity. The original assignment still stands.",
+      };
+      box.innerHTML = `<p class="evHint">${hint[state] || "Only committed SOIs belong to the frozen plan. Future crew and times are estimates. See the board for unscored inspection duties."}</p>
         ${pager()}${table(["SOI", "Aircraft", "Start ET / blocker", "Crew", "Status"], rows)}${rows.length > 12 ? pager() : ""}`;
       labelTables();
     } catch (e) {
@@ -552,6 +587,7 @@ const fleetView = (() => {
       `<div class="evDetail">
       <h3>Read one cutoff at a time</h3><p>The Eastern experiment has seven consecutive shifts. Overnight starts at 22:00 and earns next-day reporting credit. Planning uses the local date at the instant work is frozen.</p>
       <h3>Follow the fleet total</h3><p>Compare lower and higher penalties together. Select an aircraft to see both finishes, its 744 history and its penalty tiers. An unknown total remains unknown even when the priced subtotal falls.</p>
+      <h3>Check delay exposure</h3><p>Choose 8h delay exposure under Aircraft to price a slip in one release or handoff. Each row is a separate scenario. To review current work, open an aircraft and choose Limited slack. Use the Work list to check Protected and Unknown slack separately.</p>
       <h3>Find an assignment</h3><p>Open the verified lead board to see the frozen SOIs, appointments, assigned crews and protections. In the work list, future bookings are provisional. Use the slash key to search.</p>
       <h3>Check the evidence</h3><p>Review the matched methods, projection changes, crew opportunities and timing under Evidence. The other role views use a separate UTC exercise.</p>
     </div>`,
@@ -562,7 +598,7 @@ const fleetView = (() => {
       "Ask FOCUS",
       `<p class="muted">${cuts[scene]} · ${time(data.cutoff)} ET · Synthetic fleet</p>
       <div id="conversation"></div>
-      <div class="suggestions">${["Compare fleet costs", "Missing coverage", "Crew preferences"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
+      <div class="suggestions">${["Compare fleet costs", "Missing coverage", "Crew preferences", "Delay exposure", "Which part?"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
       <form id="ask"><div class="row"><input name="question" placeholder="How did A02 change?" required aria-label="Ask about work" maxlength="500"><button class="btn primary" aria-label="Send question">${ico("send")}</button></div><p class="error" role="alert"></p></form>`,
     );
     conversation();
@@ -608,6 +644,11 @@ const fleetView = (() => {
       reset();
       if (key.startsWith("jobs-")) {
         air = key.slice(5);
+        drawer.close();
+      }
+      if (key.startsWith("tight-")) {
+        air = key.slice(6);
+        state = "critical";
         drawer.close();
       }
       if (key === "committed") state = "Committed";

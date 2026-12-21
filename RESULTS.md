@@ -1,6 +1,8 @@
 # Reference measurements
 
-## 15-minute readiness check
+See [the fleet scheduling decision](FLEET_DECISION.md) for the current comparison of fleet economics, costs, coverage, complete board times, forecast times, churn and staffing. The historical results below retain their own workloads, clocks and crew assumptions. They are separate from the newer economic benchmark.
+
+## Historical 15-minute readiness check
 
 **75 of 75 ordinary cycles delivered a complete verified board within 15 minutes on local synthetic data.** Each cycle included the input pull, scheduling, independent verification, full readback and browser checks of all 365 assignments on desktop and phone. The slowest cycle took **33.10 seconds**. Ten cycles included a failed cache check and full rebuild under the original clock.
 

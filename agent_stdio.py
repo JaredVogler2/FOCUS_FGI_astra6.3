@@ -158,11 +158,12 @@ def fleet_work(
     q: str = "",
     aircraft: str = "",
     status: Literal["", "Committed", "Forecast", "Blocked"] = "",
+    focus: Literal["", "critical", "protected", "unknown", "development"] = "",
     offset: int = 0,
 ) -> dict[str, Any]:
-    """Read 50 real SOIs per page. Committed rows refer to the frozen shift. Follow next_offset within this cutoff."""
+    """Read 50 real SOIs per page. Use focus only for committed work. Follow next_offset within this cutoff."""
     return replay().page(
-        scene, q=q, aircraft=aircraft.upper(), status=status, offset=offset
+        scene, q=q, aircraft=aircraft.upper(), status=status, offset=offset, focus=focus
     )
 
 

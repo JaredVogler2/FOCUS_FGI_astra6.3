@@ -9,7 +9,7 @@ from fleet_cases import six_aircraft
 from fleet_crew import CrewPolicy, Evidence
 from fleet_explain import query
 from fleet_plan import recommend
-from fleet_release import ArtifactError, FILES, get, replay, check_artifact
+from fleet_release import ArtifactError, FILES, get, replay, check_artifact, exposure
 from fleet_source import SCENES
 from verify import verify
 
@@ -69,6 +69,62 @@ class ReleaseTests(unittest.TestCase):
                     [a["aircraft"] for a in planes if a["status"] != "in_scope"],
                     ["A28", "A29"],
                 )
+
+    def test_milestone_sensitivity_is_not_a_job_cost(self):
+        from etrac import minute
+
+        term = dict(
+            basis="original_744",
+            day_offset=0,
+            minute_of_day=0,
+            lag=60,
+            curve=((0, 2), (180, 10), (500, 4)),
+        )
+        finish = minute("2031-01-01T02:00-05:00")
+        # Includes the handoff once. The revised admission day cannot reset the price.
+        inputs = (term, "2031-01-01", "2031-01-02")
+        self.assertEqual(exposure(*inputs, finish, 240), 60 * 2 + 320 * 10 + 100 * 4)
+        self.assertIsNone(exposure(*inputs, finish, None))
+        self.assertIsNone(exposure(*inputs, None, None))
+        with self.assertRaises(ValueError):
+            exposure(*inputs, finish, 0)
+        for cut in SCENES:
+            snapshot = get("economics", dict(scene=cut))
+            for row in snapshot["aircraft"]:
+                self.assertEqual(row["penalty"] is None, row["delay_480"] is None)
+            ranked = sorted(
+                [r for r in snapshot["aircraft"] if r["delay_480"] is not None],
+                key=lambda x: (-x["delay_480"], x["aircraft"]),
+            )
+            reply = query("Which has the most exposure?", f"economics:{cut}")
+            self.assertEqual(reply["links"], [r["aircraft"] for r in ranked[:3]])
+
+    def test_committed_work_filters(self):
+        params = dict(scene="removal")
+        model = get("economics", params)
+        for key in ("critical", "protected", "development", "unknown"):
+            matches = get("economics/forecast", params | dict(focus=key))
+            if key == "protected":
+                self.assertEqual(matches["total"], model["protected"])
+            elif key != "unknown":
+                self.assertGreater(matches["total"], 0)
+            for row in matches["items"]:
+                self.assertEqual(row["status"], "Committed")
+                p = row["preference"]
+                self.assertEqual(p["protected"], key == "protected")
+                if key == "critical":
+                    self.assertLess(p["slack_minutes"], p["training_minutes"])
+                elif key == "development":
+                    self.assertIsNotNone(p["verified_alternative"])
+                    self.assertGreaterEqual(p["slack_minutes"], p["training_minutes"])
+                elif key == "unknown":
+                    self.assertIsNone(p["slack_minutes"])
+        for invalid in (
+            dict(focus="experience"),
+            dict(focus="protected", status="Blocked"),
+        ):
+            with self.assertRaises(ValueError):
+                get("economics/forecast", params | invalid)
 
     def test_receipt_lifecycle(self):
         expected = dict(
@@ -153,6 +209,11 @@ class ReleaseTests(unittest.TestCase):
         self.assertTrue(
             all(x["status"] == "Forecast" and not x["bemsids"] for x in later["items"])
         )
+        for term in ("SIM-IMPACT", "SIM-PART"):
+            (impact,) = get("economics/forecast", dict(params, q=term))["items"]
+            self.assertEqual(impact["line_number"], "0013")
+            self.assertEqual(impact["material"], s["impact"])
+            self.assertEqual(impact["status"], "Blocked")
         missing = get("economics/forecast", dict(params, status="Blocked"))
         self.assertEqual(missing["total"], sum(s["blocked"].values()))
         self.assertEqual(s["open"], later["total"] + missing["total"] + len(assigned))

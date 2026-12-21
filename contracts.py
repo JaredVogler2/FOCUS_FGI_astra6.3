@@ -503,6 +503,7 @@ def fleet_contracts():
         protected=boolean,
     )
     preference = record(
+        protected=boolean,
         slack_minutes=maybe(count),
         training_minutes=count,
         verified_alternative=maybe(instant),
@@ -542,6 +543,7 @@ def fleet_contracts():
             }
         ],
     }
+    row["properties"]["material"] = ref("Impact")
     tiers = array(array(count) | {"minItems": 2, "maxItems": 2}) | {"minItems": 1}
     plane = record(
         aircraft=identifier,
@@ -551,6 +553,10 @@ def fleet_contracts():
         before=maybe(count),
         penalty=maybe(count),
         finish=maybe(instant),
+        delay_480=maybe(count)
+        | {
+            "description": "Additional units if this finish alone slips eight hours. Null without an approved clock and finish. A sensitivity only."
+        },
         prior_finish=maybe(instant),
         minutes_changed=units,
         change=units,
@@ -560,7 +566,11 @@ def fleet_contracts():
         day_offset={"type": "integer"},
         clock_minute=count,
         curve=tiers,
-    )
+    ) | {
+        "if": {"properties": {"penalty": {"type": "null"}}},
+        "then": record(delay_480={"type": "null"}, change={"type": "null"}),
+        "else": record(finish=instant, delay_480=count, change=number),
+    }
     targets = record(opportunities=count, satisfied=count, before=count, changed=count)
     counts = {"type": "object", "additionalProperties": count}
     churn = record(kept=count, added=count, removed=count, changed=count)

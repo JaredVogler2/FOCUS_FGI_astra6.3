@@ -42,7 +42,7 @@ ECONOMICS = {
     "economics": ["scene"],
     "economics/board": ["scene"],
     "economics/dispatch": ["scene"],
-    "economics/forecast": ["scene", "q", "aircraft", "status", "offset"],
+    "economics/forecast": ["scene", "q", "aircraft", "status", "offset", "focus"],
 }
 BOARDS = ("reference/board", "economics/board")
 PATHS = [
@@ -179,6 +179,11 @@ def schema():
                         )
                     if key == "offset":
                         param["schema"].update(minimum=0)
+                    if key == "focus":
+                        param["schema"].update(enum=list(fleet_release.FOCUS))
+                        param["description"] = (
+                            "Filter committed SOIs by protected status, slack or verified development opportunity. Cannot combine with Forecast or Blocked."
+                        )
                     if key == "q":
                         param["schema"].update(maxLength=150)
                 if key == "sample":

@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter
+from datetime import date
 from functools import lru_cache
 from copy import deepcopy
 from tempfile import TemporaryDirectory
@@ -16,7 +17,19 @@ from audit_fleet import audit, METHODS
 from fleet_decision import decision
 from fleet_evaluation import stages
 from fleet_intake import require
-from fleet_source import IMPACT, INSPECTED, SCENES, SUITES, ZONE, capture, supplements
+from fleet_source import (
+    CAL,
+    IMPACT,
+    INSPECTED,
+    SCENES,
+    SUITES,
+    ZONE,
+    capture,
+    supplements,
+)
+from fgi_scope import Result
+from model import PenaltyClock, Rule, goal
+from planner import price
 from shift_cycle import fingerprint, restore as dispatch
 from workload import digest, encode
 
@@ -30,6 +43,53 @@ CHECKS = {
     for a in INSPECTED
     for i in range(9)
 }
+
+
+FOCUS = ("critical", "protected", "unknown", "development")
+
+
+def exposure(terms, first, latest, finish, penalty):
+    """Hypothetical cost of one later stop, all other releases held fixed."""
+    if penalty is None or finish is None:
+        return None
+    anchor = PenaltyClock(terms["basis"], terms["day_offset"], terms["minute_of_day"])
+    row = Result(
+        "synthetic",
+        date.fromisoformat(latest),
+        (),
+        (),
+        "in_scope",
+        date.fromisoformat(first),
+    )
+    due = goal(row, ZONE, anchor)
+    rule = Rule(
+        tuple(terms["curve"]),
+        "handoff" if terms["lag"] else "release",
+        terms["lag"],
+        anchor,
+    )
+    require(
+        due is not None and price(rule, finish - due) == penalty,
+        "Cannot reconcile base price",
+    )
+    return price(rule, finish + CAL.value - due) - penalty
+
+
+def focused(item, focus):
+    """Review filters never override the frozen timing or mechanic assignment."""
+    if not focus:
+        return True
+    p = item["preference"]
+    if p is None:
+        return False
+    if p["protected"]:
+        return focus == "protected"
+    slack = p["slack_minutes"]
+    if slack is None:
+        return focus == "unknown"
+    if focus == "critical":
+        return slack < p["training_minutes"]
+    return focus == "development" and p["verified_alternative"] is not None
 
 
 def operation(job, aircraft):
@@ -52,6 +112,7 @@ def public_choice(choice, assignment):
         o["mode"] == "development" and o["satisfied"] is not None for o in seats
     )
     return dict(
+        protected=assignment.protected,
         slack_minutes=choice["slack_minutes"],
         training_minutes=choice["training_minutes"],
         verified_alternative=stamp(choice["witness"]["start"]) if witnessed else None,
@@ -277,6 +338,7 @@ class Replay:
                     original=first,
                     before=before,
                     penalty=after,
+                    delay_480=exposure(terms, first, latest, t1, after),
                     finish=point(t1),
                     prior_finish=point(t0),
                     minutes_changed=t1 - t0 if None not in (t0, t1) else None,
@@ -402,6 +464,20 @@ class Replay:
                         reason=why,
                     )
                 )
+        impact = self.summary(scene)["impact"]
+        if impact:
+            # Expose the material line only once that impact has been observed.
+            # Leave any original frozen line and assignment untouched.
+            for item in items:
+                if item["job"] == impact["soi"]:
+                    require(
+                        item["aircraft"] == impact["aircraft"]
+                        and item["line_number"] in (None, impact["line_number"]),
+                        "ETRAC conflicts with SOI identity",
+                    )
+                    item["material"] = impact
+                    if item["status"] != "Committed":
+                        item["line_number"] = impact["line_number"]
         r = self.row(scene)
         require(
             len(items) == r["inputs"]["open"]
@@ -411,7 +487,7 @@ class Replay:
         )
         return tuple(items)
 
-    def page(self, scene, *, q="", aircraft="", offset=0, status=""):
+    def page(self, scene, *, q="", aircraft="", offset=0, status="", focus=""):
         row = self.row(scene)
         if isinstance(offset, str) and offset.isascii() and offset.isdecimal():
             offset = int(offset)
@@ -423,7 +499,9 @@ class Replay:
         ):
             raise ValueError("Invalid forecast search")
         if (
-            status not in ("", "Committed", "Forecast", "Blocked")
+            focus not in ("", *FOCUS)
+            or (focus and status not in ("", "Committed"))
+            or status not in ("", "Committed", "Forecast", "Blocked")
             or aircraft
             and aircraft not in row["finishes"]
         ):
@@ -434,11 +512,19 @@ class Replay:
             for x in self._items(scene)
             if (not aircraft or x["aircraft"] == aircraft)
             and (not status or x["status"] == status)
+            and focused(x, focus)
             and (
                 not needle
                 or needle in x["soi"].casefold()
                 or needle in x["job"].casefold()
                 or needle in (x["line_number"] or "")
+                or (
+                    "material" in x
+                    and any(
+                        needle in x["material"][k].casefold()
+                        for k in ("part_number", "etrac_id", "line_number")
+                    )
+                )
                 or any(needle in name.casefold() for name in x["bemsids"])
                 or needle in x["aircraft"].casefold()
             )
@@ -461,7 +547,7 @@ def get(name, params):
     options = {k: v for k, v in params.items() if k != "scene"}
     if options and (
         name != "economics/forecast"
-        or options.keys() - {"aircraft", "q", "offset", "status"}
+        or options.keys() - {"aircraft", "q", "offset", "status", "focus"}
     ):
         raise ValueError("Unsupported economic replay option")
     if name == "economics":

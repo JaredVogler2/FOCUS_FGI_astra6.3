@@ -41,6 +41,7 @@ def aircraft_text(a):
     return (
         f"{name} has scheduled 744 on {a['scheduled']}. {anchor} Forecast {a['milestone']} is {a['finish'] or 'unknown'}. "
         f"Its modeled penalty is {amount(a['penalty'])}.{change}"
+        f" With the other finishes fixed, its additional cost for an 8-hour slip is {amount(a['delay_480'])}."
     )
 
 
@@ -100,6 +101,19 @@ def query(question, context):
             and (not match.group(2) or match[0].upper() == impact["soi"])
         ):
             text += " " + parts()
+    elif re.search(r"\b(slip|delay|exposure|risk|costliest)\b", question, re.I):
+        known = sorted(
+            (a for a in plane.values() if a["delay_480"] is not None),
+            key=lambda a: (-a["delay_480"], a["aircraft"]),
+        )
+        links = [a["aircraft"] for a in known[:3]]
+        text = (
+            "Additional modeled cost if one aircraft finishes 8 hours later, holding the others fixed. "
+            + " ".join(
+                f"{a['aircraft']} adds {amount(a['delay_480'])}." for a in known[:3]
+            )
+            + f" {view['eligible'] - len(known)} eligible aircraft have unknown exposure. Separate scenarios cannot be added or assigned to individual jobs."
+        )
     elif re.search(r"\b(etracs?|parts?|ecd|receipt|shortage[s]?)\b", question, re.I):
         text = parts()
         if impact:

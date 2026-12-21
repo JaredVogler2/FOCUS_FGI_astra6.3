@@ -6,8 +6,8 @@ Run `python workspace.py` with Python 3.12 and open [the local workspace](http:/
 
 Open [Fleet decisions](http://127.0.0.1:3000/?cut=removal#economics) for the independent Eastern workload. Each of seven synthetic cutoffs has a complete board, frozen SOIs and appointments, and a separate forecast. Select **Open lead board** for the full measured HTML. The source-backed role exercises below have their own UTC timeline. A common date or SOI label cannot join these two experiments.
 
-- **Aircraft** compares the plan and baseline for each aircraft. Filter by higher cost to see where the plan made tradeoffs. Select a row to see the original and latest 744, finish changes and all penalty tiers. A decrease on some aircraft can outweigh an increase on others.
-- **Work list** searches real SOIs by job, aircraft, line and assigned BEMSID. Only committed rows belong to this frozen shift. Select a committed SOI to inspect its role assignments, configured threshold, verified delay where available and reasons a preference did or did not apply. Estimated inspection findings have no dispatch row. The board labels unscored inspection duties separately.
+- **Aircraft** compares the plan and baseline for each aircraft. Filter by higher cost to see where the plan made tradeoffs. Select a row to see the original and latest 744, finish changes and all penalty tiers. A decrease on some aircraft can outweigh an increase on others. Choose **8h delay exposure** to see the cost of finishing one aircraft eight hours later under its own tariff. Each row holds the other finishes fixed. These separate sensitivities cannot be summed or charged to individual jobs. Missing finishes and prices stay unknown.
+- **Work list** searches real SOIs by job, aircraft, line, ETRAC number, affected part and assigned BEMSID. Only committed rows belong to this frozen shift. Select **Crew details** on a committed SOI to inspect role assignments, configured threshold, verified delay where available and reasons a preference did or did not apply. **Limited slack** shows unprotected commitments below the configured threshold. **Protected**, **Unknown slack** and **Verified openings** have separate filters. A verified opening requires a checked later placement and an eligible preference comparison. A filter cannot revise the frozen assignment. Estimated inspection findings have no dispatch row. The board labels unscored inspection duties separately.
 - **Crew** shows task-assessment targets, how often they were reached, competing assignments and why seats were skipped. No assessment can substitute for an active certification or mandated mentor.
 - **Evidence** shows per-method timing, a lower bound, prior frozen plan performance, changes from the previous projection and source revisions. The material impact shows the ETRAC, part, affected line, SOI and ECD known at the cutoff. On an open impact, **Find blocked SOI** goes to that exact job. A past ECD cannot release it. Every planning run is independent of the UI.
 - **Ask FOCUS** follows this selected cutoff. Try “Compare fleet costs”, “Explain A02” or “Which part is late?”. From other role pages, use “Fleet replay busy coverage” to explicitly switch evidence. An economic response carries its own source revision and time.
@@ -142,7 +142,7 @@ The OpenAPI 3.1 document describes the success payloads for all 34 versioned ope
 |GET /economics|The archive of the selected method on the independent Eastern workload. Supply `scene` of `initial`, `quiet`, `busy`, `late`, `removal` (default), `fallback` or `recovery`. All four economic routes use this selector and reject `shift`. Check the full penalty, priced subtotal, coverage and any null change.|
 |GET /economics/dispatch|Frozen assignments with crew, BEMSID, SOI, timing, protection and separate quality appointments. Match `plan_id` and `revision`.|
 |GET /economics/board|The complete verified interactive HTML for the shift, including all rows and controls.|
-|GET /economics/forecast|Pages of up to 50 real SOIs, including blocked reasons. Optional `aircraft`, `q`, `status` (Committed, Forecast, Blocked) and `offset`. Follow `next_offset` while checking both `plan_id` and `forecast_revision`. The `job` key is unique within a cut. Use aircraft, line and SOI together for recurring inspections.|
+|GET /economics/forecast|Pages of up to 50 real SOIs, including blocked reasons. Optional `aircraft`, `q`, `status` (Committed, Forecast, Blocked) and `offset`. Use `focus` (critical, protected, unknown, development) alone or with Committed for the same review filters as the app. Follow `next_offset` while checking both `plan_id` and `forecast_revision`. The `job` key is unique within a cut. Use aircraft, line and SOI together for recurring inspections.|
 |GET /reference, /reference/closure|Independent scale evidence. Specify `scene` and optionally `status`, `q` and `offset`. Pages contain up to 25 jobs. A prior-board comparison requires the original run directory. With no attachment the dashboard requests `sample=current` for the latest three-shift display measurements. The default API sample is the original file control.|
 |GET /reference/board|Complete verified static HTML from an attached experiment for `scene`. Use `sample=inspections` on all three reference paths to select the separate CI run and bind `--inspection-reference` to its original directory for underlying jobs, appointments, closeout and board access. Independent of page and search filters. The scale summary includes `display_timing` only for browser-measured runs.|
 |GET /reviews, /events, /handoffs|Review threads and events include earlier plans in this archive through the selected snapshot. Each thread includes `origin`, `evidence`, `carried` and `history`. Use integer cursor `after` within a snapshot. Handoffs are specific to one plan.|
@@ -160,6 +160,9 @@ curl -s "$base/dispatch?bemsid=SIM-M004&soi=WO-4120"
 curl -s "$base/inspections?shift=second&elapsed=90"
 curl -s "$base/inspections/customer?shift=night"
 curl -s "$base/reference?sample=inspections&scene=removal"
+curl -s "$base/economics?scene=late"
+curl -s "$base/economics/forecast?scene=busy&focus=critical"
+curl -s "$base/economics/forecast?scene=busy&status=Blocked&q=A13-0141"
 curl -s "$base/miss-impact?soi=WO-4120"
 curl -s "$base/labor?bemsid=SIM-M004&soi=WO-4120"
 curl -s "$base/priorities?level=team&unit=Structures&elapsed=360&view=attention"
@@ -171,7 +174,7 @@ curl -s "$base/ask" -H 'Content-Type: application/json' -d '{"question":"Which S
 
 Ask FOCUS uses deterministic graph traversal and keyword matching. Try `What if WO-4120 slips?`, `Why WO-4111?`, `Which part?`, `Touches for SIM-M004 on WO-4120`, `FGI score 2031-03-18` or `Sunday 10pm credit date`. It has no external model, arbitrary query execution or authority to change evidence.
 
-- **Model Context Protocol** uses stdio. With `mcp==1.29.0`, configure a client to run `python /absolute/path/to/agent_stdio.py`. The nine read-only tools are `trace_job`, `lead_assignments`, `ask_focus`, `mechanic_history`, `closed_performance`, `priority_work`, `fleet_economics`, `fleet_work` and `customer_inspections`. The economic tools use `scene` for the independent fleet replay. The last tool serves the internal synthetic inspection exercise. Ask about CHECK-01 or CI-01-012 with elapsed minute 360 for the first partial write-up. Tools support structured objects and text. Set `include_miss=true` on `trace_job` to inspect an assigned job’s cutoff sensitivity. Resources include `fgi://snapshot/customer`, `fgi://snapshot/sources`, `fgi://shift/{shift}/baseline`, `fgi://shift/{shift}/closure`, `fgi://shift/{shift}/tracker/{elapsed}` and `fgi://fleet/{scene}/dispatch`. This process rebuilds the synthetic cutoffs independently and excludes local journal writes.
+- **Model Context Protocol** uses stdio. With `mcp==1.29.0`, configure a client to run `python /absolute/path/to/agent_stdio.py`. The nine read-only tools are `trace_job`, `lead_assignments`, `ask_focus`, `mechanic_history`, `closed_performance`, `priority_work`, `fleet_economics`, `fleet_work` and `customer_inspections`. The economic tools use `scene` for the independent fleet replay. `fleet_work` supports the committed `focus` filters. `fleet_economics` supplies each aircraft’s `delay_480` sensitivity and the current part impact. The last tool serves the internal synthetic inspection exercise. Ask about CHECK-01 or CI-01-012 with elapsed minute 360 for the first partial write-up. Tools support structured objects and text. Set `include_miss=true` on `trace_job` to inspect an assigned job’s cutoff sensitivity. Resources include `fgi://snapshot/customer`, `fgi://snapshot/sources`, `fgi://shift/{shift}/baseline`, `fgi://shift/{shift}/closure`, `fgi://shift/{shift}/tracker/{elapsed}` and `fgi://fleet/{scene}/dispatch`. This process rebuilds the synthetic cutoffs independently and excludes local journal writes.
 - **ACP** means Agent Communication Protocol in this exercise. The service supports GET `/ping`, `/agents`, `/agents/fgi-guide` and synchronous POST `/runs` with one plain-text question. Streaming, stored runs, cancellation, sessions and other ACP variants are outside this subset. No external agent endpoint is contacted.
 
 ```sh
@@ -184,6 +187,8 @@ Run `python -m unittest -v` for the standard-library suite. Optional browser che
 
 ```sh
 FGI_SCREENSHOTS=results/screens python check_ui.py
+SCREENSHOTS=results/fleet-screens ENGINES=chromium,webkit,firefox python check_economics.py
+ENGINES=chromium,webkit,firefox python check_fleet_board.py
 ENGINES=chromium,webkit,firefox python check_mobile.py
 ENGINES=chromium,webkit,firefox python check_inspections.py
 # Attach the three-shift 50k run generated by the README commands
@@ -203,6 +208,8 @@ FGI_REFERENCE=results/render-verified python check_contracts.py
 python check_mcp.py
 python check_acp.py
 ```
+
+The fleet decision check navigates a different browser time zone, including the overnight gate, release, shortage, lead board, approved experience, exposure, closure evidence and unpriced states. On the command line, `python fleet_release.py --verify` regenerates the synthetic source, unpacks each expected file in a temporary directory and independently checks the full held-out schedules. See [the benchmark guide](FLEET_SEARCH.md) for matched timing.
 
 The scale view checks matched hashes, reconstructs normalized facts and verifies the saved forecast and lead board before exposing a page. Comparing successive sources is extra diagnostic work. No partial page stops a readiness timer. Browser simulations test small viewports and touch interactions, with Firefox using its touch-enabled narrow desktop viewport. They do not certify physical phones or external-network latency.
 
