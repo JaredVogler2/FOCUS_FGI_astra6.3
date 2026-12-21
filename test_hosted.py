@@ -165,6 +165,21 @@ class HostedApp(TestCase):
                 self.simulate(**invalid)
         self.assertEqual(self.app.log.tickets(), [])
 
+    def test_deployment_has_literal_rewrites_for_filter_sensitive_endpoints(self):
+        from workspace import PATHS
+
+        config = json.loads(Path(__file__).with_name("vercel.json").read_bytes())
+        targets = [r for r in config["rewrites"] if r["source"].startswith("/api/v1/")]
+        names = {p.replace("{id}", ":job") for p in PATHS} | {"ask", "demo-journal"}
+        self.assertEqual(len(targets), len(names))
+        self.assertEqual(
+            {r["source"] for r in targets}, {"/api/v1/" + k for k in names}
+        )
+        for r in targets:
+            cut = r["source"].replace(":job", "SYN-100")
+            uri = r["destination"].replace(":job", "SYN-100")
+            self.assertEqual(route(uri + "&scene=busy"), cut + "?scene=busy")
+
     def test_can_reconstruct_preserved_and_rewritten_urls(self):
         for entry in ("/api/index", "/api/index.py", "/api/v1/outlook/parts"):
             self.assertEqual(
