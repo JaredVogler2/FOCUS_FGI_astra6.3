@@ -10,9 +10,11 @@ Use Python 3.12, IANA time zones, Playwright and a local Chromium. The scheduler
 python -m unittest -q
 python fleet_oracle.py | cmp - evidence/oracle.json
 python fleet_probe.py | cmp - evidence/fleet-small-dev.json
+PYTHONPATH=. python experiments/coupled.py | cmp - evidence/fleet-coupled-dev.json
 python fleet_benchmark.py --suite development --out results/fleet-dev
 python audit_fleet.py results/fleet-dev/report.json --files --witnesses
-python fleet_probe.py --held-out
+python fleet_probe.py --held-out | cmp - evidence/fleet-small-heldout.json
+PYTHONPATH=. python experiments/coupled.py --held-out | cmp - evidence/fleet-coupled-held.json
 python fleet_benchmark.py --suite heldout --offset 1 --out results/fleet-held
 python audit_fleet.py results/fleet-held/report.json --files --witnesses
 python fleet_benchmark.py --suite stress --offset 2 --out results/fleet-stress
@@ -20,9 +22,21 @@ python audit_fleet.py results/fleet-stress/report.json --files --witnesses
 python fleet_decision.py results/fleet-{dev,held,stress}/report.json --markdown
 python fleet_benchmark.py --suite heldout --matrix refresh --out results/fleet-refresh
 python audit_fleet.py results/fleet-refresh/report.json --files --witnesses
+python fleet_evaluation.py --runs results/fleet-{dev,held,stress,refresh} --markdown
 ```
 
-Brace expansion in the decision command is Bash syntax. `--jobs 9000` and `--jobs 18000` select smaller integration exercises. The selection script requires 50,000 jobs. Each method gets the same seven snapshots, protected assignments and clock. Rotate the first method by one position each shift to reduce order effects. Inputs are exogenous replay facts. Later completions are fixed across methods and are not predictions of what people would have done under each alternate assignment.
+For the original evidence, run these checks from the repository root. The artifact audit works on a temporary reconstruction of the synthetic source. It verifies the measured files without solving again. No browser or network service is needed to read the archive.
+
+```sh
+python fleet_decision.py evidence/fleet-{development,heldout,stress}.json | cmp - evidence/fleet-decision.json
+python fleet_evaluation.py | cmp - evidence/fleet-evaluation.json
+python fleet_evaluation.py --markdown | cmp - FLEET_DECISION.md
+python fleet_release.py --verify
+```
+
+The seven archives in `evidence/fleet-artifacts` retain the actual frozen documents, crew preferences, lead views, forecasts and cycle receipts for all three methods on the first held-out suite. Source snapshots are rebuilt using the sealed seed and verified against the manifest. Regenerating a timing receipt will naturally change its wall-clock measurements. To package your own audited held-out directory, create an empty evidence folder, copy that run's `report.json` there as `fleet-heldout.json` and use `python fleet_release.py --evidence <folder> --pack <run>`. Packaging checks each member against the matching receipt and refuses to replace an existing archive folder. The built-in workspace serves only the preselected research method.
+
+Brace expansion in the decision and evaluation commands is Bash syntax. `--jobs 9000` and `--jobs 18000` select smaller integration exercises. The selection script requires 50,000 jobs. Each method gets the same seven snapshots, protected assignments and clock. Rotate the first method by one position each shift to reduce order effects. Inputs are exogenous replay facts. Later completions are fixed across methods and are not predictions of what people would have done under each alternate assignment.
 
 Each output directory contains the synthetic inputs, settings, and a folder per cutoff and method. A completed folder has a frozen `dispatch.json`, interactive `lead.html`, separate `forecast.json`, `crew.json` audit detail and `cycle.json` receipt. The board supports site times, UTC, crew and BEMSID search, protected work and inspection filters, job details, a shift guide and CSV. Only real SOIs earn completion credit. The board contains the scheduled appointments as separate unscored duties. Estimated CI tags stay in the forecast.
 
@@ -76,13 +90,61 @@ Giving B the first turn costs 75 on A and saves 750 on B. The 675-unit saving is
 4. **Exact restricted exchange.** Match compatible aircraft to whole reservation patterns using an integer minimum-cost assignment. Check the primal cost and dual certificate. Exclude protected aircraft, external or cross-aircraft anchors, differing calendars, nonidentical resource and dependency signatures and unknown outcomes. A relabeling preserves same-aircraft versus different-aircraft transfers. Reverify the proposed fleet. The assignment proof applies only inside that restricted class.
 5. **Small oracle.** Enumerate starts and named crews subject to hard locks and occupied seats. Check every surviving leaf with `verify.py`. Every non-forced job must be present. Exhaustion on fully priced cases can prove an optimum. A forced unknown, node limit, time limit or restricted domain gets a distinct status. A timeout preserves the checked incumbent and gives no optimality certificate. The extra small-case comparison disables final enumeration so the search cannot borrow the answer from the oracle.
 
-The measured policy omits wider beam proposals, repeated nearby swaps, fully backward packing and overlap variants that did not improve the fixed reference screens. See [first screen](evidence/fleet-first-screen.jsonl), [resource ranking](evidence/fleet-reverse-screen.jsonl) and [beam study](evidence/fleet-beam-screen.jsonl). These are development probes without publication timing. Match them at their recorded revisions in [PROGRESS](PROGRESS.md).
+The measured policy omits wider beam proposals, repeated nearby swaps, fully backward packing and overlap variants that did not improve the fixed reference screens. See [first screen](evidence/fleet-first-screen.jsonl), [resource ranking](evidence/fleet-reverse-screen.jsonl) and [beam study](evidence/fleet-beam-screen.jsonl). These are development probes without publication timing. Match them at their recorded revisions in [PROGRESS](PROGRESS.md). Two post-hoc development checks also failed to improve the measured policy. [One-slot group advances](evidence/fleet-last-slot.jsonl) needed a compatible earlier position for every job controlling the last release and every tight predecessor. The conservative matcher found none. [Another 15 order changes](evidence/fleet-order-probe.jsonl) used actual incumbent finishes to propose changes and reran the full scarce-resource decoder. All 15 were verified but more expensive on the corresponding priced set. Neither probe is part of the timed search.
+
+One further [capacity-based ordering study](evidence/fleet-packing-order.jsonl) used the actual cumulative work-seat calendar. Its dynamic program searches all permutations that move each aircraft at most five places from the incumbent order. The experiment uses the immediate estimated release or a two-slot lag, then tries alternative targets for scarce-resource ranking. At each of the initial, busy and removal development cuts, eight complete forward schedules passed verification but cost more than the incumbent on the common priced set. The increases ranged from 12,870 to 34,733 units. No new order from this study entered the policy. Run `PYTHONPATH=. python experiments/packing_order.py initial busy removal` after the development benchmark. Diagnostic times depend on concurrent load and exclude publication.
+
+## Small-case results
+
+A complete enumeration is the comparison standard. The tier family uses the same reservable bundles and changes the penalty rates, tier boundaries and handoff lags. The coupled family changes job lengths, the available certified mechanic, the inspection edge, work windows, a cross-aircraft prerequisite and the penalties. It also has a protected final turn, an external duty and an acknowledged receipt. Every fourth draw adds an aircraft with no part receipt. The first family favors exact assignment. In the second family the control can try all aircraft permutations because at most five aircraft are present. This makes it a much stronger control.
+
+|Previously unseen draws|Rows|Baseline exact matches|Delay matches|Bounded search without final enumeration|
+|---|---:|---:|---:|---:|
+|[Tiered](evidence/fleet-small-heldout.json) · full total|20|0|8|20|
+|[Coupled](evidence/fleet-coupled-held.json) · full total|18|18|18|18|
+|Coupled · same priced names only|6|5|6|6|
+
+The tier column for delay is the raw order, before the incumbent guard. Its largest absolute gap was 1,470 units, compared with 2,550 for the control. The integer assignment alone closed all twenty. The control missed one partial coupled optimum by 245 units. Its gap to a complete fleet optimum on that case is unknown. The development files contain the [ten tier draws and five fixed controls](evidence/fleet-small-dev.json) and [eight coupled draws](evidence/fleet-coupled-dev.json). All resource bounds tested were at or below the corresponding exact covered result. These small examples test correctness and can expose counterexamples. They do not establish solution quality at fleet scale.
 
 ## Large-instance lower bound
 
 For a fixed priced set, compute a relaxed earliest finish from mandatory edges, hard starts, slot boundaries and milestone lag. Count the slots consumed by each trade and tool per aircraft. At any physical minute the set already finished must fit within the cumulative capacity of **each** such resource. Capacity includes the shift activation ceiling and removes external bookings. A slot contributes at its earliest possible end for the given resource. Omitted contention can only increase the available relaxation.
 
 Partition elapsed time at releases of this optimistic capacity, tariff boundaries and relaxed earliest finishes. For each resource solve a knapsack maximizing the current charge rate that could already have stopped. For large rates use the rational fractional upper bound on retired rate. Take the smallest upper bound across resources and subtract it from the total active rate. Integrate that unavoidable rate plus cost accrued at cutoff. Letting each interval choose a different finished set relaxes the actual problem, so the result is a lower bound. This is independently checked against small enumerated optima. For a positive bound `L` and feasible cost `C`, `(C − L) / L` is an upper limit on relative suboptimality. A partial bound describes only its enumerated priced names.
+
+## Independent offline gap check
+
+[The certificate table](FLEET_QUALITY.md) tightens the bound after the timed experiment. The selection and the original bound remain unchanged. This separate analysis uses no held-out information to schedule a job. Each certificate binds the priced names, input revision, working calendar, demand, optimistic prices and forecast revision. Rebuild the inputs and check all positions with the standard library.
+
+```sh
+python -m unittest -q test_fleet_certificate
+python fleet_quality.py | cmp - FLEET_QUALITY.md
+```
+
+To propose new certificates, install the optional SciPy package in a separate environment (tested with 1.17.0). Reproduction of the saved witnesses needs only the command above. Different optimal price vectors can prove the same bound.
+
+```sh
+mkdir -p results/price-proposals
+for suite in development heldout stress
+do
+  python fleet_quality.py --build "$suite" > "results/price-proposals/fleet-prices-$suite.json"
+done
+```
+
+**Why the bound is valid.** Order the covered aircraft by physical release, prior to any handoff lag. If aircraft a requires d[a] seats from the shared work trade, the cumulative count through its position e cannot exceed the seats that could possibly have finished by its release. Include all mandatory roles, even on conditional work. A multi-person job consumes one seat per person. Give each slot the optimistic active roster ceiling, charge outside duties and count all remaining seats at the earliest possible end for that trade. A full-slot outside booking leaves no transfer allowance to a different aircraft. A person so booked on an aircraft outside the entire eligible set cannot return to eligible work in that shift. Ignoring other qualifications, usage and contention can make capacity larger.
+
+Now imagine tiling the integers 1 through W, the total seat count, with one consecutive block of length d[a] for each aircraft in that order. Work can overlap in the actual schedule. Only the sum of the required seats matters for this argument. For each end position e compute g[a,e] from the first time the cumulative capacity reaches e, the relaxed earliest release, the actual configured handoff lag, clock and tariff. Both time bounds are necessary, so take the later of the two. The marginal rates are nonnegative, making this an optimistic cost. Include the independent earliest cost of any aircraft that needs zero seats from this trade as a constant.
+
+For any prefix values H with H[0] = 0, and any positive integer scale Q, calculate
+
+```text
+b[a] = minimum over e from d[a] through W of
+       Q × g[a,e] − H[e] + H[e − d[a]]
+
+lower = constant + ceil((H[W] + sum of b[a]) / Q)
+```
+
+Each legal block satisfies that inequality by definition. On adjoining blocks the intermediate H terms cancel exactly. The objective is integral. Rounding up the sum gives a lower bound, even for decreasing rate tiers and nonconvex penalties. The optional linear program maximizes this expression for a prefix interpolated between capacity breakpoints. It supplies integer steps after scaling. The independent checker trusts neither floating-point feasibility nor an LP status. It reconstructs H and recomputes every minimum over **all integer positions**, including those inside a time bucket. Any supplied step vector gives a valid bound after this recomputation. The reported gap takes the tighter lower bound for that priced set. It cannot price missing aircraft or prove a global optimum unless the full feasible total meets the bound.
 
 ## Assignment evidence and verified opportunities
 
@@ -99,6 +161,8 @@ A target is the highest or lowest approved level among qualified roster peers wi
 A fresh source capture is prepared before the experiment. The pre-shift timer starts at the earlier of the simulated site cutoff signal and the first input read. Every measured path pays for its own pull, normalized census, solver, verified incumbent, crew pass, witness checks, publication and complete Chromium readback. The ordinary search cutoff reserves 120 seconds for verification and 45 for publication. Both desktop and phone must display every correct row without clipping. The last row and crew must be reachable. Only then can the frozen files be promoted. Forecast readiness includes separate serialization, readback and re-verification. Lower-bound diagnostics, churn summaries and the later independent audit are outside the readiness clock.
 
 The initial build and the separate recovery pull start cold. A deliberate ordinary cache failure is charged to its original cycle, including failed access, full fallback and another fresh reconstruction. Hardware, deployed transport, data acquisition upstream of the synthetic pull, real service queues and physical-device latency remain unmeasured. The benchmark cannot establish production readiness.
+
+The measurement assumes a ready browser engine and an empty local delivery service. Each board gets a new browser context on each device. The single-shift command includes decision verification before its first source read. The timing table shows durations and cumulative times for the same slowest ordinary shift, including the final forecast check from the original start. A locked source manifest, complete frozen list, successful readback of **every** cell on both layouts, and immutable plan identity are required. Re-running the independent artifact audit later cannot recreate a historical wall clock.
 
 The acceptance decision uses only matched 50,000-job fixtures. The algorithm and budgets must be identical across development and held-out suites. A challenger needs a fully priced improvement in both partitions and zero regressions in the matched full and partial comparisons. No coverage loss, hard-rule failure, timeout or missed ordinary display is eligible for promotion. Ties keep the earlier method. Repeated snapshots overlap. Their economic differences are plan comparisons and cannot be added as realized penalty savings.
 
