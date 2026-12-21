@@ -3,17 +3,17 @@
 <!-- release-checklist -->
 ## Release checklist
 
-Updated 2026-12-21 at 20:38 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
+Updated 2026-12-21 at 20:50 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
 
 - [x] Test the scope, exact small cases, full SOI finish rule, team reports, engineering and Fulfillment queues, training, Quality, phone and desktop navigation.
 - [x] Measure the arrivals-only control. 315 of 315 paths recorded.
 - [x] Reopen the control files and validate each shift group. 56 of 56 reconstructed in the fresh full audit.
-- [ ] Measure projected arrivals and the 21-day cap. 126 of 135 paths recorded.
+- [ ] Measure projected arrivals and the 21-day cap. 130 of 135 paths recorded.
 - [ ] Rebuild all forward inputs and recheck every saved plan. Starts after measurement.
 - [ ] Verify the release archive, browsers, APIs, Kiro source import and Posit Connect packages.
 - [ ] Publish main and validate the synthetic Vercel site.
 
-All eight control groups passed the fresh full file audit. Forward measurements include the registered closeout search and three identical-input refresh modes. Keep the two studies separate.
+The 12 isolated guide checks and 36 arrivals-only browser checks passed. The forward study has reached the last two scenarios. The forward reporting check requires its final evidence. The published site still runs the smaller pilot.
 <!-- /release-checklist -->
 
 Each entry pins the tested revision before the log update. Run from the checkout with Python 3.12 and system tzdata.
@@ -1210,3 +1210,9 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH=.
 - PASS `cmp results/window-study/FLEET_DECISION.md FLEET_DECISION.md`, `cmp results/window-study/fleet-decision.json evidence/fleet-decision.json`, `cmp results/window-study/fleet-evaluation.json evidence/fleet-evaluation.json` and `for k in development heldout stress challenge_a challenge_b challenge_c challenge_d refresh; do cmp "results/window-study/$k/report.json" "evidence/fleet-$k.json" || exit 1; done`. The independent finish checks covered 13,413,087 forecast and 69,379 frozen links including 1,227 inspection appointments. The original implementation hashes still match.
 - Selected **restart** for arrivals only. Mean modeled cost fell from 11,013,834.51 to 7,902,971.71 across 35 fully priced cutoffs (28.25%). The 14 partial subtotals stayed separate. No increases, no lost coverage, no timeouts. The independent upper bound on the gap above the modeled optimum is 0.85% across fully priced cases. All 225 ordinary boards passed including 44 verified fallbacks. Maximum ordinary board 223.88 s, verified forecast 225.28 s. The three-mode control comparison favored full by median, 132.13 s versus 132.57 s for reuse. That small difference on five ordinary shifts does not predict a real database.
 - Next run `python fleet_release.py --verify` and `python fleet_quality.py | cmp - FLEET_QUALITY.md` in a clean clone, finish the ECD policy experiment, and require independent agreement on its output archive.
+
+## Phone review and offline kit at 0cd5d04822a01779421cfda8db57aeac6136cd98
+
+- PASS `export ENGINES=chromium,webkit,firefox WIDTHS=390,1440,320,768 SCREENSHOTS=results/reviewed-control`, then `python check_economics.py` and `python check_fleet_results.py` (24 and 12 assertions reported across 12 layouts each). Replaced the phone and desktop control images with the six-method results. The release example has 30 known prices. The correction example has only a subtotal, with three finishes and another price missing.
+- PASS `python check_guide.py --bundle` with the same engines and widths, using a clean extraction of the offline kit, including the dictionary, sample queries, import steps and standalone API docs.
+- FAIL before staging the final ECD study, `python -B -S -m unittest -q test_fleet_brief test_fleet_organization test_handoff test_replay_slice` (15 passed, one error). The forward organization test refused to open the missing `evidence/forward/development.json`. Rerun the entire group once the forward archive and price certificates are available. Keep this guard in place.
