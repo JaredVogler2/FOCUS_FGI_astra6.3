@@ -191,7 +191,7 @@ def extract(root, row, key):
 
 
 def pack(home, run, target):
-    """Preserve all three methods so the held-out comparison can be reverified."""
+    """Preserve all four methods so the held-out comparison can be reverified."""
     report = json.loads((home / "fleet-heldout.json").read_bytes())
     audit(report)
     require(
@@ -337,6 +337,13 @@ class Replay:
                     scheduled=None if latest == "None" else latest,
                     original=first,
                     before=before,
+                    alternatives={
+                        method: dict(
+                            penalty=self.rows[scene, method]["prices"].get(a),
+                            finish=point(self.rows[scene, method]["finishes"].get(a)),
+                        )
+                        for method in METHODS
+                    },
                     penalty=after,
                     delay_480=exposure(terms, first, latest, t1, after),
                     finish=point(t1),
@@ -354,7 +361,7 @@ class Replay:
                 )
             )
         methods = []
-        for method in ("baseline", "delay", "search"):
+        for method in METHODS:
             entry = self.rows[scene, method]
             methods.append(
                 dict(
@@ -367,6 +374,23 @@ class Replay:
                     forecast_s=entry["forecast_s"],
                 )
             )
+        # Only the zero-offset necessary condition can strengthen the
+        # resource bound. The buffered proposal is purely a ranking device.
+        ranked = next(
+            (
+                t["details"]
+                for t in r["trials"]
+                if t["name"] == "order-0" and t["decision"] == "ranking"
+            ),
+            None,
+        )
+        covered_bound = r["bound"]["covered"]
+        if ranked:
+            require(
+                ranked["covered_names"] == r["known_priced"] and ranked["offset"] == 0,
+                "Mismatched ordering bound",
+            )
+            covered_bound = max(covered_bound, ranked["covered_bound"])
         return deepcopy(
             self.identity(scene)
             | dict(
@@ -383,8 +407,8 @@ class Replay:
                 conditional=x["forecast_only"],
                 penalty=r["penalty"],
                 subtotal=r["subtotal"],
-                bound=r["bound"]["total"],
-                covered_bound=r["bound"]["covered"],
+                bound=covered_bound if r["penalty"] is not None else None,
+                covered_bound=covered_bound,
                 training_minutes=self.threshold,
                 part=x["part"],
                 part_state=x["part_state"],

@@ -14,6 +14,7 @@ from audit_fleet import audit
 from fleet_certificate import certify, packing
 from fleet_decision import decision
 from fleet_intake import require, read
+from fleet_order_check import prove
 from fleet_source import CAL, SCENES, SUITES, ZONE, capture
 from refresh import Store
 from workload import digest, encode
@@ -33,12 +34,27 @@ def studies(home):
     return sources, selected["selected"]
 
 
-def record(row, model, proposal):
+def record(row, model, proposal, *, ordering=None):
     """All valuation data comes from the physical case and paired receipt."""
     lower = certify(model, proposal["scale"], proposal["slopes"])
     require(lower == proposal["lower"], "Invalid integer certificate")
     subtotal = row["subtotal"]
-    best = max(row["bound"]["covered"], lower)
+    reverse = None
+    if ordering is not None:
+        require(
+            ordering["covered_names"] == row["known_priced"]
+            and ordering["offset"] == 0
+            and ordering["trade"] == TRADE
+            and ordering["model_status"] == "RELAXATION_OPTIMAL"
+            and ordering["objective"] == ordering["covered_bound"],
+            "Cannot certify this ordering",
+        )
+        order = [a for a in ordering["order"] if a in model.names]
+        target = ordering["objective"]
+        states = prove(model, order, target, proposal["scale"], proposal["slopes"])
+        require(target >= lower, "Order value below integer certificate")
+        reverse = dict(order=order, states=states, lower=target)
+    best = max(row["bound"]["covered"], lower if reverse is None else reverse["lower"])
     require(0 < best <= subtotal, "Impossible lower bound")
     # The displayed upper limit rounds outward, including the last basis point.
     upper_bp = (10000 * (subtotal - best) + best - 1) // best
@@ -58,6 +74,7 @@ def record(row, model, proposal):
         ),
         cycle_bound=row["bound"]["covered"],
         certificate=proposal,
+        reverse=reverse,
         covered_bound=best,
         full_bound=best if row["penalty"] is not None else None,
         upper_bp=upper_bp,
@@ -68,6 +85,13 @@ def reconstruct(doc, method, *, stored=None):
     audit(doc)
     suite = doc["suite"]
     rows = {r["scene"]: r for r in doc["rows"] if r["method"] == method}
+    rankings = {
+        r["scene"]: t["details"]
+        for r in doc["rows"]
+        if r["method"] == "capacity"
+        for t in r["trials"]
+        if t["name"] == "order-0"
+    }
     output = dict(
         suite=suite, method=method, receipts=digest(encode(doc)), trade=TRADE, items=[]
     )
@@ -92,7 +116,7 @@ def reconstruct(doc, method, *, stored=None):
                 candidate = propose(model)
             else:
                 candidate = stored["items"][i]["certificate"]
-            receipt = record(row, model, candidate)
+            receipt = record(row, model, candidate, ordering=rankings[scene])
             output["items"].append(receipt)
     if stored is not None:
         require(encode(output) == encode(stored), "Unreconciled certificate study")
@@ -110,8 +134,8 @@ def table(items):
         "",
         f"Across {len(whole)} fully priced cases the selected plan costs at most **{max(r['upper_bp'] for r in whole) / 100:.2f}% above the optimum** for the modeled discrete problem. On {len(part)} incomplete cases only the same priced aircraft have a bound. Their costs and gaps exclude the unknown aircraft.",
         "",
-        "|Suite|Cut|Priced / eligible|Fleet total|Priced subtotal|Original bound|Checked bound|Possible improvement at most|Gap limit|",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|",
+        "|Suite|Cut|Priced / eligible|Fleet total|Priced subtotal|Resource bound|Integer bound|Checked bound|Possible improvement at most|Gap limit|",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for doc in items:
         for r in doc["items"]:
@@ -120,15 +144,15 @@ def table(items):
             full = "Unknown" if partial else f"{r['penalty']:,}"
             bound = r["covered_bound"]
             lines.append(
-                f"|{doc['suite']}|{r['scene']}|{len(r['priced'])}/{r['eligible']}|{full}|{r['subtotal']:,}|{r['cycle_bound']:,}|{mark}{bound:,}|{mark}{r['subtotal'] - bound:,}|{mark}{r['upper_bp'] / 100:.2f}%|"
+                f"|{doc['suite']}|{r['scene']}|{len(r['priced'])}/{r['eligible']}|{full}|{r['subtotal']:,}|{r['cycle_bound']:,}|{r['certificate']['lower']:,}|{mark}{bound:,}|{mark}{r['subtotal'] - bound:,}|{mark}{r['upper_bp'] / 100:.2f}%|"
             )
     lines += [
         "",
         "The last column divides the possible improvement by the checked bound and rounds upward to 0.01 percentage point. Whole-fleet columns stay unknown when a finish or tariff is missing. Repeated snapshots overlap. Do not add the differences.",
         "",
-        "The [proof and commands](FLEET_SEARCH.md#independent-offline-gap-check) describe a relaxation of the common trade. The checked bound takes the stronger of the original cycle bound and a second certificate with exact integer arithmetic. This analysis runs after measurement and cannot change the selected schedule, first display, forecast times or acceptance decision.",
+        "The [proof and commands](FLEET_SEARCH.md#independent-offline-gap-check) describe a relaxation of the common trade. The checked bound takes the strongest of three necessary conditions. The original resource bound and integer price certificate are supplemented by a backward proof of the best possible common-trade order. Only the unbuffered ordering can give a bound. An exact result in the relaxation does not imply a feasible assignment. This analysis runs after measurement and cannot change the selected schedule, first display, forecast times or acceptance decision.",
         "",
-        "Recheck all rows with `python fleet_quality.py | cmp - FLEET_QUALITY.md`. The saved price vectors for [development](evidence/fleet-prices-development.json), [held-out A](evidence/fleet-prices-heldout.json) and [held-out B](evidence/fleet-prices-stress.json) bind the priced names, source and forecast revisions, seat counts and lower bounds.",
+        "Recheck all rows with `python fleet_quality.py | cmp - FLEET_QUALITY.md`. The saved price vectors for [development](evidence/fleet-prices-development.json), [replication A](evidence/fleet-prices-heldout.json), [replication B](evidence/fleet-prices-stress.json), [challenge A](evidence/fleet-prices-challenge_a.json) and [challenge B](evidence/fleet-prices-challenge_b.json) bind the priced names, source and forecast revisions, seat counts and lower bounds.",
     ]
     return "\n".join(lines) + "\n"
 

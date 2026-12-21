@@ -57,7 +57,7 @@ def exercise(browser, engine, width, url):
         expect(loc(".evFoot")).to_contain_text(d["plan_id"][:12])
         expect(loc(".evNumber")).to_contain_text(f"{d['subtotal']:,}")
         expect(loc("#evCut")).to_have_value(scene)
-        expect(loc(".evBar")).to_have_count(3)
+        expect(loc(".evBar")).to_have_count(4)
         for i, r in enumerate(d["comparison"]):
             expect(loc(".evBar b").nth(i)).to_have_text(f"{r['subtotal']:,}")
         assert loc(".evWarn").count() == int(d["penalty"] is None)
@@ -70,6 +70,26 @@ def exercise(browser, engine, width, url):
         record = verify("removal")
         assert not loc(".shiftpick").count()
         capture("decision")
+        prior = next(
+            item for item in record["comparison"] if item["method"] == "search"
+        )
+        loc("#evReference").select_option("search")
+        expect(loc(".evFoot")).to_contain_text(record["plan_id"][:12])
+        expect(loc(".evNumber")).to_contain_text(f"{record['subtotal']:,}")
+        expect(loc(".evNote")).to_contain_text("bounded search")
+        loc("#evAircraftFilter").select_option("lower")
+        fewer = [
+            a
+            for a in record["aircraft"]
+            if a["penalty"] < a["alternatives"]["search"]["penalty"]
+        ]
+        expect(loc("button.evPlane")).to_have_count(len(fewer))
+        assert (
+            sum(a["alternatives"]["search"]["penalty"] for a in record["aircraft"])
+            == prior["subtotal"]
+        )
+        fit()
+        loc("#evReference").select_option("baseline")
         expect(loc(".evHeading")).to_contain_text("Credited Jan 3")
         loc("#evAircraftFilter").select_option("exposure")
         largest = max(r["delay_480"] for r in record["aircraft"])

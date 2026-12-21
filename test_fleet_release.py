@@ -44,6 +44,29 @@ class ReleaseTests(unittest.TestCase):
             planes = s["aircraft"]
             self.assertEqual(len(planes), 30)
             self.assertEqual(
+                [x["method"] for x in s["comparison"]],
+                ["baseline", "delay", "search", "capacity"],
+            )
+            for x in s["comparison"]:
+                entries = [a["alternatives"][x["method"]] for a in planes]
+                self.assertEqual(
+                    sum(e["penalty"] for e in entries if e["penalty"] is not None),
+                    x["subtotal"],
+                )
+                self.assertEqual(
+                    sum(e["penalty"] is not None for e in entries), x["priced"]
+                )
+                self.assertEqual(x["penalty"] is None, s["penalty"] is None)
+            for a in planes:
+                self.assertEqual(
+                    a["alternatives"]["baseline"],
+                    dict(penalty=a["before"], finish=a["prior_finish"]),
+                )
+                self.assertEqual(
+                    a["alternatives"][s["method"]],
+                    dict(penalty=a["penalty"], finish=a["finish"]),
+                )
+            self.assertEqual(
                 sum(a["status"] == "in_scope" for a in planes), s["eligible"]
             )
             self.assertEqual(

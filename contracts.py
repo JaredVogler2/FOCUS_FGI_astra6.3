@@ -470,7 +470,7 @@ def fleet_contracts():
         synthetic={"const": True},
         plan_id=digest,
         forecast_revision=digest,
-        method={"enum": ["baseline", "delay", "search"]},
+        method={"enum": ["baseline", "delay", "search", "capacity"]},
         scene={
             "enum": [
                 "initial",
@@ -551,6 +551,12 @@ def fleet_contracts():
         original=day,
         scheduled=maybe(day),
         before=maybe(count),
+        alternatives=record(
+            **{
+                k: record(penalty=maybe(count), finish=maybe(instant))
+                for k in ("baseline", "delay", "search", "capacity")
+            }
+        ),
         penalty=maybe(count),
         finish=maybe(instant),
         delay_480=maybe(count)
@@ -583,7 +589,7 @@ def fleet_contracts():
         score=score,
     )
     peer = record(
-        method=identifier,
+        method=keys["method"],
         selected=identifier,
         penalty=maybe(count),
         subtotal=count,
@@ -659,7 +665,7 @@ def fleet_contracts():
             first_incumbent_s=number,
             terms_revision=digest,
             aircraft=array(plane),
-            comparison=array(peer),
+            comparison=array(peer) | {"minItems": 4, "maxItems": 4},
         )
         | {
             "if": {"properties": {"penalty": {"type": "null"}}},

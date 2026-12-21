@@ -11,7 +11,11 @@ ROOT = Path(__file__).with_name("evidence")
 
 class CoupledTests(unittest.TestCase):
     def test_sealed_cases_and_gaps(self):
-        for label, seeds in (("dev", DEVELOPMENT), ("held", HELD)):
+        for label, seeds in (
+            ("dev", DEVELOPMENT),
+            ("held", HELD),
+            ("challenge", range(3001, 3025)),
+        ):
             doc = json.loads((ROOT / f"fleet-coupled-{label}.json").read_bytes())
             self.assertEqual([r["seed"] for r in doc["rows"]], list(seeds))
             self.assertEqual(summarize(doc["rows"]), doc["summary"])
@@ -51,7 +55,7 @@ class CoupledTests(unittest.TestCase):
                                     )
                                 )
                             )
-                    if r["seed"] in (91, 1104):
+                    if r["seed"] in (91, 1104, 3001):
                         self.assertEqual(json.loads(json.dumps(evaluate(r["seed"]))), r)
 
     def test_unlike_scopes_stay_out_of_summary(self):

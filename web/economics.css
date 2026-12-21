@@ -698,3 +698,34 @@
     min-height: 38px;
   }
 }
+
+.evComparisons {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+.evComparisons label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted, #526683);
+}
+.evComparisons select {
+  max-width: 100%;
+  min-width: 0;
+}
+@media (max-width: 790px) {
+  .evComparisons {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 370px) {
+  .evComparisons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

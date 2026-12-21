@@ -15,6 +15,7 @@ const fleetView = (() => {
     baseline: "Frozen baseline",
     delay: "Delay dispatch",
     search: "Bounded search",
+    capacity: "Capacity search",
   };
   const views = {
     planes: "Aircraft",
@@ -38,6 +39,7 @@ const fleetView = (() => {
     data = null,
     view = "planes",
     planeFilter = "",
+    reference = "baseline",
     queryText = "",
     air = "",
     state = "",
@@ -57,7 +59,26 @@ const fleetView = (() => {
     n == null ? "Unknown" : (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n));
   const tone = (v) => (v == null || !v ? "" : v < 0 ? "evGain" : "evCost");
   const all = (dict) => Object.values(dict).reduce((a, b) => a + b, 0);
-  const active = () => data.aircraft.filter((a) => a.status === "in_scope");
+  // Switching a reference changes only the comparison. All assignment
+  // links and delay exposures continue to use the same frozen plan.
+  function compared(a) {
+    const prior = a.alternatives[reference];
+    return {
+      ...a,
+      before: prior.penalty,
+      prior_finish: prior.finish,
+      change:
+        prior.penalty == null || a.penalty == null
+          ? null
+          : a.penalty - prior.penalty,
+      minutes_changed:
+        !prior.finish || !a.finish
+          ? null
+          : (Date.parse(a.finish) - Date.parse(prior.finish)) / 60000,
+    };
+  }
+  const active = () =>
+    data.aircraft.filter((a) => a.status === "in_scope").map(compared);
   const partial = () => data.penalty == null;
   const button = (label, cmd, classes = "btn", icon = "") =>
     act(label, "econ:" + cmd, classes, icon);
@@ -91,6 +112,8 @@ const fleetView = (() => {
       if (answer.scene !== scene || !answer.synthetic)
         throw Error("Mismatched decision evidence.");
       data = answer;
+      if (reference === data.method)
+        reference = data.method === "baseline" ? "delay" : "baseline";
       paint();
     } catch (e) {
       if (id === sequence && root.isConnected)
@@ -101,8 +124,8 @@ const fleetView = (() => {
     const d = data,
       unknown = partial(),
       cost = unknown ? d.subtotal : d.penalty;
-    const baseline = d.comparison.find((m) => m.method === "baseline").subtotal;
-    const change = unknown ? d.known_change : d.change;
+    const baseline = d.comparison.find((m) => m.method === reference).subtotal;
+    const change = cost - baseline;
     const highest = Math.max(1, ...d.comparison.map((m) => m.subtotal));
     const rate =
       baseline && change != null && change < 0
@@ -112,12 +135,12 @@ const fleetView = (() => {
       change == null
         ? "Different coverage"
         : change === 0
-          ? "Level with baseline"
+          ? "Same cost"
           : rate || sign(change) + " units";
     return `<div class="evHeadline">
       <div class="evCostIntro"><div class="evOver">${unknown ? "Common priced subtotal" : "Modeled fleet penalty"} ${info("Each aircraft is charged on its forecast milestone using its own synthetic curve. A missing finish or unconfirmed rule withholds the fleet total.")}</div>
         <div class="evNumber">${fmt(cost)} <span>units</span></div>
-        <div class="evNote"><strong>${compare}</strong> ${unknown ? "on the same " + d.priced + " aircraft" : "vs frozen baseline"}</div>
+        <div class="evNote"><strong>${compare}</strong> ${unknown ? "for the same " + d.priced + " vs " + methods[reference].toLowerCase() : "vs " + methods[reference].toLowerCase()}</div>
       </div>
       <div class="evBars" aria-label="Modeled cost by method">
         ${d.comparison
@@ -190,7 +213,8 @@ const fleetView = (() => {
       unknown: "Missing prices",
       outside: "Outside scope",
     };
-    const visible = d.aircraft.filter((a) => {
+    const aircraft = d.aircraft.map(compared);
+    const visible = aircraft.filter((a) => {
       if (planeFilter === "exposure") return a.status === "in_scope";
       if (planeFilter === "higher") return a.change > 0;
       if (planeFilter === "lower") return a.change < 0;
@@ -213,7 +237,7 @@ const fleetView = (() => {
         a.aircraft.localeCompare(b.aircraft)
       );
     };
-    const largest = Math.max(1, ...d.aircraft.map((a) => Math.abs(value(a))));
+    const largest = Math.max(1, ...aircraft.map((a) => Math.abs(value(a))));
     function row(a) {
       const outside = a.status !== "in_scope",
         missing = !outside && a.penalty == null;
@@ -241,10 +265,12 @@ const fleetView = (() => {
       <div class="evSection"><div>${
         risk
           ? `<h2>If one finish slips eight hours</h2><p>Each row holds all other finishes fixed. These separate scenarios cannot be added or attributed to individual SOIs.</p>`
-          : `<h2>Where the cost changed ${info("Change equals the selected penalty minus the baseline for that aircraft. Longer waits can help the fleet if other costs fall further.")}</h2>
-      <p><b class="evGain">${gross(down)}</b> across ${down.length} aircraft · <b class="evCost">${gross(up)}</b> across ${up.length} · ${partial() ? "Priced aircraft only" : "vs baseline"}</p>`
+          : `<h2>Where the cost changed ${info("Change equals the selected penalty minus the chosen comparison plan for that aircraft. Longer waits can help the fleet if other costs fall further.")}</h2>
+      <p><b class="evGain">${gross(down)}</b> across ${down.length} aircraft · <b class="evCost">${gross(up)}</b> across ${up.length} · ${partial() ? "Priced aircraft only" : "vs " + methods[reference].toLowerCase()}</p>`
       }</div>
-      <select id="evAircraftFilter" aria-label="Aircraft comparison">${opts(filters, planeFilter)}</select></div>
+      <div class="evComparisons">
+      <label>Compare with<select id="evReference" aria-label="Comparison plan">${opts(Object.fromEntries(Object.entries(methods).filter(([name]) => name !== data.method)), reference)}</select></label>
+      <label>Show<select id="evAircraftFilter" aria-label="Aircraft comparison">${opts(filters, planeFilter)}</select></label></div></div>
       <div class="evPlane evLabels"><span>Aircraft</span><span>Forecast finish · ET</span><span>Penalty</span><span>${risk ? "8h extra units" : "Change · units"}</span><span></span></div>
       ${visible.length ? visible.sort(byMagnitude).map(row).join("") : '<p class="empty">No aircraft match this filter.</p>'}
     </section>`;
@@ -267,8 +293,9 @@ const fleetView = (() => {
       ${p.active ? button("Find blocked SOI", "impact", "btn", "box") : ""}`;
   }
   function inspect(key) {
-    const a = data.aircraft.find((p) => p.aircraft === key);
-    if (!a) return;
+    const source = data.aircraft.find((p) => p.aircraft === key);
+    if (!source) return;
+    const a = compared(source);
     const outside = a.status !== "in_scope",
       clock =
         a.clock === "unconfirmed"
@@ -308,10 +335,11 @@ const fleetView = (() => {
       ["Stops at", a.lag ? "Handoff · release + " + a.lag + " min" : "Release"],
       ...(!outside
         ? [
-            ["Baseline finish", time(a.prior_finish)],
+            ["Compared with", methods[reference]],
+            ["Prior finish", time(a.prior_finish)],
             ["Selected finish", time(a.finish)],
             ["Finish change", shift],
-            ["Baseline units", fmt(a.before)],
+            ["Prior units", fmt(a.before)],
             ["Selected units", fmt(a.penalty)],
             ["Cost change", sign(a.change)],
             [
@@ -500,15 +528,19 @@ const fleetView = (() => {
           fmt(d.covered_bound),
         ],
         [
-          "Possible gap above bound",
+          "Gap upper limit",
           d.covered_bound
-            ? pct(d.subtotal - d.covered_bound, d.covered_bound)
+            ? (
+                Math.ceil(
+                  (10000 * (d.subtotal - d.covered_bound)) / d.covered_bound,
+                ) / 100
+              ).toFixed(2) + "%"
             : "Unknown",
         ],
         ["Priced / eligible", d.priced + " / " + d.eligible],
         ["Scope gate", "Physical site date"],
         ["Status", d.label],
-      ])}<p>The bound relaxes shared resource limits. Only the same priced aircraft enter this comparison.</p></section>
+      ])}<p>The bound is a cost floor obtained by relaxing shared resource limits. Only the same priced aircraft enter this comparison. The gap can be smaller, including zero.</p></section>
       <section class="evPanel evPad"><h2>Shift constraints</h2>${facts([
         ["Protected SOIs", d.protected],
         ["Special certificate holders", d.specialists],
@@ -587,6 +619,7 @@ const fleetView = (() => {
       `<div class="evDetail">
       <h3>Read one cutoff at a time</h3><p>The Eastern experiment has seven consecutive shifts. Overnight starts at 22:00 and earns next-day reporting credit. Planning uses the local date at the instant work is frozen.</p>
       <h3>Follow the fleet total</h3><p>Compare lower and higher penalties together. Select an aircraft to see both finishes, its 744 history and its penalty tiers. An unknown total remains unknown even when the priced subtotal falls.</p>
+      <h3>Compare two plans</h3><p>On Aircraft, change Compare with to see which releases moved and how their penalties changed. The board and selected cost stay fixed. Capacity search tests orders for the shared workforce and then verifies each actual schedule across the full fleet.</p>
       <h3>Check delay exposure</h3><p>Choose 8h delay exposure under Aircraft to price a slip in one release or handoff. Each row is a separate scenario. To review current work, open an aircraft and choose Limited slack. Use the Work list to check Protected and Unknown slack separately.</p>
       <h3>Find an assignment</h3><p>Open the verified lead board to see the frozen SOIs, appointments, assigned crews and protections. In the work list, future bookings are provisional. Use the slash key to search.</p>
       <h3>Check the evidence</h3><p>Review the matched methods, projection changes, crew opportunities and timing under Evidence. The other role views use a separate UTC exercise.</p>
@@ -673,6 +706,7 @@ const fleetView = (() => {
   document.addEventListener("change", (e) => {
     if (e.target.id === "evCut") {
       scene = e.target.value;
+      reference = "baseline";
       reset();
       view = "planes";
       chat = [];
@@ -682,6 +716,11 @@ const fleetView = (() => {
       url.searchParams.set("cut", scene);
       history.replaceState(null, "", url);
       render();
+    }
+    if (e.target.id === "evReference") {
+      reference = e.target.value;
+      paint();
+      $("#evReference").focus({ preventScroll: true });
     }
     if (e.target.id === "evAircraftFilter") {
       planeFilter = e.target.value;

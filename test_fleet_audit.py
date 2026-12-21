@@ -18,7 +18,9 @@ class AcceptanceTests(unittest.TestCase):
     def test_receipt(self):
         report = audit(self.original)
         self.assertEqual(report["jobs"], 50000)
-        self.assertEqual(set(report["paths"]), {"baseline", "delay", "search"})
+        self.assertEqual(
+            set(report["paths"]), {"baseline", "delay", "search", "capacity"}
+        )
 
     def test_false_economics(self):
         for field, datum in (
@@ -82,7 +84,11 @@ class AcceptanceTests(unittest.TestCase):
             if what == "elapsed":
                 third["trials"][0]["seconds"] = 901
             if what == "partial":
-                doc["rows"][6]["paired"]["economics"]["total_change"] = 0
+                next(
+                    r
+                    for r in doc["rows"]
+                    if r["scene"] == "busy" and r["method"] == "search"
+                )["paired"]["economics"]["total_change"] = 0
             if what == "incomplete":
                 doc["rows"].pop()
             if what == "verify":
@@ -90,6 +96,46 @@ class AcceptanceTests(unittest.TestCase):
             if what == "selection":
                 third["selected"] = "unchecked"
             with self.subTest(what=what), self.assertRaises(ValueError):
+                audit(doc)
+
+    def test_capacity_cannot_promote_a_surrogate_or_skip_control(self):
+        for mutation in (
+            "bound",
+            "unproved",
+            "offset",
+            "mask",
+            "earlier",
+            "order",
+            "skip",
+            "duplicate",
+            "budget",
+        ):
+            doc = deepcopy(self.original)
+            row = next(
+                r
+                for r in doc["rows"]
+                if r["method"] == "capacity" and r["scene"] == "busy"
+            )
+            ranks = [t["details"] for t in row["trials"] if t["decision"] == "ranking"]
+            if mutation == "bound":
+                ranks[1]["covered_bound"] = ranks[1]["objective"]
+            if mutation == "unproved":
+                ranks[0]["model_status"] = "LIMIT"
+            if mutation == "offset":
+                ranks[0]["offset"] = 2
+            if mutation == "mask":
+                ranks[0]["covered_names"] = row["known_priced"][:-1]
+            if mutation == "earlier":
+                row["trials"][2]["details"]["order"].reverse()
+            if mutation == "order":
+                ranks[0]["order"].reverse()
+            if mutation == "skip":
+                row["trials"].pop()
+            if mutation == "duplicate":
+                row["trials"].append(row["trials"][-3])
+            if mutation == "budget":
+                ranks[0]["subset_states"] = 30001
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 audit(doc)
 
     def test_price_masks_are_identities(self):
