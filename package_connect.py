@@ -35,7 +35,7 @@ forward_impact forward_projection forward_quality forward_release forward_risk
 forward_solver forward_source forward_supply forward_verify hosted inspection_catalog
 inspection_demo inspection_events inspection_view inspections knowledge management model
 operations planner reference_view refresh replay_graph run_times sensitivity shift_calendar
-shift_cycle verify workforce workload worklog workspace
+shift_cycle verify whole_soi workforce workload worklog workspace
 """.split()
 WEB = """
 analytics.css analytics.html analytics.js app.js economics.css economics.js

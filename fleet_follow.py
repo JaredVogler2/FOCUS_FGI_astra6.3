@@ -20,6 +20,7 @@ from refresh import Store
 from shift_cycle import Frozen, compare, grade, track
 from replay_graph import ReadGraph, cached
 from verify import verify
+from whole_soi import check_schedule
 
 
 @dataclass(frozen=True)
@@ -37,6 +38,7 @@ class Context:
 
 def index(c, p, frozen, materials=(), *, conditional=frozenset()):
     """Index actual edges, including prerequisites outside the dispatch boundary."""
+    check_schedule(c, p)
     children = defaultdict(list)
     visible = {r.aircraft for r in c.rows if r.status == "in_scope"}
     bookings = {b.key: b for b in p.work}

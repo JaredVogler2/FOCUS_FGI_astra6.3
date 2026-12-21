@@ -13,6 +13,8 @@ The root opens the Eastern heavy-shift example. The primary navigation also open
 |`/?cut=late&view=parts#outlook`|Jan 10 supplier revision, a separate overdue part and an unpriced aircraft|
 |`/?cut=removal&view=parts#outlook`|Actual arrivals and the unchanged history of the earlier estimates|
 |`/?cut=busy&view=tracker#outlook`|Open commitments throughout the shift. Compare the last few minutes with the opening ECDs.|
+|`/?cut=busy&view=blockers#outlook`|Switch to the open shift, log a reason and see who still needs to respond. Use the two engineering queues for a missing link and Fulfillment for a part or search. Try an export.|
+|`/?cut=busy&view=training#outlook`|Find a scarce credential and inspect eligible training candidates and affected jobs. Training recommendations confer no qualification.|
 |`/?cut=recovery&view=results#outlook`|Shift, day or inclusive-range results by reporting unit|
 |`/#overview` and `/#mechanic`|UTC role exercise with synthetic engineering feedback and a handoff|
 |`/customer`|The narrower customer lookahead. Only its public projection is requested.|
@@ -38,6 +40,8 @@ An empty hosted tab starts without downloading two blank logs. A returning tab r
 ```sh
 python -S -m unittest -q test_hosted
 ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_hosted.py
+ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_blockers.py --shared
+ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_training.py
 ```
 
 The second command starts a loopback-only instance of the same handler with Vercel-style rewrites. To validate the actual release, run `python check_hosted.py --url https://your-fgi-origin` with the deployed origin. This checks the root, original and applied date, full board identity, preview isolation, customer view, handoff, feedback and reset. Use the deployment's exact Git revision, verify that the selected project is FGI, and retain the prior ready deployment before any later release.

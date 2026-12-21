@@ -7,6 +7,8 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
     currentOpening,
     horizon,
     filter = "",
+    queueMode = "all",
+    teamSearch = "",
     selectedJob = "",
     step = 0,
     pageAt = 0,
@@ -86,6 +88,8 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
       )
     ) {
       sessionStorage.removeItem(storage());
+      teamSearch = "";
+      queueMode = "all";
       filter = "";
       refresh();
     }
@@ -130,6 +134,8 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
     const id = namespace() + ":" + current().plan_id;
     if (id !== horizon) {
       horizon = id;
+      teamSearch = "";
+      queueMode = "all";
       currentOpening = undefined;
       filter = "";
       selectedJob = "";
@@ -143,6 +149,8 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
   function pick(opening, job = "") {
     horizon = namespace() + ":" + current().plan_id;
     currentOpening = opening;
+    teamSearch = "";
+    queueMode = "all";
     selectedJob = job;
     filter = "";
     pageAt = 0;
@@ -231,9 +239,11 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
             (s.scene === data.scene ? " · Open" : " · Closed"),
         ]),
     );
-    const count = live.cases.filter(
-      (x) => x.pending.length || x.status === "Awaiting decision",
-    ).length;
+    const waiting = live.cases.filter((c) => actions(c).length).length;
+    const toggle = data.closed ? data.scene : data.openings.at(-2)?.scene;
+    const m = data.miss_census;
+    const shortcut = (id, label, n) =>
+      `<button id="${id}"><strong>${fmt(n)}</strong>${label}</button>`;
     const relief = r?.adjusted.E || 0;
     const tile = (name, value, sub) =>
       `<div><span>${name}</span><strong>${value}</strong><small>${sub}</small></div>`;
@@ -253,33 +263,50 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
       ),
     };
     if (!Object.hasOwn(options, filter)) filter = "";
+    for (const key of Object.keys(options)) {
+      const n = data.cases.filter((c) => needsAction(c, key)).length;
+      options[key] += " · " + fmt(n) + " waiting";
+    }
     panel.innerHTML = `
       <div class="brTitle"><div><h2>Reasons &amp; review</h2><p>Review cutoff · ${time(data.cutoff)} ET. The opening plan stays frozen.</p></div>
-      <button class="btn primary" id="brReport" ${data.duties.length ? "" : "disabled"}>${ico("flag", 16)} Log reason</button></div>
+      <div class="brOpenActions">
+      ${toggle ? `<button class="btn" id="brSwitch">${data.closed ? "Go to open shift" : "See last close"}</button>` : ""}
+      <button class="btn primary" id="brReport" ${data.duties.length ? "" : "disabled"}>${ico("flag", 16)} Log reason · Shift ${data.openings.find((s) => s.scene === data.opening).shift_number}</button></div></div>
       <div class="brFilters">${choice("Opening shift", "brOpening", openings, data.opening)}
       ${choice("Impacted organization", "brScope", fleetScopeOptions(data.units), data.level + ":" + data.unit)}</div>
-      <div class="brMetrics evPanel">
+      <nav class="brActions evPanel" aria-label="Follow up">
+        ${shortcut("brGoTeam", "Shift reports", data.cases.filter((c) => c.opening === data.opening).length)}
+        ${m ? shortcut("brGoNeeds", "Need a reason", m.needed) + shortcut("brGoSignal", "Signal only", m.signal) : ""}
+        ${shortcut("brGoQueue", "Pending · all shifts", waiting)}
+      </nav>
+      ${
+        r
+          ? `<div class="brMetrics evPanel">
         ${tile("Original score", labelScore(r?.raw.score), r ? "At close" : "After close")}
         ${tile("Adjusted score", labelScore(r?.adjusted.score), r ? "Reviewed target" : "After close")}
         ${tile("Relief", fmt(relief) + " min", "Approved only")}
         ${tile("Earned", r?.raw.P == null ? "—" : fmt(r.raw.P) + " min", "Confirmed output")}
       </div>
-      ${r ? math(r.raw, r.adjusted) : ""}
-      <section class="brCard evPanel" aria-label="Team reason log">
+      ${math(r.raw, r.adjusted)}`
+          : ""
+      }
+      <section class="brCard evPanel" id="brLog" aria-label="Team reason log">
         <div class="brTitle"><h3>Team reason log <span class="count" id="brTotal"></span></h3><button id="brRefresh" class="btn">Refresh log</button></div>
         <p id="brSync">${data.storage === "tab" ? "Synthetic preview · Only this tab can see these entries." : "Mechanics, leads and managers on this local server share this log. It refreshes while idle."} Use synthetic observations only.</p>
         <div class="brFilters">
           ${choice("Reports for", "brRange", { day: "Credited day · " + date(data.openings.find((o) => o.scene === data.opening).credit_date), shift: "Selected opening", all: "All shifts through cutoff" }, logPeriod)}
-          <label>Find a report<input id="brFind" type="search" placeholder="SOI, BEMSID, part or note" maxlength="100"></label>
+          <label>Find a report<input id="brFind" type="search" placeholder="SOI, BEMSID, part or note" maxlength="100" value="${esc(teamSearch)}"></label>
         </div>
         <div id="brTeam" aria-live="polite"></div>
       </section>
       <section class="brCard evPanel" id="brLedger" aria-label="Missed assignments"></section>
       <div class="brColumns">
-      <div class="evPanel brCard"><h3>Review queue <span class="count">${count} pending</span></h3>
-        <p>All openings through this cutoff for the impacted organization.</p>
+      <div id="brQueue" class="evPanel brCard"><h3>Review queue <span class="count" id="brActionCount"></span></h3>
+        <p>All shifts through this cutoff. Pending counts include outstanding predecessor team acknowledgments. A report can need both engineering groups.</p>
         ${choice("Review desk or work owner", "brDesk", options, filter)}
-        <div id="brCases"></div>
+        ${choice("Show", "brQueueMode", { all: "All reports", waiting: "Waiting for action", done: "No action pending" }, queueMode)}
+        <button class="btn" id="brPacket">${ico("download", 16)} Export filtered queue</button>
+        <div id="brCases" aria-live="polite"></div>
       </div>
       <div class="evPanel brCard"><h3>Predecessor signals</h3>
         <p id="brSignal"></p>
@@ -296,8 +323,14 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
       <div class="brFoot"><span>${data.storage === "tab" ? "Synthetic decisions stay in this tab." : "Synthetic decisions stay in the local review log."} No private information.</span>
         <button class="plain" id="brDownload">Export reviews</button>
         ${data.storage === "tab" ? '<button id="brClear" class="plain">Reset this blocker trial</button>' : ""}</div>`;
+    if (toggle)
+      $("#brSwitch").onclick = () => {
+        $("#brOpening").value = toggle;
+        $("#brOpening").dispatchEvent(new Event("change"));
+      };
     $("#brOpening").onchange = (e) => {
       currentOpening = e.target.value;
+      teamSearch = "";
       missGroup = "";
       needSearch = "";
       pageAt = 0;
@@ -312,12 +345,50 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
       filter = e.target.value;
       showCases();
     };
+    $("#brQueueMode").onchange = (e) => {
+      queueMode = e.target.value;
+      showCases();
+    };
+    $("#brPacket").onclick = exportQueue;
+    function jump(selector) {
+      const box = $(selector);
+      box.tabIndex = -1;
+      box.focus({ preventScroll: true });
+      box.scrollIntoView({ block: "start" });
+    }
+    $("#brGoTeam").onclick = () => {
+      $("#brFind").value = teamSearch = "";
+      $("#brRange").value = logPeriod = "shift";
+      showTeam();
+      jump("#brLog");
+    };
+    $("#brGoQueue").onclick = () => {
+      $("#brDesk").value = filter = "";
+      $("#brQueueMode").value = queueMode = "waiting";
+      showCases();
+      jump("#brQueue");
+    };
+    if (m)
+      for (const [button, group] of [
+        ["#brGoNeeds", "needed"],
+        ["#brGoSignal", "signal"],
+      ]) {
+        $(button).onclick = () => {
+          $("#brBucket").value = missGroup = group;
+          $("#brNeedle").value = needSearch = "";
+          showMisses();
+          jump("#brLedger");
+        };
+      }
     $("#brRefresh").onclick = () => refresh();
     $("#brRange").onchange = (e) => {
       logPeriod = e.target.value;
       showTeam();
     };
-    $("#brFind").oninput = () => showTeam();
+    $("#brFind").oninput = (e) => {
+      teamSearch = e.target.value;
+      showTeam();
+    };
     $("#brReport").onclick = () => report("", "", "other");
     $("#brMissing").onclick = () => report();
     $("#brMissing").disabled = !data.duties.length;
@@ -337,7 +408,7 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
         .slice(start, limit)
         .map(
           (item, i) =>
-            `<button class="brIssue" data-row="${start + i}">${format(item)}</button>`,
+            `<button class="brIssue" data-row="${start + i}" ${box.id === "brCases" ? `data-case="${item.id}"` : ""}>${format(item)}</button>`,
         )
         .join("") || '<p class="brBlank">No matching entries.</p>';
     if (rows.length > size) {
@@ -441,23 +512,30 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
     showMisses();
   }
   function showMisses(start = 0) {
-    const rows = live.duties.filter(
-      (d) =>
-        (missGroup === "unresolved"
-          ? d.outcome === "Unresolved"
-          : d.capture && (!missGroup || d.reason_status === missGroup)) &&
-        [d.job, d.soi, d.aircraft, ...d.bemsids]
-          .join(" ")
-          .toLowerCase()
-          .includes(needSearch.trim().toLowerCase()),
-    );
+    const rows = live.duties
+      .filter(
+        (d) =>
+          (missGroup === "unresolved"
+            ? d.outcome === "Unresolved"
+            : d.capture && (!missGroup || d.reason_status === missGroup)) &&
+          [d.job, d.soi, d.aircraft, ...d.bemsids]
+            .join(" ")
+            .toLowerCase()
+            .includes(needSearch.trim().toLowerCase()),
+      )
+      .sort(
+        (a, b) =>
+          Number(b.protected) - Number(a.protected) ||
+          a.start.localeCompare(b.start) ||
+          a.job.localeCompare(b.job),
+      );
     pageRows(
       $("#brMisses"),
       rows,
       (
         d,
       ) => `<span><b>${esc(d.job)} · ${esc(team(d.team))}</b>${badge(why[d.reason_status || "unresolved"], d.reports.length ? "blue" : "orange")}</span>
-      <small>${esc(d.aircraft)} · ${esc(d.bemsids.join(", "))} · ${fmt(d.minutes)} person-min</small>
+      <small>${d.protected ? "Protected · " : ""}${esc(d.aircraft)} · ${esc(d.bemsids.join(", "))} · ${fmt(d.minutes)} person-min</small>
       <small>${d.capture ? esc(d.capture.fact) + " · " + time(d.capture.at) + " ET" : "Check the completion evidence"}</small>
       ${d.delayed.length ? `<small>Check prerequisite · ${esc(d.delayed.map((x) => x.job).join(", "))}</small>` : ""}
       <strong>${d.reports.length ? "Review " + d.reports.map((x) => "#" + x).join(", ") : "Log reason"} →</strong>`,
@@ -468,30 +546,155 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
     );
   }
 
-  function showCases() {
-    const rows = live.cases.filter(
-      (c) =>
-        !filter ||
-        c.routed_to.includes(filter) ||
-        (filter === live.reviewer &&
-          (c.status === "Awaiting decision" || c.resolution)) ||
-        (filter === live.owner_role && c.source?.team) ||
-        (c.source?.team && filter === "team/" + c.source.team),
-    );
-    $("#brCases").innerHTML =
-      rows
-        .map(
-          (c) => `<button class="brIssue" data-case="${c.id}">
-      <span><b>#${c.id} · ${esc(live.labels[c.cause])}</b>${badge(c.status, c.status === "Approved" ? "green" : c.status === "Declined" ? "red" : "blue")}</span>
+  function actions(c) {
+    const pending = [...c.pending];
+    if (c.status === "Awaiting decision") pending.push(live.reviewer);
+    if (c.source?.team && !c.seen) pending.push(live.owner_role);
+    return pending;
+  }
+  function needsAction(c, desk) {
+    const open = actions(c);
+    if (!desk) return open.length > 0;
+    if (desk.startsWith("team/"))
+      return (
+        desk === "team/" + c.source?.team && open.includes(live.owner_role)
+      );
+    return open.includes(desk);
+  }
+  function inDesk(c) {
+    if (!filter) return true;
+    if (filter === live.owner_role) return !!c.source?.team;
+    if (filter === live.reviewer)
+      return c.status === "Awaiting decision" || !!c.resolution;
+    if (filter.startsWith("team/")) return filter === "team/" + c.source?.team;
+    return c.routed_to.includes(filter);
+  }
+  function queueRows() {
+    const scoped = live.cases.filter(inDesk);
+    const waiting = scoped.filter((c) => needsAction(c, filter));
+    const done = scoped.filter((c) => !needsAction(c, filter));
+    // Work outstanding requests oldest first. Keep history in reverse order.
+    waiting.reverse();
+    return {
+      waiting: waiting.length,
+      rows:
+        queueMode === "waiting"
+          ? waiting
+          : queueMode === "done"
+            ? done
+            : [...waiting, ...done],
+    };
+  }
+  function showCases(start = 0) {
+    const { rows, waiting } = queueRows();
+    const box = $("#brCases");
+    $("#brActionCount").textContent = fmt(waiting) + " pending";
+    $("#brPacket").disabled = !rows.length;
+    if (!rows.length) {
+      box.innerHTML = '<p class="brBlank">No reports in this queue.</p>';
+      return;
+    }
+    pageRows(
+      box,
+      rows,
+      (c) => {
+        const pending = actions(c);
+        return `<span><b>#${c.id} · ${esc(live.labels[c.cause])}</b>${badge(c.status, c.status === "Approved" ? "green" : c.status === "Declined" ? "red" : "blue")}</span>
       <strong>${esc(c.job)} · ${esc(team(c.affected.team))}</strong>
-      <small>${esc(c.reference || "No reference")} · ${esc(c.opening)} · ${fmt(c.minutes)} min</small>
-      <small>${esc(c.pending.length ? "Waiting for " + c.pending.join(" and ") : c.reason || c.status)}</small>
-      ${c.source ? `<small>Work owner · ${esc(target(c.source))}</small>` : ""}
-    </button>`,
-        )
-        .join("") || '<p class="brBlank">No reports in this queue.</p>';
-    for (const b of $("#brCases").querySelectorAll("button"))
-      b.onclick = () => thread(+b.dataset.case);
+      <small>${esc(c.reference || "No reference")} · ${date(c.credit_date)} · Shift ${c.shift_number} · ${fmt(c.minutes)} min</small>
+      <small>${esc(pending.length ? "Waiting for " + pending.join(" and ") : c.reason || c.status)}</small>
+      ${c.source ? `<small>Work owner · ${esc(target(c.source))}</small>` : ""}`;
+      },
+      (c) => thread(c.id),
+      start,
+      showCases,
+    );
+  }
+
+  function exportQueue() {
+    const { rows } = queueRows();
+    if (!rows.length) return;
+    // Force user-supplied text and zero-padded source labels to stay literal
+    // when opened in a spreadsheet. The JSON export preserves exact inputs.
+    const literal = (value) =>
+      typeof value === "string" && /^(?:\s*[=+@-]|0\d)/.test(value)
+        ? "'" + value
+        : value;
+    const header = [
+      "Timeline",
+      "Review cutoff",
+      "Policy",
+      "Visible version",
+      "Desk filter",
+      "Queue filter",
+      "Report",
+      "Opening plan",
+      "Credited day",
+      "Shift",
+      "Aircraft",
+      "Line",
+      "SOI",
+      "Job key",
+      "Team",
+      "Superintendent",
+      "MBU",
+      "Observed UTC",
+      "Reported as",
+      "Reported by",
+      "Reason",
+      "Note",
+      "Predecessor SOI or reference",
+      "Release observation",
+      "Upstream team",
+      "Upstream acknowledgment",
+      "Routed to",
+      "Waiting for",
+      "Feedback only",
+      "Status",
+      "Outcome",
+      "Verified relief minutes",
+    ];
+    const records = rows.map((c) => {
+      const first = c.history[0];
+      return [
+        live.timeline,
+        live.cutoff,
+        live.policy,
+        live.version,
+        filter || "All reviewers",
+        queueMode,
+        c.id,
+        c.plan,
+        c.credit_date,
+        c.shift_number,
+        c.affected.aircraft,
+        c.line,
+        c.soi,
+        c.job,
+        c.affected.team,
+        c.affected.superintendent,
+        c.affected.mbu,
+        c.observed_at,
+        first.by,
+        first.person,
+        live.labels[c.cause],
+        first.note,
+        c.reference,
+        first.release && live.release_checks[first.release],
+        c.source?.team,
+        c.source?.team ? (c.seen ? "Acknowledged" : "Pending") : null,
+        c.routed_to.join(" | "),
+        actions(c).join(" | "),
+        live.feedback_only[c.cause] ? "Yes" : "No",
+        c.status,
+        c.outcome,
+        c.relieved,
+      ].map(literal);
+    });
+    saveCsv(
+      [header, ...records],
+      "review-queue-" + live.timeline + "-" + live.scene,
+    );
   }
 
   function discover() {
@@ -548,7 +751,7 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
       "Log a reason",
       `<form id="brNew" class="brForm">
       <p>${esc($("#brOpening").selectedOptions[0].textContent)} · Original work list</p>
-      <label>Find a frozen SOI<input type="search" id="brSearch" autocomplete="off" placeholder="Filter by SOI or aircraft"></label>
+      <label>Find a frozen SOI<input type="search" id="brSearch" autocomplete="off" placeholder="SOI, aircraft or BEMSID"></label>
       ${choice("Impacted SOI", "brJob", choices, initial)}
       <p id="brTask"></p>
       ${choice("What blocked the work?", "brCause", live.labels, predecessor ? "delay" : initialCause)}
@@ -624,9 +827,14 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
       const needle = e.target.value.trim().toLowerCase();
       const selected = $("#brJob").value;
       const visible = Object.fromEntries(
-        Object.entries(choices).filter(([job, label]) =>
-          label.toLowerCase().includes(needle),
-        ),
+        live.duties
+          .filter((d) =>
+            [d.job, d.soi, d.aircraft, team(d.team), ...d.bemsids]
+              .join(" ")
+              .toLowerCase()
+              .includes(needle),
+          )
+          .map((d) => [d.job, choices[d.job]]),
       );
       $("#brJob").innerHTML = opts(visible, selected);
       if (selected !== $("#brJob").value) {
@@ -712,7 +920,7 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
       .join("");
     const decision = desks.length
       ? `<form id="brRespond" class="brForm">
-       ${choice("Respond as", "brDeskRole", map(desks), desks[0])}
+       ${choice("Respond as", "brDeskRole", map(desks), desks.includes(filter) ? filter : filter.startsWith("team/") && desks.includes(live.owner_role) ? live.owner_role : desks[0])}
        <label>Decision<select id="brDecision"></select></label>
        <div id="brProof" hidden>${choice("What does the release evidence show?", "brCheck", live.release_checks, "unknown")}</div>
        <p id="brPolicy"></p>
@@ -805,6 +1013,8 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
       if (current() !== d || !panel.isConnected || step !== id) return;
       if (event.action === "report") {
         filter = "";
+        queueMode = "all";
+        teamSearch = "";
         logPeriod = "day";
       }
       render(panel, info);

@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import ExitStack
+import csv
 from http.server import ThreadingHTTPServer
 import json
 import os
@@ -76,6 +77,13 @@ def exercise(browser, engine, width, url, duty, prior, signal):
         tap("#brRespond button")
         expect(loc(".brEvent")).to_have_count(count + 1, timeout=25000)
 
+    def report_csv():
+        with page.expect_download() as download:
+            tap("#brPacket")
+        assert download.value.suggested_filename.startswith("synthetic-review-queue-")
+        with download.value.path().open(encoding="utf-8", newline="") as saved:
+            return list(csv.DictReader(saved))
+
     def close():
         tap('#drawer [aria-label="Close panel"]')
         expect(loc("#drawer")).not_to_be_visible()
@@ -83,8 +91,26 @@ def exercise(browser, engine, width, url, duty, prior, signal):
     try:
         page.goto(url + "/?cut=busy&view=blockers#outlook")
         expect(loc("#brOpening")).to_have_value("quiet", timeout=30000)
+        expect(loc("#brSync")).to_contain_text("Only this tab")
         expect(loc("#brCases")).to_contain_text("No reports")
+        expect(loc("#brPacket")).to_be_disabled()
+        tap("#brSwitch")
+        expect(loc("#brOpening")).to_have_value("busy")
+        expect(loc("#brSwitch")).to_contain_text("See last close")
+        expect(loc("#brGoNeeds")).to_have_count(0)
+        inspect("active")
+        tap("#brReport")
+        expect(loc("#brNew")).to_contain_text("Open")
+        close()
+        tap("#brSwitch")
+        expect(loc("#brOpening")).to_have_value("quiet")
         expect(loc("#brDiscover [data-index]").first).to_be_visible()
+        tap("#brGoNeeds")
+        expect(loc("#brBucket")).to_have_value("needed")
+        expect(loc("#brMisses")).to_contain_text("Needs a reason")
+        tap("#brGoSignal")
+        expect(loc("#brBucket")).to_have_value("signal")
+        expect(loc("#brMisses")).to_contain_text("Signal only")
         tap("#brDiscover [data-index]")
         expect(loc("#brCause")).to_have_value("delay")
         close()
@@ -94,6 +120,8 @@ def exercise(browser, engine, width, url, duty, prior, signal):
         loc("#brNeedle").fill(signal["job"])
         expect(loc("#brMisses")).to_contain_text(signal["delayed"][0]["job"])
         tap("#brMissing")
+        loc("#brSearch").fill(duty["bemsids"][0])
+        expect(loc("#brJob option[value='" + duty["job"] + "']")).to_have_count(1)
         loc("#brSearch").fill(duty["job"])
         loc("#brJob").select_option(duty["job"])
         loc("#brRef").fill(prior["job"])
@@ -115,6 +143,29 @@ def exercise(browser, engine, width, url, duty, prior, signal):
         expect(loc("#brDeskRole")).to_have_value(second)
         inspect("desk")
         close()
+        tap("#brGoQueue")
+        expect(loc("#brQueueMode")).to_have_value("waiting")
+        loc("#brDesk").select_option(first)
+        expect(loc("#brActionCount")).to_have_text("0 pending")
+        expect(loc("#brPacket")).to_be_disabled()
+        loc("#brDesk").select_option(second)
+        expect(loc("#brActionCount")).to_have_text("1 pending")
+        (missing,) = report_csv()
+        assert missing["Desk filter"] == second and missing["Waiting for"] == second
+        assert (
+            missing["Job key"] == duty["job"]
+            and missing["Predecessor SOI or reference"] == prior["job"]
+        )
+        assert (
+            missing["Feedback only"] == "Yes"
+            and missing["Verified relief minutes"] == "0"
+        )
+        assert missing["Upstream acknowledgment"] == "Acknowledged"
+        assert missing["Release observation"] == "Partial release"
+        assert missing["Routed to"] == " | ".join((first, second))
+        assert missing["Note"] == "A newly observed gap <synthetic>"
+        inspect("waiting")
+        loc("#brQueueMode").select_option("all")
         for group in (first, second, "team/" + prior["team"]):
             loc("#brDesk").select_option(group)
             expect(loc("#brCases .brIssue")).to_have_count(1)
@@ -127,7 +178,13 @@ def exercise(browser, engine, width, url, duty, prior, signal):
         expect(loc("#brTeam")).to_contain_text("A newly observed gap <synthetic>")
         expect(loc("#brTeam")).to_contain_text("Partial release")
         expect(loc("#brTeam")).to_contain_text(duty["bemsids"][0])
+        tap("#brGoTeam")
+        expect(loc("#brRange")).to_have_value("shift")
         loc("#brFind").fill("nothing-here")
+        expect(loc("#brTeam")).to_contain_text("No matching entries")
+        tap("#brRefresh")
+        expect(loc("#brView")).not_to_have_attribute("aria-busy", "true")
+        expect(loc("#brFind")).to_have_value("nothing-here")
         expect(loc("#brTeam")).to_contain_text("No matching entries")
         loc("#brFind").fill("")
         tap("#brDiscover [data-index]")
@@ -179,7 +236,7 @@ def exercise(browser, engine, width, url, duty, prior, signal):
             loc("#brBy").select_option(role)
             expect(loc("#brPerson")).to_have_count(0)
             expect(loc("#brRoute")).to_contain_text("Fulfillment")
-            loc("#brNote").fill("Team reported " + kind)
+            loc("#brNote").fill("=Team reported " + kind)
             tap("#brNew button")
             expect(loc(".brThread")).to_contain_text(
                 "Team reported " + kind, timeout=20000
@@ -190,8 +247,49 @@ def exercise(browser, engine, width, url, duty, prior, signal):
         loc("#brDesk").select_option("Fulfillment")
         expect(loc("#brCases .brIssue")).to_have_count(2)
         expect(loc("#brTeam")).to_contain_text("Team reported search")
+        loc("#brQueueMode").select_option("waiting")
+        expect(loc("#brCases .brIssue")).to_have_count(0)
+        loc("#brQueueMode").select_option("done")
+        packet = report_csv()
+        assert len(packet) == 2 and {r["Reason"] for r in packet} == {
+            "Missing part or kit",
+            "Time spent searching",
+        }
+        assert all(
+            r["Routed to"] == "Fulfillment"
+            and not r["Waiting for"]
+            and r["Note"].startswith("'=Team reported")
+            and r["Verified relief minutes"] == "0"
+            for r in packet
+        )
         expect(loc(".brMetrics>div").nth(2)).to_contain_text("0 min")
         inspect("fulfillment")
+        if width == 390:
+            for serial in range(4):
+                tap("#brReport")
+                loc("#brCause").select_option("material")
+                loc("#brRef").fill(f"000{serial}")
+                loc("#brNote").fill("Synthetic part reference")
+                tap("#brNew button")
+                expect(loc(".brThread")).to_contain_text(
+                    "Synthetic part reference", timeout=20000
+                )
+                close()
+            loc("#brDesk").select_option("Fulfillment")
+            expect(loc("#brCases [data-case]")).to_have_count(5)
+            expect(loc("#brActionCount")).to_have_text("4 pending")
+            tap('#brCases [data-step="1"]')
+            expect(loc("#brCases [data-case]")).to_have_count(1)
+            packet = report_csv()
+            assert len(packet) == 6 and len({row["Report"] for row in packet}) == 6
+            assert [row["Predecessor SOI or reference"] for row in packet[:4]] == [
+                f"'000{i}" for i in range(4)
+            ]
+            loc("#brQueueMode").select_option("waiting")
+            waiting = report_csv()
+            assert len(waiting) == 4 and all(
+                r["Waiting for"] == "Fulfillment" for r in waiting
+            )
         loc("#evCut").select_option("quiet")
         expect(loc("#brCases")).to_contain_text("No reports", timeout=25000)
         inspect("past")
@@ -297,12 +395,17 @@ def main():
     options = parser.add_mutually_exclusive_group()
     options.add_argument("--pilot", type=Path)
     options.add_argument("--connect", action="store_true")
+    options.add_argument(
+        "--url", help="URL of a synthetic hosted review with tab-only storage"
+    )
     parser.add_argument(
         "--shared",
         action="store_true",
         help="Test a local SQLite server with three independent browsers",
     )
     args = parser.parse_args()
+    if args.url and args.shared:
+        parser.error("Use --shared for the local SQLite exercise only")
     with ExitStack() as stack:
         if args.pilot:
             from experiments.outlook_pilot import pilot
@@ -311,27 +414,33 @@ def main():
                 patch.object(forward_release, "replay", return_value=pilot(args.pilot))
             )
         duty, prior, signal = example(forward_release.replay())
-        if args.connect:
-            import connect_review
-
-            mount = "/content/demo-fgi"
-            server = stack.enter_context(connect_review.serve(port=0, prefix=mount))
+        if args.url:
+            url = args.url.rstrip("/")
         else:
-            mount = ""
-            server = stack.enter_context(
-                ThreadingHTTPServer(("127.0.0.1", 0), Rewritten)
-            )
-        thread = Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        stack.callback(thread.join)
-        stack.callback(server.shutdown)
-        url = f"http://127.0.0.1:{server.server_port}{mount}"
+            if args.connect:
+                import connect_review
+
+                mount = "/content/demo-fgi"
+                server = stack.enter_context(connect_review.serve(port=0, prefix=mount))
+            else:
+                mount = ""
+                server = stack.enter_context(
+                    ThreadingHTTPServer(("127.0.0.1", 0), Rewritten)
+                )
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            stack.callback(thread.join)
+            stack.callback(server.shutdown)
+            url = f"http://127.0.0.1:{server.server_port}{mount}"
         pw = stack.enter_context(sync_playwright())
         for engine in os.getenv("ENGINES", "chromium").split(","):
             exe = os.getenv(
                 engine.upper(), "/usr/bin/chromium" if engine == "chromium" else None
             )
-            with getattr(pw, engine).launch(executable_path=exe) as browser:
+            proxy = os.getenv("HTTPS_PROXY") if url.startswith("https://") else None
+            with getattr(pw, engine).launch(
+                executable_path=exe, proxy={"server": proxy} if proxy else None
+            ) as browser:
                 if args.shared:
                     shared(browser, engine, None)
                 for width in map(

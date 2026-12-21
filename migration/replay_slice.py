@@ -19,6 +19,7 @@ from migration.kit.prove_history import query
 from model import Case, Edge, Holding, Job, Person, Rule, Slot
 from shift_calendar import credit
 from verify import check
+from whole_soi import check_links, check_schedule
 
 SITE = "America/New_York"
 NIGHT = minute("2031-01-01T22:00-05:00")
@@ -284,7 +285,12 @@ def read(db, cut):
 
 def replay(db, cut):
     case, material, index = read(db, cut)
-    return schedule(case, "baseline", material=material, index=index)
+    check_links(case)
+    outcome = schedule(case, "baseline", material=material, index=index)
+    checked = outcome.checked
+    check_schedule(checked.projection.physical, checked.firm)
+    check_schedule(checked.projection.expected, checked.forecast)
+    return outcome
 
 
 def dispatch(checked):

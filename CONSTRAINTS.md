@@ -17,7 +17,7 @@ All booking rules below are independently reconstructed by `verify.verify` after
 |G04 conservation|eligible, verify, verify_inspections|readback, corruptions, conservation_throughout_the_four_shifts|Separate real SOIs, conditional CI person-minutes and inspection duties. No arbitrary task splitting|
 |G05 duration|Job.minutes, Ledger.book|crew, calendar|Normalized demand only|
 |G06 rework|normalize, inspection_events.replay, inspections.prepare|completed_and_cancelled_never_create_fresh_estimates, zero_findings_and_overrun, real_work_replaces_once_and_inherits_no_placeholder_staff|Exact synthetic bindings only. CI effort assumptions have no historical calibration|
-|G07 precedence|respects, decode, Log.append|graph, concurrent_and_signed, precedence_proposals|Feedback proposals are advisory. No automatic template edits|
+|G07 precedence|respects, decode, whole_soi, Log.append|graph, concurrent_and_signed, test_whole_soi, precedence_proposals|Full SOI completion on finish prerequisites in FGI. Reject negative FS offsets at FGI intake. Feedback never edits the network|
 |G08 concurrency|respects|concurrent_and_signed, graph|Require explicit SAME, OVERLAP or AFTER|
 |G09 repair|Job.parents, decode, inspections.prepare|graph, rework_release, acceptance_before_completion_and_separate_appointment_credit|CI uses exact baseline links, explicit starts, issue and resolution events and finish gates. Other repairs require explicit edges|
 |G10 calendar|Slot.allowed, decode, shift_calendar.credit and window|calendar, sunday_wednesday_and_boundaries, dst_changes_elapsed_time_only, adjacent_rosters|Local credit at 22:00 for next day. Dispatch uses the physical opening and explicit duty windows. No raw calendar intake|

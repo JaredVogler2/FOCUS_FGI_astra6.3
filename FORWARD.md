@@ -13,6 +13,14 @@ Open [Parts in the fleet plan](http://127.0.0.1:3000/?cut=busy&view=parts#outloo
 
 All dates in the example are in 2031. **Supply risk** gives the lead time by which a capped booking needs the part ahead of the supplier. If the original date holds, even an instantaneous job cannot let that aircraft finish before arrival plus any mandatory milestone lag. The card prices that floor with the aircraft's configured synthetic curve relative to its projected finish. A zero floor leaves room for other delay. An unknown finish or tariff leaves the increase unknown. Never add these warnings across parts, or treat them as measured fleet savings. The diagnostic has no effect on sequencing.
 
+## Full SOI completion
+
+An FGI finish prerequisite must finish before the successor starts, including any required wait. The schedule uses the entire modeled duration or an as-known full completion. A mechanic’s partial-operation note stays in the reason log. It cannot release work. Check actual completion again before starting execution.
+
+The normalized entry points `fleet_plan.plan` and `fleet_plan.recommend` reject negative finish-to-start lags up front. `whole_soi.check_schedule` checks the resulting times in the forecast, physical subset and graph used for drill-downs. The generic relation tests retain signed offsets to exercise inherited constraints. Use the FGI entry points for a private adapter. Preserve separately authorized concurrent work, such as an inspection witness. Do not translate an early-release note into a concurrency edge.
+
+For an additional check on all six methods and every archived cutoff run `python -S check_finish_links.py evidence evidence/forward`. After reproducing either matched experiment locally, pass its individual suite directories and the refresh directory instead. This verifies the forecast and then isolates the assignments and inspection appointments actually present on dispatch. A prerequisite omitted from the frozen list cannot be supplied by a conditional forecast. Counts represent individual plan observations and can include repeated work across experiments.
+
 ## As-of contract
 
 The synthetic adapter reads revision history from the local source. It has no live ETRAC connection or writeback. A minimal example at the first cutoff is
