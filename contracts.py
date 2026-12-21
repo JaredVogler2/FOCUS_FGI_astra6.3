@@ -1888,7 +1888,9 @@ def describe(paths):
         "reviews": record(ticket=count, version=count, state=identifier),
         "handoffs": record(version=count, state=identifier),
     }
-    posts["ask"]["properties"]["section"] = {"enum": ["training", "blockers"]}
+    posts["ask"]["properties"]["section"] = {
+        "enum": ["training", "blockers", "inspections"]
+    }
     posts["ask"]["properties"]["study_revision"] = digest | {
         "description": "Present on method-selection answers. Match revision from the corresponding fleet study before combining evidence."
     }

@@ -190,6 +190,32 @@ def fleet_study(
 
 
 @mcp.tool(annotations=read, structured_output=True)
+def fleet_inspections(
+    scene: Scene = "busy",
+    aircraft: str = "",
+    line: str = "",
+    soi: str = "",
+    key: str = "",
+    level: Literal["team", "superintendent", "mbu", "fgi"] = "fgi",
+    unit: str = "",
+    timeline: Timeline = "outlook",
+) -> dict[str, Any]:
+    """Internal Quality evidence for one measured cutoff. Filter by exact aircraft, zero-padded line, repeating SOI or unique job or finding key. Only firm appointments belong to the shift. For the smaller role exercise use customer_inspections."""
+    from fleet_inspection import select_checks
+
+    return select_checks(
+        measured(timeline),
+        scene,
+        aircraft=aircraft,
+        line=line,
+        soi=soi,
+        key=key,
+        level=level,
+        unit=unit,
+    )
+
+
+@mcp.tool(annotations=read, structured_output=True)
 def fleet_training(
     scene: Scene = "busy",
     window: Literal["shift", "day", "week"] = "day",

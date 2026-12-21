@@ -32,6 +32,7 @@ async def check():
             "fleet_tracker",
             "fleet_runtime",
             "fleet_training",
+            "fleet_inspections",
             "fleet_performance",
             "fleet_job",
         }
@@ -226,6 +227,27 @@ async def check():
         assert {r["job"] for r in assembly["items"]} == {
             r["job"] for r in tracking["items"] if r["team"] == "work"
         }
+        ledger = await tool("fleet_inspections", scene="busy", soi="CHECK-01")
+        assert ledger["plan_id"] == firm["plan_id"]
+        assert {r["line"] for r in ledger["checks"]} == {"0006", "0021"}
+        detail = await tool("fleet_inspections", scene="busy", key="A06-CI-00")
+        (check,) = detail["checks"]
+        assert check["remaining"] == 18 and check["outstanding"] == 12
+        assert (
+            not check["can_validate"] and check["revalidation"]["status"] == "forecast"
+        )
+        reduced = await tool(
+            "fleet_inspections",
+            scene="removal",
+            line="0006",
+            soi="CHECK-01",
+            timeline="control",
+        )
+        (check,) = reduced["checks"]
+        assert (
+            check["remaining"] == 0 and check["outstanding"] == 7 and check["writeup"]
+        )
+        assert not check["can_validate"]
         courses = await tool("fleet_training", scene="busy", window="day")
         assert courses["complete_cost"] and len(courses["packages"]) <= 5
         person = courses["packages"][0]["paths"][0]

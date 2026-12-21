@@ -91,6 +91,49 @@ class VisitTests(unittest.TestCase):
                         self.assertFalse(tag["committed"])
                     self.assertEqual(tag["committed"], tag["job"] in ctx.commitments)
 
+    def test_ask_checks_the_exact_cutoff_line_and_event(self):
+        from fleet_explain import query
+        from fleet_inspection import select_checks
+
+        payload = query("Fleet replay busy customer inspections", "")
+        self.assertEqual(payload["section"], "inspections")
+        self.assertEqual(payload["plan_id"], replay().row("busy")["plan_id"])
+        self.assertIn("18 baseline inspections", payload["answer"])
+        self.assertIn("multiple lines", query("CHECK-01", "economics:busy")["answer"])
+        check = query("Revalidation on line 0006 CHECK-01", payload["context"])
+        self.assertEqual(check["links"], ["A06"])
+        self.assertEqual(check["jobs"][0], "A06-0000")
+        self.assertIn("12 issued, 12 open, 18 reserved", check["answer"])
+        self.assertIn("not yet eligible", check["answer"])
+        self.assertIn("forecast only", check["answer"])
+        for k in ("0007", "006", "6"):
+            absent = query(f"Line {k} CHECK-01", payload["context"])
+            self.assertIn("No matching", absent["answer"])
+            self.assertFalse(absent["jobs"])
+        self.assertFalse(
+            select_checks(replay(), "busy", key="A06-CI-00", line="0021")["checks"]
+        )
+        self.assertIn(
+            "No matching", query("CI tag A06-CI-00", "economics:quiet")["answer"]
+        )
+        tag = query("CI tag A06-CI-00", "economics:busy")
+        self.assertIn("A06-CI-00 open", tag["answer"])
+        self.assertIn("A06-CI-00", tag["jobs"])
+        done = query("CI tag A06-CI-00", "economics:removal")
+        self.assertIn("12 issued, 7 open, 0 reserved", done["answer"])
+        self.assertNotIn("A06-CI-00", done["jobs"])
+        self.assertIn("resolved", done["answer"])
+        self.assertIn(
+            "Eligible for revalidation",
+            query("A06 CHECK-01", "economics:fallback")["answer"],
+        )
+        self.assertIn(
+            "completion remains separate",
+            query("A06 CHECK-01", "economics:recovery")["answer"],
+        )
+        with self.assertRaisesRegex(ValueError, "Choose one"):
+            query("Customer inspections A06 and A21", "economics:busy")
+
     def test_control(self):
         self.reconcile(replay(), "economics")
 

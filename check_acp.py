@@ -50,6 +50,14 @@ async def check():
                     ("Fleet plan busy scarce certifications", "no qualified backup"),
                     ("Fleet plan busy valid excuses", "Fulfillment"),
                     (
+                        "Fleet plan busy customer inspections A06 CHECK-01",
+                        "12 issued, 12 open, 18 reserved",
+                    ),
+                    (
+                        "Fleet replay removal revalidation line 0006 CHECK-01",
+                        "12 issued, 7 open, 0 reserved",
+                    ),
+                    (
                         "Fleet plan busy which jobs depend on the valve?",
                         "A29 · open review",
                     ),

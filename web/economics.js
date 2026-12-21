@@ -949,7 +949,7 @@ const fleetView = (() => {
       "Ask FOCUS",
       `<p class="muted">${cuts[scene]} · ${time(data.cutoff)} ET · Synthetic fleet · Answers cover all teams</p>
       <div id="conversation"></div>
-      <div class="suggestions">${[...(ahead() ? ["Which ECD was capped?", "Which jobs depend on the valve?", "Part updates"] : []), "Run times for this shift", "Why this method?", "Compare fleet costs", "Missing coverage", "Crew preferences", "Training priorities", "Valid excuses", "Delay exposure", "Which part?", "Tracker at minute 360", "Shift close", "Closed results", "How much better?"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
+      <div class="suggestions">${[...(ahead() ? ["Which ECD was capped?", "Which jobs depend on the valve?", "Part updates"] : []), "Run times for this shift", "Why this method?", "Compare fleet costs", "Missing coverage", "Crew preferences", "Training priorities", "Customer inspections", "Valid excuses", "Delay exposure", "Which part?", "Tracker at minute 360", "Shift close", "Closed results", "How much better?"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
       <form id="ask"><div class="row"><input name="question" placeholder="How did A02 change?" required aria-label="Ask about work" maxlength="500"><button class="btn primary" aria-label="Send question">${ico("send")}</button></div><p class="error" role="alert"></p></form>`,
     );
     conversation();
@@ -964,9 +964,11 @@ const fleetView = (() => {
     const section =
       response.section === "training"
         ? button("Review training", "training", "btn")
-        : response.section === "blockers"
-          ? button("Open team reason log", "blockers", "btn")
-          : "";
+        : response.section === "inspections"
+          ? button("Open Quality", "inspections", "btn")
+          : response.section === "blockers"
+            ? button("Open team reason log", "blockers", "btn")
+            : "";
     const jobs = (response.jobs || [])
       .map((k) => follow.link({ job: k }))
       .join("");

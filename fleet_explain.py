@@ -322,7 +322,16 @@ def query(question, context):
 
     match = ID.search(question)
     plane = {a["aircraft"]: a for a in view["aircraft"]}
-    if match:
+    if re.search(
+        r"\b(customer inspections?|inspection visits?|ci (?:rework|tags?|findings?|checks?)|write[- ]?up|revalidat(?:e|ion)|check-\d+)\b",
+        question,
+        re.I,
+    ):
+        from fleet_inspection import explain
+
+        text, links, jobs = explain(model, scene, question)
+        extra["section"] = "inspections"
+    elif match:
         name = match.group(1).upper()
         if name not in plane:
             raise ValueError("Unknown economic replay aircraft")

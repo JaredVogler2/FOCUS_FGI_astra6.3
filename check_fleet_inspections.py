@@ -57,6 +57,21 @@ def exercise(browser, engine, width, url, timeline):
         )
         expect(loc(".fqHeader")).to_contain_text("Jan 2, 06:00 ET")
         expect(loc("#fqScope")).to_have_value("team:qa")
+        loc("#evAsk").click()
+        loc('[data-action="query:Customer inspections"]').click()
+        expect(loc("#conversation")).to_contain_text(
+            "18 baseline inspections", timeout=30000
+        )
+        expect(loc('#conversation [data-action="econ:inspections"]')).to_be_visible()
+        loc("#ask input").fill("Revalidation for A06 CHECK-01")
+        loc("#ask input").press("Enter")
+        expect(loc("#conversation")).to_contain_text(
+            "12 issued, 12 open, 18 reserved", timeout=30000
+        )
+        expect(loc("#conversation")).to_contain_text("not yet eligible")
+        loc('#conversation [data-action="econ:inspections"]').last.click()
+        expect(loc("#drawer")).not_to_be_visible()
+        expect(loc("#fqScope")).to_have_value("team:qa")
         loc("#fqPlane").select_option("A06")
         expect(loc(".fqCard")).to_have_count(9)
         loc("#fqMode").select_option("issues")

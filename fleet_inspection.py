@@ -242,3 +242,119 @@ def lookahead(model, scene, *, public=False, level="fgi", unit=""):
         if teams.intersection([item["team"], item["inspection_team"]])
     ]
     return identity | dict(level=level, unit=unit, checks=selected)
+
+
+def select_checks(
+    model, scene, *, aircraft="", line="", soi="", key="", level="fgi", unit=""
+):
+    """Filter by exact identifiers. An SOI can occur on more than one line."""
+    doc = lookahead(model, scene, level=level, unit=unit)
+    doc["checks"] = [
+        c
+        for c in doc["checks"]
+        if (not aircraft or c["aircraft"] == aircraft.upper())
+        and (not line or c["line"] == line)
+        and (not soi or c["soi"] == soi.upper())
+        and (
+            not key
+            or c["key"] == key.upper()
+            or any(t["job"] == key.upper() for t in c["findings"])
+        )
+    ]
+    return doc
+
+
+def explain(model, scene, question):
+    """A read of one opening. Report a repeated SOI without choosing its line."""
+    import re
+    from forward_explain import local
+
+    def value(pattern):
+        matches = set(re.findall(pattern, question.upper()))
+        require(len(matches) <= 1, "Choose one inspection or job at a time")
+        return next(iter(matches), "")
+
+    aircraft = value(r"\b(A[0-9]+)\b")
+    line = value(r"\bLINE(?: NUMBER)?[ #:-]*(\d+)\b")
+    soi = value(r"\b(CHECK-\d+)\b")
+    key = value(r"\b(A[0-9]+-(?:CI-)?[0-9]+)\b")
+    rows = select_checks(model, scene, aircraft=aircraft, line=line, soi=soi, key=key)[
+        "checks"
+    ]
+    if not rows:
+        return (
+            "No matching inspection on file at this cutoff. Check the aircraft, line and exact SOI or tag.",
+            [],
+            [],
+        )
+    planes = sorted({x["aircraft"] for x in rows})
+
+    def describe(v):
+        if v["status"] == "unscheduled":
+            return "no scheduled window"
+        if v["status"] == "recorded":
+            return f"recorded {local(v['at'])}"
+        mode = "on the shift board" if v["status"] == "firm" else "forecast only"
+        return f"{mode} from {local(v['at'])} to {local(v['end'])}"
+
+    if len(rows) > 1:
+        if soi:
+            return (
+                f"{soi} occurs on multiple lines. Choose one of "
+                + ", ".join(f"{x['aircraft']} line {x['line']}" for x in rows)
+                + ".",
+                planes,
+                [x["key"] for x in rows],
+            )
+        total = sum(x["expected"] for x in rows)
+        count = sum(len(x["findings"]) for x in rows)
+        reserve = sum(x["remaining"] for x in rows)
+        outstanding = sum(x["outstanding"] for x in rows)
+        visits = [v for x in rows for v in (x["opening"], x["revalidation"])]
+        firm = sum(v["status"] == "firm" for v in visits)
+        active = [x for x in rows if x["opening"]["status"] == "recorded"]
+        text = (
+            f"{len(rows)} baseline inspections with an original allowance of {total} findings. "
+            f"{count} issued, {outstanding} open, {reserve} reserved. "
+            f"{firm} visits on the shift board. Future windows may move. "
+            "An explicit write-up completion releases unused estimates. Revalidation also requires every open finding to clear."
+        )
+        return text, planes, [x["key"] for x in active[:3]]
+
+    row = rows[0]
+    text = (
+        f"{row['aircraft']} line {row['line']} · {row['soi']} · {row['phase']}. "
+        f"{len(row['findings'])} issued, {row['outstanding']} open, {row['remaining']} reserved. "
+        f"Initial inspection {describe(row['opening'])}. "
+    )
+    if row["writeup"]:
+        text += f"Write-up completed {local(row['writeup'])}. "
+    else:
+        text += "Waiting for explicit write-up completion. "
+    text += f"Revalidation {describe(row['revalidation'])}. "
+    if row["revalidation"]["status"] == "recorded":
+        text += (
+            "Baseline complete. "
+            if row["closed"]
+            else "Baseline completion remains separate. "
+        )
+    elif row["can_validate"]:
+        text += "Eligible for revalidation. "
+    else:
+        text += "Revalidation is not yet eligible. "
+    jobs = [row["key"]]
+    if key and key != row["key"]:
+        tag = next(t for t in row["findings"] if t["job"] == key)
+        text += f"{key} {tag['state']}, issued {local(tag['issued'])}. "
+        if tag["resolved"]:
+            text += f"Closed {local(tag['resolved'])}."
+        else:
+            jobs.append(key)
+            if tag["scheduled"]:
+                label = "On shift board" if tag["committed"] else "Forecast only"
+                text += f"{label} at {local(tag['scheduled'])}."
+            else:
+                text += "No scheduled window."
+    else:
+        jobs.extend(t["job"] for t in row["findings"] if t["state"] == "open")
+    return text.strip(), planes, jobs[:4]
