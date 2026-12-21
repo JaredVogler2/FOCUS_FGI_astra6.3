@@ -1,0 +1,109 @@
+[
+  {
+    "fixture": "six",
+    "baseline": 3600,
+    "status": "OPTIMAL",
+    "feasible": 720,
+    "lower_bound": 2925,
+    "covered_bound": 2925,
+    "penalty": 2925,
+    "by_aircraft": {
+      "A": 150,
+      "B": 750,
+      "C": 900,
+      "D": 300,
+      "E": 375,
+      "F": 450
+    },
+    "sequence": [
+      "B",
+      "A",
+      "C",
+      "D",
+      "E",
+      "F"
+    ],
+    "gap_units": 675
+  },
+  {
+    "fixture": "forward",
+    "baseline": 375,
+    "status": "OPTIMAL",
+    "feasible": 2,
+    "lower_bound": 375,
+    "covered_bound": 375,
+    "penalty": 375,
+    "by_aircraft": {
+      "A": 225,
+      "B": 150
+    },
+    "sequence": [
+      "B",
+      "A"
+    ],
+    "gap_units": 0
+  },
+  {
+    "fixture": "reversed",
+    "baseline": 375,
+    "status": "OPTIMAL",
+    "feasible": 2,
+    "lower_bound": 375,
+    "covered_bound": 375,
+    "penalty": 375,
+    "by_aircraft": {
+      "A": 150,
+      "B": 225
+    },
+    "sequence": [
+      "A",
+      "B"
+    ],
+    "gap_units": 0
+  },
+  {
+    "fixture": "shared",
+    "baseline": 2385,
+    "status": "OPTIMAL",
+    "feasible": 2,
+    "lower_bound": 2385,
+    "covered_bound": 2385,
+    "penalty": 2385,
+    "by_aircraft": {
+      "A": 960,
+      "B": 525,
+      "C": 900
+    },
+    "sequence": [
+      "B",
+      "A-prep",
+      "A-witness",
+      "A-close",
+      "C"
+    ],
+    "gap_units": 0
+  },
+  {
+    "fixture": "held",
+    "baseline": null,
+    "status": "EXHAUSTED_WITH_UNKNOWNS",
+    "feasible": 2,
+    "lower_bound": null,
+    "covered_bound": 2385,
+    "penalty": null,
+    "by_aircraft": {
+      "A": 960,
+      "B": 525,
+      "C": 900,
+      "D": null
+    },
+    "sequence": [
+      "B",
+      "A-prep",
+      "A-witness",
+      "A-close",
+      "C"
+    ],
+    "gap_units": null
+  }
+]
