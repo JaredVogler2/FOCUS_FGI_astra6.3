@@ -17,13 +17,14 @@ from fleet_intake import require, read
 from fleet_source import CAL, IMPACT, SCENES, ZONE, capture
 from model import Case, Plan
 from refresh import Store
-from shift_cycle import Frozen, compare, restore, track
+from shift_cycle import Frozen, compare, track
+from replay_graph import ReadGraph, cached
 from verify import verify
 
 
 @dataclass(frozen=True)
 class Context:
-    case: Case
+    case: Case | ReadGraph
     plan: Plan
     frozen: Frozen
     children: dict
@@ -80,7 +81,9 @@ def index(c, p, frozen, materials=(), *, conditional=frozenset()):
 
 @lru_cache(maxsize=3)
 def opening(replay, scene):
-    frozen = restore(replay.artifact(scene, "dispatch.json"))
+    from fleet_release import checked_dispatch
+
+    frozen = checked_dispatch(replay.artifact(scene, "dispatch.json"))
     require(frozen.id == replay.row(scene)["plan_id"], "Unmatched shift plan")
     return frozen
 
@@ -91,8 +94,16 @@ _BUILD = Lock()
 @lru_cache(maxsize=2)
 def _context(replay, scene):
     """Recreate immutable facts on the first drill-down into this cutoff."""
-    row = replay.row(scene)
     frozen = opening(replay, scene)
+    loaded = cached(replay, scene, frozen)
+    if loaded is not None:
+        return loaded
+    return from_source(replay, scene, frozen)
+
+
+def from_source(replay, scene, frozen):
+    """Rebuild from the original files and independently verify the plan."""
+    row = replay.row(scene)
     if hasattr(replay, "reconstruct"):
         return replay.reconstruct(scene, frozen)
     with TemporaryDirectory() as tmp:

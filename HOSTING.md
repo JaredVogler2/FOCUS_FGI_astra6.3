@@ -33,3 +33,16 @@ ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_hosted.py
 ```
 
 The second command starts a loopback-only instance of the same handler with Vercel-style rewrites. To validate the actual release, run `python check_hosted.py --url https://your-fgi-origin` with the deployed origin. This checks the root, original and applied date, full board identity, preview isolation, customer view, handoff, feedback and reset. Use the deployment's exact Git revision, verify that the selected project is FGI, and retain the prior ready deployment before any later release.
+
+## Source checks for job drill-downs
+
+Seven compressed, synthetic input snapshots under `evidence/job-network` mirror the normalized physical inputs of the held-out replays. Each opening checks the entire uncompressed byte stream against the recorded source ID from the experiment. The read model keeps only facts needed to follow jobs, inspection work, shared constraints and completed predecessors. It reconciles open work across the full source separately from eligible work in the forecast, applies the arrival history through that cutoff, then checks conditional work against the frozen assignments.
+
+A missing or rejected file triggers reconstruction and independent verification from the original source. A failed rebuild leaves the detail unavailable. This lookup cannot issue assignments or replace the scheduling verifier. Its read times measure a job detail under local conditions, outside the pre-shift board timing.
+
+```sh
+python -S build_network.py --verify
+python -S check_network.py
+```
+
+The first command regenerates the source and checks every job and related fact against each snapshot. The second compares every job trace, in both timelines, with fresh reconstructions of the selected plans. Use `python -S build_network.py --build results/new-job-network` to prepare a new set in an empty location.

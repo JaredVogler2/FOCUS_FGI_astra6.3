@@ -145,14 +145,21 @@ class ArtifactError(RuntimeError):
     """A required archive failed integrity checks."""
 
 
+@lru_cache(maxsize=4)
+def checked_dispatch(data):
+    """Reuse only identical, canonical opening bytes. Check the row on every read."""
+    frozen = dispatch(data)
+    require(data == encode(frozen.payload()), "Noncanonical frozen shift")
+    return frozen
+
+
 def check_artifact(row, key, data):
     if key == "dispatch.json":
-        frozen = dispatch(data)
+        frozen = checked_dispatch(data)
         require(
             frozen.id == row["plan_id"]
             and frozen.materials == fingerprint(row["inputs"]["normalized"])
             and frozen.labor == row["inputs"]["assumptions"]
-            and data == encode(frozen.payload())
             and len(frozen.assignments) == row["next_shift"]
             and len(frozen.appointments) == row["appointments"],
             "Wrong frozen shift",
@@ -318,7 +325,7 @@ class Replay:
     def frozen(self, scene):
         return (
             self.identity(scene)
-            | dispatch(self.artifact(scene, "dispatch.json")).public()
+            | checked_dispatch(self.artifact(scene, "dispatch.json")).public()
         )
 
     def summary(self, scene):
@@ -454,7 +461,7 @@ class Replay:
     @lru_cache(maxsize=2)
     def _items(self, scene):
         p = forecast(self.artifact(scene, "forecast.json"))
-        frozen = dispatch(self.artifact(scene, "dispatch.json"))
+        frozen = checked_dispatch(self.artifact(scene, "dispatch.json"))
         choices = json.loads(self.artifact(scene, "crew.json"))
         source = dict(frozen.source.open_work)
         lead = {b.job: b for b in frozen.assignments}
