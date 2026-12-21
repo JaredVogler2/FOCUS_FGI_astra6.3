@@ -390,3 +390,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - Started `python check_inspection_scale.py --out results/ci-distinct --files` on this revision. Record the complete result after its independent file checks.
 - Added a read-only, separately identified inspection exercise with frozen shift crews, live as-of balances, opening and revalidation appointments, previous SOI outcomes and an independently checked sensitivity run without unissued findings. Added restricted customer output and guide traversal through HTTP, MCP and synchronous ACP.
 - Local precommit checks passed for the new six projection tests, 13 workspace and contract tests and 146 serialized API responses. A lint check flagged one lambda assignment in the new test. Replaced it with a named function and lint passed. Next rerun the checks on this commit and connect the phone and desktop interfaces.
+
+## Inspection access 7957bd8aee5e4316cdcba2ba0c7b0ccb6536a867
+
+- PASS `python -m unittest test_inspection_view test_contracts test_workspace -q` (19) and `FGI_REFERENCE=results/render-verified python check_contracts.py` (146 responses, three invalid mutations rejected). PASS `PYTHONPATH=../protocol-sdk python check_acp.py` and `PYTHONPATH=../protocol-sdk timeout 60 python check_mcp.py`. The seventh MCP tool and the guide agreed on the 7 open and 18 estimated findings and the as-of revision.
+- Added the responsive Inspections view with selectable baselines, observed gates, linked actual tags, ETRAC, staffing, a cutoff sensitivity table, prior shift reconciliation and a separate restricted customer route. Manual source and staffing changes remain unavailable.
+- Next verify the interactive flow with complete desktop and mobile browser checks, including all booking cells, the explicit write-up boundary, CSV, chat, access to the customer projection and layout.

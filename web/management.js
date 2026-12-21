@@ -170,6 +170,10 @@ function rememberFilters() {
   const v = management,
     q = target.searchParams;
   for (const k of [...Object.keys(v), "elapsed", "work"]) q.delete(k);
+  if (page !== "inspections") {
+    q.delete("ci");
+    q.delete("ci_view");
+  }
   if (elapsed !== 360 && page !== "performance") q.set("elapsed", elapsed);
   if (page === "priorities" && priorityStatus !== priorityViews.open) {
     const choice = Object.entries(priorityViews).find(

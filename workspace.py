@@ -532,7 +532,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(b"", 204, "image/x-icon")
             if path == "/customer":
                 path = "/"
-            if path in ("/", "/app.js", "/style.css", "/icons.js", "/management.js"):
+            if path in (
+                "/",
+                "/app.js",
+                "/style.css",
+                "/icons.js",
+                "/management.js",
+                "/inspections.js",
+            ):
                 f = WEB / (path[1:] or "index.html")
                 return self.send(
                     f.read_bytes(),

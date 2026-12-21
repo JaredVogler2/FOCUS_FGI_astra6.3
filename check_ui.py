@@ -94,6 +94,7 @@ def exercise(browser, url):
                 "support": "Support desk",
                 "customer": "Customer view",
                 "quality": "Quality",
+                "inspections": "Inspections",
                 "sources": "Data sources",
                 "reference": "Scale replay",
                 "jobs": "All work",
@@ -357,6 +358,7 @@ def exercise(browser, url):
             "fleet",
             "customer",
             "quality",
+            "inspections",
             "supply",
             "support",
             "engineering",
@@ -377,6 +379,9 @@ def exercise(browser, url):
                 assert loc("#readiness .tablewrap").evaluate(
                     "n => n.scrollWidth <= n.clientWidth + 1"
                 ), ("Readiness overflow", w)
+            if view == "inspections":
+                expect(loc("#ciOptions button")).to_have_count(9)
+                expect(loc("#ciWritten")).to_be_visible()
             if view == "mechanics":
                 expect(loc("#mechanicRows tbody tr")).to_have_count(24)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (
@@ -396,7 +401,7 @@ def exercise(browser, url):
     assert "u/h" not in loc("body").inner_text()
     assert not errors, errors
     print(
-        "PASS • 16 views × 7 widths, handoff, report + reply, export, search, chat, score, customer isolation"
+        "PASS • 17 views × 7 widths, handoff, report + reply, export, search, chat, score, customer isolation"
     )
 
 

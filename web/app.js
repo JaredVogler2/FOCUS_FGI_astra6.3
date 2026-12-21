@@ -50,6 +50,7 @@ const navs = {
   fleet: ["Fleet outlook", "plane"],
   customer: ["Customer view", "calendar"],
   quality: ["Quality", "shield"],
+  inspections: ["Inspections", "list"],
   supply: ["Supply chain", "box"],
   support: ["Support desk", "headset"],
   engineering: ["Engineering", "network"],
@@ -165,7 +166,13 @@ function chrome() {
       "fleet",
       "customer",
     ]) +
-    group("Support", ["quality", "supply", "support", "engineering"]) +
+    group("Support", [
+      "quality",
+      "inspections",
+      "supply",
+      "support",
+      "engineering",
+    ]) +
     group("Insights", ["performance", "mechanics", "reference", "sources"]) +
     `<div class="navfoot">${act("Help & guide", "help", "navbtn", "help")}<div class="profile">${avatar("Morgan Reed")}<div>Morgan Reed<small>Operations lead</small></div></div></div>`;
   phoneBar();
@@ -404,7 +411,12 @@ function jobpage() {
     people = unique(next().flatMap((j) => j.crew));
   const n = 12;
   return (
-    title(...desc, act("Export CSV", "export", "btn", "download")) +
+    title(
+      ...desc,
+      (page === "quality"
+        ? link("inspections", "Inspection replay", "btn")
+        : "") + act("Export CSV", "export", "btn", "download"),
+    ) +
     (["jobs", "dispatch", "support"].includes(page)
       ? `<div class="scopeFilter mb">${organizationControl()}</div>`
       : "") +
@@ -496,7 +508,9 @@ function fleetPage() {
 let supplyReading = false,
   supplyGen = 0;
 const withObservations = () =>
-  page === "tracker" || (page === "supply" && supplyReading);
+  page === "tracker" ||
+  page === "inspections" ||
+  (page === "supply" && supplyReading);
 const currentMaterials = () =>
   withObservations() && progress?.asof === instant(elapsed)
     ? progress.materials
@@ -714,7 +728,7 @@ function sources() {
           `<div class="source"><strong>${k}</strong><span>${v}</span></div>`,
       )
       .join("")}</section>
- <section class="panel mt"><h2>Integration access</h2><p class="muted mt">REST v1 · Read-only MCP tools over stdio · Synchronous Agent Communication Protocol discovery and runs. All use this synthetic revision. Write access is limited to the local coordination and handoff logs.</p><div class="row mt"><a class="plain" href="/api/v1/sources?shift=${shift}" target="_blank" rel="noopener">Provenance JSON</a> · <a class="plain" href="/agents" target="_blank" rel="noopener">Agent catalog</a></div></section>`
+ <section class="panel mt"><h2>Integration access</h2><p class="muted mt">REST v1 · Read-only MCP tools over stdio · Synchronous Agent Communication Protocol discovery and runs. The inspections endpoint uses its own synthetic plan and evidence revision. Write access is limited to the local coordination and handoff logs.</p><div class="row mt"><a class="plain" href="/api/v1/sources?shift=${shift}" target="_blank" rel="noopener">Provenance JSON</a> · <a class="plain" href="/agents" target="_blank" rel="noopener">Agent catalog</a></div></section>`
   );
 }
 
@@ -864,6 +878,7 @@ function showHelp() {
   openPanel(
     "Workspace guide",
     `<h3>Start with your role</h3><p>Leads use Dispatch to see the next shift. Mechanics use My work to check their crew and report issues. Quality checks inspection gates. Supply chain traces shortages. Engineering reviews feedback and requests details.</p>
+ <h3>How do customer inspections work?</h3><p>Choose Inspections for a separate synthetic work list. Actual findings consume the estimate one at a time. Only an explicit completion of the write-up releases unused estimates. Resolve the tags and pass revalidation before closing the baseline SOI. Only dispatched SOIs earn completion credit.</p>
  <h3>What am I looking at?</h3><p>${helpShift} The clock is fixed to a synthetic shift. “This shift” is a verified booking, not evidence of completion. “Forecast” is future work. “Blocked” means unplaced.</p>
  <h3>Which job matters most?</h3><p>${helpRate} A missing release makes the fleet total unknown.</p>
  <h3>What identifies a job?</h3><p>SOI means Shop Order Identifier. Each SOI is one job. ETRAC links a part and its estimated arrival (ECD) to the affected line and SOI. Review the history under Supply chain.</p><h3>How does a shift close?</h3><p>The opening snapshot freezes the dispatch list and crew. Shift tracker shows provisional progress and new material issues without changing that plan. Switch to the next snapshot to see the confirmed delta in Performance. Only verified completions count, and new or missing rows do not earn credit.</p><h3>Which day counts?</h3><p>Third shift starts at 22:00 site time the prior evening. Sunday at 22:00 is Monday’s third shift. Wednesday at 22:00 is Thursday’s. The physical cutoff still controls 744 eligibility.</p><h3>How do I check a team?</h3><p>Choose an organization in Priorities, Tracker or Performance. In Performance, select a shift, a credit date or an inclusive date range. You can also compare the same shift type across days.</p><h3>Find evidence</h3><p>Press / to search. Select an operation to follow predecessor links or submit a report. Ask FOCUS traces IDs in this snapshot. Escape closes a panel.</p>
@@ -962,6 +977,12 @@ function matches(x) {
   const terms = q.split(/\s+/);
   const contains = (fields) =>
     terms.every((w) => fields.join(" ").toLowerCase().includes(w));
+  if (page === "inspections") {
+    $("#matches").innerHTML =
+      inspection.matches(contains) ||
+      '<div class="empty">No matching inspection evidence</div>';
+    return;
+  }
   const people = q
     ? D.mechanics
         .filter((m) => contains(["BEMSID", m.bemsid, m.name]))
@@ -1021,11 +1042,13 @@ function matches(x) {
         : '<div class="empty">No matching records</div>');
 }
 function ask(k) {
+  const ci = page === "inspections" && inspection.active();
+  if (ci && !k) context = ci;
   openPanel(
     "Ask FOCUS",
     `<p class="muted">Evidence guide · Synthetic opening plan at ${clockText(0)}. ${withObservations() ? "Includes observations through " + clockText(elapsed) + "." : "Use Shift tracker for intrashift questions."} Select a link to inspect a source record.</p><div id="conversation"></div>
- <div class="suggestions">${[...(withObservations() ? ["Shift progress"] : []), "Top blockers", "Late parts", "Explain score"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
- <form id="ask"><div class="row"><input name="question" placeholder="Why is WO-4111 blocked?" aria-label="Ask about work" required maxlength="500"><button class="btn primary" aria-label="Send question">${ico("send")}</button></div><p class="error" role="alert"></p></form>`,
+ <div class="suggestions">${(ci ? ["All customer inspections", "Trace " + ci, "Why wait for revalidation?"] : [...(withObservations() ? ["Shift progress"] : []), "Top blockers", "Late parts", "Explain score"]).map((s) => act(s, "query:" + s, "btn")).join("")}</div>
+ <form id="ask"><div class="row"><input name="question" placeholder="${ci ? "How many findings are open?" : "Why is WO-4111 blocked?"}" aria-label="Ask about work" required maxlength="500"><button class="btn primary" aria-label="Send question">${ico("send")}</button></div><p class="error" role="alert"></p></form>`,
   );
   conversation();
   if (k) query("Trace " + k);
@@ -1035,7 +1058,7 @@ function conversation() {
   $("#conversation").innerHTML = chat
     .map(
       ([q, r]) =>
-        `<div class="question">${esc(q)}</div><p>${esc(r.answer)}</p>${chain(r.links)}<small>Source · ${esc(r.source)} · ${date(r.asof, true)} UTC · ${r.revision}</small>`,
+        `<div class="question">${esc(q)}</div><p>${esc(r.answer)}</p>${r.source === "inspections" ? inspection.links(r) : chain(r.links)}<small>Source · ${esc(r.source)} · ${date(r.asof, true)} UTC · ${r.revision}</small>`,
     )
     .join("");
   drawer.scrollTop = drawer.scrollHeight;
@@ -1068,6 +1091,7 @@ function render() {
     dispatch: jobpage,
     mechanic: jobpage,
     quality: jobpage,
+    inspections: inspection.pageHtml,
     support: jobpage,
     jobs: jobpage,
     customer: fleetPage,
@@ -1086,6 +1110,7 @@ function render() {
 function route() {
   stopClock();
   page = location.hash.slice(1);
+  context = "";
   if (!Object.hasOwn(navs, page) && page !== "jobs") page = "overview";
   filters = {};
   offset = 0;
@@ -1166,6 +1191,7 @@ function saveCsv(data, name) {
 }
 async function action(s) {
   const [k, v] = s.split(":");
+  if (k === "ci") return inspection.action(v);
   if (Object.hasOwn(managerActions, k)) return managerActions[k](v);
   if (k === "show") {
     trackState = v;
@@ -1307,7 +1333,10 @@ document.addEventListener("change", (e) => {
   if (t.closest("#report")) updateRoute();
   if (!s) return;
   if (s === "Shift snapshot") {
-    location.href = shiftPath(t.value, page);
+    location.href =
+      page === "inspections"
+        ? inspection.selectSection(t.value)
+        : shiftPath(t.value, page);
     return;
   }
   if (s === "Review status") {
@@ -1446,10 +1475,12 @@ window.addEventListener("hashchange", () => {
 });
 async function init() {
   if (location.pathname === "/customer") {
-    D = await api("customer");
+    const ci =
+      new URLSearchParams(location.search).get("view") === "inspections";
+    D = await api(ci ? "inspections/customer" : "customer");
     page = "customer";
     document.body.className = "customer";
-    $("#main").innerHTML = fleetPage();
+    $("#main").innerHTML = ci ? inspection.customer() : fleetPage();
     labelTables();
     return;
   }
