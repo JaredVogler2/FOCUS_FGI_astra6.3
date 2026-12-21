@@ -31,6 +31,7 @@ class InspectionGraph:
 
 def revision(specs, facts, cutoff):
     payload = [
+        cutoff,
         [asdict(s) for s in sorted(specs, key=lambda s: s.key)],
         [asdict(e) for e in visible(specs, facts, cutoff)],
     ]

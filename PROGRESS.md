@@ -365,3 +365,10 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python -m unittest test_inspection_events -v` (5). Included late corrections, duplicate delivery, cancellation, failed revalidation, reopening, zero and excess findings, per-aircraft identity and explicit closeout. The sample with 12 issues and 5 completions retained 7 actual and 18 conditional findings.
 - Implemented case preparation, resource competition, separate frozen inspection appointments, an independent graph check, and a four-shift replay plus closing observation. The actual source baseline remains required for release. Synthetic opening, revalidation and final-close effort are separate.
 - Next test the plan, rendering and archive against different cutoff states and invalidated gates.
+
+## Cross-cut board trial 44fc35d16ed4033b4e8d25a2d342b50605678253
+
+- PASS `python inspection_demo.py`. The initial 270 estimates are excluded from the shift list. The first partial cut has seven actual open tags plus 18 estimates. One unreceived part withholds the release and total. The third shift can revalidate, the following shift can close the baseline, and only the final observation retires that SOI.
+- FAIL `python -m unittest test_inspection_planner -v` (5 passed, 1 failed). A loop variable supplied the last shift's plan to the third-shift board. The intended label mutation had no target in that plan. The renderer also allowed the mismatched plan and source. An earlier lint check flagged an ambiguous loop variable, fixed before this revision, and `ruff check *.py` flagged three unused imports.
+- Added binding of the inspection plan to its exact cutoff and evidence revision, including serialized forecast readback. Reject a mismatched plan both before rendering and during independent verification. The separate label mutation now requires the original revalidation label before corrupting it. Removed unused imports.
+- Next run all lifecycle and board tests and connect the shift exercise to a read-only mobile view.

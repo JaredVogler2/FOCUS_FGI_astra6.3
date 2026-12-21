@@ -242,7 +242,12 @@ def decode(c, order):
             if waiting.get(k)
             else "no placement within horizon",
         )
-    return Plan(work, blocked, *outcomes(c, {k: v[1] for k, v in times.items()}))
+    return Plan(
+        work,
+        blocked,
+        *outcomes(c, {k: v[1] for k, v in times.items()}),
+        inspection_revision=c.inspections.revision if c.inspections else None,
+    )
 
 
 def solve(c, *, observe=None, experience=None):

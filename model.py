@@ -106,6 +106,7 @@ class Plan:
     finish: dict[str, int | None]
     penalties: dict[str, int | None]
     crew_choices: dict = field(default_factory=dict)
+    inspection_revision: str | None = None
 
     @property
     def total(self):

@@ -3,14 +3,13 @@
 from dataclasses import replace
 from functools import lru_cache
 
-from demo_shifts import ROSTERS, SHIFTS, SPAN, START, fixture, utc
+from demo_shifts import ROSTERS, SPAN, START, fixture, utc
 from etrac import Operation, materialize, stamp
 from fgi_scope import Event, evaluate
-from inspection_events import Fact, Inspection, Link, replay
+from inspection_events import Fact, Inspection, Link
 from inspections import prepare
 from model import Booking, Case, Edge, Job, Rule
 from planner import solve
-from shift_calendar import credit
 from shift_cycle import Completion, compare, freeze
 from verify import verify
 import workforce

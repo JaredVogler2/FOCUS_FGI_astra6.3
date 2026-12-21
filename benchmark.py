@@ -34,6 +34,8 @@ def lead(c, p):
 
 
 def board(c, p, calendar=Calendar.CONTROL):
+    if c.inspections or p.inspection_revision:
+        verify(c, p)
     work = lead(c, p)
     if c.inspections:
         starts = {s.start for s in c.slots if s.shift == c.slots[0].shift}
@@ -135,6 +137,11 @@ def serialize(p):
             blocked=p.blocked,
             finish=p.finish,
             penalties=p.penalties,
+            **(
+                {"inspection_revision": p.inspection_revision}
+                if p.inspection_revision is not None
+                else {}
+            ),
         )
     )
 

@@ -14,6 +14,10 @@ def check(ok, why):
 
 def verify(c, plan):
     admit(c)
+    check(
+        plan.inspection_revision == (c.inspections.revision if c.inspections else None),
+        "inspection revision",
+    )
     required = {k: r for r in c.rows if r.status == "in_scope" for k in r.open_jobs}
     by_key = {b.key: b for b in plan.work}
     check(
@@ -179,6 +183,9 @@ def verify(c, plan):
 def verify_board(c, plan, data, *, three_shift=False):
     """Read rendered cells back independently, including crew, timing and protection."""
     from html.parser import HTMLParser
+
+    if c.inspections or plan.inspection_revision:
+        verify(c, plan)
 
     class Reader(HTMLParser):
         def __init__(self):

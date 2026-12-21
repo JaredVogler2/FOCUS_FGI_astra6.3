@@ -120,8 +120,15 @@ class InspectionPlanning(unittest.TestCase):
             self.assertNotIn(b"~ci/", data)
             cells = verify_board(c, p, data, three_shift=True)
             self.assertEqual(len(cells), len(f.assignments) + len(f.appointments))
+        with self.assertRaisesRegex(ValueError, "inspection revision"):
+            board(night, cuts[4][1])
+        with self.assertRaisesRegex(ValueError, "inspection revision"):
+            verify_board(night, cuts[4][1], board(night, cuts[2][1]))
+        night_plan = cuts[2][1]
+        clean = board(night, night_plan)
+        self.assertIn(b"Revalidate", clean)
         with self.assertRaisesRegex(ValueError, "projection"):
-            verify_board(night, p, board(night, p).replace(b"Revalidate", b"Baseline"))
+            verify_board(night, night_plan, clean.replace(b"Revalidate", b"Baseline"))
 
     def test_reaching_target_does_not_authorize_revalidation(self):
         raw, _ = raw_case(1)
