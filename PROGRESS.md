@@ -1386,3 +1386,32 @@ with httpx.Client(base_url="https://focus-fgi.vercel.app", limits=limits,
                              SCENES, fetch=fetch)))
 PY
 ```
+
+## Compact opening verification at 5f482380417e2357868ac1f1314edca267dd80cd
+
+- PASS `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=5712 python -B -m unittest -v test_fleet_views test_fleet_organization test_fleet_release test_forward_release test_fleet_follow test_fleet_results test_fleet_claims test_fleet_inspection test_hosted test_connect_review test_package_connect`. All 97 tests passed. This includes comparing exact Python lists and encoded bytes with the fallback, verifying the new preference check, and changing one public crew list without altering another result.
+- PASS `python -B -S build_openings.py --verify` with 680,564 rows across 14 snapshots including both heavy shifts. PASS `python -B -S package_connect.py --stage results/smaller-read-impl` and `python -B -S package_connect.py --check results/smaller-read-impl`. The offline Connect manifest matched all 244 staged files. No change to workflows, archived evidence or front-end assets.
+- PASS the paired [local read benchmark](HOSTING.md#switching-between-saved-plans). Each row uses a fresh process. All 126 warmup and 504 timed replies matched the reference. The regression suite also ran on this host during the comparison. Compare within these six runs. The preliminary three trials of the isolated prototype measured 203.06, 188.96 and 161.20 ms at p95 and are excluded from this comparison.
+
+| Revision in run order | Warmup s | p50 ms | p95 ms | Max ms | Peak worker MiB |
+|---|---:|---:|---:|---:|---:|
+| 9954f7a | 4.7037 | 87.02 | 1160.11 | 1219.62 | 531.52 |
+| 5f48238 | 5.1854 | 71.54 | 448.65 | 540.09 | 405.60 |
+| 5f48238 | 6.6054 | 63.66 | 210.79 | 244.21 | 406.52 |
+| 9954f7a | 7.7495 | 78.66 | 1158.00 | 1207.10 | 531.04 |
+| 9954f7a | 8.6312 | 122.98 | 1047.74 | 1146.61 | 531.52 |
+| 5f48238 | 3.8436 | 63.15 | 278.54 | 338.67 | 405.91 |
+
+Median p95 fell from 1,158.00 to 278.54 ms. The median worker peak fell from 531.52 to 405.91 MiB. All three new warm runs finished every individual read under 900 ms. The 21 first reads together took a median 5.1854 s. These observations measure reads from saved results. They exclude the solver, the network and the browser.
+
+Stage the parent `9954f7a6b0e1cfcb2a6b007b465618d4a76faed4` and the implementation above in separate checkouts. From the implementation root point `a` and `b` at the respective absolute paths of their staged `fgi-review` directories. Then run the following.
+
+```sh
+script="$PWD/experiments/history_reads.py"
+for stage in "$a" "$b" "$b" "$a" "$a" "$b"
+do
+    (cd "$stage" && python -I -S -B "$script") || exit 1
+done
+```
+
+Next verify that GitHub main and the Vercel alias serve the same revision, repeat the HTTPS trials above, check all 14 board hashes, exercise phone and desktop views, and compare the source ZIP fingerprint with the one calculated directly from Git.
