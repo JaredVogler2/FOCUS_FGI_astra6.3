@@ -1,6 +1,7 @@
 """Optional complete three-shift timing through real local browser readback."""
 
 import argparse
+from contextlib import contextmanager
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -72,7 +73,8 @@ async () => {
 """
 
 
-def exercise(home, size, order_offset=0):
+@contextmanager
+def browser_probe():
     with (
         ThreadingHTTPServer(("127.0.0.1", 0), LeadBoard) as server,
         sync_playwright() as pw,
@@ -109,19 +111,24 @@ def exercise(home, size, order_offset=0):
                 finally:
                     page.close()
 
-            report = run(
-                size,
-                home,
-                calendar=Calendar.THREE_SHIFT,
-                experience=True,
-                probe=probe,
-                order_offset=order_offset,
-            )
-            if size == 50000:
-                print(f"Worst ordinary complete display {audit(report, home):.4f} s.")
+            yield probe
             browser.close()
         finally:
             server.shutdown()
+
+
+def exercise(home, size, order_offset=0):
+    with browser_probe() as probe:
+        report = run(
+            size,
+            home,
+            calendar=Calendar.THREE_SHIFT,
+            experience=True,
+            probe=probe,
+            order_offset=order_offset,
+        )
+        if size == 50000:
+            print(f"Worst ordinary complete display {audit(report, home):.4f} s.")
 
 
 if __name__ == "__main__":

@@ -176,6 +176,7 @@ def cycle(
     *,
     labor_hash=None,
     probe=None,
+    inspection_input=None,
 ):
     start = perf_counter()
     if cut_clock is not None:
@@ -190,6 +191,8 @@ def cycle(
     history = None
     if labor_hash is not None:
         c, history = load_labor(root, c, labor_hash)
+    if inspection_input is not None:
+        c = inspection_input(root, c)
     pull = perf_counter() - start
     trials = []
 
@@ -219,7 +222,18 @@ def cycle(
     expected = verify_board(
         c, p, rendered, three_shift=calendar is Calendar.THREE_SHIFT
     )
-    if rendered != board(c, p, calendar) or html.count(b"<tr>") != len(lead(c, p)) + 1:
+    duties = 0
+    if c.inspections:
+        from shift_cycle import freeze
+
+        frozen = freeze(c, p, c.cutoff + calendar.value)
+        duties = len(frozen.appointments)
+        if len(frozen.assignments) != len(lead(c, p)):
+            raise ValueError("CI dispatch count differs from frozen plan")
+    if (
+        rendered != board(c, p, calendar)
+        or html.count(b"<tr>") != len(lead(c, p)) + duties + 1
+    ):
         raise ValueError("board readback")
     pending.replace(page)
     file_ready = perf_counter() - start
@@ -244,7 +258,12 @@ def cycle(
     finished = perf_counter() - start
     current = lead(c, p)
     jobs = eligible(c)
-    daily = Counter((b.start - c.cutoff) // 1440 for b in p.work)
+    placed, blocked = p.work, p.blocked
+    if c.inspections:
+        jobs = {k: j for k, j in jobs.items() if c.is_operation(k)}
+        placed = [b for b in p.work if c.is_operation(b.key)]
+        blocked = {k: v for k, v in p.blocked.items() if c.is_operation(k)}
+    daily = Counter((b.start - c.cutoff) // 1440 for b in placed)
     rework = sum(j.rework for j in jobs.values())
     ordinary = scene not in ("initial", "recovery")
     record = dict(
@@ -269,8 +288,8 @@ def cycle(
         open=len(jobs),
         baseline=len(jobs) - rework,
         rework=rework,
-        planned=len(p.work),
-        blocked=dict(Counter(p.blocked.values())),
+        planned=len(placed),
+        blocked=dict(Counter(blocked.values())),
         covered=sum(v is not None for v in p.finish.values()),
         penalty=p.total,
         known_subtotal=sum(x for x in p.penalties.values() if x is not None),
@@ -280,6 +299,21 @@ def cycle(
         peak_day=max(daily.values(), default=0),
         days=max(daily, default=-1) + 1,
     )
+    if c.inspections:
+        graph = c.inspections
+        record["inspections"] = dict(
+            revision=graph.revision,
+            plan_id=frozen.id,
+            families=len(graph.balances),
+            forecast_only=len(graph.estimates),
+            placed_estimates=sum(b.key in graph.estimates for b in p.work),
+            blocked_estimates=sum(k in graph.estimates for k in p.blocked),
+            appointments=duties,
+            issued=sum(len(s.tags) for s in graph.balances.values()),
+            open_actual=sum(len(s.outstanding) for s in graph.balances.values()),
+            closed_writeups=sum(s.writeup is not None for s in graph.balances.values()),
+            reserve_minutes=sum(s.estimated_minutes for s in graph.balances.values()),
+        )
     if probe is not None:
         record.update(
             file_s=round(file_ready, 4),
@@ -297,14 +331,14 @@ def cycle(
     if calendar is Calendar.THREE_SHIFT:
         opening = datetime.fromtimestamp(c.cutoff * 60, timezone.utc)
         # In this UTC workload a reporting day starts at 22:00 of the prior day.
-        credited_days = Counter((b.start + 120) // 1440 for b in p.work)
+        credited_days = Counter((b.start + 120) // 1440 for b in placed)
         record["shift"] = dict(
             **credit(opening, c.zone),
             opening=opening.isoformat(timespec="minutes"),
             minutes=span,
             peak_credited_day=max(credited_days.values(), default=0),
         )
-    next_work = [b for b in p.work if c.cutoff + span <= b.start < c.cutoff + 2 * span]
+    next_work = [b for b in placed if c.cutoff + span <= b.start < c.cutoff + 2 * span]
     return record, next_work
 
 

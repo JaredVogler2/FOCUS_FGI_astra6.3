@@ -372,3 +372,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - FAIL `python -m unittest test_inspection_planner -v` (5 passed, 1 failed). A loop variable supplied the last shift's plan to the third-shift board. The intended label mutation had no target in that plan. The renderer also allowed the mismatched plan and source. An earlier lint check flagged an ambiguous loop variable, fixed before this revision, and `ruff check *.py` flagged three unused imports.
 - Added binding of the inspection plan to its exact cutoff and evidence revision, including serialized forecast readback. Reject a mismatched plan both before rendering and during independent verification. The separate label mutation now requires the original revalidation label before corrupting it. Removed unused imports.
 - Next run all lifecycle and board tests and connect the shift exercise to a read-only mobile view.
+
+## Cross-cut verification 952f358e1db959db71c5c4409c0e064a8483b0a3
+
+- PASS `python -m unittest test_inspection_events test_inspection_planner test_shift_cycle test_plan test_delivery -q` (58), `python -m unittest -q` (125) and `ruff check *.py`. The mismatched cutoff and the independent appointment label mutation are both rejected.
+- Added a separate reference exercise with nine generic customer inspections per aircraft and 30 estimated findings per baseline. The base 50,000 jobs remain in the input. The measured interval includes reading and reconciling the inspection source, assigning from the same crews, independently checking the result, and probing the full lead board on two screen sizes.
+- Next measure all three paths at seven cuts including the forced fallback. Retain incomplete forecasts and unknown penalties explicitly.
