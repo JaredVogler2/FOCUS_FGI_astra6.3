@@ -88,6 +88,8 @@ Open [Certification & training](http://127.0.0.1:3000/?cut=busy&view=training#ou
 
 ### Report a blocker or review a missed assignment
 
+[Follow a missed assignment on a phone](SHIFT_REVIEW.md) from the mechanic’s observation through both engineering desks, Fulfillment and the next shift’s reconciliation.
+
 Choose [Blockers](http://127.0.0.1:3000/?cut=busy&view=blockers#outlook) on either fleet timeline. The cutoff at the top is the evidence horizon. The opening selector identifies the frozen plan to review. Select the current opening for an intrashift report or a closed opening to see confirmed outcomes. An SOI drawer for a committed operation can start a report.
 
 - **Go to open shift** selects work in progress. **See last close** returns to the most recent outcome. The **Log reason** button shows the selected shift. Check the credited date and shift in the form. The shortcuts open reports for that shift, misses with no explanation, misses with only a predecessor signal, and pending actions across all visible shifts. The missed assignment list shows protected work first and then opening start time.
