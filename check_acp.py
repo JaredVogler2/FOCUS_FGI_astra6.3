@@ -47,6 +47,9 @@ async def check():
                 )
                 for prompt, expected in [
                     ("Fleet replay busy total", "Fleet cost is unknown"),
+                    ("Fleet replay busy lower bound", "Fleet total unknown"),
+                    ("Fleet replay busy performance 2031-01-02", "Score withheld"),
+                    ("Fleet replay recovery performance 2031-01-02 shift 3", "1 of 1"),
                     ("Fleet replay late A26", "price clock is unconfirmed"),
                     ("Fleet economics quiet A28", "before its scheduled 744"),
                     (

@@ -187,8 +187,13 @@ def fleet_performance(
         level=level,
         unit=unit,
     )
+    # Match the REST request with omitted filters. At the initial snapshot
+    # there are no closed rows to group and no implicit grade.
+    defaults = {"level": "fgi", "group": "team", "unit": ""}
     return performance(
-        replay(), scene, **{k: v for k, v in options.items() if v is not None}
+        replay(),
+        scene,
+        **{k: v for k, v in options.items() if v is not None and defaults.get(k) != v},
     )
 
 

@@ -191,7 +191,7 @@ def extract(root, row, key):
 
 
 def pack(home, run, target):
-    """Preserve all five methods so the held-out comparison can be reverified."""
+    """Preserve all measured methods for independent reconstruction."""
     report = json.loads((home / "fleet-heldout.json").read_bytes())
     audit(report)
     require(

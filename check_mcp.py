@@ -95,6 +95,8 @@ async def check():
             r["total_change"] is None and r["partial_change"] is not None
             for r in partial
         )
+        assert study["bounds"]["full"] == 10 and study["bounds"]["partial"] == 4
+        assert all(r["quality"]["captured_bp"] is None for r in partial)
         econ = await tool("fleet_economics", scene="busy")
         assert econ["penalty"] is None and econ["priced"] == 28
         pins = await tool("fleet_work", scene="busy", focus="protected")
@@ -111,6 +113,17 @@ async def check():
         assert any(
             x["part"] == "SIM-IMPACT" and not x["received"] for x in link["parts"]
         )
+        initial = await tool("fleet_performance", scene="initial")
+        assert initial["results"] is None and initial["closed_through"] is None
+        incomplete = await tool(
+            "fleet_performance", scene="busy", period="day", date="2031-01-02"
+        )
+        assert incomplete["results"]["score"] is None
+        assert incomplete["results"]["coverage"] == {
+            "expected": 3,
+            "closed": 1,
+            "complete": False,
+        }
         scores = await tool(
             "fleet_performance",
             scene="recovery",

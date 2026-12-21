@@ -54,6 +54,112 @@ MONITOR = re.compile(
 )
 
 
+CLOSED_REQUEST = re.compile(
+    r"\b(?:closed results|performance|daily score|score(?= (?:for )?\d{4}-))\b", re.I
+)
+CLOSED_FILTERS = re.compile(
+    r"(?:(?P<day>\d{4}-\d{2}-\d{2})"
+    r"(?: (?:through|to) (?P<end>\d{4}-\d{2}-\d{2}))?"
+    r"(?: shift (?P<shift>[123]))?)?"
+    r" ?(?:for )?(?P<unit>position [123]|team (?:work|qa)|mbu (?:assembly|inspection))?",
+    re.I,
+)
+GAP = re.compile(
+    r"\b(?:optimality gap|lower bound|how much better|remaining improvement)\b", re.I
+)
+
+
+def closed_results(model, scene, question, request):
+    """Only completed earlier shifts, using the same ledger as Results."""
+    from fleet_results import performance
+
+    if scene == SCENES[0]:
+        return "There are no closed shifts yet. A score needs the following source snapshot."
+    query = " ".join(
+        question[request.end() :].lower().strip(" ?.").split()
+    ).removeprefix("for ")
+    match = CLOSED_FILTERS.fullmatch(query)
+    # Never answer a narrower request with the whole site or latest shift.
+    if (
+        not match
+        or (request[0].lower() == "daily score" and not match["day"])
+        or re.search(
+            r"\b(?:team|position|mbu|shift|20\d\d)\b", question[: request.start()], re.I
+        )
+    ):
+        return (
+            "Choose one closed period. Try performance 2031-01-02 shift 3 or "
+            "performance 2031-01-02 to 2031-01-03 for MBU Assembly."
+        )
+    filters = {}
+    title = "Latest closed shift"
+    day, end = match["day"], match["end"]
+    if day:
+        filters = (
+            dict(period="range", start=day, end=end)
+            if end
+            else dict(period="day", date=day)
+        )
+        title = f"Credit dates {day} through {end}" if end else f"Credit date {day}"
+        if match["shift"]:
+            filters["duty"] = match["shift"]
+            title += f" · shift {match['shift']}"
+    if match["unit"]:
+        group, _, name = match["unit"].partition(" ")
+        level, unit = {
+            "position": ("superintendent", f"Position {name}"),
+            "team": ("team", name),
+            "mbu": ("mbu", name.title()),
+        }[group]
+        filters.update(level=level, unit=unit)
+        title += f" · {match['unit']}"
+    result = performance(model, scene, **filters)["results"]
+    if not day:
+        (selected,) = (r for r in result["trend"] if r["selected"])
+        title += f" · {selected['credit_date']} shift {selected['shift_number']}"
+    coverage = result["coverage"]
+    text = f"{title}. {coverage['closed']} of {coverage['expected']} shifts closed. "
+    if result["score"] is None:
+        return text + "Score withheld. Check missing shifts, evidence or eligible work."
+    pool = result["summary"]
+    return (
+        text + f"Score {result['score']:.1f} of 100. "
+        f"{pool['P']:,} of {pool['B']:,} planned standard person-minutes were confirmed. "
+        "Synthetic teams and positions. Only postings against the original commitments earn credit."
+    )
+
+
+def improvement(view, scene):
+    """Report the independently checked bound on this measured cutoff."""
+    from fleet_study_view import results
+
+    report = results(cohort="heldout")
+    row = next(x for x in report["cases"] if x["scene"] == scene)
+    if (row["plan_id"], row["revision"], row["selected_subtotal"]) != (
+        view["plan_id"],
+        view["revision"],
+        view["subtotal"],
+    ):
+        raise ValueError("Study and inspected cutoff differ")
+    q = row["quality"]
+    head = (
+        "Fully priced fleet."
+        if q["full"]
+        else f"Fleet total unknown. Only the same {row['priced']} priced aircraft are compared."
+    )
+    share = q["captured_bp"]
+    return (
+        f"{head} Selected cost {amount(row['selected_subtotal'])}. "
+        f"Independent lower bound {amount(q['lower'])}. Any better schedule could save at most "
+        f"{amount(q['remaining'])}. The bound may be unattainable."
+        + (
+            f" At least {share / 100:.2f}% of possible improvement from the frozen baseline was captured."
+            if share is not None
+            else ""
+        )
+    )
+
+
 def network(model, scene, key):
     """Ground an explanation in the exact SOI and the adjacent graph edges."""
     from fleet_follow import job
@@ -187,6 +293,10 @@ def query(question, context):
             and (not match.group(2) or match[0].upper() == impact["soi"])
         ):
             text += " " + parts()
+    elif request := CLOSED_REQUEST.search(question):
+        text = closed_results(model, scene, question, request)
+    elif GAP.search(question):
+        text = improvement(view, scene)
     elif MONITOR.search(question):
         text, asof = observations(model, scene, question)
     elif re.search(r"\b(slip|delay|exposure|risk|costliest)\b", question, re.I):
