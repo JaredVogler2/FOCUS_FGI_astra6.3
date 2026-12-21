@@ -84,7 +84,9 @@ class Network:
             if j["reason"] == "parts":
                 for part in j["parts"]:
                     if part in self.parts:
-                        paths.append(dict(path=path + [part], reason="Awaiting arrival"))
+                        paths.append(
+                            dict(path=path + [part], reason="Awaiting arrival")
+                        )
             elif j["reason"] in ("hold", "external or missing predecessor"):
                 paths.append(dict(path=path, reason=j["reason"]))
             for parent in j["parents"]:

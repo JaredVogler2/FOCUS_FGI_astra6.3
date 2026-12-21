@@ -21,20 +21,26 @@ class ScopeTest(unittest.TestCase):
             Event(t(2, 13), 7, a, "add_constraint", "current-hold"),
             Event(t(3, 14), 8, a, "complete_job", "repair"),
         ]
-        before, = evaluate(reversed(events), t(3, 4), "America/New_York")
+        (before,) = evaluate(reversed(events), t(3, 4), "America/New_York")
         self.assertEqual(before.status, "pre_gate")
-        entry, = evaluate(events, t(3, 5), "America/New_York")
-        self.assertEqual((entry.status, entry.open_jobs, entry.active_constraints),
-                         ("in_scope", ("repair",), ("current-hold",)))
-        after, = evaluate(events, t(3, 14), "America/New_York")
+        (entry,) = evaluate(events, t(3, 5), "America/New_York")
+        self.assertEqual(
+            (entry.status, entry.open_jobs, entry.active_constraints),
+            ("in_scope", ("repair",), ("current-hold",)),
+        )
+        (after,) = evaluate(events, t(3, 14), "America/New_York")
         self.assertEqual(after.status, "no_open_work")
 
     def test_unknown_and_overdue_are_distinct(self):
-        rows = evaluate([
-            Event(t(1, 10), 1, "A", "open_job", "repair"),
-            Event(t(1, 10), 2, "B", "open_job", "repair"),
-            Event(t(1, 10), 3, "B", "scheduled_date", "2030-01-01"),
-        ], t(4, 10), "UTC")
+        rows = evaluate(
+            [
+                Event(t(1, 10), 1, "A", "open_job", "repair"),
+                Event(t(1, 10), 2, "B", "open_job", "repair"),
+                Event(t(1, 10), 3, "B", "scheduled_date", "2030-01-01"),
+            ],
+            t(4, 10),
+            "UTC",
+        )
         self.assertEqual([r.status for r in rows], ["unknown_date", "in_scope"])
 
     def test_tied_order_fails_closed(self):
