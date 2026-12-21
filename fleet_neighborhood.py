@@ -58,14 +58,14 @@ def unions(groups, limit=128):
     return sorted(sets, key=lambda x: (len(x), tuple(sorted(x))))
 
 
-def assign(seats):
+def assign(seats, keep=()):
     """Exact matching with deterministic paths and original names preferred.
 
     The key is (job, seat). A multi-person operation consumes distinct names.
     """
     holder = {}
     match = {}
-    for root in sorted(seats, key=lambda s: (len(seats[s]), s)):
+    for root in sorted(seats, key=lambda s: (s not in keep, len(seats[s]), s)):
         old = {}
         queue = deque([root])
         while queue:
@@ -435,7 +435,7 @@ class Neighborhood:
                         if name in eligible
                         else eligible
                     )
-            matching = assign(seats)
+            matching = assign(seats, {s for s in seats if self.at[s[0]] == i})
             for k in keys:
                 crew = tuple(
                     matching[k, pos] for pos in range(len(self.c.jobs[k].roles))
@@ -469,6 +469,15 @@ class Neighborhood:
         delta = self.objective(lo, hi, x, m)
         if not delta:
             return value("NO_IMPROVEMENT_POSSIBLE")
+        # Integer penalties dominate every possible move count in this
+        # slice. A time change costs one in the final tie-break only.
+        scale = len(x) + 1
+        m.obj = [cost * scale for cost in m.obj]
+        for k, choices in x.items():
+            for slot, col in choices.items():
+                m.obj[col] = int(self.at[k] != slot)
+        if sum(m.obj) >= 2**50:
+            return value("OUTSIDE_EXACT_COEFFICIENT_RANGE")
         remaining(deadline)
         budget = min(seconds, deadline - perf_counter()) if deadline else seconds
         if budget <= 0:
@@ -476,7 +485,7 @@ class Neighborhood:
         chosen, visits = m.solve(nodes=nodes, seconds=budget)
         if chosen is None:
             return value("LIMIT", visits=visits)
-        gain = delta - int(m.obj @ chosen)
+        gain = delta - int(m.obj @ chosen) // scale
         if gain < 0:
             raise ValueError("Lost incumbent inside a time slice")
         return value(
