@@ -623,10 +623,26 @@ const fleetView = (() => {
               ).toFixed(2) + "%"
             : "Unknown",
         ],
+        ...(d.quality
+          ? [
+              [
+                "Further improvement at most",
+                fmt(d.quality.remaining) + " units",
+              ],
+              ...(d.quality.captured_bp != null
+                ? [
+                    [
+                      "Improvement captured at least",
+                      (d.quality.captured_bp / 100).toFixed(2) + "%",
+                    ],
+                  ]
+                : []),
+            ]
+          : []),
         ["Priced / eligible", d.priced + " / " + d.eligible],
         ["Scope gate", "Physical site date"],
         ["Status", d.label],
-      ])}<p>The bound is a cost floor obtained by relaxing shared resource limits. Only the same priced aircraft enter this comparison. The gap can be smaller, including zero.</p></section>
+      ])}<p>${d.quality ? "The offline check uses integer prices and a second calculation of the best possible release order under relaxed constraints." : "The bound is a cost floor obtained by relaxing shared resource limits."} Only the same priced aircraft enter this comparison. The gap can be smaller, including zero.</p></section>
       <section class="evPanel evPad"><h2>Shift constraints</h2>${facts([
         ["Protected SOIs", d.protected],
         ["Special certificate holders", d.specialists],

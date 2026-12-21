@@ -134,7 +134,13 @@ def report(docs, refresh):
         coverage=coverage,
         views=views,
         mean_reduction_pct=round(100 * savings / control, 3),
-        max_gap_pct=max(r["bound_gap_pct"] for r in full),
+        max_gap_pct=max(
+            ((r["penalty"] - r["bound"]["covered"]) * 10000 + r["bound"]["covered"] - 1)
+            // r["bound"]["covered"]
+            for r in chosen
+            if r["penalty"] is not None
+        )
+        / 100,
         daily=distribution(round(r["placed"] / r["days"], 1) for r in chosen),
         peak=distribution(r["peak_credited_day"] for r in chosen),
         witnesses=sum(r["training_witnesses"] for r in chosen),
@@ -193,7 +199,7 @@ def markdown(result, held):
         "",
         f"**{winner} · best verified plan found.** Synthetic replay of 19 cutoffs across seven workload families. Every one of the {coverage['eligible']} eligible aircraft observations had a forecast finish. All {coverage['placed']:,} open SOI observations have a booking. The same work can recur at successive cutoffs. These counts measure coverage, not throughput.",
         "",
-        f"The selected method reduced mean modeled penalty by {result['mean_reduction_pct']:.2f}% across {full['cases']} fully priced cuts relative to baseline. The table compares methods on the same inputs, including identical hold estimates. Seven late cuts lack one tariff each. Those paired subtotals cannot establish a fleet saving. The broadest full gap to the resource lower bound is {result['max_gap_pct']:.2f}%. Fleet optimality is unproved.",
+        f"The selected method reduced mean modeled penalty by {result['mean_reduction_pct']:.2f}% across {full['cases']} fully priced cuts relative to baseline. The table compares methods on the same inputs, including identical hold estimates. Seven late cuts lack one tariff each. Those paired subtotals cannot establish a fleet saving. The broadest full gap to the resource lower bound is {result['max_gap_pct']:.2f}%. [Independent integer certificates](FORWARD_QUALITY.md) tighten these limits offline. Fleet optimality is unproved.",
         "",
         "## Why this method",
         "",

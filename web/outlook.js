@@ -94,6 +94,37 @@ function arrivalView({ current, button, time, facts }) {
             .join("")}
       </details>`;
   }
+  function supplyGap(p) {
+    const risk = p.risk;
+    if (!risk) return "";
+    const gap = risk.booking_gap_minutes;
+    const amount = risk.minimum_aircraft_penalty_increase;
+    const hours = (n) =>
+      [
+        Math.floor(n / 1440) + "d",
+        Math.floor((n % 1440) / 60) + "h",
+        (n % 60) + "m",
+      ]
+        .filter((k) => !k.startsWith("0"))
+        .join(" ");
+    const caption =
+      gap == null
+        ? "Start unknown"
+        : gap
+          ? "Delivery needed " + hours(gap) + " earlier"
+          : "Start falls after the supplier ECD";
+    const detail =
+      amount == null
+        ? "Penalty exposure unknown."
+        : amount
+          ? "If the supplier date holds, " +
+            esc(p.aircraft) +
+            " alone incurs at least " +
+            fmt(amount) +
+            " extra units."
+          : "The supplier date alone establishes no additional penalty. Check successor timing.";
+    return `<div class="fpGap"><b>${caption}</b> ${info("This sensitivity compares the original ECD with the start and aircraft milestone. It holds the original price rules fixed and ignores processing time. It cannot establish the fleet impact or be added to another part.")}<p>${detail}</p></div>`;
+  }
   function card(p) {
     const delivery = p.actual_arrival
       ? original(p.actual_arrival)
@@ -111,7 +142,7 @@ function arrivalView({ current, button, time, facts }) {
         ${milestone(p.actual_arrival ? "Actual arrival" : "Used for scheduling", delivery, p.actual_arrival ? "Confirmed in hand" : p.capped ? "Cutoff + 3 weeks" : p.overdue ? "Provisional" : "From ECD", true)}
         ${milestone("SOI start", due(p.scheduled), "Forecast booking")}
       </dl>
-      <p>${esc(explanation(p))}</p>
+      <p>${esc(explanation(p))}</p>${supplyGap(p)}
       <div class="fpImpactCount"><span>${fmt(p.successors)} downstream SOIs ${info("Direct and indirect successors of this SOI. Counts can overlap with other material and hold impacts.")}</span>
         <span>${fmt(sum(p))} dependent on this part</span></div>
       ${timeline(p)}
@@ -176,7 +207,7 @@ function arrivalView({ current, button, time, facts }) {
           ["SOI booking", due(p.scheduled)],
           ["Downstream SOIs", fmt(p.successors)],
         ])}
-        <p>${esc(explanation(p))}</p>${timeline(p)}`,
+        <p>${esc(explanation(p))}</p>${supplyGap(p)}${timeline(p)}`,
          )
          .join("")}
        ${holds.map((h) => `<p><strong>${esc(h.aircraft)} · ${esc(h.hold)}</strong> remains active. Estimated release ${due(h.estimate)}.</p>`).join("")}

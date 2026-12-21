@@ -39,6 +39,14 @@ def part_text(p):
         body = f"Overdue with no actual arrival. The forecast provisionally used {local(p['used_at'])}. Request a new ECD."
     else:
         body = f"Scheduled from {local(p['used_at'])} using the supplier estimate."
+    risk = p.get("risk")
+    if risk and risk["booking_gap_minutes"]:
+        body += f" Delivery is needed {risk['booking_gap_minutes']:,} minutes before the supplier date to meet the booked start."
+        amount = risk["minimum_aircraft_penalty_increase"]
+        if amount:
+            body += f" If the supplier date holds, the added charge for {p['aircraft']} alone is at least {amount:,} synthetic units. Fleet impact is unknown."
+        elif amount is None:
+            body += " Added charge unknown."
     prior = next((h for h in reversed(p["history"][:-1]) if h["capped"]), None)
     if prior and not p["capped"]:
         body += f" An earlier plan capped the {local(prior['ecd'])} ECD at {local(prior['used_at'])}."
@@ -116,8 +124,16 @@ def bound(view):
         if view["penalty"] is not None
         else f"Fleet total unknown. Same {view['priced']} priced aircraft"
     )
+    proof = view["quality"]
+    share = proof["captured_bp"] if proof else None
+    source = "independent integer lower bound" if proof else "resource lower bound"
     return (
         f"{label}. Selected cost {view['subtotal']:,} units. "
-        f"The resource lower bound is {view['covered_bound']:,} units. "
+        f"The {source} is {view['covered_bound']:,} units. "
         f"The maximum remaining improvement on that set is {view['subtotal'] - view['covered_bound']:,} units. Optimality is unproved."
+        + (
+            f" The chosen plan captured at least {share / 100:.2f}% of the possible improvement."
+            if share is not None
+            else ""
+        )
     )

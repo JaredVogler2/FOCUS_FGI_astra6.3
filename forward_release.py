@@ -14,6 +14,7 @@ from forward_archive import load_index
 from forward_decision import ROOT, summary
 from forward_delivery import evidence
 from forward_projection import check
+from forward_risk import supplier_risk
 from forward_source import INDEX, capture, read, supplement
 from forward_supply import cap
 from refresh import Store
@@ -48,6 +49,14 @@ class ForwardReplay(Replay):
         self.threshold = doc["preference"]["training_minutes"]
         self.comparison = verdict["table"][self.selected]
         self.pending = load_index(home, doc)
+        self.limits = {}
+        # The online bound is always available. An optional independent
+        # certificate must match the exact measured data before it can tighten it.
+        prices = home / "prices-heldout.json"
+        if prices.exists():
+            from forward_quality import claims, load
+
+            self.limits = claims(doc, self.selected, load(prices))
         facts = supplements(SUITES[self.suite])
         extra = supplement(facts["material"])
         require(
@@ -136,6 +145,7 @@ class ForwardReplay(Replay):
                         )
             p.update(
                 basis=basis(p),
+                risk=supplier_risk(p, row, self.terms[p["aircraft"]]),
                 name=item["name"],
                 need=item["need"],
                 history=history,
@@ -156,7 +166,21 @@ class ForwardReplay(Replay):
             plane["conditional_sois"] = info["conditional_by_aircraft"].get(
                 plane["aircraft"], 0
             )
-        data.update(availability=info, placed=self.row(scene)["placed"])
+        limits = self.limits.get(scene)
+        if limits:
+            require(
+                limits["lower"] >= data["covered_bound"],
+                "Inconsistent independent bound",
+            )
+            data.update(
+                covered_bound=limits["lower"],
+                bound=limits["lower"] if limits["full"] else None,
+            )
+        data.update(
+            availability=info,
+            placed=self.row(scene)["placed"],
+            quality=deepcopy(limits),
+        )
         return data
 
     @lru_cache(maxsize=2)

@@ -1064,6 +1064,15 @@ def forward_contracts():
         contingent=count,
         scheduled=maybe(instant),
         history=array(prior),
+        risk=maybe(
+            record(
+                supplier_at=instant,
+                booking_gap_minutes=maybe(count),
+                forecast_milestone=maybe(instant),
+                minimum_slip_minutes=maybe(count),
+                minimum_aircraft_penalty_increase=maybe(count),
+            )
+        ),
         source_history=array(
             record(
                 effective_at=instant, recorded_at=instant, status=identifier, ecd=when
@@ -1129,7 +1138,25 @@ def forward_contracts():
             scenario={"const": "synthetic-arrival-outlook"},
             availability_revision=digest,
         )
-    add(schemas["outlook"], availability=availability, placed=count)
+    add(
+        schemas["outlook"],
+        availability=availability,
+        placed=count,
+        quality=maybe(
+            record(
+                full=boolean,
+                lower=count,
+                remaining=count,
+                upper_bp=maybe(count),
+                baseline_total=maybe(count),
+                reduction=maybe(count),
+                captured_bp=maybe(count)
+                | {
+                    "description": "Conservative share of possible improvement in basis points, only on fully priced comparisons."
+                },
+            )
+        ),
+    )
     add(schemas["outlook"]["properties"]["aircraft"]["items"], conditional_sois=count)
     row = schemas["outlook/forecast"]["properties"]["items"]["items"]
     add(row, conditional=boolean)

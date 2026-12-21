@@ -91,6 +91,13 @@ def exercise(browser, engine, width, url):
         expect(valve).to_contain_text("2031-02-12")
         expect(valve.locator(".fpChosen")).to_contain_text("Jan 23, 06:00 ET")
         expect(loc(".fpGuide")).to_contain_text("Eastern midnight")
+        risk = next(p["risk"] for p in busy["availability"]["parts"] if p["capped"])
+        if risk["booking_gap_minutes"]:
+            expect(valve.locator(".fpGap")).to_contain_text("Delivery needed")
+        if risk["minimum_aircraft_penalty_increase"]:
+            expect(valve.locator(".fpGap")).to_contain_text(
+                f"{risk['minimum_aircraft_penalty_increase']:,} extra units"
+            )
         expect(loc(".fpHolds")).to_contain_text("open review")
         fit()
         capture("parts")

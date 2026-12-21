@@ -123,6 +123,20 @@ def record(row, model, proposal, *, ordering=None, case=None, saved=None):
 
 def reconstruct(doc, method, *, stored=None):
     audit(doc)
+
+    def case_at(root, scene, row):
+        observed = read(root, Store(CAL, zone=ZONE), scene, doc["source"], "full")
+        require(
+            observed.report["normalized"] == row["inputs"]["normalized"],
+            "Unmatched case",
+        )
+        return observed.case
+
+    return reconstruct_cases(doc, method, SCENES, capture, case_at, stored=stored)
+
+
+def reconstruct_cases(doc, method, sequence, build, case_at, *, stored=None):
+    """Price exactly the verified case for each measured planning cutoff."""
     suite = doc["suite"]
     rows = {r["scene"]: r for r in doc["rows"] if r["method"] == method}
     controls = {r["scene"]: r for r in doc["rows"] if r["method"] == "baseline"}
@@ -137,20 +151,16 @@ def reconstruct(doc, method, *, stored=None):
         suite=suite, method=method, receipts=digest(encode(doc)), trade=TRADE, items=[]
     )
     if stored is not None:
-        require(len(stored["items"]) == len(SCENES), "Incomplete certificates")
+        require(len(stored["items"]) == len(sequence), "Incomplete certificates")
     with TemporaryDirectory() as tmp:
         root = Path(tmp) / "source"
         require(
-            capture(root, doc["size"], suite) == doc["source"], "Wrong synthetic source"
+            build(root, doc["size"], suite) == doc["source"], "Wrong synthetic source"
         )
-        for i, scene in enumerate(SCENES):
+        for i, scene in enumerate(sequence):
             row = rows[scene]
-            observed = read(root, Store(CAL, zone=ZONE), scene, doc["source"], "full")
-            require(
-                observed.report["normalized"] == row["inputs"]["normalized"],
-                "Unmatched case",
-            )
-            model = packing(observed.case, row["known_priced"], TRADE)
+            case = case_at(root, scene, row)
+            model = packing(case, row["known_priced"], TRADE)
             if stored is None:
                 from fleet_price_lp import propose
 
@@ -162,7 +172,7 @@ def reconstruct(doc, method, *, stored=None):
                 model,
                 candidate,
                 ordering=rankings[scene],
-                case=observed.case,
+                case=case,
                 saved=stored["items"][i]["suffix"] if stored is not None else None,
             )
             receipt["limits"] = limits(controls[scene], row, receipt["covered_bound"])
@@ -172,7 +182,7 @@ def reconstruct(doc, method, *, stored=None):
     return output
 
 
-def table(items):
+def table(items, *, forward=False):
     """Only render already checked studies."""
     whole = [r for d in items for r in d["items"] if r["penalty"] is not None]
     part = [r for d in items for r in d["items"] if r["penalty"] is None]
@@ -184,7 +194,9 @@ def table(items):
         else "an unknown fraction"
     )
     lines = [
-        "# How much could a better plan save?",
+        "# How much could a better ECD forecast save?"
+        if forward
+        else "# How much could a better plan save?",
         "",
         "The table gives the maximum possible improvement over the **best verified plan found** in synthetic units for each separate cutoff. No additional improvement is guaranteed. A lower bound need not itself be schedulable.",
         "",
@@ -219,6 +231,14 @@ def table(items):
         "",
         "Recheck all rows with `python fleet_quality.py | cmp - FLEET_QUALITY.md`. The saved price vectors for [development](evidence/fleet-prices-development.json), [replication A](evidence/fleet-prices-heldout.json), [replication B](evidence/fleet-prices-stress.json), [challenge A](evidence/fleet-prices-challenge_a.json), [challenge B](evidence/fleet-prices-challenge_b.json), [challenge C](evidence/fleet-prices-challenge_c.json) and [challenge D](evidence/fleet-prices-challenge_d.json) bind the priced names, source and forecast revisions, seat counts and lower bounds.",
     ]
+    if forward:
+        lines.insert(
+            2,
+            "This table uses only the [matched forward forecasts](FORWARD_DECISION.md). The ECD cap and hold estimates are identical on both sides. A later actual availability date may change the forecast.\n",
+        )
+        lines[-1] = (
+            "Recheck all rows with `python forward_quality.py | cmp - FORWARD_QUALITY.md`. Each `prices-*.json` in [the evidence folder](evidence/forward) binds the complete dates, priced names, source and forecast revisions to this particular experiment."
+        )
     return "\n".join(lines) + "\n"
 
 

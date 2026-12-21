@@ -595,3 +595,23 @@
     page-break-inside: avoid;
   }
 }
+
+.fpGap {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #fff6e7;
+  margin: 12px 0;
+  color: #804106;
+  font-size: 13px;
+}
+.fpGap .info {
+  color: inherit;
+  vertical-align: middle;
+}
+.fpGap p,
+.evDetail .fpGap p {
+  margin: 4px 0 0;
+  color: #70451b;
+  font-size: 13px;
+  line-height: 1.5;
+}

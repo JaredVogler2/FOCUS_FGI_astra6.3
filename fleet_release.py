@@ -48,7 +48,7 @@ CHECKS = {
 FOCUS = ("critical", "protected", "unknown", "development")
 
 
-def exposure(terms, first, latest, finish, penalty):
+def exposure(terms, first, latest, finish, penalty, *, minutes=CAL.value):
     """Hypothetical cost of one later stop, all other releases held fixed."""
     if penalty is None or finish is None:
         return None
@@ -72,7 +72,8 @@ def exposure(terms, first, latest, finish, penalty):
         due is not None and price(rule, finish - due) == penalty,
         "Cannot reconcile base price",
     )
-    return price(rule, finish + CAL.value - due) - penalty
+    require(type(minutes) is int and minutes >= 0, "Delay must be non-negative minutes")
+    return price(rule, finish + minutes - due) - penalty
 
 
 def focused(item, focus):
