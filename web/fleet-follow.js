@@ -1,0 +1,308 @@
+"use strict";
+
+// A read-only lens on the same archived SOIs. Keep this state independent
+// of the UTC training exercise, which has its own clock and credentials.
+function fleetFollow({ current, button, time, opts, facts, partDetail }) {
+  const checks = new Set([
+    "Blocked",
+    "Check predecessor",
+    "Due unconfirmed",
+    "Still open",
+    "Unresolved",
+  ]);
+  const link = (r) =>
+    button(esc(r.soi || r.job), "trace-" + encodeURIComponent(r.job), "plain");
+  const batch = 40;
+  let lastCut,
+    team,
+    elapsed,
+    state,
+    search,
+    offset,
+    serial = 0;
+  function matches(row, d) {
+    return (
+      d === current() &&
+      ["scene", "method", "revision", "plan_id", "forecast_revision"].every(
+        (k) => row[k] === d[k],
+      )
+    );
+  }
+  function tracker() {
+    if (current().scene !== lastCut) {
+      team = state = search = "";
+      offset = 0;
+      elapsed = 360;
+      lastCut = current().scene;
+    }
+    queueMicrotask(read);
+    return `<section id="evTracker" class="evPanel" aria-label="Frozen shift tracker"></section>`;
+  }
+  async function read(focus) {
+    const box = $("#evTracker"),
+      id = ++serial,
+      d = current();
+    if (!box || !d) return;
+    const q = new URLSearchParams({ scene: d.scene, elapsed });
+    if (team) q.set("team", team);
+    box.innerHTML =
+      '<p class="evHint" role="status">Checking the frozen SOIs and timestamped confirmations…</p>';
+    try {
+      const row = await api("economics/tracker?" + q);
+      if (serial !== id || !box.isConnected) return;
+      if (
+        !matches(row, d) ||
+        row.elapsed !== elapsed ||
+        (row.team || "") !== team
+      )
+        throw Error("Different plan or observation time.");
+      show(box, row);
+      if (focus) box.querySelector(focus)?.focus({ preventScroll: true });
+    } catch (err) {
+      if (serial === id && box.isConnected) {
+        box.innerHTML = `<div class="evHint" role="alert">Shift observations unavailable. ${esc(err.message)} <button class="btn">Retry</button></div>`;
+        box.querySelector("button").onclick = () => read();
+      }
+    }
+  }
+  function show(box, r) {
+    const cuts = Object.fromEntries(
+      [0, 120, 240, 360, 479, ...(r.has_following ? [480] : [])].map((m) => {
+        const t = time(Date.parse(r.cutoff) + m * 60_000);
+        return [m, t + (m === 0 ? " · Open" : m === 480 ? " · Close" : "")];
+      }),
+    );
+    const modes = {
+      "": "All states",
+      review: "Needs review",
+      protected: "Protected SOIs",
+      critical: "Limited slack",
+      ...Object.fromEntries(
+        Object.entries(r.states).map(([k, n]) => [k, k + " (" + n + ")"]),
+      ),
+    };
+    if (!Object.hasOwn(modes, state)) state = "";
+    const score = r.closed && r.score != null ? r.score.toFixed(1) : "—";
+    const rule = r.closed
+      ? "Close uses observed completions against the frozen list. The score weights standard labor minutes. Missing evidence withholds the score."
+      : "Ordinary confirmations post at the next cutoff. A missing confirmation prompts a check. No score until close.";
+    const review = r.items.filter((x) => checks.has(x.state)).length;
+    box.innerHTML = `<div class="evSection"><div><h2>${r.closed ? "Shift close" : "Intrashift tracker"}</h2>
+      <p>${time(r.asof)} ET · ${esc(r.team || "All FGI")} · ${r.planned} frozen SOIs</p></div>
+      ${badge(r.closed ? "Adjacent snapshot" : "Provisional", r.closed ? "green" : "blue")}</div>
+      <div class="evFilters evTrackFilters">
+        <label>Observation · ET<select id="evMoment">${opts(cuts, String(elapsed))}</select></label>
+        <label>Team<select id="evUnit">${opts({ "": "All FGI", ...Object.fromEntries(r.teams.map((t) => [t, t])) }, team)}</select></label>
+        <label>Show<select id="evStatus">${opts(modes, state)}</select></label>
+        <label>Find assignment<input type="search" id="evLook" maxlength="120" value="${esc(search)}" placeholder="SOI, line, BEMSID"></label>
+      </div>
+      <dl class="evTotals">
+        <div><dt>Shift score ${info("The closed score here is 100 times completed standard minutes divided by frozen standard minutes. The fixture has no excused minutes, extra work credit or deductions.")}</dt><dd id="evClosedScore">${score}</dd></div>
+        <div><dt>Confirmed</dt><dd>${fmt(r.confirmed)} <small>of ${fmt(r.planned)}</small></dd></div>
+        <div><dt>${r.closed ? "Unconfirmed" : "Due unconfirmed"}</dt><dd>${fmt(r.due_unconfirmed)} <small>of ${fmt(r.due)} due</small></dd></div>
+        <div><dt>Earned min</dt><dd>${fmt(r.earned_minutes)} <small>of ${fmt(r.planned_minutes)}</small></dd></div>
+      </dl>
+      <div class="evTrackNote"><div><b>${review} to review.</b> ${rule} ${r.has_following ? "" : "No following cutoff is available."}
+      This synthetic source posts independently of the schedule. It cannot measure a real team's productivity.</div>
+      <button class="btn" id="evReview">${state === "review" ? "Show all" : "Review queue"}</button></div>
+      <div id="evRows" aria-live="polite"></div>`;
+    const rerun = (id) => {
+      state = "";
+      offset = 0;
+      read(id);
+    };
+    $("#evMoment").onchange = (e) => {
+      elapsed = Number(e.target.value);
+      rerun("#evMoment");
+    };
+    $("#evUnit").onchange = (e) => {
+      team = e.target.value;
+      rerun("#evUnit");
+    };
+    $("#evLook").oninput = (e) => {
+      search = e.target.value;
+      offset = 0;
+      rows(r);
+    };
+    $("#evStatus").onchange = (e) => {
+      state = e.target.value;
+      offset = 0;
+      rows(r);
+    };
+    $("#evReview").onclick = () => {
+      state = state === "review" ? "" : "review";
+      offset = 0;
+      search = "";
+      show(box, r);
+      $("#evRows").scrollIntoView({ block: "nearest" });
+      $("#evReview").focus({ preventScroll: true });
+    };
+    rows(r);
+  }
+  function rows(r) {
+    const q = search.trim().toUpperCase();
+    const accepts = {
+      review: (x) => checks.has(x.state),
+      protected: (x) => x.protected,
+      critical: (x) =>
+        !x.protected &&
+        x.slack_minutes != null &&
+        x.slack_minutes < x.training_minutes,
+    };
+    const selected = r.items.filter(
+      (x) =>
+        (!state || (accepts[state]?.(x) ?? x.state === state)) &&
+        (!q ||
+          [x.soi, x.aircraft, x.job, x.line_number, ...x.bemsids].some((v) =>
+            v?.toUpperCase().includes(q),
+          )),
+    );
+    const priority = (x) =>
+      checks.has(x.state)
+        ? x.protected
+          ? 0
+          : x.state === "Blocked"
+            ? 1
+            : x.slack_minutes === 0
+              ? 2
+              : 3
+        : x.state === "In window"
+          ? 4
+          : x.state === "Upcoming"
+            ? 5
+            : 6;
+    selected.sort(
+      (a, b) =>
+        priority(a) - priority(b) || Date.parse(a.end) - Date.parse(b.end),
+    );
+    const page = selected.slice(offset, offset + batch);
+    const line = (
+      x,
+    ) => `<tr><td>${link(x)}<small>${esc(x.aircraft)}${x.line_number ? " · " + esc(x.line_number) : ""}</small></td>
+      <td>${badge(x.state, checks.has(x.state) ? "orange" : x.finished ? "green" : "blue")}<small>${esc(x.reason || (x.observed ? "Posted " + time(x.observed) + " ET" : x.due ? "Check posting" : ""))}</small></td>
+      <td>${time(x.end)}<small>${x.protected ? "Protected" : x.slack_minutes == null ? "Unknown slack" : fmt(x.slack_minutes) + " min slack"}</small></td>
+      <td>${esc(x.bemsids.join(" · "))}<small>${esc(x.team)} · ${fmt(x.minutes)} labor min</small></td></tr>`;
+    const pager =
+      () => `<div class="evPage"><span>${page.length ? fmt(offset + 1) + "–" + fmt(offset + page.length) + " of " + fmt(selected.length) : "0 matches"}</span>
+      <button class="btn" data-step="-1" ${offset === 0 ? "disabled" : ""}>Previous</button>
+      <button class="btn" data-step="1" ${offset + batch >= selected.length ? "disabled" : ""}>Next</button></div>`;
+    const box = $("#evRows");
+    box.innerHTML =
+      pager() +
+      table(
+        ["SOI", "Observation", "Due ET", "Assigned BEMSID"],
+        page.map(line),
+      ) +
+      (page.length > 12 ? pager() : "");
+    for (const b of box.querySelectorAll("[data-step]"))
+      b.onclick = () => {
+        offset += batch * Number(b.dataset.step);
+        rows(r);
+        box.scrollIntoView({ block: "start" });
+      };
+    $("#evReview").textContent =
+      state === "review" ? "Show all" : "Review queue";
+    labelTables();
+  }
+  const relation = {
+    FS: "Finish to start",
+    SS: "Start to start",
+    FF: "Finish to finish",
+    SF: "Start to finish",
+    SAME: "Start together",
+    OVERLAP: "Starts during predecessor",
+    AFTER: "After completion",
+  };
+  function label(x) {
+    if (x.phase === "estimate")
+      return "Forecast reserve " + Number(x.job.split("/").pop());
+    return x.phase || x.state;
+  }
+  function edges(title, links) {
+    return `<h3>${title} · ${links.length}</h3>${
+      links.length
+        ? links
+            .map(
+              (x) =>
+                `<div class="evEdge"><div>${x.traversable ? link(x) : esc(x.soi || x.job)} <small>${esc(x.aircraft)}</small></div>
+       <div>${esc(relation[x.relation])}${x.lag_minutes ? " · " + x.lag_minutes + " min" : ""}
+       <small>${esc(label(x))}${x.end ? " · " + time(x.end) + " ET" : ""}</small></div></div>`,
+            )
+            .join("")
+        : "<p>None in this view.</p>"
+    }`;
+  }
+  function detail(r, d) {
+    const x = r.node;
+    const cert =
+      r.requirements == null
+        ? "Unknown"
+        : r.requirements.map((g) => g.join(" or ")).join(" and ") ||
+          "None specified";
+    const evidence = [
+      ["Aircraft", x.aircraft],
+      ["SOI", x.soi],
+      ...(x.line_number ? [["Line", x.line_number]] : []),
+      ...(x.phase ? [["Inspection", label(x)]] : []),
+      ["State at cutoff", x.state],
+      ...(r.reason ? [["Blocked by", r.reason]] : []),
+      ...(x.start && x.start !== x.end ? [["Start ET", time(x.start)]] : []),
+      ...(x.end ? [["Finish ET", time(x.end)]] : []),
+      ["Duration", fmt(r.minutes) + " min"],
+      ["Team", r.team || "Per role"],
+      ["Required roles", r.roles.join(" · ")],
+      ["Each worker needs", cert],
+      ["Tool", r.tool || "None specified"],
+      ...r.holds.map((h) => ["Hold", h]),
+      ...r.parts.map((p) => [
+        p.part,
+        p.received ? "Received" : "Missing receipt",
+      ]),
+    ];
+    return `<div class="evDetail" id="evNetwork">${facts(evidence)}
+      ${x.phase === "estimate" ? "<p>This reserve is forecast work. A real tag must be written before dispatch.</p>" : ""}
+      ${x.job === d.impact?.soi ? partDetail() : ""}
+      <p>Dependencies at the planning cutoff. Follow a linked SOI to inspect its own requirements. Times after the frozen shift are forecasts.</p>
+      ${edges("Predecessors", r.predecessors)}${edges("Successors in scope", r.successors)}
+      </div>`;
+  }
+  async function open(key, history = []) {
+    const d = current();
+    if (!d) return;
+    openPanel(
+      "SOI evidence",
+      '<div id="evChecking" role="status">Verifying the source and dependency network…</div>',
+    );
+    const box = $("#evChecking");
+    try {
+      const r = await api(
+        "economics/job?" + new URLSearchParams({ scene: d.scene, key }),
+      );
+      if (!box.isConnected || !drawer.open) return;
+      if (!matches(r, d) || r.node.job !== key)
+        throw Error("Dependency facts changed.");
+      openPanel(
+        esc(r.node.soi || key),
+        (history.length
+          ? '<button class="plain" id="evTraceBack">← Previous SOI</button>'
+          : "") + detail(r, d),
+        "Planning evidence · " + time(d.cutoff) + " ET",
+      );
+      if (history.length)
+        $("#evTraceBack").onclick = () =>
+          open(history.at(-1), history.slice(0, -1));
+      for (const b of drawer.querySelectorAll('[data-action^="econ:trace-"]'))
+        b.onclick = (e) => {
+          e.stopPropagation();
+          open(
+            decodeURIComponent(b.dataset.action.slice("econ:trace-".length)),
+            [...history, key].slice(-32),
+          );
+        };
+    } catch (err) {
+      if (box.isConnected && drawer.open)
+        box.textContent = "Evidence unavailable. " + err.message;
+    }
+  }
+  return { tracker, link, open };
+}

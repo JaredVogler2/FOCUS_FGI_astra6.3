@@ -42,6 +42,8 @@ ECONOMICS = {
     "economics": ["scene"],
     "economics/board": ["scene"],
     "economics/dispatch": ["scene"],
+    "economics/job": ["scene", "key"],
+    "economics/tracker": ["scene", "elapsed", "team"],
     "economics/forecast": ["scene", "q", "aircraft", "status", "offset", "focus"],
 }
 BOARDS = ("reference/board", "economics/board")
@@ -173,6 +175,14 @@ def schema():
                         param["schema"].update(
                             enum=list(fleet_release.SCENES), default="removal"
                         )
+                    if key == "key":
+                        param["required"] = True
+                        param["schema"].update(minLength=1, maxLength=150)
+                        param["description"] = (
+                            "Use the job key from this cutoff. A repeating inspection SOI alone is ambiguous."
+                        )
+                    if key == "team":
+                        param["description"] = "Exact frozen team. Omit to see all FGI."
                     if key == "status":
                         param["schema"].update(
                             enum=["Committed", "Blocked", "Forecast"]
@@ -213,11 +223,15 @@ def schema():
                 if key == "elapsed":
                     param["schema"].update(
                         minimum=0,
-                        maximum=SPAN - 1,
+                        maximum=SPAN if name == "economics/tracker" else SPAN - 1,
                         **(
                             {}
                             if name == "priorities"
-                            else {"default": 360 if name == "tracker" else 0}
+                            else {
+                                "default": 360
+                                if name in ("tracker", "economics/tracker")
+                                else 0
+                            }
                         ),
                     )
             if "{id}" in name:
@@ -579,6 +593,7 @@ class Handler(BaseHTTPRequestHandler):
                 "/icons.js",
                 "/management.js",
                 "/inspections.js",
+                "/fleet-follow.js",
                 "/economics.js",
                 "/economics.css",
             ):

@@ -180,6 +180,90 @@ class ReleaseTests(unittest.TestCase):
             self.assertIn("A13-0141", result["answer"])
             self.assertEqual(result["links"], ["A13"])
 
+    def test_frozen_intrashift_and_adjacent_close(self):
+        from etrac import minute
+
+        model = replay()
+        baseline = model.frozen("busy")
+        items = {a["job"]: a for a in baseline["assignments"]}
+        closing = model.row("late")["closure"]
+
+        def observe(t, **kw):
+            return get("economics/tracker", dict(scene="busy", elapsed=t, **kw))
+
+        for t in [0, 360, 479, 480]:
+            record = observe(str(t))
+            self.assertEqual(record["plan_id"], baseline["id"])
+            self.assertEqual(minute(record["asof"]), minute(record["cutoff"]) + t)
+            self.assertEqual(record["planned"], len(items))
+            self.assertEqual(record["closed"], t == 480)
+            self.assertEqual({r["job"] for r in record["items"]}, items.keys())
+            for r in record["items"]:
+                for k in (
+                    "soi",
+                    "line_number",
+                    "team",
+                    "aircraft",
+                    "bemsids",
+                    "start",
+                    "end",
+                    "protected",
+                ):
+                    self.assertEqual(r[k], items[r["job"]][k])
+                if r["observed"]:
+                    self.assertLessEqual(minute(r["observed"]), minute(record["asof"]))
+            if record["closed"]:
+                self.assertEqual(record["score"], closing["score"])
+                self.assertEqual(record["confirmed"], closing["earned"])
+                self.assertEqual(
+                    record["due_unconfirmed"],
+                    closing["still_open"] + closing["unresolved"],
+                )
+            else:
+                self.assertIsNone(record["score"])
+        team = next(iter(items.values()))["team"]
+        filtered = observe(120, team=team)
+        self.assertTrue(filtered["items"])
+        self.assertTrue(all(r["team"] == team for r in filtered["items"]))
+        self.assertEqual(model.frozen("busy"), baseline)
+        self.assertIn(
+            "Provisional", query("Tracker at minute 300", "economics:busy")["answer"]
+        )
+        self.assertIn("Shift close", query("Shift close", "economics:busy")["answer"])
+        for t in [True, -1, 481, 99.9, "２", "380.0"]:
+            with self.assertRaises(ValueError):
+                observe(t)
+        with self.assertRaises(ValueError):
+            observe(0, team="unknown")
+        with self.assertRaisesRegex(ValueError, "unavailable"):
+            get("economics/tracker", {"scene": "recovery", "elapsed": 480})
+        self.assertIn(
+            "no next snapshot", query("Shift close", "economics:recovery")["answer"]
+        )
+
+    def test_network_preserves_identity_predecessors_and_receipts(self):
+        def details(scene, key="A13-0141"):
+            return get("economics/job", dict(scene=scene, key=key))
+
+        record = details("busy")
+        self.assertEqual(record["node"]["state"], "Blocked")
+        self.assertEqual(record["node"]["line_number"], "0013")
+        self.assertIn({"part": "SIM-IMPACT", "received": False}, record["parts"])
+        self.assertIn("A13-0142", [x["job"] for x in record["successors"]])
+        self.assertIn("A13-0140", [x["job"] for x in record["predecessors"]])
+        answer = query("What is blocking A13-0141?", "economics:busy")
+        self.assertEqual(answer["jobs"], ["A13-0141", "A13-0140", "A13-0142"])
+        self.assertIn("SIM-PART", answer["answer"])
+        external = details("busy", "A03-0181")
+        self.assertIn("A28-0000", [x["job"] for x in external["predecessors"]])
+        self.assertIn(
+            {"part": "SIM-IMPACT", "received": True}, details("removal")["parts"]
+        )
+        self.assertIsNone(details("quiet")["node"]["line_number"])
+        for q in ({}, {"key": "A30-0001"}, {"key": "A13-0141", "extra": True}):
+            with self.assertRaises(ValueError):
+                get("economics/job", q)
+
     def test_forecast_and_frozen_dispatch(self):
         params = dict(scene="busy")
         s = get("economics", params)

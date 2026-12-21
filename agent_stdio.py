@@ -167,6 +167,24 @@ def fleet_work(
     )
 
 
+@mcp.tool(annotations=read, structured_output=True)
+def fleet_tracker(
+    scene: Scene = "removal", elapsed: int = 360, team: str = ""
+) -> dict[str, Any]:
+    """Observe posted evidence on an unchanged fleet plan. Use minute 480 only for a shift with a following cutoff."""
+    from fleet_follow import tracker
+
+    return tracker(replay(), scene, elapsed, team)
+
+
+@mcp.tool(annotations=read, structured_output=True)
+def fleet_job(scene: Scene, key: str) -> dict[str, Any]:
+    """Follow the job key from fleet_work to its prerequisites, successors and hard requirements at the same cutoff."""
+    from fleet_follow import job
+
+    return job(replay(), scene, key)
+
+
 @mcp.resource("fgi://fleet/{scene}/dispatch", mime_type="application/json")
 def fleet_dispatch(scene: Scene) -> str:
     """Frozen SOIs, appointments, plan and source IDs for the selected economic method."""

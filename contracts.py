@@ -34,6 +34,8 @@ def catalog(data):
             "independent_fleet_replay": "economics",
             "fleet_commitments": "economics/dispatch",
             "fleet_projection": "economics/forecast",
+            "fleet_dependency_evidence": "economics/job",
+            "fleet_shift_review": "economics/tracker",
         },
         "identity": {
             "job": ["soi"],
@@ -597,7 +599,100 @@ def fleet_contracts():
         board_s=number,
         forecast_s=number,
     )
+    point = dict(
+        job=identifier,
+        aircraft=maybe(identifier),
+        soi=maybe(identifier),
+        line_number=maybe(identifier),
+        phase=maybe(identifier),
+        state={
+            "enum": [
+                "Missing fact",
+                "Committed",
+                "Forecast",
+                "Inspection duty",
+                "Confirmed completion",
+                "Blocked",
+                "Outside dispatch",
+            ]
+        },
+        start=maybe(instant),
+        end=maybe(instant),
+    )
+    linked = record(
+        **point,
+        relation={"enum": ["FS", "FF", "SS", "SF", "SAME", "OVERLAP", "AFTER"]},
+        lag_minutes={"type": "integer"},
+        traversable=boolean,
+    )
+    monitored = record(
+        **key,
+        team=identifier,
+        start=instant,
+        end=instant,
+        bemsids=names_on_duty,
+        protected=boolean,
+        minutes=person_minutes,
+        state={
+            "enum": [
+                "Upcoming",
+                "Due unconfirmed",
+                "In window",
+                "Blocked",
+                "Check predecessor",
+                "Confirmed",
+                "Completed",
+                "Still open",
+                "Unresolved",
+            ]
+        },
+        reason=maybe(identifier),
+        waiting_for=names,
+        etracs=names,
+        finished=maybe(instant),
+        observed=maybe(instant),
+        due=boolean,
+        slack_minutes=maybe(count),
+        training_minutes=count,
+    )
     return {
+        "economics/job": record(
+            **keys,
+            node=record(**point),
+            minutes=count,
+            team=maybe(identifier),
+            tool=maybe(identifier),
+            roles=names,
+            requirements=maybe(array(names)),
+            holds=names,
+            parts=array(record(part=identifier, received=boolean)),
+            reason=maybe(identifier),
+            predecessors=array(linked),
+            successors=array(linked),
+        ),
+        "economics/tracker": record(
+            **keys,
+            closed=boolean,
+            has_following=boolean,
+            asof=instant,
+            elapsed=count | {"maximum": 480},
+            team=maybe(identifier),
+            teams=names,
+            score=score,
+            planned=count,
+            planned_minutes=count,
+            due=count,
+            due_unconfirmed=count,
+            confirmed=count,
+            earned_minutes=count,
+            states=counts,
+            items=array(monitored),
+        )
+        | {
+            "if": {"properties": {"closed": {"const": True}}},
+            "then": record(elapsed={"const": 480}, has_following={"const": True}),
+            "else": record(score={"type": "null"}, elapsed=count | {"maximum": 479}),
+        },
         "economics": record(
             **keys,
             label=identifier,

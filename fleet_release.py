@@ -248,6 +248,9 @@ class Replay:
     def __init__(self, home=ROOT):
         verdict, doc = load_decision(home)
         self.home = home / ARCHIVE
+        self.size = doc["size"]
+        self.suite = doc["suite"]
+        self.source = doc["source"]
         self.selected = verdict["selected"]
         self.rows = {(r["scene"], r["method"]): r for r in doc["rows"]}
         facts = supplements(SUITES["heldout"])
@@ -569,10 +572,12 @@ def replay():
 def get(name, params):
     scene = params.get("scene", "removal")
     options = {k: v for k, v in params.items() if k != "scene"}
-    if options and (
-        name != "economics/forecast"
-        or options.keys() - {"aircraft", "q", "offset", "status", "focus"}
-    ):
+    allowed = {
+        "economics/forecast": {"aircraft", "q", "offset", "status", "focus"},
+        "economics/tracker": {"elapsed", "team"},
+        "economics/job": {"key"},
+    }
+    if options.keys() - allowed.get(name, set()):
         raise ValueError("Unsupported economic replay option")
     if name == "economics":
         return replay().summary(scene)
@@ -582,6 +587,15 @@ def get(name, params):
         return replay().frozen(scene)
     if name == "economics/forecast":
         return replay().page(scene, **options)
+    if name == "economics/tracker":
+        from fleet_follow import tracker
+
+        return tracker(replay(), scene, **options)
+    if name == "economics/job":
+        from fleet_follow import job
+
+        require(bool(options.get("key")), "Provide a measured job key")
+        return job(replay(), scene, options["key"])
     raise KeyError(name)
 
 

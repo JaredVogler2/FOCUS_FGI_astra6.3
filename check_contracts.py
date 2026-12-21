@@ -68,6 +68,8 @@ def check(app):
                 if route == "labor"
                 else {}
             )
+            if route == "economics/job":
+                q = {"key": "A13-0141"}
             inspect("get", route, active.read(path.replace("{id}", job["soi"]), q))
         for route, q in (
             ("tracker", dict(elapsed="479", level="mbu", unit="Assembly")),
@@ -98,6 +100,28 @@ def check(app):
             data["change"] = 0
             if validator("get", "economics").is_valid(data):
                 raise ValueError("An unpriced total acquired a paired saving")
+    for elapsed in (0, 479, 480):
+        name = "economics/tracker"
+        data = inspect(
+            "get",
+            name,
+            app.read("/api/v1/" + name, dict(scene="busy", elapsed=elapsed)),
+        )
+        if elapsed < 480:
+            data["score"] = 0
+            if validator("get", name).is_valid(data):
+                raise ValueError("A provisional tracker received a final score")
+        else:
+            data["elapsed"] = 479
+            if validator("get", name).is_valid(data):
+                raise ValueError("Shift could close before the adjacent cutoff")
+    graph = inspect(
+        "get",
+        "economics/job",
+        app.read("/api/v1/economics/job", dict(scene="busy", key="A13-0141")),
+    )
+    if graph["node"]["state"] != "Blocked" or graph["node"]["line_number"] != "0013":
+        raise ValueError("Missing blocked SOI evidence")
     for focus in ("protected", "critical", "development", "unknown"):
         inspect(
             "get",
@@ -136,7 +160,7 @@ def check(app):
     if validator("get", "inspections/customer").is_valid(inspections):
         raise ValueError("Customer inspection projection leaked a crew")
     print(
-        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and eight rejected mutations"
+        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and eleven rejected mutations"
     )
 
 

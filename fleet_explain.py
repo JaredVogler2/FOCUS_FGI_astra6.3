@@ -45,6 +45,86 @@ def aircraft_text(a):
     )
 
 
+TRACE = re.compile(
+    r"\b(?:trace|links?|dependencies|predecessors?|successors?|upstream|downstream|requires?|blocked|blocking|holding|tools?|certifications?)\b",
+    re.I,
+)
+MONITOR = re.compile(
+    r"\b(?:tracker|intrashift|progress|shift close|shift score)\b", re.I
+)
+
+
+def network(model, scene, key):
+    """Ground an explanation in the exact SOI and the adjacent graph edges."""
+    from fleet_follow import job
+
+    record = job(model, scene, key)
+    links = [key]
+    text = []
+    for title, name in [
+        ("Predecessors", "predecessors"),
+        ("Successors in scope", "successors"),
+    ]:
+        rows = record[name]
+        if not rows:
+            text.append(f"{title} · none here.")
+            continue
+        sample = rows[:4]
+        links.extend(x["job"] for x in sample if x["traversable"])
+        detail = ", ".join(
+            f"{x['job']} ({x['relation']}, {x['lag_minutes']:+d} min, {x['state']})"
+            for x in sample
+        )
+        text.append(
+            f"{title} · {detail}"
+            + (
+                f" and {len(rows) - len(sample)} more."
+                if len(rows) > len(sample)
+                else "."
+            )
+        )
+    requirements = record["requirements"]
+    cert = (
+        "unknown"
+        if requirements is None
+        else " and ".join(" or ".join(g) for g in requirements) or "none specified"
+    )
+    text.append(
+        f"Required roles · {', '.join(record['roles'])}. Certifications for each worker · {cert}. Tool · {record['tool'] or 'none specified'}."
+    )
+    return " ".join(text), list(dict.fromkeys(links))
+
+
+def observations(model, scene, question):
+    """Require an explicit choice to expose the following snapshot."""
+    from fleet_follow import tracker
+
+    requested = re.search(r"\bminute\s+(\d+)\b", question, re.I)
+    minute = (
+        int(requested[1])
+        if requested
+        else 480
+        if re.search(r"\b(close|closed|final)\b", question, re.I)
+        else 360
+    )
+    if minute == 480 and scene == SCENES[-1]:
+        return "There is no next snapshot. The shift cannot be scored.", model.row(
+            scene
+        )["cutoff"]
+    row = tracker(model, scene, minute)
+    label = "Shift close" if row["closed"] else "Provisional"
+    score = (
+        "Shift score is withheld."
+        if row["score"] is None
+        else f"Shift score is {row['score']:.1f}."
+    )
+    return (
+        f"{label} at minute {minute}. {row['confirmed']} confirmed of {row['planned']} frozen SOIs. "
+        f"{row['due_unconfirmed']} due without confirmation. {score} "
+        "Standard confirmations post at the next cutoff. These synthetic observations are independent of the plan."
+    ), row["asof"]
+
+
 def query(question, context):
     """An explicit request enters a separate synthetic timeline."""
     if not (INTENT.search(question) or context.startswith("economics:")):
@@ -59,6 +139,8 @@ def query(question, context):
     model = replay()
     view = model.summary(scene)
     links = []
+    jobs = []
+    asof = view["cutoff"]
     impact = view["impact"]
 
     def parts():
@@ -95,12 +177,18 @@ def query(question, context):
                     item["reason"] or f"{item['start']} with {', '.join(item['crew'])}"
                 )
                 text += f" SOI {item['soi']} is {item['status'].lower()} ({why})."
+                jobs.append(item["job"])
+                if TRACE.search(question):
+                    details, jobs = network(model, scene, item["job"])
+                    text += " " + details
         if (
             impact
             and name == impact["aircraft"]
             and (not match.group(2) or match[0].upper() == impact["soi"])
         ):
             text += " " + parts()
+    elif MONITOR.search(question):
+        text, asof = observations(model, scene, question)
     elif re.search(r"\b(slip|delay|exposure|risk|costliest)\b", question, re.I):
         known = sorted(
             (a for a in plane.values() if a["delay_480"] is not None),
@@ -118,6 +206,7 @@ def query(question, context):
         text = parts()
         if impact:
             links.append(impact["aircraft"])
+            jobs.append(impact["soi"])
     elif re.search(
         r"\b(crew|training|skill|experience|preference[s]?)\b", question, re.I
     ):
@@ -168,10 +257,11 @@ def query(question, context):
     return dict(
         answer=f"Synthetic fleet replay · {scene} · {view['cutoff']}. {text}",
         links=links,
+        jobs=jobs,
         context=f"economics:{scene}",
         source="economics",
         revision=view["revision"],
-        asof=view["cutoff"],
+        asof=asof,
         plan_id=view["plan_id"],
         forecast_revision=view["forecast_revision"],
     )

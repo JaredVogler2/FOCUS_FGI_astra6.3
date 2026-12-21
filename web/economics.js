@@ -20,6 +20,7 @@ const fleetView = (() => {
   const views = {
     planes: "Aircraft",
     work: "Work list",
+    tracker: "Tracker",
     people: "Crew",
     evidence: "Evidence",
   };
@@ -89,6 +90,14 @@ const fleetView = (() => {
           `<option value="${esc(k)}" ${value === k ? "selected" : ""}>${esc(label)}</option>`,
       )
       .join("");
+  const follow = fleetFollow({
+    current: () => data,
+    button,
+    time,
+    opts,
+    facts,
+    partDetail,
+  });
   const board = () =>
     `<a class="btn primary" id="evBoard" target="_blank" rel="noopener" href="/api/v1/economics/board?scene=${scene}">${ico("list")} Open lead board ${ico("arrow", 16)}</a>`;
   function top() {
@@ -199,7 +208,9 @@ const fleetView = (() => {
     sequence++;
     for (const b of document.querySelectorAll(".evViews button"))
       b.setAttribute("aria-pressed", b.dataset.action === "econ:" + view);
-    box.innerHTML = { planes, work, people, evidence }[view]();
+    box.innerHTML = { planes, work, tracker: follow.tracker, people, evidence }[
+      view
+    ]();
     labelTables();
     if (scroll) $(".evViews").scrollIntoView({ block: "nearest" });
   }
@@ -411,9 +422,9 @@ const fleetView = (() => {
       const rows = results.items.map(
         (
           x,
-        ) => `<tr><td><b>${esc(x.soi)}</b>${x.line_number ? `<small>Line ${esc(x.line_number)}</small>` : ""}${x.material ? `<small>${esc(x.material.part_number)} · ${esc(x.material.ecd_state)}</small>` : ""}</td>
+        ) => `<tr><td>${follow.link(x)}${x.line_number ? `<small>Line ${esc(x.line_number)}</small>` : ""}${x.material ? `<small>${esc(x.material.part_number)} · ${esc(x.material.ecd_state)}</small>` : ""}</td>
         <td>${button(esc(x.aircraft), "inspect-" + x.aircraft, "plain")}</td><td>${x.start ? time(x.start) : esc(why(x))}</td>
-        <td>${x.crew.length ? esc(x.crew.join(" · ")) : "Unassigned"}${x.bemsids.length ? `<small>${esc(x.bemsids.join(" · "))}</small>` : ""}${x.preference ? button("Crew details", "crew-" + x.job, "plain") : ""}</td>
+        <td>${x.crew.length ? esc(x.crew.join(" · ")) : "Unassigned"}${x.bemsids.length ? `<small>${esc(x.bemsids.join(" · "))}</small>` : ""}${x.preference ? button("Crew details", "crew-" + encodeURIComponent(x.job), "plain") : ""}</td>
         <td>${badge(x.status, x.status === "Committed" ? "green" : x.reason ? "orange" : "blue")}${x.preference ? `<small>${x.preference.protected ? "Protected" : x.preference.slack_minutes == null ? "Unknown slack" : fmt(x.preference.slack_minutes) + " min slack"}</small>` : ""}</td></tr>`,
       );
       function pager() {
@@ -622,6 +633,8 @@ const fleetView = (() => {
       <h3>Compare two plans</h3><p>On Aircraft, change Compare with to see which releases moved and how their penalties changed. The board and selected cost stay fixed. Capacity search tests orders for the shared workforce and then verifies each actual schedule across the full fleet.</p>
       <h3>Check delay exposure</h3><p>Choose 8h delay exposure under Aircraft to price a slip in one release or handoff. Each row is a separate scenario. To review current work, open an aircraft and choose Limited slack. Use the Work list to check Protected and Unknown slack separately.</p>
       <h3>Find an assignment</h3><p>Open the verified lead board to see the frozen SOIs, appointments, assigned crews and protections. In the work list, future bookings are provisional. Use the slash key to search.</p>
+      <h3>Follow a shift</h3><p>Open Tracker to review the frozen list by team, BEMSID or SOI. Choose an observation time to see only reports available then. At Close, compare the same commitments to the next snapshot. Standard confirmations arrive together in this fixture.</p>
+      <h3>Trace a dependency</h3><p>Choose an SOI in Work list or Tracker. Each linked predecessor or successor shows the relation, required crew, tool and parts at the planning cutoff.</p>
       <h3>Check the evidence</h3><p>Review the matched methods, projection changes, crew opportunities and timing under Evidence. The other role views use a separate UTC exercise.</p>
     </div>`,
     );
@@ -631,7 +644,7 @@ const fleetView = (() => {
       "Ask FOCUS",
       `<p class="muted">${cuts[scene]} · ${time(data.cutoff)} ET · Synthetic fleet</p>
       <div id="conversation"></div>
-      <div class="suggestions">${["Compare fleet costs", "Missing coverage", "Crew preferences", "Delay exposure", "Which part?"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
+      <div class="suggestions">${["Compare fleet costs", "Missing coverage", "Crew preferences", "Delay exposure", "Which part?", "Tracker at minute 360", "Shift close"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
       <form id="ask"><div class="row"><input name="question" placeholder="How did A02 change?" required aria-label="Ask about work" maxlength="500"><button class="btn primary" aria-label="Send question">${ico("send")}</button></div><p class="error" role="alert"></p></form>`,
     );
     conversation();
@@ -641,7 +654,10 @@ const fleetView = (() => {
     const cut = response.context.split(":")[1];
     if (page !== "economics" || scene !== cut)
       return `<a href="/?cut=${encodeURIComponent(cut)}#economics" class="plain">Open measured cutoff ${ico("arrow", 15)}</a>`;
-    return `<div class="suggestions">${response.links.map((k) => button(esc(k), "inspect-" + k)).join("")}</div>`;
+    const jobs = (response.jobs || [])
+      .map((k) => follow.link({ job: k }))
+      .join("");
+    return `<div class="suggestions">${response.links.map((k) => button(esc(k), "inspect-" + k)).join("")}${jobs}</div>`;
   }
   function focusTab() {
     const nav = $(".evViews");
@@ -661,7 +677,10 @@ const fleetView = (() => {
     if (key === "reload") return load();
     if (!data || scene !== data.scene) return;
     if (key === "ask") return ask();
-    if (key.startsWith("crew-")) return crewDetail(key.slice(5));
+    if (key.startsWith("crew-"))
+      return crewDetail(decodeURIComponent(key.slice(5)));
+    if (key.startsWith("trace-"))
+      return follow.open(decodeURIComponent(key.slice(6)));
     if (key.startsWith("inspect-")) return inspect(key.slice(8));
     if (key === "previous" || key === "next") {
       start += key === "previous" ? -50 : 50;

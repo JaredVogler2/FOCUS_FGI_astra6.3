@@ -26,6 +26,8 @@ async def check():
             "customer_inspections",
             "fleet_economics",
             "fleet_work",
+            "fleet_tracker",
+            "fleet_job",
         }
         assert all(
             t.annotations.readOnlyHint and not t.annotations.destructiveHint
@@ -95,6 +97,14 @@ async def check():
             (await client.read_resource("fgi://fleet/busy/dispatch")).contents[0].text
         )
         assert econ["plan_id"] == frozen["id"] == blocked["plan_id"]
+        link = await tool("fleet_job", scene="busy", key="A13-0141")
+        assert link["plan_id"] == frozen["id"] and link["node"]["state"] == "Blocked"
+        assert any(
+            x["part"] == "SIM-IMPACT" and not x["received"] for x in link["parts"]
+        )
+        observed = await tool("fleet_tracker", scene="busy", elapsed=360)
+        assert observed["plan_id"] == frozen["id"] and observed["score"] is None
+        assert len(observed["items"]) == len(frozen["assignments"])
         answer = await tool("ask_focus", question="Fleet economics busy coverage")
         assert (
             answer["plan_id"] == econ["plan_id"]

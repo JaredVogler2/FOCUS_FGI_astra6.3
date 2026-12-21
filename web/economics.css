@@ -729,3 +729,152 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Tracker, adjacent shift close and the SOI evidence drawer. */
+.evTrackFilters {
+  grid-template-columns: 1.25fr 0.8fr 1.2fr 1.35fr;
+}
+.evTotals {
+  display: grid;
+  margin: 22px;
+  padding: 16px;
+  background: #f3f7fc;
+  border-radius: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.evTotals dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #435870;
+  font-size: 13px;
+  min-height: 28px;
+}
+.evTotals dd {
+  font-size: 24px;
+  margin: 4px 0 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.evTotals small,
+.evEdge small {
+  color: #53647d;
+  font-size: 13px;
+  font-weight: 450;
+}
+.evTrackNote {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin: 0 22px 20px;
+  line-height: 1.55;
+  color: #42536b;
+  font-size: 13px;
+}
+.evTrackNote button {
+  flex-shrink: 0;
+}
+#evRows {
+  scroll-margin-top: 84px;
+}
+#evRows small {
+  max-width: 26em;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.evEdge {
+  display: flex;
+  gap: 15px;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.evEdge div:last-child {
+  text-align: right;
+}
+.evEdge small {
+  display: block;
+  margin-top: 5px;
+}
+.evEdge button {
+  min-height: 40px;
+}
+.evEdge button,
+#evRows .plain,
+#evList .plain {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#evNetwork h3 {
+  margin-top: 22px;
+}
+@media (max-width: 1080px) {
+  .evFilters.evTrackFilters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .evFilters.evTrackFilters label {
+    grid-column: auto;
+  }
+  .evTotals small {
+    display: block;
+  }
+}
+@media (max-width: 680px) {
+  .evTotals {
+    margin: 16px 12px;
+    padding: 12px;
+    gap: 10px 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .evTrackNote {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0 12px 14px;
+    gap: 12px;
+  }
+  .evTotals dt {
+    font-size: 12px;
+  }
+  .evTotals dd {
+    font-size: 21px;
+  }
+  .evTotals small {
+    display: inline;
+    font-size: 12px;
+  }
+  .evViews {
+    gap: 2px;
+  }
+  .evViews button {
+    padding-inline: 2px;
+    font-size: 12.5px;
+  }
+}
+@media (max-width: 420px) {
+  .evFilters.evTrackFilters {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+  }
+  .evFilters.evTrackFilters label:first-child,
+  .evFilters.evTrackFilters label:last-child {
+    grid-column: 1/-1;
+  }
+  .evTotals small {
+    display: block;
+  }
+  .evTrackFilters label:first-child {
+    order: -1;
+  }
+}
+@media (max-width: 375px) {
+  .evViews {
+    flex-wrap: wrap;
+  }
+  .evViews button {
+    flex: 1 1 30%;
+    font-size: 13px;
+  }
+}
