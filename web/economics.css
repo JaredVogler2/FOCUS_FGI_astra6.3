@@ -1073,6 +1073,18 @@
 .stMethods {
   border-bottom: 1px solid var(--line);
 }
+#studySelection {
+  margin: 0;
+  padding: 16px clamp(13px, 3vw, 22px);
+  line-height: 1.55;
+  font-size: 14px;
+  color: #243f5f;
+  background: #eff5fd;
+}
+#studySelection b {
+  display: block;
+  margin-bottom: 4px;
+}
 .stMethod strong {
   font-weight: 600;
 }

@@ -70,6 +70,7 @@ def exercise(browser, engine, width, url, *, timeline="control"):
         expect(loc("#studyAgainst")).to_have_value(against)
         expect(loc(".stMethod")).to_have_count(len(METHODS))
         expect(loc(".stWinner")).to_have_count(1)
+        expect(loc("#studySelection")).to_contain_text(raw["selection_reason"])
         expect(loc(".stCut")).to_have_count(len(raw["cases"]))
         expect(loc(".evFoot")).to_contain_text(raw["commit"][:12])
         fit()

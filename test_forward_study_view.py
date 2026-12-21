@@ -5,7 +5,7 @@ import json
 from statistics import mean
 import unittest
 
-from fleet_study_view import ROOT, METHODS, SUITES, compare
+from fleet_study_view import ROOT, METHODS, SUITES, FRESH, compare
 from forward_release import get
 
 
@@ -147,6 +147,26 @@ class PublishedForwardStudy(unittest.TestCase):
                 self.assertIsNone(row["quality"]["captured_bp"])
                 self.assertEqual(row["unknown_price"], ["A26"])
 
+    def test_why_a_lower_mean_did_not_qualify_for_this_release(self):
+        study = get("outlook/study", {"against": "restart"})
+        methods = {r["method"]: r for r in study["methods"]}
+        self.assertEqual(study["method"], "closeout")
+        cheaper = methods["closeout"]["mean"] - methods["restart"]["mean"]
+        self.assertGreater(cheaper, 0)
+        self.assertIn(f"{cheaper:,.2f} fewer units", study["selection_reason"])
+        self.assertIn("tied Closeout search on all 3", study["selection_reason"])
+        paired = [
+            r
+            for r in study["cases"]
+            if r["suite"] in (*FRESH, "development") and r["selected"] is not None
+        ]
+        self.assertEqual(len(paired), 3)
+        self.assertTrue(all(r["total_change"] == 0 for r in paired))
+        self.assertEqual(
+            get("outlook/study", {"cohort": "unseen"})["selection_reason"],
+            study["selection_reason"],
+        )
+
     def test_presentation_does_not_change_decision(self):
         results = get("outlook/study", {"cohort": "unseen", "against": "baseline"})
         self.assertEqual(len(results["cases"]), 4)
@@ -159,6 +179,7 @@ class PublishedForwardStudy(unittest.TestCase):
             for k in (
                 "bounds",
                 "method",
+                "selection_reason",
                 "revision",
                 "commit",
                 "availability_revision",

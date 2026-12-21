@@ -71,6 +71,7 @@ class ClosedAndPossible(unittest.TestCase):
             self.assertEqual(answer["plan_id"], shift["plan_id"])
             self.assertIn(method["name"], answer["answer"])
             self.assertIn(method["approach"], answer["answer"])
+            self.assertIn(study["selection_reason"], answer["answer"])
             self.assertIn(f"{method['full']['cases']} fully priced", answer["answer"])
             self.assertIn(f"{method['partial']['cases']} partial", answer["answer"])
             self.assertIn("Optimality is unproved", answer["answer"])

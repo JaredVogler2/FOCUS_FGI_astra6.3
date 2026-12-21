@@ -169,6 +169,7 @@ def explain_method(view, scene, timeline):
         f"it had {costs['wins']} wins, {costs['ties']} ties and {costs['losses']} losses. "
         f"The mean excludes {choice['partial']['cases']} partial cutoffs. "
         f"{choice['passed']} of {choice['ordinary']} ordinary boards passed. {rule} "
+        f"{doc['selection_reason']} "
         "This is the best verified plan found. Optimality is unproved."
     )
     return text, doc["revision"]

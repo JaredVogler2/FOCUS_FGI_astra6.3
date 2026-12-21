@@ -308,6 +308,63 @@ def compare(docs, selected, cohort, against, *, forward=False):
     )
 
 
+def selection_reason(docs, verdict):
+    """Explain the fixed promotion decision even when the user filters cases."""
+    selected = verdict["selected"]
+    table = verdict["table"]
+
+    def score(before, after, suites):
+        groups = [
+            {r["method"]: r for r in d["rows"] if r["scene"] == scene}
+            for d in docs
+            if d["suite"] in suites
+            for scene in d.get("scenes", SCENES)
+        ]
+        return comparison(before, after, groups)["full"]
+
+    def describe_wins(before, after):
+        # The incumbent depends on the stage of the experiment. Use full totals
+        # only for advancement and keep unknown prices outside these counts.
+        dev = score(before, after, {"development"})
+        fresh = score(before, after, FRESH)
+        total = dev["cases"] + fresh["cases"]
+        if total and dev["ties"] + fresh["ties"] == total:
+            return (
+                f"{APPROACHES[after][0]} tied {APPROACHES[before][0]} on all "
+                f"{total} fully priced development and unseen cases."
+            )
+
+        def portion(summary, cohort):
+            if summary["wins"] == summary["cases"] == 1:
+                return "the " + cohort + " case"
+            if summary["wins"] == summary["cases"] == 2:
+                return "both " + cohort + " cases"
+            return f"{summary['wins']} of {summary['cases']} {cohort} cases"
+
+        return (
+            f"{APPROACHES[after][0]} beat {APPROACHES[before][0]} in "
+            f"{portion(dev, 'development')} and {portion(fresh, 'unseen')} "
+            "with known fleet costs."
+        )
+
+    prior = table[selected].get("challenge")
+    reason = (
+        describe_wins(prior["incumbent"], selected)
+        if prior
+        else "No challenger cleared the requirements to replace the frozen baseline."
+    )
+    least = min(table, key=lambda k: table[k]["full_mean"])
+    if table[least]["full_mean"] < table[selected]["full_mean"]:
+        reduction = table[selected]["full_mean"] - table[least]["full_mean"]
+        cases = table[selected]["all_cases"]["full"]["cases"]
+        reason += (
+            f" {APPROACHES[least][0]} averaged {reduction:,.2f} fewer units across "
+            f"all {cases} fully priced cutoffs. {describe_wins(selected, least)} "
+            "A switch requires a win in each group."
+        )
+    return reason
+
+
 def results(*, cohort="all", against="baseline", timeline="control"):
     if cohort not in COHORTS or against not in METHODS:
         raise ValueError("Unknown study cohort or reference method")
@@ -353,6 +410,7 @@ def _results_with_evidence(cohort, against, timeline):
         **identity,
         method=method,
         label=verdict["label"],
+        selection_reason=selection_reason(docs, verdict),
         revision=digest(encode(verdict)),
         implementation=verdict["implementation"],
         commit=docs[0]["git"],

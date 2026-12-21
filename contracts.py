@@ -1034,6 +1034,7 @@ def fleet_contracts():
             synthetic={"const": True},
             method=keys["method"],
             label=identifier,
+            selection_reason=identifier,
             revision=digest,
             implementation=digest,
             commit={"type": "string", "pattern": "^[0-9a-f]{40}$"},

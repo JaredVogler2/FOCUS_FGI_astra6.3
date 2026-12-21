@@ -191,6 +191,7 @@ function fleetStudy({
         <div class="stPair">${fmt(m.full.worst_regression)} <small>worst increase</small></div></div>`,
         )
         .join("")}</div>
+      <p id="studySelection"><b>Why this selection? </b>${esc(record.selection_reason)}</p>
       <div class="evHint">Overlapping forecasts measure plan quality. Adding the differences would overstate potential savings. Filters cannot change which method was selected.</div>
       </section>`;
   }
