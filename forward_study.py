@@ -10,6 +10,24 @@ from fleet_source import SUITES
 from forward_audit import audit
 from forward_benchmark import run, implementation
 from forward_decision import decision, markdown, report
+from workload import encode
+
+
+def measured(folder, suite, *, refresh_method=None):
+    """Audit the exact serialized record, matching the later independent replay."""
+    result = run(folder, suite=suite, refresh_method=refresh_method)
+    saved = json.loads((folder / "report.json").read_bytes())
+    # In memory, e.g. Bound.aircraft is a tuple. The wire contract requires a
+    # JSON array. Compare the entire payload before checking the wire format.
+    check(encode(result) == encode(saved), "Forward report differs from measurement")
+    check(
+        saved["suite"] == suite
+        and saved["refresh_method"] == refresh_method
+        and saved["matrix"] == ("methods" if refresh_method is None else "refresh"),
+        "Forward suite or matrix mismatch",
+    )
+    audit(saved)
+    return saved
 
 
 def replay(root, *, measure):
@@ -19,12 +37,10 @@ def replay(root, *, measure):
         docs = []
         for suite in SUITES:
             print("Measuring", suite, implementation(), flush=True)
-            data = run(root / suite, suite=suite)
-            audit(data)
-            docs.append(data)
+            docs.append(measured(root / suite, suite))
         chosen = decision(docs)["selected"]
         print("Measuring matched refresh with", chosen, flush=True)
-        run(root / "refresh", suite="heldout", refresh_method=chosen)
+        measured(root / "refresh", "heldout", refresh_method=chosen)
     verified = []
     for key in [*SUITES, "refresh"]:
         folder = root / key
