@@ -197,6 +197,16 @@ def check(app):
     info["availability"]["parts"][0]["used_at"] = info["cutoff"]
     if validator("get", "outlook/parts").is_valid(info):
         raise ValueError("Actual arrival combined with a projected date")
+    linked = inspect(
+        "get",
+        "outlook/parts",
+        app.read("/api/v1/outlook/parts", dict(scene="busy", impact="SIM-LONG")),
+    )
+    if not linked["effect"]["waiting_on_part"]:
+        raise ValueError("Missing linked jobs")
+    del linked["effect"]["items"][0]["holds"]
+    if validator("get", "outlook/parts").is_valid(linked):
+        raise ValueError("Missing independent hold evidence")
     assigned = inspect(
         "get",
         "outlook/forecast",

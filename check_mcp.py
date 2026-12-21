@@ -161,6 +161,13 @@ async def check():
             valve["ecd"] == "2031-02-12"
             and valve["used_at"] == "2031-01-23T11:00+00:00"
         )
+        related = await tool("planning_dates", scene="busy", impact=valve["impact"])
+        assert related["plan_id"] == part["plan_id"]
+        assert related["effect"]["waiting_on_part"] == valve["successors"] + 1
+        assert related["effect"]["items"][0]["key"] == valve["soi"]
+        assert all(
+            r["conditional"] and not r["committed"] for r in related["effect"]["items"]
+        )
         projection = await tool(
             "fleet_work",
             timeline="outlook",

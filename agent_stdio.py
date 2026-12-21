@@ -166,9 +166,11 @@ def fleet_plan(scene: Scene = "busy") -> dict[str, Any]:
 
 
 @mcp.tool(annotations=read, structured_output=True)
-def planning_dates(scene: Scene = "busy") -> dict[str, Any]:
-    """Inspect original supplier ECD, three-week limit, scheduling date, actual arrival and conditional jobs on the fleet plan."""
-    return measured("outlook").parts(scene)
+def planning_dates(
+    scene: Scene = "busy", impact: str = "", offset: int = 0
+) -> dict[str, Any]:
+    """Inspect supplier ECD, three-week limit, scheduling date and actual arrival. Pass an exact impact from availability.parts to follow its linked jobs and overlapping conditions. Page with effect.next_offset."""
+    return measured("outlook").parts(scene, impact=impact, offset=offset)
 
 
 @mcp.tool(annotations=read, structured_output=True)

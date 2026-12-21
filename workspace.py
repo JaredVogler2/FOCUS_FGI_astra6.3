@@ -54,7 +54,7 @@ OUTLOOK = {
     for k, v in ECONOMICS.items()
     if k != "economics/study"
 }
-OUTLOOK["outlook/parts"] = ["scene"]
+OUTLOOK["outlook/parts"] = ["scene", "impact", "offset"]
 ECONOMICS.update(OUTLOOK)
 BOARDS = ("reference/board", "economics/board", "outlook/board")
 PATHS = [
@@ -210,6 +210,11 @@ def schema():
                         param["schema"].update(minLength=1, maxLength=150)
                         param["description"] = (
                             "Use the job key from this cutoff. A repeating inspection SOI alone is ambiguous."
+                        )
+                    if key == "impact":
+                        param["schema"].update(minLength=1)
+                        param["description"] = (
+                            "Exact impact ID from this cutoff. Returns a paged trace of linked SOIs and their additional restrictions."
                         )
                     if key == "team":
                         param["description"] = "Exact frozen team. Omit to see all FGI."

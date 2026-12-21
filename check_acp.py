@@ -47,6 +47,10 @@ async def check():
                 )
                 for prompt, expected in [
                     ("Fleet plan busy ECD cap", "2031-01-23 06:00 ET"),
+                    (
+                        "Fleet plan busy which jobs depend on the valve?",
+                        "A29 · open review",
+                    ),
                     ("Fleet plan late SIM-VALVE part", "2031-01-10 00:00 ET"),
                     ("Fleet plan removal part 0029", "Actual arrival"),
                     ("Fleet replay busy total", "Fleet cost is unknown"),

@@ -36,7 +36,7 @@ def exercise(browser, engine, width, url):
             width,
             page.url,
         )
-        wide = page.evaluate("""()=>[...document.querySelectorAll('#top,.fpSnapshot,.evViews,.fpMetric,.fpDates,.fpSignal,.fpCard,.evPanel,.evFilters,.evDetail,dialog[open],#evList .tablewrap,#evRows .tablewrap,.evTotals,.evEdge,.fpHistory,.fpHold,#frCriteria')]
+        wide = page.evaluate("""()=>[...document.querySelectorAll('#top,.fpSnapshot,.evViews,.fpMetric,.fpDates,.fpSignal,.fpCard,.evPanel,.evFilters,.evDetail,dialog[open],#evList .tablewrap,#evRows .tablewrap,.evTotals,.evEdge,.fpHistory,.fpHold,#fpLinked,.fpLinkedRow,#frCriteria')]
             .filter(n=>n.clientWidth && n.scrollWidth>n.clientWidth+1)
             .map(n=>[n.className,n.id,n.scrollWidth,n.clientWidth])""")
         assert not wide, (width, page.url, wide)
@@ -104,6 +104,27 @@ def exercise(browser, engine, width, url):
         click(".fpGuide .info")
         expect(loc("#tip")).to_contain_text("three calendar weeks")
         page.keyboard.press("Escape")
+        click(tag + " .fpRelated")
+        linked = loc("#fpLinked")
+        n = next(
+            p["successors"] + 1
+            for p in busy["availability"]["parts"]
+            if p["impact"] == "SIM-LONG"
+        )
+        expect(linked).to_contain_text(
+            f"{n} of {n} waiting on this part", timeout=40000
+        )
+        expect(linked).to_contain_text("2031-02-12")
+        expect(linked).to_contain_text("Jan 23, 06:00 ET")
+        expect(linked).to_contain_text("Also waiting on A29 · open review")
+        expect(linked.locator(".fpLinkedRow")).to_have_count(min(n, 50))
+        fit()
+        capture("linked")
+        click(".fpLinkedRow .plain")
+        expect(loc("#evNetwork")).to_contain_text("Conditional forecast")
+        click("#evLinkedBack")
+        expect(linked).to_contain_text("SIM-LONG")
+        click('[aria-label="Close panel"]')
         click(tag + " footer .btn")
         expect(loc("#evNetwork")).to_contain_text("Conditional forecast", timeout=40000)
         expect(loc("#evNetwork")).to_contain_text("2031-02-12")
@@ -163,6 +184,14 @@ def exercise(browser, engine, width, url):
             "2031-01-23 06:00 ET", timeout=15000
         )
         expect(loc("#conversation")).to_contain_text("2031-02-12")
+        click('[data-action="query:Which jobs depend on the valve?"]')
+        expect(loc("#conversation")).to_contain_text(
+            "linked SOIs wait on SIM-LONG", timeout=30000
+        )
+        expect(loc("#conversation")).to_contain_text("A29 · open review")
+        expect(
+            loc("#conversation [data-action='econ:trace-A29-0142']").first
+        ).to_be_visible()
         click('[aria-label="Close panel"]')
         tab("parts")
         shift("late")
@@ -178,6 +207,13 @@ def exercise(browser, engine, width, url):
         expect(valve).to_contain_text("In hand")
         expect(valve.locator(".fpChosen")).to_contain_text("Jan 2, 21:30 ET")
         expect(loc(".fpHolds")).to_have_count(0)
+        click(tag + " .fpRelated")
+        expect(loc("#fpLinked")).to_contain_text(
+            f"0 of {n} waiting on this part", timeout=40000
+        )
+        expect(loc("#fpLinked")).to_contain_text("Arrived Jan 2, 21:30 ET")
+        fit()
+        click('[aria-label="Close panel"]')
         expect(loc(".evWarn")).to_have_count(0)
         if mobile:
             click('#dock [data-action="econ:results"]')

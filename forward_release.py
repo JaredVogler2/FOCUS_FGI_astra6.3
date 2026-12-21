@@ -14,6 +14,7 @@ from forward_archive import load_index
 from forward_decision import ROOT, summary
 from forward_delivery import evidence
 from forward_projection import check
+from forward_impact import affected, page_number, upstream
 from forward_risk import supplier_risk
 from forward_source import INDEX, capture, read, supplement
 from forward_supply import cap
@@ -97,7 +98,14 @@ class ForwardReplay(Replay):
             r["aircraft"] = r["job"][:3]
         return rows
 
-    def parts(self, scene):
+    def parts(self, scene, *, impact="", offset=0):
+        from fleet_follow import context
+
+        offset = page_number(offset)
+        require(
+            isinstance(impact, str) and (impact or not offset),
+            "Provide an impact for paging",
+        )
         row = self.row(scene)
         info = deepcopy(row["availability"])
         cutoff = minute(row["cutoff"])
@@ -157,7 +165,14 @@ class ForwardReplay(Replay):
             zone=ZONE,
             policy=row["inputs"]["arrival_policy"].copy(),
         )
-        return self.identity(scene) | dict(availability=info)
+        effect = None
+        if impact:
+            require(
+                any(p["impact"] == impact for p in info["parts"]),
+                "Unknown part impact at this cutoff",
+            )
+            effect = affected(context(self, scene), info, impact, offset)
+        return self.identity(scene) | dict(availability=info, effect=effect)
 
     def summary(self, scene):
         data = super().summary(scene)
@@ -240,23 +255,7 @@ class ForwardReplay(Replay):
 
     def conditions(self, scene, ctx, key):
         """Trace upstream assumptions without inferring clearance or completion."""
-        sources = set()
-        queue = [key]
-        paired = {child: parent for parent, child in ctx.case.required_pairs}
-        while queue:
-            job = queue.pop()
-            if job in sources or job not in ctx.conditional:
-                continue
-            sources.add(job)
-            queue.extend(edge.parent for edge in ctx.case.jobs[job].parents)
-            queue.extend(k for k, v in paired.items() if v == job)
-        planes = {ctx.case.jobs[k].aircraft for k in sources}
-        info = self.parts(scene)["availability"]
-        return dict(
-            conditional=key in ctx.conditional,
-            parts=[p for p in info["parts"] if p["soi"] in sources or p["soi"] == key],
-            holds=[h for h in info["holds"] if h["aircraft"] in planes],
-        )
+        return upstream(ctx, key, self.parts(scene)["availability"])
 
     def live(self, scene, at):
         """Display newly observed material facts without rescheduling the SOI."""
@@ -287,6 +286,13 @@ def replay():
 def get(name, params):
     model = replay()
     if name == "outlook/parts":
-        require(not (params.keys() - {"scene"}), "Unsupported material option")
-        return model.parts(params.get("scene", "busy"))
+        require(
+            not (params.keys() - {"scene", "impact", "offset"}),
+            "Unsupported material option",
+        )
+        return model.parts(
+            params.get("scene", "busy"),
+            impact=params.get("impact", ""),
+            offset=params.get("offset", 0),
+        )
     return serve(model, "outlook", name, params, "busy")

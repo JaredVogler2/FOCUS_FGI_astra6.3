@@ -47,6 +47,7 @@ def contract_check():
             "intra_shift_arrival_correction_does_not_rewrite_plan",
             "dates_revision_actual_and_unknown_price",
             "dependencies_filter_and_question_context",
+            "linked_work_is_scoped_to_the_correct_plan_and_part",
         )
     )
     result = TextTestRunner(verbosity=2).run(suite)
@@ -75,6 +76,8 @@ def contract_check():
             params = {"scene": scene}
             if key == "/job":
                 params["key"] = "A29-0141"
+            if key == "/parts" and scene in ("busy", "late", "removal"):
+                params["impact"] = "SIM-LONG"
             body = forward_release.get(name, params)
             err = next(validator.iter_errors(json.loads(json.dumps(body))), None)
             assert not err, (

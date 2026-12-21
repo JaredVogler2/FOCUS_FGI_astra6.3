@@ -1131,6 +1131,36 @@ def forward_contracts():
     schemas["outlook/parts"] = record(
         **{k: schemas["outlook"]["properties"][k] for k in keys},
         availability=availability,
+        effect=maybe(
+            record(
+                impact=identifier,
+                root=identifier,
+                active=boolean,
+                total=count,
+                waiting_on_part=count,
+                conditional=count,
+                by_aircraft=counts,
+                first=instant,
+                last=instant,
+                offset=count,
+                next_offset=maybe(count),
+                items=array(
+                    record(
+                        key=identifier,
+                        aircraft=identifier,
+                        start=instant,
+                        end=instant,
+                        via=maybe(identifier),
+                        relation=identifier,
+                        steps=count,
+                        conditional=boolean,
+                        committed=boolean,
+                        other_impacts=array(identifier),
+                        holds=array(identifier),
+                    )
+                ),
+            )
+        ),
     )
     for target in schemas.values():
         add(

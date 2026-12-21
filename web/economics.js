@@ -744,7 +744,7 @@ const fleetView = (() => {
       "Ask FOCUS",
       `<p class="muted">${cuts[scene]} · ${time(data.cutoff)} ET · Synthetic fleet</p>
       <div id="conversation"></div>
-      <div class="suggestions">${[...(ahead() ? ["Which ECD was capped?", "Part updates"] : []), "Compare fleet costs", "Missing coverage", "Crew preferences", "Delay exposure", "Which part?", "Tracker at minute 360", "Shift close", "Closed results", "How much better?"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
+      <div class="suggestions">${[...(ahead() ? ["Which ECD was capped?", "Which jobs depend on the valve?", "Part updates"] : []), "Compare fleet costs", "Missing coverage", "Crew preferences", "Delay exposure", "Which part?", "Tracker at minute 360", "Shift close", "Closed results", "How much better?"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
       <form id="ask"><div class="row"><input name="question" placeholder="How did A02 change?" required aria-label="Ask about work" maxlength="500"><button class="btn primary" aria-label="Send question">${ico("send")}</button></div><p class="error" role="alert"></p></form>`,
     );
     conversation();
@@ -793,6 +793,8 @@ const fleetView = (() => {
     if (key === "ask") return ask();
     if (key.startsWith("crew-"))
       return crewDetail(decodeURIComponent(key.slice(5)));
+    if (ahead() && key.startsWith("linked-"))
+      return outlook.linked(decodeURIComponent(key.slice(7)), follow);
     if (key.startsWith("trace-"))
       return follow.open(decodeURIComponent(key.slice(6)));
     if (key.startsWith("inspect-")) return inspect(key.slice(8));

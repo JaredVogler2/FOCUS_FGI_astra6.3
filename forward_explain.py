@@ -137,3 +137,50 @@ def bound(view):
             else ""
         )
     )
+
+
+LINKED = re.compile(
+    r"\b(?:affected|linked|downstream|depend\w*|(?<!sim-)impact(?:ed|s)?|successors?|which\s+(?:sois?|jobs?))\b",
+    re.I,
+)
+
+
+def linked(model, view, sources):
+    """Provide navigable examples and avoid adding up overlapping effects."""
+    texts = []
+    jobs = []
+    planes = []
+    for p in view["availability"]["parts"]:
+        if p["soi"] not in sources:
+            continue
+        result = model.parts(view["scene"], impact=p["impact"])
+        if any(
+            result[k] != view[k]
+            for k in ("plan_id", "availability_revision", "forecast_revision")
+        ):
+            raise ValueError("Wrong part trace for this plan")
+        trace = result["effect"]
+        planes.extend(trace["by_aircraft"])
+        sample = [r["key"] for r in trace["items"][:4]]
+        jobs.extend(sample)
+        note = (
+            f"{trace['waiting_on_part']:,} of {trace['total']:,} linked SOIs wait on {trace['impact']}. "
+            + (
+                "Examples include "
+                if len(sample) < trace["total"]
+                else "Linked work includes "
+            )
+            + ", ".join(sample)
+            + "."
+        )
+        seen = sorted(
+            {v for r in trace["items"] for v in (*r["other_impacts"], *r["holds"])}
+        )
+        if seen:
+            note += " Other open restrictions include " + ", ".join(seen[:4]) + "."
+        if len(sample) < trace["total"]:
+            note += " Open Parts & holds for the full list."
+        texts.append(note)
+    if len(texts) > 1:
+        texts.append("A job may appear under several impacts.")
+    return " ".join(texts), list(dict.fromkeys(planes)), list(dict.fromkeys(jobs))

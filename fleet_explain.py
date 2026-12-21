@@ -341,6 +341,11 @@ def query(question, context):
         text, asof = observations(model, scene, question)
     elif forward and arrivals.MATERIAL.search(question):
         text, links, jobs = arrivals.explain(view["availability"], question)
+        if jobs and arrivals.LINKED.search(question):
+            details, planes, linked = arrivals.linked(model, view, jobs)
+            text += " " + details
+            links = list(dict.fromkeys(links + planes))
+            jobs = list(dict.fromkeys(jobs + linked))
     elif re.search(r"\b(slip|delay|exposure|risk|costliest)\b", question, re.I):
         known = sorted(
             (a for a in plane.values() if a["delay_480"] is not None),

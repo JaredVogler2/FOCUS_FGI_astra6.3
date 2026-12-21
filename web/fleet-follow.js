@@ -290,7 +290,7 @@ function fleetFollow({
       ${edges("Predecessors", r.predecessors)}${edges("Successors in scope", r.successors)}
       </div>`;
   }
-  async function open(key, history = []) {
+  async function open(key, history = [], returnToList = null) {
     const d = current();
     if (!d) return;
     openPanel(
@@ -309,18 +309,23 @@ function fleetFollow({
         esc(r.node.soi || key),
         (history.length
           ? '<button class="plain" id="evTraceBack">← Previous SOI</button>'
-          : "") + detail(r, d),
+          : returnToList
+            ? '<button class="plain" id="evLinkedBack">← Linked work</button>'
+            : "") + detail(r, d),
         "Planning evidence · " + time(d.cutoff) + " ET",
       );
+      if (returnToList && !history.length)
+        $("#evLinkedBack").onclick = returnToList;
       if (history.length)
         $("#evTraceBack").onclick = () =>
-          open(history.at(-1), history.slice(0, -1));
+          open(history.at(-1), history.slice(0, -1), returnToList);
       for (const b of drawer.querySelectorAll('[data-action^="econ:trace-"]'))
         b.onclick = (e) => {
           e.stopPropagation();
           open(
             decodeURIComponent(b.dataset.action.slice("econ:trace-".length)),
             [...history, key].slice(-32),
+            returnToList,
           );
         };
     } catch (err) {
@@ -328,5 +333,5 @@ function fleetFollow({
         box.textContent = "Evidence unavailable. " + err.message;
     }
   }
-  return { tracker, link, open };
+  return { tracker, link, open, matches };
 }

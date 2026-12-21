@@ -144,11 +144,99 @@ function arrivalView({ current, button, time, facts }) {
       </dl>
       <p>${esc(explanation(p))}</p>${supplyGap(p)}
       <div class="fpImpactCount"><span>${fmt(p.successors)} downstream SOIs ${info("Direct and indirect successors of this SOI. Counts can overlap with other material and hold impacts.")}</span>
-        <span>${fmt(sum(p))} dependent on this part</span></div>
+        <span>${fmt(sum(p))} dependent on this part</span>
+        ${button("View " + fmt(p.successors + 1) + " linked SOIs", "linked-" + encodeURIComponent(p.impact), "plain fpRelated", "list")}</div>
       ${timeline(p)}
       <footer>${button("Trace SOI", "trace-" + encodeURIComponent(p.soi), "btn", "network")}
       ${button("Aircraft " + esc(p.aircraft), "inspect-" + p.aircraft, "plain", "plane")}</footer>
       </article>`;
+  }
+  function effectBody(x, p) {
+    const distance = (n) =>
+      n ? fmt(n) + " " + (n === 1 ? "link" : "links") : "Direct impact";
+    const item = (r) => {
+      const extra = [...r.other_impacts, ...r.holds];
+      const label = r.committed
+        ? "Committed"
+        : r.conditional
+          ? "Conditional"
+          : "Forecast";
+      return `<li class="fpLinkedRow">
+        <div>${button(esc(r.key), "trace-" + encodeURIComponent(r.key), "plain", "network")}${badge(label, r.committed ? "green" : r.conditional ? "orange" : "blue")}</div>
+        <p>${esc(r.aircraft)} · ${esc(due(r.start))}</p>
+        <small>${distance(r.steps)}${r.via ? " · via " + esc(r.via) : ""}</small>
+        ${extra.length ? `<small class="fpAlso">Also waiting on ${extra.map(esc).join(", ")}</small>` : ""}
+      </li>`;
+    };
+    return `<section id="fpLinked">
+      <div class="fpLinkedHead">
+        <span class="fpOver">${esc(x.impact)} · Line ${esc(p.line)}</span>
+        <h3>${fmt(x.waiting_on_part)} of ${fmt(x.total)} waiting on this part</h3>
+        <p>${esc(p.part)} · ${esc(basis(p))}</p>
+        <p>Original ECD ${esc(original(p.ecd))}</p>
+        <strong>${p.actual_arrival ? "Arrived " + esc(original(p.actual_arrival)) : p.restricted ? "Used for scheduling " + esc(due(p.used_at)) : "Impact removed"}</strong>
+      </div>
+      <p>${x.active ? "The first SOI needs this part. Its linked jobs can also depend on other parts or holds." : "This part has cleared. Check each job for any remaining restrictions."}</p>
+      <div class="fpLinkedIntro">${fmt(x.total)} linked SOIs · ${fmt(Object.keys(x.by_aircraft).length)} aircraft ${info("The direct job comes first, followed by linked SOIs in booking order. Each appears once. A link can be a predecessor, a simultaneous duty or an inspection. Conditional jobs stay out of dispatch.")}</div>
+      <ul>${x.items.map(item).join("")}</ul>
+      ${
+        x.offset || x.next_offset != null
+          ? `<div class="fpPager"><button class="btn" id="fpLinkedPrev" ${!x.offset ? "disabled" : ""}>Previous</button>
+        <span>${fmt(x.offset + 1)}–${fmt(x.offset + x.items.length)} of ${fmt(x.total)}</span>
+        <button class="btn" id="fpLinkedNext" ${x.next_offset == null ? "disabled" : ""}>Next</button></div>`
+          : ""
+      }
+      </section>`;
+  }
+  async function linked(impact, follow, offset = 0) {
+    const d = current();
+    const p = d?.availability.parts.find((entry) => entry.impact === impact);
+    if (!p) return;
+    openPanel(
+      "Linked work",
+      '<div role="status" id="fpReading">Verifying the part, jobs and other restrictions…</div>',
+    );
+    const anchor = $("#fpReading");
+    try {
+      const res = await api(
+        "outlook/parts?" +
+          new URLSearchParams({ scene: d.scene, impact, offset }),
+      );
+      if (!anchor.isConnected || !drawer.open || current() !== d) return;
+      if (
+        !follow.matches(res, d) ||
+        res.effect?.root !== p.soi ||
+        res.effect?.impact !== impact ||
+        res.effect.offset !== offset ||
+        res.effect.total !== p.successors + 1
+      )
+        throw Error("These jobs belong to a different snapshot.");
+      openPanel(
+        "Linked work",
+        effectBody(res.effect, p),
+        "Opening plan · " + time(d.cutoff) + " ET",
+      );
+      const back = () => linked(impact, follow, offset);
+      for (const b of drawer.querySelectorAll('[data-action^="econ:trace-"]')) {
+        b.onclick = (e) => {
+          e.stopPropagation();
+          follow.open(
+            decodeURIComponent(b.dataset.action.slice("econ:trace-".length)),
+            [],
+            back,
+          );
+        };
+      }
+      if ($("#fpLinkedPrev")) {
+        $("#fpLinkedPrev").onclick = () =>
+          linked(impact, follow, Math.max(0, offset - 50));
+        $("#fpLinkedNext").onclick = () =>
+          linked(impact, follow, res.effect.next_offset);
+      }
+    } catch (err) {
+      if (anchor.isConnected && drawer.open)
+        anchor.textContent = "Linked work unavailable. " + err.message;
+    }
   }
   function parts() {
     const a = now(),
@@ -235,5 +323,5 @@ function arrivalView({ current, button, time, facts }) {
         .join("") +
       `<button data-action="menu" aria-label="More views">${ico("menu", 20)}More</button>`;
   }
-  return { summary, alert, parts, detail, live, dock };
+  return { summary, alert, parts, detail, live, dock, linked };
 }

@@ -615,3 +615,78 @@
   font-size: 13px;
   line-height: 1.5;
 }
+
+/* Exact part-to-job trace in the same shift snapshot. */
+.fpRelated {
+  min-height: 44px;
+  flex-basis: 100%;
+  justify-content: flex-start;
+}
+#fpLinked {
+  overflow-wrap: anywhere;
+  color: #283f5c;
+  line-height: 1.48;
+  font-size: 14px;
+}
+#fpLinked .fpLinkedHead {
+  background: #edf4ff;
+  padding: 16px;
+  border-radius: 12px;
+  margin: 0 0 16px;
+}
+.fpLinkedHead h3 {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  margin: 6px 0;
+  line-height: 1.3;
+}
+#fpLinked .fpLinkedHead p {
+  margin: 2px 0;
+}
+.fpLinkedHead strong {
+  color: #144aae;
+}
+.fpLinkedIntro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  font-weight: 650;
+}
+#fpLinked ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.fpLinkedRow {
+  padding: 10px 0 16px;
+  border-top: 1px solid #dde6f1;
+}
+.fpLinkedRow > div,
+.fpPager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  justify-content: space-between;
+}
+.fpLinkedRow .plain,
+#evLinkedBack {
+  min-height: 44px;
+}
+#fpLinked .fpLinkedRow p {
+  margin: 0;
+}
+.fpLinkedRow small {
+  display: block;
+  font-size: 13px;
+  margin-top: 3px;
+  color: #51657f;
+}
+.fpLinkedRow .fpAlso {
+  color: #885000;
+}
+.fpPager {
+  gap: 8px;
+  font-size: 12px;
+}

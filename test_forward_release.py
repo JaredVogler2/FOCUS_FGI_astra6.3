@@ -137,6 +137,51 @@ class ArrivalOutlook(TestCase):
         with self.assertRaises(ValueError):
             get("outlook/parts", dict(when="future"))
 
+    def test_linked_work_is_scoped_to_the_correct_plan_and_part(self):
+        for scene in ("busy", "late", "removal"):
+            expected = get("outlook", {"scene": scene})
+            self.assertIsNone(get("outlook/parts", {"scene": scene})["effect"])
+            for p in expected["availability"]["parts"]:
+                arg = {"scene": scene, "impact": p["impact"]}
+                data = get("outlook/parts", arg)
+                for key in ("plan_id", "availability_revision", "forecast_revision"):
+                    self.assertEqual(data[key], expected[key])
+                row = data["effect"]
+                self.assertEqual(row["total"], p["successors"] + 1)
+                self.assertEqual(row["items"][0]["key"], p["soi"])
+                self.assertEqual(row["items"][0]["start"], p["scheduled"])
+                self.assertEqual(
+                    row["waiting_on_part"], row["total"] if scene != "removal" else 0
+                )
+                self.assertEqual(sum(row["by_aircraft"].values()), row["total"])
+                self.assertEqual(
+                    row["items"][1:],
+                    get("outlook/parts", arg | {"offset": "1"})["effect"]["items"],
+                )
+                if scene == "busy" and p["capped"]:
+                    self.assertIn("A29 · open review", row["items"][0]["holds"])
+                    self.assertTrue(
+                        all(
+                            x["conditional"] and not x["committed"]
+                            for x in row["items"]
+                        )
+                    )
+        related = query("Which jobs depend on the valve?", "outlook:busy")
+        self.assertIn("linked SOIs wait on SIM-LONG", related["answer"])
+        self.assertIn("A29 · open review", related["answer"])
+        self.assertIn("A29-0142", related["jobs"])
+        self.assertNotIn("A13-0141", related["jobs"])
+        after = query("Linked work for line 0029", "outlook:removal")
+        self.assertIn("0 of ", after["answer"])
+        for arg in (
+            {"scene": "quiet", "impact": "SIM-LONG"},
+            {"offset": "3"},
+            {"impact": "A29-0141"},
+            {"impact": "SIM-LONG", "offset": "-1"},
+        ):
+            with self.assertRaises(ValueError):
+                get("outlook/parts", arg)
+
     def test_immutable_conditional_index(self):
         _, doc = summary()
         original = json.loads((ROOT / "conditions.json").read_bytes())
