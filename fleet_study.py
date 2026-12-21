@@ -1,4 +1,4 @@
-"""Run or independently verify the complete synthetic five-method study.
+"""Run or independently verify the complete synthetic six-method study.
 
 No network source, deployment or paid services. Each cycle owns its clock.
 Run in a fresh output folder. Rechecks neither remeasure time nor run a solver.

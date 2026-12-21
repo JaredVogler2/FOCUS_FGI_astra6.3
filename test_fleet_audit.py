@@ -20,7 +20,7 @@ class AcceptanceTests(unittest.TestCase):
         self.assertEqual(report["jobs"], 50000)
         self.assertEqual(
             set(report["paths"]),
-            {"baseline", "delay", "search", "capacity", "closeout"},
+            {"baseline", "delay", "search", "capacity", "closeout", "restart"},
         )
 
     def test_false_economics(self):

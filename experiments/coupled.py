@@ -25,6 +25,7 @@ ARMS = (
     "without_enumeration",
     "capacity_without_enumeration",
     "closeout_without_enumeration",
+    "restart_without_enumeration",
 )
 
 

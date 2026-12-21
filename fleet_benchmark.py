@@ -138,7 +138,7 @@ def run(
     suite="development",
     matrix="methods",
     offset=0,
-    refresh_method="closeout",
+    refresh_method="restart",
 ):
     from check_readiness import browser_probe
 
@@ -255,7 +255,7 @@ if __name__ == "__main__":
     cli.add_argument("--matrix", choices=("methods", "refresh"), default="methods")
     cli.add_argument("--jobs", type=int, choices=SIZES, default=50000)
     cli.add_argument("--offset", type=int, choices=range(len(METHODS)), default=0)
-    cli.add_argument("--refresh-method", choices=METHODS, default="closeout")
+    cli.add_argument("--refresh-method", choices=METHODS, default="restart")
     cli.add_argument("--out", type=Path, required=True)
     args = cli.parse_args()
     doc = run(

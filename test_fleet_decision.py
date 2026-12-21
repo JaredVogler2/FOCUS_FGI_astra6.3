@@ -39,9 +39,9 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual(current["fresh"], ["challenge_c", "challenge_d"])
         self.assertEqual(winner["held_out"]["full"]["cases"], 10)
         self.assertEqual(winner["held_out"]["partial"]["cases"], 4)
-        self.assertEqual(study["delivery_summary"]["paths"], 266)
-        self.assertEqual(study["delivery_summary"]["ordinary"], 190)
-        self.assertEqual(study["delivery_summary"]["fallbacks"], 38)
+        self.assertEqual(study["delivery_summary"]["paths"], 315)
+        self.assertEqual(study["delivery_summary"]["ordinary"], 225)
+        self.assertEqual(study["delivery_summary"]["fallbacks"], 44)
         for group in ("full", "partial"):
             self.assertEqual(winner["all_cases"][group]["losses"], 0)
         self.assertEqual(study["preferred_path"]["cycles"], 35)
@@ -188,3 +188,4 @@ class DecisionTests(unittest.TestCase):
                 self.assertEqual(x["results"]["bounded_without_oracle"]["gap"], 0)
                 self.assertEqual(x["results"]["capacity_without_oracle"]["gap"], 0)
                 self.assertEqual(x["results"]["closeout_without_oracle"]["gap"], 0)
+                self.assertEqual(x["results"]["restart_without_oracle"]["gap"], 0)

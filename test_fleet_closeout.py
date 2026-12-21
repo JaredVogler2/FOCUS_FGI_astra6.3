@@ -279,7 +279,14 @@ class CloseoutAuditTests(unittest.TestCase):
             selected="closeout",
             trials=[
                 dict(
+                    name="baseline",
+                    decision="incumbent",
+                    subtotal=base.total,
+                    blocked=len(base.blocked),
+                ),
+                dict(
                     name="closeout",
+                    blocked=len(p.blocked),
                     decision="accepted",
                     covered=sorted(base.penalties),
                     subtotal=p.total,
@@ -297,7 +304,7 @@ class CloseoutAuditTests(unittest.TestCase):
                         ),
                         dispatch=changes(lead(c, base), lead(c, p)),
                     ),
-                )
+                ),
             ],
             known_priced=sorted(base.penalties),
             subtotal=p.total,
@@ -318,7 +325,7 @@ class CloseoutAuditTests(unittest.TestCase):
             ("hi", 12),
         ):
             changed = deepcopy(row)
-            changed["trials"][0]["details"]["slices"][0][name] = value
+            changed["trials"][-1]["details"]["slices"][0][name] = value
             with self.subTest(name=name), self.assertRaises(ValueError):
                 receipt(changed, policy)
                 movements(c, base, p, changed, policy)

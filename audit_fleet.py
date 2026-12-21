@@ -16,12 +16,12 @@ from statistics import median
 from zoneinfo import ZoneInfo
 
 from fleet_baseline import assert_baseline
-from fleet_closeout_audit import movements, receipt
+from fleet_closeout_audit import movements, receipt, restart_path
 from fleet_benchmark import implementation
 from fleet_source import CAL, SUITES, ZONE, supplements
 from workload import SCENES, encode, digest
 
-METHODS = ("baseline", "delay", "search", "capacity", "closeout")
+METHODS = ("baseline", "delay", "search", "capacity", "closeout", "restart")
 MODES = ("full", "delta", "reuse")
 NAMES = {f"A{i:02}" for i in range(30)}
 TIMES = (
@@ -452,14 +452,20 @@ def trials(row, base):
         check(len(attempts) == 1, "control modified")
     else:
         check(any(t["name"] == "delay" for t in attempts), "missing challenger")
-    if row["method"] in ("search", "capacity", "closeout") and row["status"] != "LIMIT":
+    if (
+        row["method"] in ("search", "capacity", "closeout", "restart")
+        and row["status"] != "LIMIT"
+    ):
         check(
             {"rank-dp", "scarce", "scarce-roster", "assignment"}
             <= {t["name"] for t in attempts},
             "missing search step",
         )
     ranks = [t for t in attempts if t["decision"] == "ranking"]
-    if row["method"] in ("capacity", "closeout") and row["status"] != "LIMIT":
+    if (
+        row["method"] in ("capacity", "closeout", "restart")
+        and row["status"] != "LIMIT"
+    ):
         check(
             [t["name"] for t in ranks] == ["order-0", "order-2"],
             "missing capacity ranking",
@@ -497,7 +503,7 @@ def trials(row, base):
                 and all(q["details"]["order"] == d["order"] for q in checks),
                 "unverified capacity proposal",
             )
-    elif row["method"] not in ("capacity", "closeout"):
+    elif row["method"] not in ("capacity", "closeout", "restart"):
         check(
             not ranks and not any(t["name"].startswith("capacity-") for t in attempts),
             "different algorithm used for control",
@@ -775,7 +781,7 @@ def files(home, source, rows, history, labels, policy, *, suite, witnesses=False
             "forecast outcome mismatch",
         )
         original = audit_seats(c, plan, sample.evidence, row, witnesses=witnesses)
-        if label in ("capacity", "closeout"):
+        if label in ("capacity", "closeout", "restart"):
             economic[label] = original, row
         check(
             all(row[k] == v for k, v in forecast_summary(c, plan).items()),
@@ -821,7 +827,12 @@ def files(home, source, rows, history, labels, policy, *, suite, witnesses=False
             "different dispatch comparison",
         )
     if economic and economic["capacity"][1]["status"] != "LIMIT":
-        movements(c, economic["capacity"][0], *economic["closeout"], policy)
+        capacity = economic["capacity"][0]
+        movements(c, capacity, *economic["closeout"], policy)
+        if economic["closeout"][1]["status"] != "LIMIT":
+            restart_path(
+                c, capacity, economic["closeout"][0], *economic["restart"], policy
+            )
     print("Reconstructed full inputs, artifacts and staffing", scene, flush=True)
 
 
@@ -954,14 +965,8 @@ def audit(doc, home=None, *, witnesses=False):
                 old = by_label[older]
                 new = by_label[newer]
                 if old["status"] != "LIMIT" and new["status"] != "LIMIT":
-                    trace = old["trials"]
                     check(
-                        len(new["trials"]) >= len(trace)
-                        and all(
-                            {k: v for k, v in a.items() if k != "seconds"}
-                            == {k: v for k, v in b.items() if k != "seconds"}
-                            for a, b in zip(trace, new["trials"])
-                        ),
+                        search_path(old) == search_path(new)[: len(old["trials"])],
                         "changed incumbent before next method",
                     )
         if home:

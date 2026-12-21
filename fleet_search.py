@@ -16,8 +16,10 @@ from fleet_oracle import exact
 from model import Plan
 from planner import price
 from verify import verify
+from workload import digest, encode
 
-METHODS = ("baseline", "delay", "search", "capacity", "closeout")
+METHODS = ("baseline", "delay", "search", "capacity", "closeout", "restart")
+RESTART_ORDER = "capacity-0-roster"
 
 
 @dataclass(frozen=True)
@@ -165,12 +167,18 @@ def displacement(c, old, new):
     )
 
 
-def refine(c, base, policy, deadline):
+def edits_for(e):
+    return [[k, b.start, *b.crew] for k, b in sorted(e.items())]
+
+
+def refine(c, base, policy, deadline, *, witness_last=False):
     """Reprice each pass against the preceding verified physical schedule.
 
     Return one proposal for the entire batch. Intermediate plans are evidence
     only. Store the booking differences needed to reconstruct them from the
-    capacity plan. A fault or a time limit discards all intermediate gains.
+    starting plan. A fault or a time limit discards all intermediate gains.
+    The second start also needs a witness for its final proposal, even if
+    it loses the fleet comparison and never becomes an accepted plan.
     """
     turns = len(c.slots)
     compact = 0 < turns <= 64 and 0 < turns * len(base.work) <= policy.close_cells
@@ -199,8 +207,11 @@ def refine(c, base, policy, deadline):
         if result.status != "COMPLETE":
             return base, details
         proposal = result.plan
-        if count > 1:
+        if count > 1 or witness_last:
             edits, movement = displacement(c, previous, proposal)
+            if witness_last and i + 1 == count:
+                details["last_edits"] = edits_for(edits)
+        if count > 1:
             repeated += len(touched.intersection(edits))
             touched.update(edits)
             stage = dict(
@@ -222,9 +233,7 @@ def refine(c, base, policy, deadline):
                         == -sum(s.improvement for s in result.slices)
                     ):
                         raise ValueError("Unverified intermediate improvement")
-                stage["edits"] = [
-                    [k, b.start, *b.crew] for k, b in sorted(edits.items())
-                ]
+                stage["edits"] = edits_for(edits)
             stages.append(stage)
         previous = proposal
     net, summary = displacement(c, base, previous)
@@ -254,6 +263,7 @@ def optimize(
     status = "VERIFIED"
     selected = "baseline"
     bound = None
+    alternate = None
 
     def snapshot(name, t0, decision, plan=None, delta=None, **details):
         trials.append(
@@ -349,7 +359,7 @@ def optimize(
         tried = set()
 
         def generate(label, sequence, mode="critical", conserve=False, begin=None):
-            nonlocal name, t0
+            nonlocal name, t0, alternate
             name = label
             t0 = begin if begin is not None else perf_counter()
             remaining(deadline)
@@ -366,6 +376,12 @@ def optimize(
                 snapshot(name, t0, "missed commitment", order=sequence)
                 return
             consider(name, t0, p, order=sequence, mode=mode, conserve=conserve)
+            if (
+                method == "restart"
+                and name == RESTART_ORDER
+                and trials[-1].decision in ("accepted", "tie", "more expensive")
+            ):
+                alternate = p
 
         generate("delay", order, begin=t0)
         if method == "delay":
@@ -418,7 +434,7 @@ def optimize(
                 changed=r.changed,
                 conditional_cost=r.conditional_cost,
             )
-        if method in ("capacity", "closeout"):
+        if method in ("capacity", "closeout", "restart"):
             # Preserve the full bounded-search incumbent, including the
             # reservation exchange. No relaxed solution can be published.
             name = "capacity-model"
@@ -476,26 +492,64 @@ def optimize(
                     generate(f"capacity-{offset}-roster", sequence, mode="scarce")
                 if bound is not None and best.total < bound:
                     raise ValueError("Physical improvement conflicts with the bound")
-        if method == "closeout":
-            # Keep the complete capacity incumbent until all slices finish.
-            # A restricted optimum cannot confer optimality on the fleet.
-            name = "closeout"
+        # Every method has the complete path of its predecessor. Never use a
+        # surrogate objective, an unverified seed or an intermediate solution
+        # as an incumbent. The optional second start must beat the best result
+        # from the entire first path, including all of its closeout passes.
+        primary = best
+        for stage_name in METHODS[4 : METHODS.index(method) + 1]:
+            name = stage_name
             t0 = perf_counter()
             remaining(deadline)
+            restarting = name == "restart"
+            starting = primary
+            origin = {}
+            if restarting:
+                if alternate is None or alternate is primary:
+                    snapshot(
+                        name,
+                        t0,
+                        "duplicate",
+                        starting=RESTART_ORDER,
+                        reason="already selected"
+                        if alternate is primary
+                        else "unavailable",
+                    )
+                    continue
+                change = compare(primary, alternate)
+                if (
+                    not change.comparable
+                    or primary.blocked.keys() != alternate.blocked.keys()
+                ):
+                    snapshot(name, t0, "coverage differs", starting=RESTART_ORDER)
+                    continue
+                starting = alternate
+                origin = dict(
+                    starting=RESTART_ORDER,
+                    source_id=digest(
+                        encode(sorted((b.key, b.start, b.crew) for b in starting.work))
+                    ),
+                )
             try:
-                candidate, details = refine(case, best, policy, deadline)
+                candidate, details = refine(
+                    case, starting, policy, deadline, witness_last=restarting
+                )
             except ImportError as exc:
                 status = "LIMIT"
-                snapshot(name, t0, "solver unavailable", dependency=exc.name)
+                snapshot(name, t0, "solver unavailable", dependency=exc.name, **origin)
                 return result()
             except (ValueError, RuntimeError, ArithmeticError) as exc:
-                # The earlier plan is still a verified dispatch candidate.
-                # The study must fail its acceptance check on this path.
                 status = "FAILED"
                 snapshot(
-                    name, t0, "solver failure", kind=type(exc).__name__, error=str(exc)
+                    name,
+                    t0,
+                    "solver failure",
+                    kind=type(exc).__name__,
+                    error=str(exc),
+                    **origin,
                 )
                 return result()
+            details.update(origin)
             if details["status"] != "COMPLETE":
                 status = details["status"]
                 snapshot(
@@ -515,6 +569,9 @@ def optimize(
             ):
                 raise ValueError("Physical closeout conflicts with the bound")
             consider(name, t0, candidate, **details)
+            if trials[-1].decision == "verification failed":
+                status = "FAILED"
+                return result()
         if len(network.jobs) <= policy.exact_jobs:
             name = "enumeration"
             t0 = perf_counter()

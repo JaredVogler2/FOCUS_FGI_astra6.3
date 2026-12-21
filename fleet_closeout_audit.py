@@ -99,48 +99,28 @@ def check_passes(row, details, parts, changed, gained):
         )
         prior = after
         if "edits" in part:
-            witness = part["edits"]
-            require(
-                type(witness) is list
-                and len(witness) == edits
-                and all(
-                    type(b) is list
-                    and len(b) >= 3
-                    and type(b[0]) is str
-                    and type(b[1]) is int
-                    and all(type(n) is str for n in b[2:])
-                    for b in witness
-                )
-                and [b[0] for b in witness] == sorted({b[0] for b in witness}),
-                "missing, malformed or repeated edit",
-            )
+            check_edits(part["edits"], edits)
     require(prior == final and subtotal == row["subtotal"], "missing final booking")
 
 
-def receipt(row, policy):
-    attempts = row["trials"]
-    closing = [t for t in attempts if t["name"] == "closeout"]
-    if row["method"] != "closeout":
-        require(not closing, "control entered a closeout search")
-        return
-    if row["status"] == "LIMIT" and not closing:
-        return
+def check_edits(witness, edits):
     require(
-        len(closing) == 1 and closing[0] is attempts[-1], "missing or extra closeout"
-    )
-    trial = closing[0]
-    if row["status"] == "LIMIT" and trial["decision"] == "search cutoff":
-        require(
-            trial["delta"] is None and row["selected"] != "closeout",
-            "credited an incomplete restricted solve",
+        type(witness) is list
+        and len(witness) == edits
+        and all(
+            type(b) is list
+            and len(b) >= 3
+            and type(b[0]) is str
+            and type(b[1]) is int
+            and all(type(n) is str for n in b[2:])
+            for b in witness
         )
-        return
-    require(
-        row["status"] == "VERIFIED"
-        and trial["decision"] in ("accepted", "tie")
-        and "slices" in trial["details"],
-        "cannot accept an unavailable, failed or incomplete restricted solve",
+        and [b[0] for b in witness] == sorted({b[0] for b in witness}),
+        "missing, malformed or repeated edit",
     )
+
+
+def check_batch(row, policy, trial):
     details = trial["details"]
     slices = details["slices"]
     require(
@@ -212,19 +192,162 @@ def receipt(row, policy):
         "unreconciled closeout timing",
     )
     check_passes(row, details, parts, changed, gained)
+    return gained
+
+
+def after(trial):
+    d = trial["details"]["dispatch"]
+    return d["kept"] + d["changed"] + d["added"]
+
+
+def selection(attempts):
+    for t in reversed(attempts):
+        if t["decision"] in ("incumbent", "accepted"):
+            return t
+    raise ValueError("missing verified incumbent before closeout")
+
+
+def check_price(row, trial, difference):
     delta = trial["delta"]
     require(
         delta
         and delta["comparable"] is True
-        and trial["decision"] == ("accepted" if gained else "tie")
-        and delta["covered_change"] == -gained
-        and delta["total_change"] == (-gained if row["penalty"] is not None else None)
-        and not delta["newly_blocked"]
+        and trial["decision"]
+        == (
+            "accepted"
+            if difference < 0
+            else "tie"
+            if difference == 0
+            else "more expensive"
+        )
+        and delta["covered_change"] == difference
+        and delta["total_change"]
+        == (difference if row["penalty"] is not None else None)
+        and not any(
+            delta[k]
+            for k in (
+                "newly_blocked",
+                "lost_price",
+                "gained_price",
+                "lost_finish",
+                "gained_finish",
+            )
+        )
         and trial["covered"] == row["known_priced"]
-        and trial["subtotal"] == row["subtotal"]
-        and trial["total"] == row["penalty"]
-        and (row["selected"] == "closeout") == bool(gained),
+        and count(trial["subtotal"])
+        and trial["total"] == (None if row["penalty"] is None else trial["subtotal"]),
         "restricted improvement differs from fleet repricing",
+    )
+
+
+def receipt(row, policy):
+    """Validate the first proposal against capacity, then any restart against the winner."""
+    attempts = row["trials"]
+    closing = [t for t in attempts if t["name"] == "closeout"]
+    retries = [t for t in attempts if t["name"] == "restart"]
+    is_restart = row["method"] == "restart"
+    if row["method"] not in ("closeout", "restart"):
+        require(not closing and not retries, "control entered a closeout search")
+        return
+    if row["status"] == "LIMIT" and not closing:
+        require(not retries, "second start before first batch")
+        return
+    require(
+        len(closing) == 1
+        and len(retries) <= int(is_restart)
+        and attempts[-(1 + len(retries)) :] == closing + retries,
+        "missing or extra closeout",
+    )
+    trial = closing[0]
+    if row["status"] == "LIMIT":
+        require(
+            attempts[-1]["decision"] == "search cutoff"
+            and attempts[-1]["delta"] is None
+            and row["selected"] != attempts[-1]["name"],
+            "credited an incomplete restricted solve",
+        )
+        if not retries:
+            return
+    else:
+        require(
+            row["status"] == "VERIFIED" and len(retries) == int(is_restart),
+            "missing or failed search",
+        )
+    require(
+        trial["decision"] in ("accepted", "tie")
+        and "slices" in trial["details"]
+        and "last_edits" not in trial["details"],
+        "cannot accept an unavailable, failed or incomplete restricted solve",
+    )
+    prefix = attempts[: -(1 + len(retries))]
+    control = selection(prefix)
+    target = row | dict(subtotal=trial["subtotal"], next_shift=after(trial))
+    gained = check_batch(target, policy, trial)
+    check_price(row, trial, -gained)
+    require(
+        control["subtotal"] == trial["subtotal"] + gained
+        and trial["blocked"] == control["blocked"],
+        "wrong starting price or census",
+    )
+    winner = trial if gained else control
+    dispatch = after(trial)
+    if retries and row["status"] != "LIMIT":
+        retry = retries[0]
+        details = retry["details"]
+        require(details.get("starting") == "capacity-0-roster", "wrong restart origin")
+        sources = [t for t in prefix if t["name"] == "capacity-0-roster"]
+        require(len(sources) <= 1, "duplicate seed")
+        seed = sources[0] if sources else None
+        if (
+            seed is control
+            or not seed
+            or seed["decision"] not in ("accepted", "tie", "more expensive")
+        ):
+            require(
+                retry["decision"] == "duplicate"
+                and details
+                == dict(
+                    starting="capacity-0-roster",
+                    reason="already selected" if seed is control else "unavailable",
+                )
+                and retry["delta"] is None
+                and not retry["covered"]
+                and retry["total"] is retry["subtotal"] is retry["blocked"] is None,
+                "credited a missing or duplicate start",
+            )
+        else:
+            require(
+                seed["details"].get("mode") == "scarce"
+                and seed["details"].get("conserve") is False
+                and seed["covered"] == row["known_priced"]
+                and retry["blocked"] == seed["blocked"] == control["blocked"]
+                and seed["total"]
+                == (None if row["penalty"] is None else seed["subtotal"])
+                and retry["decision"] in ("accepted", "tie", "more expensive")
+                and type(details.get("source_id")) is str
+                and len(details["source_id"]) == 64
+                and "slices" in details,
+                "unverified or missing second start",
+            )
+            target = row | dict(subtotal=retry["subtotal"], next_shift=after(retry))
+            decrease = check_batch(target, policy, retry)
+            check_edits(
+                details.get("last_edits"),
+                sum(s["changed"] for s in stages(details, policy)[-1][1]),
+            )
+            require(
+                retry["subtotal"] + decrease == seed["subtotal"], "wrong restart price"
+            )
+            difference = retry["subtotal"] - winner["subtotal"]
+            check_price(row, retry, difference)
+            if difference < 0:
+                winner, dispatch = retry, after(retry)
+    require(
+        row["selected"] == winner["name"]
+        and row["subtotal"] == winner["subtotal"]
+        and row["penalty"] == winner["total"]
+        and row["next_shift"] == dispatch,
+        "published a different closeout decision",
     )
 
 
@@ -248,11 +371,13 @@ def movements(c, old, new, row, policy):
     prior = old
     repeated = 0
     for index, (step, windows) in enumerate(parts):
-        if index + 1 == len(parts):
+        last = index + 1 == len(parts)
+        if last and new is not None:
             final = new
         else:
             work = {b.key: b for b in prior.work}
-            for k, start, *crew in step["edits"]:
+            edits = details["last_edits"] if last else step["edits"]
+            for k, start, *crew in edits:
                 value = Booking(k, start, tuple(crew))
                 require(k in work and work[k] != value, "invented or redundant edit")
                 work[k] = value
@@ -278,6 +403,7 @@ def movements(c, old, new, row, policy):
         repeated += len(touched.intersection(edited))
         touched.update(edited)
         prior = final
+    new = prior
     if len(parts) > 1:
         net = [b for b in new.work if beginning[b.key] != b]
         changed_time = sum(beginning[b.key].start != b.start for b in net)
@@ -288,8 +414,9 @@ def movements(c, old, new, row, policy):
             and len(net) - changed_time == details["same_time_reassigned"]
             and shift_delta(c, beginning, {b.key: b for b in new.work})
             == details["dispatch"],
-            "net displacement differs from capacity plan",
+            "net displacement differs from starting plan",
         )
+    return new
 
 
 def shift_delta(c, previous, after):
@@ -405,3 +532,63 @@ def check_window_edits(c, old, new, items, windows, compact_claim, policy, offse
         "closeout differs from physical schedules",
     )
     return changed
+
+
+def restart_path(c, capacity, closeout, saved, row, policy):
+    """Rebuild the alternate origin and all its edits, including a losing proposal.
+
+    The dispatcher recreates only the proposed starting order from primary
+    facts. Verification and pricing are independent of the integer model.
+    """
+    from dataclasses import asdict
+    from fleet_cost import compare, known_subtotal, priced
+    from fleet_dispatch import Network
+    from verify import verify
+    from workload import digest, encode
+
+    def physical(plan):
+        return (
+            {b.key: b for b in plan.work},
+            plan.blocked,
+            plan.finish,
+            plan.penalties,
+            plan.total,
+        )
+
+    if row["status"] == "LIMIT":
+        return
+    trial = row["trials"][-1]
+    require(trial["name"] == "restart", "missing restart")
+    expected = closeout
+    if trial["decision"] != "duplicate":
+        origin = next(t for t in row["trials"] if t["name"] == "capacity-0-roster")
+        start = Network(c).generate(
+            tuple(origin["details"]["order"]), mode="scarce", conserve=False
+        )
+        verify(c, start)
+        info = trial["details"]
+        require(
+            digest(encode(sorted((b.key, b.start, b.crew) for b in start.work)))
+            == info["source_id"]
+            and origin["total"] == start.total
+            and origin["subtotal"] == known_subtotal(start)
+            and sorted(origin["covered"]) == sorted(priced(start))
+            and compare(capacity, start).comparable
+            and capacity.blocked.keys() == start.blocked.keys(),
+            "reconstructed restart seed differs",
+        )
+        proposal = movements(c, start, None, row, policy)
+        change = compare(closeout, proposal)
+        require(
+            proposal.total == trial["total"]
+            and known_subtotal(proposal) == trial["subtotal"]
+            and change.comparable
+            and not change.newly_blocked
+            and encode(asdict(change)) == encode(trial["delta"]),
+            "second search differs from repriced proposal",
+        )
+        if change.covered_change < 0:
+            expected = proposal
+    require(
+        physical(expected) == physical(saved), "published an unearned alternate plan"
+    )

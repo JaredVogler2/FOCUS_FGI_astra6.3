@@ -69,5 +69,6 @@ class TurnTests(unittest.TestCase):
             base = sample["results"]["baseline"]
             close = sample["results"]["closeout"]
             self.assertEqual(close["covered_gap"], 0)
+            self.assertEqual(sample["results"]["restart"]["covered_gap"], 0)
             self.assertGreater(base["covered_gap"], 0)
             self.assertEqual(sample["optimum"] is None, seed == 712)

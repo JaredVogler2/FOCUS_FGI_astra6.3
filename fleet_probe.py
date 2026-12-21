@@ -54,7 +54,8 @@ def small(seeds):
         result = optimize(c, policy=SearchPolicy(exact_jobs=0))
         guided = optimize(c, "capacity", policy=SearchPolicy(exact_jobs=0))
         closing = optimize(c, "closeout", policy=SearchPolicy(exact_jobs=0))
-        if closing.status != "VERIFIED":
+        second = optimize(c, "restart", policy=SearchPolicy(exact_jobs=0))
+        if closing.status != "VERIFIED" or second.status != "VERIFIED":
             raise ValueError("Incomplete small closeout verification")
         proof = exact(c)
         outcomes = {}
@@ -65,6 +66,7 @@ def small(seeds):
             ("bounded_without_oracle", result.plan),
             ("capacity_without_oracle", guided.plan),
             ("closeout_without_oracle", closing.plan),
+            ("restart_without_oracle", second.plan),
         ):
             verify(c, p)
             outcomes[label] = dict(

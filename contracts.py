@@ -472,7 +472,9 @@ def fleet_contracts():
         synthetic={"const": True},
         plan_id=digest,
         forecast_revision=digest,
-        method={"enum": ["baseline", "delay", "search", "capacity", "closeout"]},
+        method={
+            "enum": ["baseline", "delay", "search", "capacity", "closeout", "restart"]
+        },
         scene={
             "enum": [
                 "initial",
@@ -556,7 +558,14 @@ def fleet_contracts():
         alternatives=record(
             **{
                 k: record(penalty=maybe(count), finish=maybe(instant))
-                for k in ("baseline", "delay", "search", "capacity", "closeout")
+                for k in (
+                    "baseline",
+                    "delay",
+                    "search",
+                    "capacity",
+                    "closeout",
+                    "restart",
+                )
             }
         ),
         penalty=maybe(count),

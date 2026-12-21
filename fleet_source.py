@@ -16,7 +16,7 @@ from workload import SCENES, digest, encode, protected
 
 ZONE = "America/New_York"
 # The first two studies used the first five sources. Only C and D are
-# set aside for the five-method comparison. Do not use them for tuning.
+# set aside for the six-method comparison. Do not use them for tuning.
 SUITES = {
     "development": 107,
     "heldout": 2713,

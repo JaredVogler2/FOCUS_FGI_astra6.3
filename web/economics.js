@@ -17,6 +17,7 @@ const fleetView = (() => {
     search: "Bounded search",
     capacity: "Capacity search",
     closeout: "Closeout search",
+    restart: "Second start",
   };
   const views = {
     planes: "Aircraft",
