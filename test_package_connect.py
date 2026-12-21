@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
+import check_connect_stage as probe
 import fleet_benchmark
 import package_connect as transfer
 
@@ -62,6 +63,7 @@ class Inventory(unittest.TestCase):
             files = transfer.contents("b" * 40)
         info = json.loads(files.pop("review-inventory.json"))
         self.assertEqual(info["commit"], "b" * 40)
+        self.assertEqual(files["fgi-review/review-commit.txt"], b"b" * 40 + b"\n")
         self.assertEqual(
             info["sha256"], {n: sha256(d).hexdigest() for n, d in files.items()}
         )
@@ -175,11 +177,76 @@ class Staging(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate"):
             self.verify()
 
+    def test_profile_uses_only_staged_data_and_rechecks_files(self):
+        files = dict(self.files, **{"review-inventory.json": b"{}"})
+        (self.stage / "review-inventory.json").write_bytes(b"{}")
+        with patch.object(transfer.subprocess, "run") as run:
+            run.return_value.stdout = b'{"threads": 4}'
+            doc = transfer.profile(self.stage, files, "d" * 40)
+            self.assertEqual(doc["threads"], 4)
+            self.assertEqual(doc["app_commit"], "d" * 40)
+            self.assertEqual(doc["inventory"], sha256(b"{}").hexdigest())
+            self.assertEqual(run.call_args.args[0][1:4], ["-I", "-S", "-B"])
+            self.assertEqual(run.call_args.args[0][-1], "--profile")
+            self.assertEqual(run.call_args.kwargs["cwd"], self.service)
+
+            def altered(*a, **kw):
+                (self.service / "extra.txt").write_bytes(b"changed")
+                return run.return_value
+
+            run.side_effect = altered
+            with self.assertRaisesRegex(ValueError, "unexpected files"):
+                transfer.profile(self.stage, files, "d" * 40)
+            run.reset_mock()
+            with self.assertRaisesRegex(ValueError, "unexpected files"):
+                transfer.profile(self.stage, files, "d" * 40)
+            run.assert_not_called()
+
     def test_smoke_only_uses_isolated_runtime(self):
         with patch.object(transfer.subprocess, "run") as run:
             transfer.smoke(self.stage)
         self.assertEqual(run.call_args.args[0][1:4], ["-I", "-S", "-B"])
         self.assertEqual(run.call_args.kwargs, {"cwd": self.service, "check": True})
+
+
+class ReadProfile(unittest.TestCase):
+    def test_concurrent_gets_preserve_every_response(self):
+        paths = ["one", "two", "three", "four"]
+        baseline = probe.measure(str.encode, paths)
+        burst = probe.measure(str.encode, paths, overlap=True)
+        probe.same_responses(baseline, burst)
+        self.assertEqual(burst["reads"]["three"]["bytes"], 5)
+        self.assertGreaterEqual(burst["wall_s"], 0)
+        for drift in [
+            probe.measure(str.encode, paths[1:]),
+            probe.measure(lambda p: p.upper().encode(), paths),
+        ]:
+            with self.assertRaisesRegex(ValueError, "changed"):
+                probe.same_responses(baseline, drift)
+        with self.assertRaisesRegex(ValueError, "failed"):
+            probe.measure(lambda _: probe.require(False, "failed"), paths, overlap=True)
+
+    def test_origin_board_and_size_must_match(self):
+        from unittest.mock import Mock
+
+        replay = Mock()
+        replay.run_info = dict(commit="e" * 40)
+        row = dict(
+            inputs={"open": 50000},
+            placed=50000,
+            plan_id="a" * 64,
+            board=sha256(b"/api/v1/outlook/board?scene=busy").hexdigest(),
+        )
+        with patch.object(probe, "fetch", side_effect=lambda app, path: path.encode()):
+            replay.row.return_value = row
+            metrics = probe.profile(None, lambda: replay, 0.125)
+            self.assertEqual(metrics["plan"], row["plan_id"])
+            self.assertEqual(metrics["threads"], 4)
+            self.assertEqual(metrics["import_s"], 0.125)
+            for update in (dict(placed=49999), dict(board="b" * 64)):
+                replay.row.return_value = row | update
+                with self.assertRaisesRegex(ValueError, "unmatched"):
+                    probe.profile(None, lambda: replay, 0.125)
 
 
 if __name__ == "__main__":

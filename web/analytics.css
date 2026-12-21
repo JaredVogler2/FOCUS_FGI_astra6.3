@@ -113,7 +113,7 @@ main {
   padding-block: 32px 60px;
 }
 .mast {
-  margin-bottom: 24px;
+  margin-bottom: 12px;
 }
 .kicker {
   font-size: 11px;
@@ -454,6 +454,27 @@ summary {
   margin-bottom: 14px;
   max-width: 85ch;
 }
+#build {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 9px;
+  min-height: 42px;
+  font-size: 13px;
+}
+#build::after {
+  content: " ↓";
+  margin-left: 5px;
+}
+#build[hidden] {
+  display: none;
+}
+#identifiers {
+  scroll-margin-top: 12px;
+}
+#deployment code {
+  user-select: all;
+}
+#deployment,
 #lineage {
   overflow-wrap: anywhere;
   font-size: 14px;

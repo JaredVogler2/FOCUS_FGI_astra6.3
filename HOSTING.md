@@ -17,6 +17,12 @@ The root opens the Eastern heavy-shift example. The primary navigation also open
 |`/#overview` and `/#mechanic`|UTC role exercise with synthetic engineering feedback and a handoff|
 |`/customer`|The narrower customer lookahead. Only its public projection is requested.|
 
+### Check the app revision
+
+Open [Run times](https://focus-fgi.vercel.app/analytics) and select the build link below the title. **App commit** identifies the code serving the request. **Measurement commit** identifies the code used to time and verify the selected scheduler. Both are separate columns in the CSV. Compare the full app commit with the GitHub commit you meant to review. A deployment built from `main` may be older than the current tip.
+
+Vercel supplies the source revision when its system Git variables are present. The offline Connect packager writes a single checked Git SHA to `review-commit.txt`. The app returns only a recognized origin label and a valid SHA in `X-FGI-Release`. The local development workspace can lack this header. In that case the app commit is unavailable and the CSV fields are blank. No request parameter or incoming header can set the value. No branch lookup or third-party script runs in the browser.
+
 ## Review data
 
 Only use synthetic examples. Do not enter personal, proprietary or production information. Standard HTTP requests still reach the host. This public exercise does not provide operator authentication or a multi-user coordination service.
@@ -82,6 +88,12 @@ python -S -m unittest -q test_package_connect test_connect_review
 python -S package_connect.py --stage results/posit
 python -S package_connect.py --check results/posit
 ```
+
+To estimate the cost of serving a saved shift, run `python -S package_connect.py --profile results/posit > results/reads.json`. Use a transfer that has passed the checks above. The profiler verifies staged files before and after a new isolated CPython process. It checks the 50,000-job case and board hash, then compares all response bytes across first and warm requests. It exits on any mismatch. Keep the report outside the transfer.
+
+- `import_s` covers importing the application. `first` includes the first heavy-shift summary and complete board GETs. `warm` repeats both. The CPU, OS, filesystem cache and available memory can change timings.
+- `first_parallel_roles` uses four overlapping requests in one worker for the tracker, parts, a team forecast and closed performance. Compare with `warm_serial_roles` and `warm_parallel_roles`. The report also includes both method studies and run history. Per-request measurements include WSGI validation. Batch wall times include response hashing and thread setup.
+- `peak_worker_mib` is the worker's cumulative resident high-water mark on Linux or macOS. Budget for multiple processes, authenticated sessions, additional libraries and safety margin. Recheck actual platform limits in the private environment. These local reads exclude network, authentication, the hosting proxy and browser rendering. They measure neither production capacity nor scheduler readiness.
 
 For a local Python manifest, use a separate approved client environment. The following POSIX example uses Posit CLI 0.3.0 with rsconnect-python 1.34.1.
 

@@ -201,6 +201,37 @@ class HostedApp(TestCase):
             with self.assertRaises(ValueError):
                 route(path)
 
+    def test_serving_commit_is_bounded_and_server_supplied(self):
+        sha = "a3" * 20
+        for flag, branch, supplied, expected in [
+            ("1", "main", sha, "vercel-main/" + sha),
+            ("1", "private-branch", sha, "vercel/" + sha),
+            ("1", "", sha, "vercel/" + sha),
+            ("1", "main", sha + "\r\nOther: field", None),
+            ("1", "main", "", None),
+            ("0", "main", sha, None),
+        ]:
+            with (
+                self.subTest(flag=flag, branch=branch, supplied=supplied),
+                patch.dict(
+                    "os.environ",
+                    VERCEL=flag,
+                    VERCEL_GIT_COMMIT_REF=branch,
+                    VERCEL_GIT_COMMIT_SHA=supplied,
+                ),
+                patch("hosted.snapshot", return_value=self.app),
+            ):
+                client = HTTPConnection("127.0.0.1")
+                client.sock = Loopback()
+                try:
+                    client.request("GET", "/ping", headers={"X-FGI-Release": "spoof"})
+                    res = client.getresponse()
+                    res.read()
+                    self.assertEqual(res.status, 200)
+                    self.assertEqual(res.getheader("X-FGI-Release"), expected)
+                finally:
+                    client.close()
+
     def test_http_routes_payload_size_and_isolation(self):
         with patch("hosted.snapshot", return_value=self.app):
 

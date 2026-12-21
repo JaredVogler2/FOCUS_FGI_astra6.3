@@ -311,6 +311,11 @@ def main():
             if mount:
                 import connect_review
 
+                # Simulate the synthetic marker created separately by the reviewed packager.
+                marker = "connect-bundle/" + "bd" * 20
+                stack.enter_context(
+                    patch.object(connect_review, "BUNDLE_RELEASE", marker)
+                )
                 server = stack.enter_context(connect_review.serve(port=0, prefix=mount))
             else:
                 server = stack.enter_context(
@@ -347,7 +352,9 @@ def main():
                         import check_run_times
                         import check_guide
 
-                        check_run_times.exercise(browser, name, width, url, "outlook")
+                        check_run_times.exercise(
+                            browser, name, width, url, "outlook", marker
+                        )
                         check_guide.exercise(browser, name, width, url, True, False)
 
 

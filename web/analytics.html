@@ -30,6 +30,7 @@
           <div class="kicker">Planning analytics</div>
           <h1>Run times</h1>
           <p id="source">Checking the measured shift history…</p>
+          <a id="build" href="#identifiers" hidden>Build details</a>
         </div>
         <button id="csv" class="action" disabled>
           <svg
@@ -126,12 +127,22 @@
               interface reads the saved plans. It does not solve on page load.
             </p>
           </details>
-          <details>
-            <summary>Source and run identifiers</summary>
+          <details id="identifiers">
+            <summary>App version and run identifiers</summary>
+            <p id="deployment"></p>
+            <p>
+              The app commit identifies the code serving these results. The
+              measurement commit identifies the scheduler used in the study. To
+              check whether this build is current, compare the full app commit
+              with the latest commit on the approved branch.
+            </p>
             <p>
               <a href="./guide/cutover.html#runtime">Measure live readiness</a>
-              · <a href="./guide/catalog.html#run-measurement">Timing fields</a>
-              · <a href="./api-docs/index.html#get-outlook-runtime">Runtime API</a>
+              ·
+              <a href="./guide/catalog.html#run-measurement">Timing fields</a> ·
+              <a href="./api-docs/index.html#get-outlook-runtime"
+                >Runtime API</a
+              >
             </p>
             <div id="lineage"></div>
           </details>

@@ -18,7 +18,7 @@ from run_times import KEYS
 from workspace import serve
 
 
-def exercise(browser, engine, width, url, timeline):
+def exercise(browser, engine, width, url, timeline, release=None):
     model = (
         forward_release.replay() if timeline == "outlook" else fleet_release.replay()
     )
@@ -90,6 +90,18 @@ def exercise(browser, engine, width, url, timeline):
         expect(loc("#runs button")).to_have_count(7)
         expect(loc("#source")).to_contain_text(f"{model.size:,} jobs")
         capture("runs", True)
+        expect(loc("#lineage")).to_contain_text(model.run_info["commit"])
+        source, _, commit = (release or "").partition("/")
+        if release:
+            expect(loc("#build")).to_contain_text(commit[:8])
+            click("#build")
+            expect(loc("#deployment code")).to_have_text(commit)
+            expect(loc("#deployment")).to_be_visible()
+            fit()
+            click("#identifiers summary")
+        elif url.startswith("http://127.0.0.1:"):
+            expect(loc("#build")).to_be_hidden()
+            expect(loc("#deployment")).to_contain_text("unavailable")
         click("[data-phase=collection] summary")
         expect(loc("[data-phase=collection] p")).to_contain_text("aircraft files")
         click("[data-phase=solver] summary")
@@ -128,6 +140,9 @@ def exercise(browser, engine, width, url, timeline):
         for key, item in zip(SCENES, records, strict=True):
             r = model.row(key)
             assert item["scene"] == key and item["plan_id"] == r["plan_id"]
+            assert item["measurement_commit"] == model.run_info["commit"]
+            if release or url.startswith("http://127.0.0.1:"):
+                assert item["app_commit"] == commit and item["app_source"] == source
             assert item["passed"] == ("" if not r["ordinary"] else "true")
             for end, keys in [("board_s", KEYS[:-1]), ("forecast_s", KEYS)]:
                 assert float(item[end]) == r[end]
@@ -170,6 +185,9 @@ def main():
     )
     parser.add_argument("--pilot", type=Path)
     parser.add_argument("--url")
+    parser.add_argument(
+        "--release", help="Expected source/commit reported by this deployment"
+    )
     args = parser.parse_args()
     with ExitStack() as ctx:
         if args.pilot:
@@ -206,7 +224,7 @@ def main():
                 for width in map(
                     int, os.getenv("WIDTHS", "320,390,768,1440").split(",")
                 ):
-                    exercise(browser, engine, width, url, args.timeline)
+                    exercise(browser, engine, width, url, args.timeline, args.release)
 
 
 if __name__ == "__main__":

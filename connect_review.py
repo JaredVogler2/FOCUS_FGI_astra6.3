@@ -8,6 +8,7 @@ import argparse
 from email.message import Message
 from http import HTTPStatus
 from io import BytesIO
+from pathlib import Path
 import re
 from socketserver import ThreadingMixIn
 from urllib.parse import quote
@@ -15,6 +16,20 @@ from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 
 from hosted import Review, snapshot
 from workspace import Handler
+
+
+def bundle_release():
+    """Only the offline packager supplies a pinned source revision."""
+    path = Path(__file__).with_name("review-commit.txt")
+    if not path.is_file() or path.is_symlink():
+        return None
+    marker = path.read_bytes()
+    if not re.fullmatch(rb"[0-9a-f]{40}\n", marker):
+        raise ValueError("Invalid staged commit")
+    return "connect-bundle/" + marker[:40].decode("ascii")
+
+
+BUNDLE_RELEASE = bundle_release()
 
 
 class Request(Handler):
@@ -53,6 +68,8 @@ class Request(Handler):
 
     def end_headers(self):
         self.send_header("X-FGI-Workspace", "synthetic-tab")
+        if BUNDLE_RELEASE:
+            self.send_header("X-FGI-Release", BUNDLE_RELEASE)
         self.send_header("X-Robots-Tag", "noindex, nofollow")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "DENY")

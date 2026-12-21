@@ -102,6 +102,39 @@
         : "Recovery";
   const anchor = (r) => "./?cut=" + r.scene + "#" + timeline;
   let log, chosen;
+  let appSource = "",
+    appCommit = "";
+  function showBuild(header) {
+    const build = $("#build");
+    const note = $("#deployment");
+    const match = /^(vercel-main|vercel|connect-bundle)\/([a-f0-9]{40})$/.exec(
+      header,
+    );
+    if (match) {
+      [, appSource, appCommit] = match;
+      const label = {
+        "vercel-main": "Vercel · built from main",
+        vercel: "Vercel build",
+        "connect-bundle": "Connect bundle",
+      }[appSource];
+      build.textContent = label + " · " + appCommit.slice(0, 8);
+      const code = document.createElement("code");
+      code.textContent = appCommit;
+      note.append(label + " · App commit ", code);
+      build.hidden = false;
+    } else {
+      note.textContent = "App commit unavailable for this session.";
+    }
+    const identifiers = $("#identifiers");
+    build.onclick = () => {
+      identifiers.open = true;
+      identifiers.querySelector("summary").focus();
+    };
+    if (location.hash === build.hash) {
+      identifiers.open = true;
+      identifiers.scrollIntoView();
+    }
+  }
   function sum(r, from, to) {
     return r.phases.slice(from, to).reduce((n, s) => n + s.seconds, 0);
   }
@@ -240,6 +273,8 @@
       "measurement_commit",
       ...fields,
       ...labels.map(([key]) => key + "_duration_s"),
+      "app_source",
+      "app_commit",
     ];
     const lines = log.runs.map((r) => [
       timeline,
@@ -248,6 +283,8 @@
       log.commit,
       ...fields.map((k) => r[k] ?? ""),
       ...r.phases.map((s) => s.seconds),
+      appSource,
+      appCommit,
     ]);
     const csv =
       [header, ...lines]
@@ -318,6 +355,7 @@
     $("#csv").onclick = download;
     $("#csv").disabled = false;
     $("#analytics").hidden = false;
+    showBuild(response.headers.get("X-FGI-Release"));
   }
   load().catch(() => {
     $("#source").textContent = "Run history unavailable";

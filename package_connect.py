@@ -145,9 +145,11 @@ def unpack(data, expected):
 
 
 def contents(sha):
+    need(re.fullmatch(r"[0-9a-f]{40}", sha), "Invalid release commit")
     source = committed(sha, allowlist())
     files = {APP + "/" + p: b for p, b in source.items()}
     files[APP + "/requirements.txt"] = REQUIREMENTS
+    files[APP + "/review-commit.txt"] = (sha + "\n").encode("ascii")
     for name, zipfile in STATIC.items():
         names = GUIDE if name == "fgi-guide" else DOCS
         entries = unpack(source["web/" + zipfile], set(names) - {Path(zipfile).name})
@@ -259,11 +261,28 @@ def stage(folder, files):
             f.write(data)
 
 
+def command():
+    return [sys.executable, "-I", "-S", "-B", str(HERE / "check_connect_stage.py")]
+
+
+def profile(target, files, sha):
+    inspect(target, files)
+    result = subprocess.run(
+        command() + ["--profile"], check=True, stdout=subprocess.PIPE, cwd=target / APP
+    )
+    inspect(target, files)
+    return dict(
+        app_commit=sha,
+        inventory=sha256(files["review-inventory.json"]).hexdigest(),
+        **json.loads(result.stdout, object_pairs_hook=unique_keys),
+    )
+
+
 def smoke(folder):
     # Interpreter isolation prevents the source tree, PYTHONPATH, user
     # packages and the publishing client's environment from masking omissions.
     subprocess.run(
-        [sys.executable, "-I", "-S", "-B", str(HERE / "check_connect_stage.py")],
+        command(),
         check=True,
         cwd=folder / APP,
     )
@@ -274,11 +293,19 @@ def main():
     action = ap.add_mutually_exclusive_group(required=True)
     action.add_argument("--stage", type=Path)
     action.add_argument("--check", type=Path)
+    action.add_argument(
+        "--profile",
+        type=Path,
+        help="Measure local cold, warm and concurrent reads of a checked transfer",
+    )
     args = ap.parse_args()
-    target = args.stage or args.check
+    target = args.stage or args.check or args.profile
     try:
         sha = git("rev-parse", "HEAD").decode().strip()
         files = contents(sha)
+        if args.profile:
+            print(json.dumps(profile(target, files, sha), indent=2))
+            return
         if args.stage:
             need(
                 not target.exists() and not target.is_symlink(),

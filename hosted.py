@@ -8,7 +8,9 @@ database. The hosted interface has no persistent write path or solver job.
 from copy import copy
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 from threading import Lock
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit
@@ -25,6 +27,20 @@ LOCK = Lock()
 _WORKER = None
 _FOLDER = None
 LIMIT = 32
+
+
+def vercel_release():
+    """Report the serving deployment's source. Never interpret request metadata."""
+    sha = os.environ.get("VERCEL_GIT_COMMIT_SHA", "")
+    if os.environ.get("VERCEL") == "1" and re.fullmatch(r"[0-9a-f]{40}", sha):
+        # Expose only a known label. Review branch names may be private.
+        label = (
+            "vercel-main"
+            if os.environ.get("VERCEL_GIT_COMMIT_REF") == "main"
+            else "vercel"
+        )
+        return label + "/" + sha
+    return None
 
 
 def snapshot():
@@ -180,6 +196,9 @@ class HostedHandler(Handler):
 
     def end_headers(self):
         self.send_header("X-FGI-Workspace", "synthetic-tab")
+        release = vercel_release()
+        if release:
+            self.send_header("X-FGI-Release", release)
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Robots-Tag", "noindex, nofollow")
         super().end_headers()

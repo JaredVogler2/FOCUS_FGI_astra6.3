@@ -9,7 +9,7 @@ from unittest.mock import patch
 from wsgiref.util import setup_testing_defaults
 from wsgiref.validate import validator
 
-from connect_review import mounted
+from connect_review import bundle_release, mounted
 from workspace import App, DOCS, WEB, schema
 
 
@@ -49,6 +49,24 @@ class Connect(unittest.TestCase):
             finally:
                 it.close()
         return (*response, result)
+
+    def test_only_a_staged_bundle_identifies_its_source(self):
+        with (
+            TemporaryDirectory() as folder,
+            patch("connect_review.__file__", str(Path(folder) / "connect_review.py")),
+        ):
+            marker = Path(folder) / "review-commit.txt"
+            self.assertIsNone(bundle_release())
+            marker.write_bytes(b"b" * 40 + b"\n")
+            release = bundle_release()
+            self.assertEqual(release, "connect-bundle/" + "b" * 40)
+            with patch("connect_review.BUNDLE_RELEASE", release):
+                status, headers, _ = self.request("/ping", HTTP_X_FGI_RELEASE="spoof")
+                self.assertEqual(status, 200)
+                self.assertEqual(headers["X-FGI-Release"], release)
+            marker.write_bytes(b"b" * 40 + b"\nextra\n")
+            with self.assertRaises(ValueError):
+                bundle_release()
 
     def test_documentation(self):
         for url in sorted(DOCS):

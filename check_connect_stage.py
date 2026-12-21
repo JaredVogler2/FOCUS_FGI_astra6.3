@@ -1,10 +1,13 @@
 """Run WSGI against the staged service only. Called by package_connect.py."""
 
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from io import BytesIO
 import json
 from pathlib import Path
 import sys
+from threading import Barrier
+from time import perf_counter
 from urllib.parse import urlsplit
 from wsgiref.util import setup_testing_defaults
 from wsgiref.validate import validator
@@ -41,6 +44,8 @@ def fetch(application, url):
     require(
         status.startswith("200 ")
         and headers["X-FGI-Workspace"] == "synthetic-tab"
+        and headers.get("X-FGI-Release")
+        == "connect-bundle/" + Path("review-commit.txt").read_text().strip()
         and len(body) == int(headers["Content-Length"]),
         f"Request failed for {url}",
     )
@@ -121,6 +126,112 @@ def timeline(app, name, model, expected):
     )
 
 
+def peak_mib():
+    """High water mark for this one worker. RSS units vary by host."""
+    if not sys.platform.startswith(("linux", "darwin")):
+        return None
+    import resource
+
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return round(peak / (1024**2 if sys.platform == "darwin" else 1024), 2)
+
+
+def measure(read, paths, *, overlap=False):
+    """Exercise a fixed set of independent GETs. Keep only hashes and metrics."""
+    start = Barrier(len(paths), timeout=60) if overlap else None
+
+    def one(path):
+        if start:
+            start.wait()
+        before = perf_counter()
+        body = read(path)
+        duration = perf_counter() - before
+        return dict(
+            seconds=round(duration, 6),
+            bytes=len(body),
+            sha256=sha256(body).hexdigest(),
+        )
+
+    before = perf_counter()
+    if overlap:
+        with ThreadPoolExecutor(max_workers=len(paths)) as pool:
+            rows = list(pool.map(one, paths))
+    else:
+        rows = [one(p) for p in paths]
+    return dict(
+        wall_s=round(perf_counter() - before, 6),
+        peak_worker_mib=peak_mib(),
+        reads=dict(zip(paths, rows, strict=True)),
+    )
+
+
+def same_responses(reference, observed):
+    def contents(probe):
+        return {p: (r["bytes"], r["sha256"]) for p, r in probe["reads"].items()}
+
+    require(contents(reference) == contents(observed), "Response changed across reads")
+
+
+def profile(app, model, import_s):
+    """One fresh process, a role burst, then warm reads. No network or solving."""
+
+    def read(path):
+        return fetch(app, "/api/v1/" + path)
+
+    board = ["outlook?scene=busy", "outlook/board?scene=busy"]
+    roles = [
+        "outlook/tracker?scene=busy&elapsed=360",
+        "outlook/parts?scene=busy&impact=SIM-LONG",
+        "outlook/forecast?scene=busy&level=team&unit=qa",
+        "outlook/performance?scene=recovery",
+    ]
+    analysis = [
+        "outlook/runtime?scene=recovery",
+        "outlook/study",
+        "economics/study",
+    ]
+    first = measure(read, board)
+    # Only access the model after the initial cold requests.
+    replay = model()
+    row = replay.row("busy")
+    require(
+        first["reads"][board[1]]["sha256"] == row["board"]
+        and row["inputs"]["open"] == row["placed"] == 50000,
+        "Incomplete or unmatched board",
+    )
+    burst = measure(read, roles, overlap=True)
+    reports = measure(read, analysis)
+    warm = measure(read, board)
+    serial_roles = measure(read, roles)
+    warm_burst = measure(read, roles, overlap=True)
+    warm_reports = measure(read, analysis)
+    for initial, again in [
+        (first, warm),
+        (serial_roles, burst),
+        (serial_roles, warm_burst),
+        (reports, warm_reports),
+    ]:
+        same_responses(initial, again)
+    return dict(
+        scope="local synthetic WSGI reads only",
+        python=sys.version.split()[0],
+        platform=sys.platform,
+        import_s=round(import_s, 6),
+        plan=row["plan_id"],
+        measurement_commit=replay.run_info["commit"],
+        open=row["inputs"]["open"],
+        peak_worker_mib=peak_mib(),
+        threads=len(roles),
+        first=first,
+        first_parallel_roles=burst,
+        first_reports=reports,
+        warm=warm,
+        warm_serial_roles=serial_roles,
+        warm_parallel_roles=warm_burst,
+        warm_reports=warm_reports,
+    )
+
+
 def check():
     require(
         sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,
@@ -128,15 +239,23 @@ def check():
     )
     here = Path.cwd()
     sys.path.insert(0, str(here))
+    before = perf_counter()
     import connect_review
     import fleet_release
     import forward_release
+
+    elapsed = perf_counter() - before
 
     require(
         Path(connect_review.__file__).resolve().parent == here,
         "Unexpected external import",
     )
     app = connect_review.app
+    if sys.argv[1:] == ["--profile"]:
+        metrics = profile(app, forward_release.replay, elapsed)
+        print(json.dumps(metrics))
+        return
+    require(not sys.argv[1:], "Unexpected options")
     pages(app)
     timeline(app, "outlook", forward_release.replay(), 50000)
     timeline(app, "economics", fleet_release.replay(), 50000)
