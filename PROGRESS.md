@@ -3,17 +3,19 @@
 <!-- release-checklist -->
 ## Release checklist
 
-Updated 2026-12-21 at 21:19 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
+Updated 2026-12-21 at 21:41 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
+
+**Phone examples** · [Opening plan](evidence/mobile-outlook.png) · [Lead intervention](evidence/mobile-intervention.png) · [Training needs](evidence/mobile-training.png) · [Scheduling study](evidence/mobile-study.png)
 
 - [x] Test the scope, exact small cases, full SOI finish rule, team reports, engineering and Fulfillment queues, training, Quality, phone and desktop navigation.
 - [x] Measure the arrivals-only control. 315 of 315 paths recorded.
 - [x] Reopen the control files and validate each shift group. 56 of 56 reconstructed in the fresh full audit.
 - [x] Measure projected arrivals and the 21-day cap. 135 of 135 paths recorded.
-- [ ] Rebuild all forward inputs and recheck every saved plan. 8 of 26 shift groups reconstructed.
+- [ ] Rebuild all forward inputs and recheck every saved plan. 14 of 26 shift groups reconstructed.
 - [ ] Verify the release archive, browsers, APIs, Kiro source import and Posit Connect packages.
 - [ ] Publish main and validate the synthetic Vercel site.
 
-The 135 ECD plans passed the independent whole-SOI check. The complete input and schedule replay is running. Phone tests found a slow first team view and a slow first part trace. Those browser checks remain open at their original limits.
+The arrivals-only release passed independent archive and price checks. All 24 browser study comparisons passed. Full forward replay, remaining role tests and transfer checks are still in progress. The public site remains the pilot.
 <!-- /release-checklist -->
 
 Each entry pins the tested revision before the log update. Run from the checkout with Python 3.12 and system tzdata.
@@ -1231,3 +1233,10 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH=.
 - PASS `python -S -B -m unittest -q test_study_recovery test_fleet_brief test_fleet_explain test_forward_decision test_forward_study_view test_fleet_organization test_handoff test_replay_slice` (40) with the forward files staged locally, resolving the earlier missing-evidence failure. The first local README generator test had a newline escaping error detected by Ruff. Corrected before the passing run.
 - PASS `ENGINES=chromium,webkit,firefox WIDTHS=390,1440,320,768 python check_fleet_navigation.py` including a new round trip from Quality across both studies. On a cancelled read the first server emitted a broken pipe after navigation. At `50fd196b7c8b793bd3560b06b86f8d1765c94fba` the response writer closes a disconnected socket and never replays the request. Unrelated write errors still propagate. PASS `python -S -B -m unittest -q test_workspace test_hosted test_connect_review` (27) and the same browser test with `--connect` (12).
 - FAIL on Chromium at width 390 with `python check_study.py`, `python check_outlook.py` and `python check_hosted.py` under the same environment. The selected team was correct. The first organization report and material impact missed the five-second checks. Profiling found a cold reconstruction of 50,000 jobs for these views. Next package verified organization, crew and part projections, compare all 14 cutoffs to fresh reconstruction and repeat the original checks at their original limits. This read problem is separate from the measured time to the complete lead board.
+
+## Control release, training and mobile examples at 24716e76dd7a08f7d3458e250106b47aaa0397eb
+
+- PASS at `90bcdf21df0a94b698da92ab5a6120a40644b33b` in a fresh checkout. `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python fleet_release.py --verify` reconstructed all 42 control plans. `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python fleet_quality.py | cmp - FLEET_QUALITY.md` independently verified the seven sets of integer price certificates. Tracked files remained clean.
+- PASS `python -S -u check_training_evidence.py` against the full ECD heavy opening. The next three shifts contain 1,170 crew seats, including 40 fixed. Seven have no qualified backup. Verified 61 proposed options, rejected 34 unqualified substitutions and checked 54 job exposures. No recommendation changes the verified roster.
+- PASS `ENGINES=chromium,webkit,firefox WIDTHS=390,1440,320,768 python check_training.py` (12) and the same settings with `python check_run_times.py` and `python check_run_times.py --connect` (12 each). The screenshots here show synthetic outputs from the 50,000-job candidate. Published work still awaits complete independent reconstruction.
+- Preserved three additional slow responses under concurrent verification. The first organization index reduced team load time but `check_study.py` hit five seconds reading the ECD selection at first visit. Exact study fingerprints now bind that read to a separately recomputed decision. The full 24 study comparisons passed on retry. During the index transition `check_economics.py` took the unindexed fallback for a searched job and missed five seconds. `check_outlook.py` passed ten layouts before the return from Quality to all FGI missed five seconds. Preserve all the timing checks. Next test the updated opening index including committed links and compare as-of tracking with direct computation, then rerun both paths.
