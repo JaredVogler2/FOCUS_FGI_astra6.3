@@ -1,0 +1,131 @@
+{
+  "worst_ordinary_s": 28.4321,
+  "paths": 21,
+  "report": "7de717e278d474b709bcb027c5482bb19c6c2700965c2d80a04a94255a040ada",
+  "benchmark_done_s": 588.0489,
+  "desktop": {
+    "width": 1440,
+    "dispatch": {
+      "plan_id": "127fce5cb15841ac16315a381b9fd4142c9a9c09ceb475f33d6d6aae896ed6ba",
+      "rows": 52,
+      "export": "fc352cd9979a532d6baad12c553d7dcfba6625bf2cb66858b34b9da01fe1e1cb"
+    },
+    "boards": [
+      {
+        "scene": "initial",
+        "rows": 395,
+        "cells": "5476c60887cbd6edea17f21df87342aca1f8383c742a89dafddd741e912a0f60",
+        "elapsed_s": 605.8763,
+        "plan_id": "1ca8c4b298c194428525d6ed643e0bfcb04bcce78234f08b318b3dbc6e4b23b7"
+      },
+      {
+        "scene": "quiet",
+        "rows": 395,
+        "cells": "90eb00787879e71e8fa97fe83012d3030f455127144f95635676b9f55b815a5c",
+        "elapsed_s": 616.5339,
+        "plan_id": "fc471d72d54f6d1e8343c8efe7a5f9774ab0020b5487f5cbfc66610d9c7119f2"
+      },
+      {
+        "scene": "busy",
+        "rows": 395,
+        "cells": "16b8faca5fb58c88c6836f0e2d131ca93b238e4df7c9cc0a9b73c1b1b13447e8",
+        "elapsed_s": 627.5473,
+        "plan_id": "f740e069572622b8a43b959e3fe07f49c040579d832fcb7ef241eb6d256a770d"
+      },
+      {
+        "scene": "late",
+        "rows": 395,
+        "cells": "4c6ede9ba46c83feab2ffad66762a9773e04c5fddc426520e920ea87f2316a9a",
+        "elapsed_s": 638.9952,
+        "plan_id": "1c9726981d1d6402493c54feefd8f47c3bff2e1d8e5e542c3cfd01e425d53815"
+      },
+      {
+        "scene": "removal",
+        "rows": 395,
+        "cells": "c36d0a5251b04ae135bee52f569a02fe98159d0e85dd9c70e3b7c7e9e168c52a",
+        "elapsed_s": 649.9583,
+        "plan_id": "25029c2069a515c0d16afeead5373c6eecd67769b4372d4e9ed8fc4177b18f0f"
+      },
+      {
+        "scene": "fallback",
+        "rows": 395,
+        "cells": "5daf038d6038b5f543788a6b1da73ae7bda5dca8fd08a50595c0485b7cd6547d",
+        "elapsed_s": 660.967,
+        "plan_id": "5983ffe3b5a5d75c4a5f16db29bfac6fae57a278c34cfde3c708f6d907dc5744"
+      },
+      {
+        "scene": "recovery",
+        "rows": 395,
+        "cells": "2ff205b16239b8ace3a59dcf99c16fe242b9e7102b29e48b19b10839b9dc3f6a",
+        "elapsed_s": 671.4558,
+        "plan_id": "bd82dd4411796d1d32bd5f814686a5dceb6e2c4876107a411f95b8cc787e0b32"
+      }
+    ],
+    "inspection_export": "f6c201bf5f582f241f84db14392adfe9250a70a056d0ad34efb167129332838f",
+    "role_s": 594.7058
+  },
+  "phone": {
+    "width": 390,
+    "dispatch": {
+      "plan_id": "127fce5cb15841ac16315a381b9fd4142c9a9c09ceb475f33d6d6aae896ed6ba",
+      "rows": 52,
+      "export": "fc352cd9979a532d6baad12c553d7dcfba6625bf2cb66858b34b9da01fe1e1cb"
+    },
+    "boards": [
+      {
+        "scene": "initial",
+        "rows": 395,
+        "cells": "5476c60887cbd6edea17f21df87342aca1f8383c742a89dafddd741e912a0f60",
+        "elapsed_s": 686.4109,
+        "plan_id": "1ca8c4b298c194428525d6ed643e0bfcb04bcce78234f08b318b3dbc6e4b23b7"
+      },
+      {
+        "scene": "quiet",
+        "rows": 395,
+        "cells": "90eb00787879e71e8fa97fe83012d3030f455127144f95635676b9f55b815a5c",
+        "elapsed_s": 698.2948,
+        "plan_id": "fc471d72d54f6d1e8343c8efe7a5f9774ab0020b5487f5cbfc66610d9c7119f2"
+      },
+      {
+        "scene": "busy",
+        "rows": 395,
+        "cells": "16b8faca5fb58c88c6836f0e2d131ca93b238e4df7c9cc0a9b73c1b1b13447e8",
+        "elapsed_s": 708.242,
+        "plan_id": "f740e069572622b8a43b959e3fe07f49c040579d832fcb7ef241eb6d256a770d"
+      },
+      {
+        "scene": "late",
+        "rows": 395,
+        "cells": "4c6ede9ba46c83feab2ffad66762a9773e04c5fddc426520e920ea87f2316a9a",
+        "elapsed_s": 720.5676,
+        "plan_id": "1c9726981d1d6402493c54feefd8f47c3bff2e1d8e5e542c3cfd01e425d53815"
+      },
+      {
+        "scene": "removal",
+        "rows": 395,
+        "cells": "c36d0a5251b04ae135bee52f569a02fe98159d0e85dd9c70e3b7c7e9e168c52a",
+        "elapsed_s": 733.8066,
+        "plan_id": "25029c2069a515c0d16afeead5373c6eecd67769b4372d4e9ed8fc4177b18f0f"
+      },
+      {
+        "scene": "fallback",
+        "rows": 395,
+        "cells": "5daf038d6038b5f543788a6b1da73ae7bda5dca8fd08a50595c0485b7cd6547d",
+        "elapsed_s": 746.5401,
+        "plan_id": "5983ffe3b5a5d75c4a5f16db29bfac6fae57a278c34cfde3c708f6d907dc5744"
+      },
+      {
+        "scene": "recovery",
+        "rows": 395,
+        "cells": "2ff205b16239b8ace3a59dcf99c16fe242b9e7102b29e48b19b10839b9dc3f6a",
+        "elapsed_s": 758.7254,
+        "plan_id": "bd82dd4411796d1d32bd5f814686a5dceb6e2c4876107a411f95b8cc787e0b32"
+      }
+    ],
+    "inspection_export": "f6c201bf5f582f241f84db14392adfe9250a70a056d0ad34efb167129332838f",
+    "role_s": 674.3369
+  },
+  "complete_s": 758.7523,
+  "charged_s": 759.0972,
+  "within_900s": true
+}
