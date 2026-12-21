@@ -12,7 +12,7 @@ from workspace import App, schema
 
 def check(app):
     api = schema()
-    checks = 0
+    checked_responses = 0
 
     def validator(method, route):
         content = api["paths"]["/api/v1/" + route][method]["responses"]["200"][
@@ -26,14 +26,14 @@ def check(app):
         return Draft202012Validator(definitions, format_checker=FormatChecker())
 
     def inspect(method, route, body):
-        nonlocal checks
+        nonlocal checked_responses
         data = json.loads(json.dumps(body, allow_nan=False))
         error = next(validator(method, route).iter_errors(data), None)
         if error is not None:
             raise ValueError(
                 f"{method} {route} {error.json_path}: {error.message[:180]}"
             )
-        checks += 1
+        checked_responses += 1
         return data
 
     for item in api["components"]["schemas"].values():
@@ -378,7 +378,7 @@ def check(app):
     if validator("get", "inspections/customer").is_valid(inspections):
         raise ValueError("Customer inspection projection leaked a crew")
     print(
-        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and twenty-one rejected mutations"
+        f"PASS {checked_responses} serialized responses across {len(SHIFTS)} shifts and twenty-one rejected mutations"
     )
 
 
