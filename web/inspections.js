@@ -160,7 +160,7 @@ const inspection = (() => {
         tip,
       ],
       [
-        "Remaining work",
+        "Finding effort",
         hoursOf(a.actual_minutes + a.estimated_minutes),
         `${hoursOf(a.actual_minutes)} actual + ${hoursOf(a.estimated_minutes)} estimated`,
         "Remaining finding effort in person-hours. A two-person task lasting 90 minutes contributes three hours. Inspection duties and baseline closure are separate.",
@@ -219,7 +219,7 @@ const inspection = (() => {
     if (c.writeup)
       return "Write-up is complete. Address every remaining tag before revalidation.";
     if (c.started)
-      return "Work the issued tags. Keep the remaining estimate until the inspection or write-up is explicitly complete.";
+      return "Keep the estimate until the inspection or write-up is explicitly complete. New tags enter planning at the next cutoff.";
     return "Start the baseline inspection. Each new tag will replace one estimate in the forecast.";
   }
   function detail(r) {
@@ -298,7 +298,7 @@ const inspection = (() => {
   }
   function dispatch() {
     const rows = list();
-    const title = `<h3>${data.assignments.length} SOIs · ${data.appointments.length} inspection duties</h3>
+    const title = `<h3>${data.assignments.length} ${data.assignments.length === 1 ? "SOI" : "SOIs"} · ${data.appointments.length} inspection ${data.appointments.length === 1 ? "duty" : "duties"}</h3>
      <p>Frozen at ${clockText(0)}. Status as of ${clockText(elapsed)}. Only real SOI completions count toward performance.</p>`;
     const content = rows.map((a) => {
       const finished = ["Confirmed", "Started", "Passed"].includes(a.state);

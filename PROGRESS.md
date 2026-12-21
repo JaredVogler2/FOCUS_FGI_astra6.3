@@ -396,3 +396,8 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python -m unittest test_inspection_view test_contracts test_workspace -q` (19) and `FGI_REFERENCE=results/render-verified python check_contracts.py` (146 responses, three invalid mutations rejected). PASS `PYTHONPATH=../protocol-sdk python check_acp.py` and `PYTHONPATH=../protocol-sdk timeout 60 python check_mcp.py`. The seventh MCP tool and the guide agreed on the 7 open and 18 estimated findings and the as-of revision.
 - Added the responsive Inspections view with selectable baselines, observed gates, linked actual tags, ETRAC, staffing, a cutoff sensitivity table, prior shift reconciliation and a separate restricted customer route. Manual source and staffing changes remain unavailable.
 - Next verify the interactive flow with complete desktop and mobile browser checks, including all booking cells, the explicit write-up boundary, CSV, chat, access to the customer projection and layout.
+
+## First CI browser pass 6b74be7601b11641eefed03a90cc15b272430416
+
+- PASS `FGI_SCREENSHOTS=results/ci-web-one python check_inspections.py` on Chromium at 1440, 390 and 320 px. All four snapshots and intrashift boundaries, named crews and identifiers, newly blocked work, overrun, evidence links, CSV and customer request isolation passed. Screens showed singular nouns with plural endings for one assignment and one duty. Fixed the text and clarified that new tags enter the next plan.
+- The CI exercise is an independently identified plan. It leaves the existing control room baselines intact. Next test the browser matrix and complete the external and fleet evidence checks.
