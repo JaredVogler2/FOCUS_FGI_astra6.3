@@ -63,6 +63,14 @@ In [Fleet decisions](http://127.0.0.1:3000/?cut=busy#economics), choose one East
 
 Select **Close** to reconcile against the adjacent opening, with one score for the frozen scope. The original closure has no adjustments. Its 0–100 score is 100 times confirmed standard minutes divided by planned minutes. Open **Blockers** to review exceptions and **Results** to see the original and adjusted targets together. Missing evidence withholds the score. An absent SOI without confirmation earns no credit. Recovery has no following snapshot. The separate role exercise uses the longer adjustment ledger and has intrashift postings and organization history.
 
+### Customer visits and the Quality desk
+
+Open [Quality](http://127.0.0.1:3000/?cut=busy&view=inspections#outlook) on the measured fleet plan. Choose an opening, MBU, superintendent position or team on either side of the check. Filter by aircraft or find a line, SOI or CI tag. **Findings and baseline SOI** opens the related job evidence. The arrivals-only control has a separate set of appointments at `#economics`.
+
+- Watch the first check on line 0006. The allowance starts at 30. At `busy`, 12 issued tags replace 12 estimates. At `late`, five findings are resolved and 18 estimates still remain. The explicit write-up completion visible at `removal` releases those 18. The seven open findings keep revalidation closed until `fallback`. The recorded pass at `recovery` leaves baseline completion to do.
+- Only appointments in the immutable dispatch are labeled **On board**. An estimate, an ECD-dependent visit or a blocked recheck cannot put an inspector on a firm list. A recorded event alone does not complete the baseline. Inspection appointments are separate from scored assignments.
+- The [customer lookahead](http://127.0.0.1:3000/visits.html?cut=quiet&timeline=outlook) opens independently. Check **On shift board**, then **Forecast windows**. Each card shows both visits so the later check keeps its context. It fetches a restricted projection of every synthetic aircraft with these checks. There are no internal navigation links, names, line and job identifiers, free text or prices in that response. This example shares the public demo origin. A private release needs authenticated customer entitlements and a separately protected service that exposes only approved aircraft and fields.
+
 ### Certification and training
 
 Open [Certification & training](http://127.0.0.1:3000/?cut=busy&view=training#outlook). Filter by MBU, superintendent position or team. Look ahead 1, 3 or 21 physical shifts. Search by BEMSID, SOI or certificate. Select a path to trace the job and any proposed exchange. CSV exports candidate paths for matching packages across the selected organization. It includes the original plan and forecast IDs.
@@ -223,6 +231,9 @@ The OpenAPI 3.1 document describes the success payloads for all 49 versioned ope
 |GET /economics/dispatch|Frozen assignments with crew, BEMSID, SOI, timing, protection and separate quality appointments. Match `plan_id` and `revision`.|
 |GET /outlook|The separate ECD-based synthetic plan for `scene`. Includes timing, firm plan ID, selectable economic comparisons, conditional counts and source dates.|
 |GET /outlook/study|Matched ECD forecast methods. Supply `cohort` and `against` as for `/economics/study`. Availability is bound to each cutoff. Missing timing types are null in shorter workloads. The shift view stays fixed.|
+|GET /outlook/inspections, /economics/inspections|Measured baseline, released and reserved work, findings, write-up status and visit windows by `scene`. Optional `level` and `unit` include both baseline ownership and the inspection team.|
+|GET /outlook/visits, /economics/visits|Customer projection. Accepts only `scene`. Each visit has status, event or window start and optional end.|
+|GET /outlook/training, /economics/training|Certification opportunities for `scene`, `level`, `unit` and `window` (shift, day or week). No qualification changes.|
 |GET /outlook/parts|Part, line, SOI, original ECD, date used, cap, overdue status, actual arrival, revision history and separate hold estimates for a scene. To include `effect`, pass the exact `impact` ID from the chosen scene. Follow `next_offset` in pages of 50. It counts distinct linked jobs and separately reports those still waiting on this part.|
 |GET /outlook/dispatch, /outlook/board|The firm opening plan as structured data or verified complete HTML.|
 |GET /outlook/forecast|Same filters as the arrivals-only forecast, plus `status=Conditional`. The conditional rows are outside the accepted dispatch list.|

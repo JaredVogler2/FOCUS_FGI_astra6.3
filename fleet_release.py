@@ -667,6 +667,7 @@ def serve(model, namespace, name, params, default):
             "unit",
         },
         namespace + "/training": {"window", "level", "unit"},
+        namespace + "/inspections": {"level", "unit"},
         namespace + "/tracker": {"elapsed", "team", "level", "unit"},
         namespace + "/job": {"key"},
     }
@@ -680,6 +681,10 @@ def serve(model, namespace, name, params, default):
         return model.frozen(scene)
     if name == namespace + "/forecast":
         return model.page(scene, **options)
+    if name in (namespace + "/inspections", namespace + "/visits"):
+        from fleet_inspection import lookahead
+
+        return lookahead(model, scene, public=name.endswith("/visits"), **options)
     if name == namespace + "/training":
         from fleet_training import training
 

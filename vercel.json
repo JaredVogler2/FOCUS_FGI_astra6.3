@@ -51,6 +51,14 @@
       "destination": "/api/index?__fgi_path=api/v1/economics/job"
     },
     {
+      "source": "/api/v1/economics/inspections",
+      "destination": "/api/index?__fgi_path=api/v1/economics/inspections"
+    },
+    {
+      "source": "/api/v1/economics/visits",
+      "destination": "/api/index?__fgi_path=api/v1/economics/visits"
+    },
+    {
       "source": "/api/v1/economics/training",
       "destination": "/api/index?__fgi_path=api/v1/economics/training"
     },
@@ -81,6 +89,14 @@
     {
       "source": "/api/v1/outlook/job",
       "destination": "/api/index?__fgi_path=api/v1/outlook/job"
+    },
+    {
+      "source": "/api/v1/outlook/inspections",
+      "destination": "/api/index?__fgi_path=api/v1/outlook/inspections"
+    },
+    {
+      "source": "/api/v1/outlook/visits",
+      "destination": "/api/index?__fgi_path=api/v1/outlook/visits"
     },
     {
       "source": "/api/v1/outlook/training",

@@ -49,6 +49,8 @@ for group in ("economics", "outlook"):
         "board": "Retrieve the complete HTML lead board. Treat it as a document, never as input to a new solve.",
         "dispatch": "Read the verified next-shift assignments and inspection appointments.",
         "job": "Follow one exact normalized job key to its timing, evidence and dependencies.",
+        "inspections": "Reconcile inspection openings, reserve, issued rework, explicit write-up completion and revalidation with the frozen appointments and forecast.",
+        "visits": "Return only a synthetic aircraft, inspection sequence and appointment windows for the separate customer lookahead. No job keys, roster, findings or internal charges.",
         "training": "Rank certification needs by package, physical coverage and modeled delay exposure. Each candidate is a hypothetical post-certification option. Never use this read model as authorization.",
         "tracker": "Inspect provisional progress against frozen assignments at an elapsed minute.",
         "forecast": "Filter the full forecast by opening team, MBU or position before paging. Scope counts cover all matching work before the aircraft, text, status and focus filters. Use level=team and unit=qa for synthetic Quality.",
@@ -104,6 +106,7 @@ def sample(path):
         extra = {
             "job": "&key=A13-0141",
             "training": "&window=day&level=team&unit=work",
+            "inspections": "&level=team&unit=qa",
             "tracker": "&elapsed=360&level=mbu&unit=Assembly",
             "runtime": "",
         }

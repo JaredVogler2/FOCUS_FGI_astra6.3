@@ -220,6 +220,36 @@ def check(app):
     if validator("get", "outlook/forecast").is_valid(assigned):
         raise ValueError("A conditional firm assignment passed")
     for timeline in ("outlook", "economics"):
+        route = timeline + "/visits"
+        visits = inspect(
+            "get", route, app.read("/api/v1/" + route, dict(scene="quiet"))
+        )
+        visit_schema = validator("get", route)
+        first = visits["visits"][0]
+        for item, key, value in (
+            (visits, "plan_id", "internal"),
+            (first, "line", "private"),
+            (first["opening"], "crew", []),
+        ):
+            item[key] = value
+            if visit_schema.is_valid(visits):
+                raise ValueError("Private fields in a customer visit were accepted")
+            del item[key]
+        route = timeline + "/inspections"
+        checks = inspect(
+            "get",
+            route,
+            app.read("/api/v1/" + route, dict(scene="quiet", level="team", unit="qa")),
+        )
+        visit = next(
+            x["opening"] for x in checks["checks"] if x["opening"]["status"] == "firm"
+        )
+        visit["crew"] = []
+        if validator("get", route).is_valid(checks):
+            raise ValueError("Firm internal appointment without an inspector")
+        visit["status"] = "recorded"
+        if validator("get", route).is_valid(checks):
+            raise ValueError("Appointment window masquerading as a recorded event")
         route = timeline + "/training"
         training = inspect(
             "get", route, app.read("/api/v1/" + route, dict(scene="busy", window="day"))

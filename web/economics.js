@@ -30,6 +30,7 @@ const fleetView = (() => {
     results: "Results",
     people: "Crew",
     training: "Training",
+    inspections: "Quality",
     evidence: "Evidence",
   };
   const focuses = {
@@ -141,6 +142,14 @@ const fleetView = (() => {
     partDetail,
   });
   const training = fleetTraining({
+    namespace,
+    selection,
+    current: () => data,
+    time,
+    opts,
+    button,
+  });
+  const inspections = fleetInspections({
     namespace,
     selection,
     current: () => data,
@@ -361,6 +370,7 @@ const fleetView = (() => {
       parts: outlook.parts,
       tracker: follow.tracker,
       training,
+      inspections,
       blockers: reviews.entry,
       results,
       people,
@@ -923,6 +933,7 @@ const fleetView = (() => {
       <h3>Check delay exposure</h3><p>Choose 8h delay exposure under Aircraft to price a slip in one release or handoff. Each row is a separate scenario. To review current work, open an aircraft and choose Limited slack. Use the Work list to check Protected and Unknown slack separately.</p>
       <h3>Find an assignment</h3><p>Open the verified lead board to see the frozen SOIs, appointments, assigned crews and protections. In the work list, future bookings are provisional. Use the slash key to search.</p>
       <h3>Choose an organization</h3><p>Task teams own work at the opening cutoff. Each synthetic shift shares one superintendent position across both MBUs. Select an MBU, position or team to narrow aircraft, SOIs, crew and part impacts. Related work may belong to another team. The board and total penalty always cover the full fleet. The Results view uses the roster at the time each shift opened.</p>
+      <h3>Check customer inspections</h3><p>Open Quality to see reserve replacement, real findings and the write-up gate on each line. Open the separate customer lookahead for appointment windows only. A forecast alone does not confirm a visit.</p>
       <h3>Plan training</h3><p>Open Training to check which work packages have no qualified backup. Review the scope, isolated cost of an eight-hour delay and candidate BEMSIDs. Confirm eligibility, credentials, assessment and release time before acting. The review cannot change the schedule.</p>
       <h3>Follow a shift</h3><p>Open Tracker to review the frozen list by team, BEMSID or SOI. Choose an observation time to see only reports available then. At Close, compare the same commitments to the next snapshot. Standard confirmations arrive together in this fixture.</p>
       <h3>Log a reason</h3><p>Choose Blockers or Team reasons in Tracker. Select the opening shift, check team reports, and log what happened against the frozen SOI. Missing links go to Manufacturing engineering and Industrial engineering. Part shortages and searches go to Fulfillment. All three remain in the performance target. A partial release is evidence for review only. The scheduler keeps the full job prerequisite.</p>
@@ -1088,7 +1099,7 @@ const fleetView = (() => {
       reference = "baseline";
       reset();
       if (
-        !["results", "blockers", "training"].includes(view) &&
+        !["results", "blockers", "training", "inspections"].includes(view) &&
         !(ahead() && view === "parts")
       )
         view = "planes";

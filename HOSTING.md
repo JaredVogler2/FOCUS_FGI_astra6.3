@@ -13,6 +13,8 @@ The root opens the Eastern heavy-shift example. The primary navigation also open
 |`/?cut=late&view=parts#outlook`|Jan 10 supplier revision, a separate overdue part and an unpriced aircraft|
 |`/?cut=removal&view=parts#outlook`|Actual arrivals and the unchanged history of the earlier estimates|
 |`/?cut=busy&view=tracker#outlook`|Open commitments throughout the shift. Compare the last few minutes with the opening ECDs.|
+|`/?cut=busy&view=inspections#outlook`|Open Quality. Look up an issued tag, trace it to the shift evidence, then follow the remaining reserve through write-up completion.|
+|`/visits.html?cut=quiet&timeline=outlook`|Compare current and forecast customer visits. The customer page requests its own restricted response. The synthetic host has no customer authentication.|
 |`/?cut=busy&view=blockers#outlook`|Switch to the open shift, log a reason and see who still needs to respond. Use the two engineering queues for a missing link and Fulfillment for a part or search. Try an export.|
 |`/?cut=busy&view=training#outlook`|Find a scarce credential and inspect eligible training candidates and affected jobs. Training recommendations confer no qualification.|
 |`/?cut=recovery&view=results#outlook`|Shift, day or inclusive-range results by reporting unit|

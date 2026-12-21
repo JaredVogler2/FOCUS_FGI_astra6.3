@@ -1,0 +1,368 @@
+/* Shared appointment typography, with no dependency on the internal shell. */
+.visitPage {
+  margin: 0;
+  background: #f4f7fb;
+  color: #122b48;
+  font-family: Inter, system-ui, sans-serif;
+}
+.visitPage * {
+  box-sizing: border-box;
+}
+.visitPage main {
+  margin-inline: auto;
+  width: min(1140px, 94vw);
+  padding-block: 36px;
+}
+.visitPage .fqBrand {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1555a9;
+  letter-spacing: 0.05em;
+}
+.visitPage h1 {
+  margin: 4px 0;
+  font-size: clamp(26px, 4vw, 40px);
+  letter-spacing: -0.04em;
+}
+.visitPage button {
+  font: inherit;
+  background: white;
+  color: #123661;
+  border-radius: 9px;
+  border: 1px solid #ccd7e4;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+}
+.visitPage :focus-visible {
+  outline: 3px solid #1560d3;
+  outline-offset: 2px;
+}
+.visitPage button:disabled {
+  cursor: default;
+  background: #e6ebf3;
+  color: #5c6d83;
+}
+.visitPage button:enabled:hover {
+  background: #e4efff;
+}
+.fqDemo {
+  display: inline-block;
+  padding: 6px 10px;
+  color: #15549d;
+  background: #dfedff;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.fq {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fq h2,
+.fq h3,
+.fq p,
+.fq ul {
+  margin: 0;
+}
+.fq h2 {
+  font-size: 21px;
+  letter-spacing: -0.025em;
+}
+.fq h3 {
+  font-size: 19px;
+  letter-spacing: -0.018em;
+}
+.fq p,
+.fq small,
+.fqWindow > span,
+.fqStats span {
+  line-height: 1.5;
+  color: #4f637d;
+  font-size: 14px;
+}
+.fqHeader,
+.fqCard header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.fqHeader p {
+  margin-top: 3px;
+}
+.fqList,
+.fqFilters,
+.fqStats,
+.fqWindows {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.fqFilters,
+.fqStats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+}
+.fqFilters label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #4f637d;
+  min-width: 0;
+}
+.fqFilters select,
+.fqFilters input {
+  width: 100%;
+  height: 44px;
+  border-radius: 9px;
+  border: 1px solid #ccd7e4;
+  background: white;
+  font: inherit;
+  color: #19334e;
+  font-size: 14px;
+  padding-inline: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+.fqStats,
+.fqCard {
+  background: white;
+  border-radius: 13px;
+  border: 1px solid #d6e0ed;
+  box-shadow: 0 2px 4px #17375405;
+}
+.fqStats {
+  gap: 0;
+  align-items: stretch;
+  padding-block: 14px;
+}
+.fqStats > div {
+  display: grid;
+  align-content: start;
+  padding-inline: 18px;
+}
+.fqStats > div + div {
+  border-left: 1px solid #d6e0ed;
+}
+.fqStats strong {
+  font-size: 25px;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.fqStats span {
+  font-weight: 630;
+  color: #2d4968;
+}
+.fqStats small,
+.fqWindow small,
+.fqCard header small {
+  font-size: 13px;
+}
+.fqCard {
+  min-width: 0;
+  align-self: start;
+  padding: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+}
+.fqWindows {
+  gap: 12px;
+}
+.fqWindow {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.fqWindow > span {
+  font-weight: 580;
+  color: #243b5a;
+}
+.fqStatus,
+.fqStage {
+  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 6px;
+  font-weight: 650;
+  font-size: 12.5px;
+  color: #3e536a;
+  background: #eff3f7;
+}
+.fqStatus.firm {
+  background: #ddf5ea;
+  color: #0d6244;
+}
+.fqStatus.forecast {
+  background: #fff1d8;
+  color: #814716;
+}
+.fqStage,
+.fqStatus.recorded {
+  background: #e7f0ff;
+  color: #1e5395;
+}
+.fqDemand {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: #f3f7fc;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #17375e;
+}
+.fqHelp {
+  background: #eaf2ff;
+  border-radius: 10px;
+  padding-inline: 14px;
+}
+.visitPage .fqHelp {
+  padding: 14px 18px;
+  color: #1f4068;
+}
+.fq summary {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.45;
+  color: #174c94;
+  cursor: pointer;
+  padding-block: 12px;
+  min-height: 44px;
+}
+.fq details p {
+  margin-bottom: 10px;
+}
+.fqCard details {
+  border-top: 1px solid #dbe4ef;
+  margin-bottom: -8px;
+}
+.fqCard ul {
+  list-style: none;
+  padding: 0;
+}
+.fqCard li {
+  border-top: 1px solid #e9eef5;
+  display: flex;
+  gap: 5px 12px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 13px;
+  line-height: 1.5;
+  padding-bottom: 5px;
+}
+.fqCard button {
+  min-height: 44px;
+  font-size: 14px;
+}
+.fqCard li span {
+  color: #334e71;
+}
+@media (max-width: 1080px) {
+  .fqFilters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fqCard {
+    padding: 15px;
+  }
+}
+@media (max-width: 920px) {
+  .fqList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  #ev.fp .evViews {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  #ev.fp .evViews button {
+    grid-column: span 3;
+  }
+  #ev.fp
+    .evViews
+    button:is(
+      [data-action="econ:planes"],
+      [data-action="econ:parts"],
+      [data-action="econ:blockers"]
+    ) {
+    grid-column: span 4;
+  }
+  .fqFilters,
+  .fqWindows {
+    gap: 10px;
+  }
+  .fqFilters label {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .fqFilters select,
+  .fqFilters input {
+    font-size: 16px;
+  }
+  .fqStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 12px;
+  }
+  .fqStats > div {
+    padding-inline: 14px;
+  }
+  .fqStats > div:nth-child(3) {
+    border-left: 0;
+  }
+  .fqWindow strong,
+  .fqWindow small {
+    font-size: 13px;
+  }
+  .visitPage main {
+    padding-block: 22px;
+  }
+  .visitPage button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 395px) {
+  .fqHeader .btn {
+    width: 100%;
+  }
+  .fqCard {
+    padding: 12px;
+    gap: 12px;
+  }
+  .fqFilters label {
+    font-size: 12px;
+  }
+  .fqWindow > span {
+    font-size: 13px;
+  }
+  .fqStatus {
+    font-size: 12px;
+  }
+  .fqWindow small {
+    font-size: 12px;
+  }
+}
+@media print {
+  .visitPage .fqFilters {
+    display: none;
+  }
+  .fqCard {
+    break-inside: avoid;
+  }
+  .visitPage {
+    background: white;
+  }
+}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; connect-src 'self'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Inspection visits · FOCUS FGI</title>
+    <link rel="stylesheet" href="./fleet-inspections.css" />
+    <script defer src="./visits.js"></script>
+  </head>
+  <body class="visitPage">
+    <main class="fq">
+      <header class="fqHeader">
+        <div>
+          <p class="fqBrand">FOCUS FGI &nbsp; / &nbsp; Customer lookahead</p>
+          <h1>Inspection visits</h1>
+          <p id="visitCut" aria-live="polite">
+            Checking the selected snapshot…
+          </p>
+        </div>
+        <span class="fqDemo">Synthetic demonstration</span>
+      </header>
+      <div class="fqFilters">
+        <label
+          >Aircraft<select id="visitPlane">
+            <option value="">All aircraft</option>
+          </select></label
+        >
+        <label
+          >Visits<select id="visitMode">
+            <option value="all">All inspections</option>
+            <option value="firm">On shift board</option>
+            <option value="forecast">Forecast windows</option>
+            <option value="recorded">Recorded visits</option>
+            <option value="unscheduled">No window</option>
+          </select></label
+        >
+        <button id="visitPrev">Earlier snapshot</button>
+        <button id="visitNext">Later snapshot</button>
+      </div>
+      <p class="fqHelp">
+        Times are Eastern. Only visits marked <b>On shift board</b> are planned
+        for this shift. Forecast windows may move. A recorded visit indicates an
+        inspection event on file. It does not confirm delivery.
+      </p>
+      <p id="visitCount" role="status"></p>
+      <div class="fqList" id="visitList"></div>
+      <noscript
+        >Enable JavaScript to read the synthetic appointment windows.</noscript
+      >
+    </main>
+  </body>
+</html>

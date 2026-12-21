@@ -37,6 +37,8 @@ def catalog(data):
             "fleet_dependency_evidence": "economics/job",
             "fleet_shift_review": "economics/tracker",
             "fleet_training_needs": "economics/training",
+            "fleet_checks": "economics/inspections",
+            "fleet_customer_visits": "economics/visits",
             "fleet_shift_performance": "economics/performance",
             "fleet_method_evidence": "economics/study",
             "arrival_based_plan": "outlook",
@@ -46,6 +48,8 @@ def catalog(data):
             "outlook_dependencies": "outlook/job",
             "outlook_provisional": "outlook/tracker",
             "outlook_training_needs": "outlook/training",
+            "outlook_checks": "outlook/inspections",
+            "outlook_customer_visits": "outlook/visits",
             "planning_runtime": "outlook/runtime",
             "forecast_method_evidence": "outlook/study",
             "outlook_closed_results": "outlook/performance",
@@ -503,6 +507,84 @@ def method_array(item):
             for m in FLEET_METHODS
         ],
     }
+
+
+def visit_schema(public):
+    fields = dict(
+        status={"enum": ["recorded", "firm", "forecast", "unscheduled"]},
+        at=maybe(instant),
+        end=maybe(instant),
+    )
+    if not public:
+        fields["crew"] = names
+
+    def state(kind, at, end):
+        constraints = dict(status={"const": kind}, at=at, end=end)
+        if not public:
+            constraints["crew"] = {"minItems": 1} if kind == "firm" else {"maxItems": 0}
+        return {"properties": constraints}
+
+    absent = {"type": "null"}
+    return record(**fields) | {
+        "additionalProperties": False,
+        "oneOf": [
+            state("firm", instant, instant),
+            state("forecast", instant, instant),
+            state("recorded", instant, absent),
+            state("unscheduled", absent, absent),
+        ],
+    }
+
+
+def visits_contract(keys):
+    visit = visit_schema(True)
+    display = record(
+        aircraft=identifier,
+        number={"type": "integer", "minimum": 1, "maximum": 9},
+        opening=visit,
+        revalidation=visit,
+    ) | {"additionalProperties": False}
+    return record(
+        synthetic={"const": True},
+        timeline={"const": "economics"},
+        scene=keys["scene"],
+        cutoff=instant,
+        visits=array(display),
+    ) | {"additionalProperties": False}
+
+
+def inspection_contract(keys):
+    visit = visit_schema(False)
+    tag = record(
+        job=identifier,
+        state=identifier,
+        issued=instant,
+        resolved=maybe(instant),
+        scheduled=maybe(instant),
+        committed=boolean,
+    )
+    row = record(
+        key=identifier,
+        soi=identifier,
+        line=identifier,
+        aircraft=identifier,
+        team=identifier,
+        inspection_team=identifier,
+        phase=identifier,
+        expected=count,
+        remaining=count,
+        reserve_minutes=count,
+        outstanding=count,
+        open_minutes=count,
+        findings=array(tag),
+        writeup=maybe(instant),
+        can_validate=boolean,
+        opening=visit,
+        revalidation=visit,
+        baseline_finish=maybe(instant),
+        closed=maybe(instant),
+    )
+    return record(**keys, level=identifier, unit=text, checks=array(row))
 
 
 def training_contract(keys):
@@ -1054,6 +1136,8 @@ def fleet_contracts():
             | {"minItems": 1, "maxItems": 7},
         ),
         "economics/training": training_contract(keys),
+        "economics/inspections": inspection_contract(keys),
+        "economics/visits": visits_contract(keys),
         "economics/performance": record(
             **keys,
             organization_model={"const": "synthetic-team-rotation-v1"},
@@ -1375,7 +1459,10 @@ def forward_contracts():
             )
         ),
     )
-    for target in schemas.values():
+    for key, target in schemas.items():
+        if key == "outlook/visits":
+            target["properties"]["timeline"] = {"const": "outlook"}
+            continue
         add(
             target,
             scenario={"const": "synthetic-arrival-outlook"},

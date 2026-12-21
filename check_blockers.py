@@ -16,10 +16,10 @@ import fleet_claims
 from check_hosted import Rewritten
 
 
-def example(m):
+def example(m, timeline="outlook"):
     result = fleet_claims.evaluate(
         m,
-        dict(timeline="outlook", scene="busy", plan_id=m.row("busy")["plan_id"]),
+        dict(timeline=timeline, scene="busy", plan_id=m.row("busy")["plan_id"]),
         [],
         hosted=True,
     )
@@ -32,7 +32,7 @@ def example(m):
     raise AssertionError("No cross-team example")
 
 
-def exercise(browser, engine, width, url, duty, prior, signal):
+def exercise(browser, engine, width, url, duty, prior, signal, timeline="outlook"):
     phone = width < 680
     page = browser.new_page(
         viewport={"width": width, "height": 850},
@@ -89,7 +89,7 @@ def exercise(browser, engine, width, url, duty, prior, signal):
         expect(loc("#drawer")).not_to_be_visible()
 
     try:
-        page.goto(url + "/?cut=busy&view=blockers#outlook")
+        page.goto(url + "/?cut=busy&view=blockers#" + timeline)
         expect(loc("#brOpening")).to_have_value("quiet", timeout=30000)
         expect(loc("#brSync")).to_contain_text("Only this tab")
         expect(loc("#brCases")).to_contain_text("No reports")
@@ -210,6 +210,7 @@ def exercise(browser, engine, width, url, duty, prior, signal):
             tap("#brDownload")
         data = json.loads(pending.value.path().read_bytes())
         assert data["synthetic"] and data["cutoff"] and data["revision"]
+        assert data["timeline"] == timeline
         assert data["score"]["adjusted"]["E"] == signal["minutes"]
         assert data["score"]["raw"]["P"] == data["score"]["adjusted"]["P"]
         delay, gap = data["cases"]
@@ -349,7 +350,7 @@ def exercise(browser, engine, width, url, duty, prior, signal):
         page.close()
 
 
-def shared(browser, engine, parent):
+def shared(browser, engine, parent, timeline="outlook"):
     """A local shared service must survive refresh, distinct browser contexts and stale writers."""
     from tempfile import TemporaryDirectory
     import workspace
@@ -363,7 +364,9 @@ def shared(browser, engine, parent):
         thread.start()
         stack.callback(thread.join)
         stack.callback(server.shutdown)
-        url = f"http://127.0.0.1:{server.server_port}/?cut=quiet&view=tracker#outlook"
+        url = (
+            f"http://127.0.0.1:{server.server_port}/?cut=quiet&view=tracker#{timeline}"
+        )
         writers = []
         errors = []
         for width in (390, 1440, 768):
@@ -484,11 +487,18 @@ def main():
         "--url", help="URL of a synthetic hosted review with tab-only storage"
     )
     parser.add_argument(
+        "--control",
+        action="store_true",
+        help="Use the 50,000-job arrivals-only control",
+    )
+    parser.add_argument(
         "--shared",
         action="store_true",
         help="Test a local SQLite server with three independent browsers",
     )
     args = parser.parse_args()
+    if args.pilot and args.control:
+        parser.error("The 9,000-job browser pilot only supplies the ECD timeline")
     if args.url and args.shared:
         parser.error("Use --shared for the local SQLite exercise only")
     with ExitStack() as stack:
@@ -498,7 +508,15 @@ def main():
             stack.enter_context(
                 patch.object(forward_release, "replay", return_value=pilot(args.pilot))
             )
-        duty, prior, signal = example(forward_release.replay())
+        if args.control:
+            from fleet_release import replay
+
+            timeline = "economics"
+            model = replay()
+        else:
+            timeline = "outlook"
+            model = forward_release.replay()
+        duty, prior, signal = example(model, timeline)
         if args.url:
             url = args.url.rstrip("/")
         else:
@@ -527,11 +545,11 @@ def main():
                 executable_path=exe, proxy={"server": proxy} if proxy else None
             ) as browser:
                 if args.shared:
-                    shared(browser, engine, None)
+                    shared(browser, engine, None, timeline)
                 for width in map(
                     int, os.getenv("WIDTHS", "320,390,768,1440").split(",")
                 ):
-                    exercise(browser, engine, width, url, duty, prior, signal)
+                    exercise(browser, engine, width, url, duty, prior, signal, timeline)
 
 
 if __name__ == "__main__":
