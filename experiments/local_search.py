@@ -185,14 +185,14 @@ if __name__ == "__main__":
     filters.add_argument("--tight", action="store_true")
     filters.add_argument("--domains", action="store_true")
     args = vars(cli.parse_args())
-    from contextlib import nullcontext
     from unittest.mock import patch
-    from experiments.propagation import Tight, Envelope
+    from experiments.propagation import Envelope
+    from fleet_deadlines import IntervalCapacity, Limits
 
     tight = args.pop("tight")
     domains = args.pop("domains")
-    method = Envelope if domains else Tight if tight else None
-    with patch("fleet_deadlines.Limits", method) if method else nullcontext():
+    method = Envelope if domains else Limits if tight else IntervalCapacity
+    with patch("fleet_deadlines.Limits", method):
         for scene in args.pop("scenes"):
             for result in screen(scene=scene, **args):
                 print(

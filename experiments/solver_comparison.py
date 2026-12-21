@@ -15,7 +15,6 @@ from pathlib import Path
 from time import perf_counter
 from unittest.mock import patch
 
-from experiments.propagation import Tight
 from experiments.suffix import source
 from fleet_cost import compare, known_subtotal
 from fleet_neighborhood import Model, Neighborhood
@@ -153,36 +152,35 @@ def compare_solvers(home, repeats):
         work_limit=5000,
     )
     scene = None
-    with patch("fleet_deadlines.Limits", Tight):
-        for index, (name, lo, hi, radius) in enumerate(SAMPLES):
-            if scene != name:
-                c, base, row = source(home, name, before_crew=True)
-                scene = name
-            for rep in range(repeats):
-                engines = ("highs", "cp-sat")
-                if (index + rep) % 2:
-                    engines = tuple(reversed(engines))
-                data = []
-                for engine in engines:
-                    outcome = evaluate(Neighborhood(c, base), lo, hi, radius, engine)
-                    yield dict(
-                        case=index,
-                        scene=name,
-                        repeat=rep,
-                        radius=radius,
-                        setup=setup,
-                        source=row["forecast"],
-                        undo=row["crew_id"],
-                        **outcome,
-                    )
-                    data.append(outcome)
-                a, b = data
-                if a["fingerprint"] != b["fingerprint"]:
-                    raise ValueError("Engines received different models")
-                if all(r["status"] != "LIMIT" for r in data):
-                    for key in ("status", "covered_decrease", "moved"):
-                        if a[key] != b[key]:
-                            raise ValueError("Restricted optima disagree")
+    for index, (name, lo, hi, radius) in enumerate(SAMPLES):
+        if scene != name:
+            c, base, row = source(home, name, before_crew=True)
+            scene = name
+        for rep in range(repeats):
+            engines = ("highs", "cp-sat")
+            if (index + rep) % 2:
+                engines = tuple(reversed(engines))
+            data = []
+            for engine in engines:
+                outcome = evaluate(Neighborhood(c, base), lo, hi, radius, engine)
+                yield dict(
+                    case=index,
+                    scene=name,
+                    repeat=rep,
+                    radius=radius,
+                    setup=setup,
+                    source=row["forecast"],
+                    undo=row["crew_id"],
+                    **outcome,
+                )
+                data.append(outcome)
+            a, b = data
+            if a["fingerprint"] != b["fingerprint"]:
+                raise ValueError("Engines received different models")
+            if all(r["status"] != "LIMIT" for r in data):
+                for key in ("status", "covered_decrease", "moved"):
+                    if a[key] != b[key]:
+                        raise ValueError("Restricted optima disagree")
 
 
 if __name__ == "__main__":

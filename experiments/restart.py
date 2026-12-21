@@ -12,9 +12,7 @@ from itertools import permutations
 import json
 from pathlib import Path
 from time import perf_counter
-from unittest.mock import patch
 
-from experiments.propagation import Tight
 from experiments.suffix import source
 from fleet_cost import compare, known_subtotal
 from fleet_dispatch import Network
@@ -122,7 +120,6 @@ if __name__ == "__main__":
     cli.add_argument("--count", type=int, choices=(1, 2), default=2)
     cli.add_argument("scenes", nargs="+", choices=SCENES)
     args = cli.parse_args()
-    with patch("fleet_deadlines.Limits", Tight):
-        for label in args.scenes:
-            for trial in alternate(args.home, label, args.count):
-                print(json.dumps(trial, sort_keys=True), flush=True)
+    for label in args.scenes:
+        for trial in alternate(args.home, label, args.count):
+            print(json.dumps(trial, sort_keys=True), flush=True)

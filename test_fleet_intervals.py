@@ -7,8 +7,7 @@ from random import Random
 from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
-from experiments.propagation import Tight, exclusions
-from fleet_deadlines import bands_fit
+from fleet_deadlines import bands_fit, exclusions, IntervalCapacity
 
 
 class TightTests(TestCase):
@@ -49,10 +48,10 @@ class TightTests(TestCase):
         self.assertGreater(legal, 1000)
 
     @skipUnless(find_spec("scipy"), "Window comparison needs SciPy")
-    def test_restricted_optima_and_move_count_preserved_by_tightening(self):
+    def test_restricted_optima_and_move_count_with_earlier_filter(self):
         from test_fleet_deadlines import CompareModels
 
-        with patch("fleet_deadlines.Limits", Tight):
+        with patch("fleet_deadlines.Limits", IntervalCapacity):
             CompareModels().test_same_economics_and_number_of_shifted_jobs()
 
     @skipUnless(find_spec("scipy"), "Domain comparison needs SciPy")

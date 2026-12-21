@@ -34,11 +34,11 @@ if __name__ == "__main__":
     filters.add_argument("--tight", action="store_true")
     filters.add_argument("--domains", action="store_true")
     args = cli.parse_args()
-    from contextlib import nullcontext
     from unittest.mock import patch
-    from experiments.propagation import Tight, Envelope
+    from experiments.propagation import Envelope
+    from fleet_deadlines import IntervalCapacity, Limits
 
-    method = Envelope if args.domains else Tight if args.tight else None
-    with patch("fleet_deadlines.Limits", method) if method else nullcontext():
+    method = Envelope if args.domains else Limits if args.tight else IntervalCapacity
+    with patch("fleet_deadlines.Limits", method):
         for x in diagnose(args.home, profiles=not args.no_profiles):
             print(json.dumps(x, sort_keys=True), flush=True)
