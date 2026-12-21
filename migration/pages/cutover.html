@@ -1,0 +1,51 @@
+<div class="pills"><a href="#gates">Acceptance gates</a><a href="#runtime">15-minute test</a><a href="#drills">Failure drills</a><a href="#rollback">Rollback</a></div>
+<p>Run a read-only shadow workflow in the private environment. The current authorized process remains authoritative until an accountable owner explicitly approves transition. Keep the baseline, proposed plan, forecast, source manifests, run spans and verification reports under immutable IDs.</p>
+<h2 id="gates">Minimum proof before real dispatch</h2>
+<table><thead><tr><th>Gate</th><th>Evidence required</th><th>Reject when</th></tr></thead><tbody>
+<tr><th>Source authority</th><td>Steward-approved mapping per hard input, documented time semantics, population coverage, access rules, versions and controlled exceptions.</td><td>Any required source is missing or unexpectedly stale. A blank field cannot silently become a clearance.</td></tr>
+<tr><th>As-of identity</th><td>Independent aircraft, SOI and completed-work census per cutoff. Include entry, exit, corrections and external obligations.</td><td>Any disputed eligible aircraft, duplicate key, resurrected job, removed hold restored or future fact visible.</td></tr>
+<tr><th>Feasibility</th><td>Independent check of the full forecast and firm assignments. Include edge timing, joint work, safety, staffing, quality, holds, tools, external duty, transfer and pins.</td><td>Any hard-rule violation, changed lock, missing verifier, concealed blocker or conditional dispatch.</td></tr>
+<tr><th>Completion</th><td>Every required operation accounted for. Forecast as far as the authorized calendar supplies capacity. Distinguish firm, conditional, missing evidence and unavailable calendar.</td><td>Incomplete work is presented as complete, a fabricated date is used or coverage drops without disclosure.</td></tr>
+<tr><th>Economics</th><td>Compare to a verified control on identical inputs, pricing, feasible rules and time budget. Reproduce the six-aircraft 3,600 versus 2,925 case and both economic reversals.</td><td>Unpriced outcomes become zero, savings are quoted on unlike populations or a preference degrades economic cost or protected work.</td></tr>
+<tr><th>Assignment and closure</th><td>Exact accepted plan and adjacent snapshot. Include intrashift reports, later confirmations, missing evidence and organization changes.</td><td>A tracker event changes a commitment or earns final credit without source confirmation.</td></tr>
+<tr><th>Audience safety</th><td>Role-by-role tests for API, UI, customer, Ask FOCUS, MCP, export, memory and direct links using the intended authentication path.</td><td>Any unapproved identity, field, cross-site data, private employee record or write.</td></tr>
+<tr><th>Delivery</th><td>Proof of all visible assignment rows and inspection appointments at the correct revision, on desktop and phone. Independent forecast readiness.</td><td>An ordinary cycle exceeds 900 seconds, a truncated board appears, or a failed fallback is excluded from timing.</td></tr>
+</tbody></table>
+<h2 id="runtime">Measure the actual user workflow</h2>
+<p>In FGI, open <strong>Run times</strong>, choose a cutoff and expand the stage rows. Use the CSV to compare runs. The synthetic page reconstructs the accepted method’s seven archived measurements through the selected scene. It cannot report live Oracle, Teradata, SQL Server or Connect latency. Build an append-only run ledger for every attempted private cycle, including ones that never produce a board.</p>
+<div class="note"><h3>Use one clock</h3>
+<p>Let T0 be the earlier of the first input pull and the designated cutoff. Board elapsed equals the first verified usable lead-board time minus T0. Forecast elapsed equals the independently verified forecast time minus T0. Pre-pull delay is already included. Never restart the clock during a retry.</p></div>
+<table><thead><tr><th>Milestone</th><th>What the synthetic stage includes</th><th>What to add privately</th></tr></thead><tbody>
+<tr><th><code>pull_s</code></th><td>Acquisition, validation and input reconstruction. Includes delay when cutoff came first.</td><td>Per-domain queue, connect, query, fetch, transfer, decode, completeness, correction handling and normalization spans. Preserve overlap.</td></tr>
+<tr><th><code>solve_s</code></th><td>Schedule search and independent candidate checks. <code>incumbent_s</code> occurs within this interval.</td><td>First feasible incumbent, method, trial budget, timeouts and decision reasons. Use one selected method for a normal run.</td></tr>
+<tr><th><code>crew_s</code> and <code>witness_s</code></th><td>Assignments, preference preservation and alternative-start verification.</td><td>Qualifications, unknown margins, unmet preferences, final verifier and source reconciliation durations.</td></tr>
+<tr><th><code>staged_s</code></th><td>Serialized and independently checked dispatch, crew and HTML.</td><td>Storage writes and read-back from a second process. Confirm expected count, assignment keys, crews and content identity.</td></tr>
+<tr><th><code>desktop_s</code> and <code>board_s</code></th><td>Complete desktop and phone read-back through board publication.</td><td>Authenticated visible result through Connect, cold start, routing, render, full scrollable list, filter and job access. Confirm the accepted head is readable.</td></tr>
+<tr><th><code>forecast_s</code></th><td>Separate forecast publication and validation.</td><td>Verify complete job census, blocked and conditional flags, unknown costs and matching plan and availability revisions.</td></tr>
+</tbody></table>
+<p>All these values are cumulative. Subtract adjacent milestones for a stage duration. If collection ends at 70 seconds and solving ends at 240 seconds, the solver stage took 170 seconds. Measure parallel database calls separately without summing them into wall time.</p>
+<h3>Report every class of run</h3>
+<ul>
+<li>Flag initial builds and declared exceptional recovery separately from ordinary shifts. An ordinary refresh that needs a rebuild remains ordinary.</li>
+<li>Run matched full rebuild, incremental refresh and verified reuse on quiet, busy, correction, deletion, entry, exit and corrupted-cache fixtures. Compare normalized inputs and outputs before comparing speed.</li>
+<li>Show count, median, slowest, ordinary pass rate, incomplete or failed attempts and fallback count. Keep the reason for every failed trial. Use percentile statistics only with enough observations.</li>
+<li>Calibrate the workload at roughly 30 aircraft, 30,000 baseline and 20,000 rework tasks. Treat 600–1,200 daily completions as context. Do not enforce it as a hard capacity cap.</li>
+</ul>
+<h2 id="drills">Exercises that should fail safely</h2>
+<ol>
+<li>Withhold a certification census, substitute an expired holding, overlap a shared tool booking and try a conflicting protected assignment. The verifier must reject unsafe work.</li>
+<li>Provide two identities for an SOI and an orphan material impact. Quarantine the linkage. Then supply a valid later ECD and verify the blocked chain is forecast only.</li>
+<li>Move an ECD beyond 21 days, then shorten, remove and reopen it. Test both daylight-saving transitions. Compare the original date, used date, caps, in-hand status and successor conditions.</li>
+<li>Simulate 29 findings, then 31, a cancelled tag, a failed recheck and a reopened write-up. Preserve the true outstanding count and block premature baseline release.</li>
+<li>Change the hierarchy after opening. Confirm the original assignment, reporting position and denominator stay stable. Try an unauthorized viewer in an unrelated MBU.</li>
+<li>Corrupt the incremental cache, interrupt publication, run competing publishers and inject a slow second browser. Verify the earlier clock stays in force and a partial result never replaces the accepted plan.</li>
+</ol>
+<h2 id="rollback">Rollback and incident procedure</h2>
+<ol>
+<li>Stop accepting new releases for the affected site. Leave live safety and stop-work authority with the responsible operations process. Label the last verified plan with its actual shift and age.</li>
+<li>Preserve the failed run, source version, stage timings, verifier discrepancy and redacted diagnostics. Do not edit a frozen plan or erase a failed trial.</li>
+<li>Use the approved manual process for the current shift when no valid release exists. Roll back the application and provider version together. Never auto-dispatch the previous shift’s work.</li>
+<li>Rebuild from the same source boundary, run the full independent checks and replay the adjacent closure. Record whether this was an ordinary fallback or separate recovery.</li>
+<li>Have the authorized owner review differences and accept the recovered release in a single transaction. Keep the incident, change records and communication auditable.</li>
+</ol>
+<p>Before production sign-off, obtain decisions on unmodeled hard rules, real clock and curve, evidence freshness, performance adjustments, synthetic thresholds, retention and identity. Continue shadow runs until the owners accept measured behavior for all relevant failure modes.</p>

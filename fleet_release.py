@@ -17,6 +17,7 @@ from audit_fleet import audit, METHODS
 from fleet_decision import decision
 from fleet_evaluation import stages
 from fleet_intake import require
+from fleet_organization import directory, select as select_org
 from fleet_source import (
     CAL,
     IMPACT,
@@ -48,7 +49,7 @@ CHECKS = {
 FOCUS = ("critical", "protected", "unknown", "development")
 
 
-def exposure(terms, first, latest, finish, penalty):
+def exposure(terms, first, latest, finish, penalty, *, minutes=CAL.value):
     """Hypothetical cost of one later stop, all other releases held fixed."""
     if penalty is None or finish is None:
         return None
@@ -72,7 +73,8 @@ def exposure(terms, first, latest, finish, penalty):
         due is not None and price(rule, finish - due) == penalty,
         "Cannot reconcile base price",
     )
-    return price(rule, finish + CAL.value - due) - penalty
+    require(type(minutes) is int and minutes >= 0, "Delay must be non-negative minutes")
+    return price(rule, finish + minutes - due) - penalty
 
 
 def focused(item, focus):
@@ -144,14 +146,21 @@ class ArtifactError(RuntimeError):
     """A required archive failed integrity checks."""
 
 
+@lru_cache(maxsize=4)
+def checked_dispatch(data):
+    """Reuse only identical, canonical opening bytes. Check the row on every read."""
+    frozen = dispatch(data)
+    require(data == encode(frozen.payload()), "Noncanonical frozen shift")
+    return frozen
+
+
 def check_artifact(row, key, data):
     if key == "dispatch.json":
-        frozen = dispatch(data)
+        frozen = checked_dispatch(data)
         require(
             frozen.id == row["plan_id"]
             and frozen.materials == fingerprint(row["inputs"]["normalized"])
             and frozen.labor == row["inputs"]["assumptions"]
-            and data == encode(frozen.payload())
             and len(frozen.assignments) == row["next_shift"]
             and len(frozen.appointments) == row["appointments"],
             "Wrong frozen shift",
@@ -194,6 +203,11 @@ def pack(home, run, target):
     """Preserve all measured methods for independent reconstruction."""
     report = json.loads((home / "fleet-heldout.json").read_bytes())
     audit(report)
+    pack_report(report, run, target)
+
+
+def pack_report(report, run, target):
+    """Archive only the heldout replay already verified by its study-specific audit."""
     require(
         report == json.loads((run / "report.json").read_bytes()),
         "Unmatched held-out run",
@@ -248,6 +262,9 @@ class Replay:
     def __init__(self, home=ROOT):
         verdict, doc = load_decision(home)
         self.home = home / ARCHIVE
+        import run_times
+
+        self.run_info = run_times.describe(doc)
         self.size = doc["size"]
         self.suite = doc["suite"]
         self.source = doc["source"]
@@ -263,6 +280,17 @@ class Replay:
         self.material = facts["material"]
         self.threshold = doc["preference"]["training_minutes"]
         self.comparison = verdict["table"][self.selected]
+
+    forecast_statuses = ("", "Committed", "Forecast", "Blocked")
+
+    def materials(self, at, *, history=False):
+        return materialize(
+            self.material,
+            {IMPACT: Operation("0013", IMPACT)},
+            at,
+            zone=ZONE,
+            history=history,
+        )
 
     def row(self, scene):
         if scene not in SCENES:
@@ -301,21 +329,15 @@ class Replay:
     def frozen(self, scene):
         return (
             self.identity(scene)
-            | dispatch(self.artifact(scene, "dispatch.json")).public()
+            | checked_dispatch(self.artifact(scene, "dispatch.json")).public()
         )
 
     def summary(self, scene):
         r = self.row(scene)
         x = r["inputs"]
         control = self.rows[scene, "baseline"]
-        impacts = materialize(
-            self.material,
-            {IMPACT: Operation("0013", IMPACT)},
-            minute(r["cutoff"]),
-            zone=ZONE,
-            history=True,
-        )
-        impact = impacts[0] if impacts else None
+        impacts = self.materials(minute(r["cutoff"]), history=True)
+        impact = next((p for p in impacts if p["soi"] == IMPACT), None)
         require(
             (x["part"], x["part_state"])
             == ((impact["status"], impact["ecd_state"]) if impact else (None, None)),
@@ -400,6 +422,7 @@ class Replay:
                 label=r["label"],
                 suite="heldout",
                 ordinary=r["ordinary"],
+                reporting=directory(self.identity(scene)),
                 eligible=len(r["finishes"]),
                 finished=len(r["known_finished"]),
                 priced=len(r["known_priced"]),
@@ -443,7 +466,7 @@ class Replay:
     @lru_cache(maxsize=2)
     def _items(self, scene):
         p = forecast(self.artifact(scene, "forecast.json"))
-        frozen = dispatch(self.artifact(scene, "dispatch.json"))
+        frozen = checked_dispatch(self.artifact(scene, "dispatch.json"))
         choices = json.loads(self.artifact(scene, "crew.json"))
         source = dict(frozen.source.open_work)
         lead = {b.job: b for b in frozen.assignments}
@@ -491,8 +514,8 @@ class Replay:
                         reason=why,
                     )
                 )
-        impact = self.summary(scene)["impact"]
-        if impact:
+        for impact in self.materials(frozen.source.at, history=True):
+            impact["aircraft"] = impact["job"][:3]
             # Expose the material line only once that impact has been observed.
             # Leave any original frozen line and assignment untouched.
             for item in items:
@@ -514,7 +537,18 @@ class Replay:
         )
         return tuple(items)
 
-    def page(self, scene, *, q="", aircraft="", offset=0, status="", focus=""):
+    def page(
+        self,
+        scene,
+        *,
+        q="",
+        aircraft="",
+        offset=0,
+        status="",
+        focus="",
+        level=None,
+        unit="",
+    ):
         row = self.row(scene)
         if isinstance(offset, str) and offset.isascii() and offset.isdecimal():
             offset = int(offset)
@@ -528,17 +562,23 @@ class Replay:
         if (
             focus not in ("", *FOCUS)
             or (focus and status not in ("", "Committed"))
-            or status not in ("", "Committed", "Forecast", "Blocked")
+            or status not in self.forecast_statuses
             or aircraft
             and aircraft not in row["finishes"]
         ):
             raise ValueError("Invalid forecast filter")
+        selected, scope = select_org(self, scene, level, unit)
         needle = q.casefold().strip()
         items = [
             x
             for x in self._items(scene)
-            if (not aircraft or x["aircraft"] == aircraft)
-            and (not status or x["status"] == status)
+            if (selected is None or x["job"] in selected)
+            and (not aircraft or x["aircraft"] == aircraft)
+            and (
+                not status
+                or x["status"] == status
+                or (status == "Conditional" and x.get("conditional"))
+            )
             and focused(x, focus)
             and (
                 not needle
@@ -557,6 +597,7 @@ class Replay:
             )
         ]
         return self.identity(scene) | dict(
+            scope=scope,
             total=len(items),
             offset=offset,
             items=deepcopy(items[offset : offset + 50]),
@@ -576,36 +617,54 @@ def get(name, params):
         if params.keys() - {"cohort", "against"}:
             raise ValueError("Unsupported study option")
         return results(**params)
-    scene = params.get("scene", "removal")
+    return serve(replay(), "economics", name, params, "removal")
+
+
+def serve(model, namespace, name, params, default):
+    """Both experiments are immutable. Never combine artifacts between them."""
+    scene = params.get("scene", default)
     options = {k: v for k, v in params.items() if k != "scene"}
-    if name == "economics/performance":
+    if name == namespace + "/runtime":
+        from run_times import history
+
+        require(not options, "Only a through-cutoff is supported")
+        return history(model, params.get("scene", SCENES[-1]))
+    if name == namespace + "/performance":
         from fleet_results import performance
 
-        return performance(replay(), scene, **options)
+        return performance(model, scene, **options)
     allowed = {
-        "economics/forecast": {"aircraft", "q", "offset", "status", "focus"},
-        "economics/tracker": {"elapsed", "team"},
-        "economics/job": {"key"},
+        namespace + "/forecast": {
+            "aircraft",
+            "q",
+            "offset",
+            "status",
+            "focus",
+            "level",
+            "unit",
+        },
+        namespace + "/tracker": {"elapsed", "team", "level", "unit"},
+        namespace + "/job": {"key"},
     }
     if options.keys() - allowed.get(name, set()):
         raise ValueError("Unsupported economic replay option")
-    if name == "economics":
-        return replay().summary(scene)
-    if name == "economics/board":
-        return replay().artifact(scene, "lead.html")
-    if name == "economics/dispatch":
-        return replay().frozen(scene)
-    if name == "economics/forecast":
-        return replay().page(scene, **options)
-    if name == "economics/tracker":
+    if name == namespace:
+        return model.summary(scene)
+    if name == namespace + "/board":
+        return model.artifact(scene, "lead.html")
+    if name == namespace + "/dispatch":
+        return model.frozen(scene)
+    if name == namespace + "/forecast":
+        return model.page(scene, **options)
+    if name == namespace + "/tracker":
         from fleet_follow import tracker
 
-        return tracker(replay(), scene, **options)
-    if name == "economics/job":
+        return tracker(model, scene, **options)
+    if name == namespace + "/job":
         from fleet_follow import job
 
         require(bool(options.get("key")), "Provide a measured job key")
-        return job(replay(), scene, options["key"])
+        return job(model, scene, options["key"])
     raise KeyError(name)
 
 

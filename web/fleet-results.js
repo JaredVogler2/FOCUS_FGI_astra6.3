@@ -2,13 +2,25 @@
 
 // This view only reads results closed by the current snapshot. It never
 // updates the frozen list or the separate intrashift tracker.
-function fleetResults({ current, time, opts }) {
-  const groups = {
-    team: "Team",
-    superintendent: "Superintendent position",
-    mbu: "MBU",
-  };
-  const name = (key) => ({ work: "Work", qa: "Quality" })[key] || key;
+const fleetGroups = {
+  team: "Team",
+  superintendent: "Superintendent position",
+  mbu: "MBU",
+};
+const fleetUnitName = (key) => ({ work: "Work", qa: "Quality" })[key] || key;
+function fleetScopeOptions(units) {
+  const scopes = { "fgi:": "All FGI" };
+  for (const k of ["mbu", "superintendent", "team"]) {
+    const label = fleetGroups[k];
+    for (const unit of units[k])
+      scopes[k + ":" + unit] =
+        (k === "superintendent" ? "" : label + " · ") + fleetUnitName(unit);
+  }
+  return scopes;
+}
+function fleetResults({ current, time, opts, namespace, selection }) {
+  const groups = fleetGroups,
+    name = fleetUnitName;
   const shiftName = (t) => date(t.credit_date) + " · Shift " + t.shift_number;
   const showScore = (v) => (v == null ? "—" : v.toFixed(1));
   let selected,
@@ -16,10 +28,11 @@ function fleetResults({ current, time, opts }) {
     sequence = 0;
   function results() {
     const d = current();
-    if (d.scene !== selected) {
+    if (d.plan_id !== selected) {
       filters = { period: "shift", group: "team", level: "fgi", unit: "" };
-      selected = d.scene;
+      selected = d.plan_id;
     }
+    [filters.level, filters.unit] = selection.unit().split(":");
     queueMicrotask(() => refresh());
     return '<section id="evResults" aria-label="Closed shift results" class="fr"></section>';
   }
@@ -44,12 +57,7 @@ function fleetResults({ current, time, opts }) {
           date(t.credit_date) + ", " + t.credit_date.slice(0, 4),
         ]),
     );
-    const scopes = { "fgi:": "All FGI" };
-    for (const [k, label] of Object.entries(groups)) {
-      for (const unit of data.units[k])
-        scopes[k + ":" + unit] =
-          (k === "superintendent" ? "" : label + " · ") + name(unit);
-    }
+    const scopes = fleetScopeOptions(data.units);
     const timeFields =
       f.period === "shift"
         ? choice(
@@ -84,8 +92,10 @@ function fleetResults({ current, time, opts }) {
     e.stopPropagation();
     const key = e.target.name;
     const value = e.target.value;
-    if (key === "scope") [filters.level, filters.unit] = value.split(":");
-    else if (key === "period") {
+    if (key === "scope") {
+      [filters.level, filters.unit] = value.split(":");
+      selection.remember(value);
+    } else if (key === "period") {
       const { level, unit, group } = filters;
       filters = { period: value, level, unit, group };
       if (value === "range")
@@ -171,6 +181,10 @@ function fleetResults({ current, time, opts }) {
   }
   function trail(r) {
     const rows = r.trend.filter((t) => t.selected).reverse();
+    const scope =
+      r.level === "fgi"
+        ? ""
+        : "&amp;scope=" + encodeURIComponent(r.level + ":" + r.unit);
     return `<section id="frHistory" class="evPanel">
       <div class="frTitle"><h3>Frozen shift plans</h3>${info("Check a plan against the next source snapshot. The board contains the original commitments and crew names. The tracker includes the final posting at Close.")}</div>
       <p class="frSmall">Eastern time · third shift starts the prior evening</p>
@@ -181,8 +195,8 @@ function fleetResults({ current, time, opts }) {
        <div class="frHeadline"><strong>${shiftName(t)}</strong><b>${showScore(t.score)} <small>/ 100</small></b></div>
        <p class="frSmall">${time(t.cutoff)} to ${time(t.closed_at)} ET<br>Plan ${esc(t.plan_id.slice(0, 12))} · ${t.planned == null ? "No work in scope" : fmt(t.earned) + " / " + fmt(t.planned) + " SOIs"}</p>
        <div class="frLinks">
-        <a aria-label="See tracker for ${shiftName(t)}" href="/?cut=${encodeURIComponent(t.scene)}&amp;view=tracker&amp;at=close#economics">See tracker ${ico("arrow", 14)}</a>
-        <a aria-label="Open board for ${shiftName(t)}" href="/api/v1/economics/board?scene=${encodeURIComponent(t.scene)}" target="_blank" rel="noopener">Open board ${ico("arrow", 14)}</a>
+        <a aria-label="See tracker for ${shiftName(t)}" href="./?cut=${encodeURIComponent(t.scene)}&amp;view=tracker&amp;at=close${t.planned ? scope : ""}#${namespace()}">${scope && !t.planned ? "All FGI tracker" : "See tracker"} ${ico("arrow", 14)}</a>
+        <a aria-label="Open board for ${shiftName(t)}" href="./api/v1/${namespace()}/board?scene=${encodeURIComponent(t.scene)}" target="_blank" rel="noopener">Open board ${ico("arrow", 14)}</a>
        </div></article>`,
           )
           .join("") ||
@@ -224,7 +238,23 @@ function fleetResults({ current, time, opts }) {
       box.innerHTML =
         '<p class="evHint" role="status">Reconciling each frozen list to its next snapshot…</p>';
     try {
-      const data = await api("economics/performance?" + query);
+      if (d.scene !== "initial" && filters.level === "superintendent") {
+        const before = await api(namespace() + "/performance?scene=" + d.scene);
+        if (id !== sequence || !box.isConnected) return;
+        if (before.plan_id !== d.plan_id || before.revision !== d.revision)
+          throw Error("Different closing snapshot.");
+        if (!before.units.superintendent.includes(filters.unit)) {
+          box.innerHTML = `<div class="evPanel frEmpty"><h2>No closed shift for ${esc(filters.unit)}</h2><p>Choose a later cutoff to see this position, or review earlier shifts across FGI.</p><button class="btn">All FGI</button></div>`;
+          box.querySelector("button").onclick = () => {
+            selection.remember("fgi:");
+            filters.level = "fgi";
+            filters.unit = "";
+            refresh();
+          };
+          return;
+        }
+      }
+      const data = await api(namespace() + "/performance?" + query);
       if (id !== sequence || !box.isConnected) return;
       const r = data.results;
       if (
@@ -233,6 +263,7 @@ function fleetResults({ current, time, opts }) {
           "method",
           "plan_id",
           "forecast_revision",
+          "availability_revision",
           "scene",
           "revision",
           "cutoff",
@@ -265,6 +296,7 @@ function fleetResults({ current, time, opts }) {
       box.innerHTML = `<div class="evPanel frEmpty" role="alert">Results unavailable. ${esc(e.message)} <button class="btn" type="button">Reset filters</button></div>`;
       box.querySelector("button").onclick = () => {
         filters = { period: "shift", group: "team", level: "fgi", unit: "" };
+        selection.remember("fgi:");
         refresh();
       };
     } finally {

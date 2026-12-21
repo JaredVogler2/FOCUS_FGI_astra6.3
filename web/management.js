@@ -61,38 +61,95 @@ function inScopeRow(row) {
 function selectField(label, key, options, value) {
   return `<label class="field"><span>${label}</span><select aria-label="${label}" data-manage="${key}">${options.map(([k, v]) => `<option value="${esc(k)}" ${String(value) === String(k) ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`;
 }
+// The fixture records one position per team and one MBU per position.
+// Keep the reporting unit from the actual record when one was captured.
+function scopedMember(record) {
+  if (management.level === "fgi") return true;
+  if (!record) return false;
+  if (record[management.level]) return inScopeRow(record);
+  return D.organization.some((r) => r.team === record.team && inScopeRow(r));
+}
 function organizationControl() {
   const option = (level, unit, title) =>
     `<option value="${esc(level + "|" + unit)}" ${level === management.level && unit === management.unit ? "selected" : ""}>${esc(title)}</option>`;
-  return `<label class="field orgselect"><span>Organization</span><select aria-label="Organization" data-manage="organization">
- ${option("fgi", "", "All FGI")}
- ${["mbu", "superintendent", "team"]
-   .map(
-     (level) =>
-       `<optgroup label="${scopeNames[level]}">${unique(
-         D.organization.map((row) => row[level]),
-       )
-         .map((unit) =>
-           option(
-             level,
-             unit,
-             (level === "mbu"
-               ? "MBU · "
-               : level === "superintendent"
-                 ? "Superintendent · "
-                 : "Team · ") + unit,
-           ),
-         )
-         .join("")}</optgroup>`,
-   )
-   .join("")}
+  const branches = unique(D.organization.map((r) => r.mbu)).map((mbu) => {
+    const positions = D.organization.filter((r) => r.mbu === mbu);
+    const units = unique(positions.map((r) => r.superintendent)).map(
+      (position) => {
+        const teams = positions
+          .filter((r) => r.superintendent === position)
+          .map((row) => option("team", row.team, "Team · " + row.team))
+          .join("");
+        return (
+          option("superintendent", position, position + " · Supt.") + teams
+        );
+      },
+    );
+    return `<optgroup label="${esc(mbu)}">${option("mbu", mbu, "MBU · " + mbu)}${units.join("")}</optgroup>`;
+  });
+  return `<label class="field orgselect"><span>Organization</span><select aria-label="Organization" title="Choose an MBU, superintendent position or team" data-manage="organization">
+ ${option("fgi", "", "All FGI")}${branches.join("")}
  </select></label>`;
 }
+
+function orgParams(params) {
+  if (management.level !== "fgi") {
+    params.set("level", management.level);
+    params.set("unit", management.unit);
+  }
+  return params;
+}
+function scopeBar() {
+  const { level, unit } = management;
+  if (level === "fgi" || !$("#main [data-manage=organization]")) return;
+  const rows = D.organization.filter(inScopeRow);
+  if (!rows.length) throw Error("Unknown organization in this shift");
+  const levels = ["mbu", "superintendent", "team"];
+  const label = (key, name) => (key === "fgi" ? "All FGI" : name);
+  const pick = (l, u) =>
+    `<button type="button" class="orgJump" data-org-jump="${esc(l + "|" + u)}">${esc(label(l, u))}</button>`;
+  const tree = [
+    pick("fgi", ""),
+    ...levels.slice(0, levels.indexOf(level)).map((k) => pick(k, rows[0][k])),
+    `<b aria-current="true">${esc(label(level, unit))}</b>`,
+  ];
+  const child = levels[levels.indexOf(level) + 1];
+  const options = child
+    ? unique(rows.map((r) => r[child])).map((v) => pick(child, v))
+    : [];
+  const title =
+    page === "inspections"
+      ? "Lead list, tags and previous assignments"
+      : page === "customer" || page === "fleet"
+        ? "Aircraft with matching work"
+        : "Showing";
+  const bar = `<div class="orgPath mb" role="group" aria-label="Selected organization"><div><span class="orgTitle">${title}</span>
+   ${tree.map((item, i) => `<span class="orgNode">${i ? '<span aria-hidden="true">›</span>' : ""}${item}</span>`).join("")}</div>
+   ${options.length ? `<div><span>${child === "team" ? "Teams" : "Positions"}</span>${options.join("")}</div>` : ""}</div>`;
+  $("#main").insertAdjacentHTML("afterbegin", bar);
+}
+function selectOrganization(value) {
+  const [level, unit] = value.split("|");
+  if (
+    !(level === "fgi" && !unit) &&
+    !D.organization.some((row) => row[level] === unit)
+  )
+    return;
+  setOrg(level, unit);
+  rememberFilters();
+  render();
+  const control = $('#main [data-manage="organization"]');
+  if (control) control.focus({ preventScroll: true });
+}
+document.addEventListener("click", (e) => {
+  const target = e.target.closest("[data-org-jump]");
+  if (target) selectOrganization(target.dataset.orgJump);
+});
 function setOrg(level, unit) {
   management.level = level;
   management.unit = unit;
   trackTeam = trackPerson = "";
-  filters.team = "";
+  filters.team = filters.air = directoryTeam = "";
   priorityPage = 0;
   offset = 0;
 }
@@ -170,6 +227,10 @@ function rememberFilters() {
   const v = management,
     q = target.searchParams;
   for (const k of [...Object.keys(v), "elapsed", "work"]) q.delete(k);
+  if (!isFleet(page)) {
+    q.delete("study");
+    q.delete("against");
+  }
   if (page !== "inspections") {
     q.delete("ci");
     q.delete("ci_view");
@@ -678,9 +739,10 @@ function mechanicsView() {
         " UTC · Synthetic identifiers",
       act("Assignment rules", "touchhelp", "btn", "help"),
     ) +
-    `<div class="notice">${ico("shield")}<span>Team, shift and task certifications come first. Touches measure prior time entries on the same SOI. They do not establish proficiency.</span></div>
+    `<div class="scopeFilter mb">${organizationControl()}</div>
+ <div class="notice">${ico("shield")}<span>Team, shift and task certifications come first. Touches measure prior time entries on the same SOI. They do not establish proficiency.</span></div>
  <div class="priorityFilters mb"><label class="field"><span>Find a mechanic or SOI</span><input type="search" id="mechanicSearch" placeholder="BEMSID, name or SOI" value="${esc(directorySearch)}"></label>
- ${selectField("Roster team", "directoryTeam", [["", "All teams"], ...D.teams.map((t) => [t.name, t.name])], directoryTeam)}
+ ${selectField("Roster team", "directoryTeam", [["", "All teams"], ...D.organization.filter(inScopeRow).map((t) => [t.team, t.team])], directoryTeam)}
  ${selectField(
    "Duty roster",
    "rosterShift",
@@ -702,6 +764,7 @@ function renderMechanics() {
   const q = directorySearch.trim().toLowerCase();
   const rows = D.mechanics.filter(
     (m) =>
+      scopedMember(m) &&
       (rosterShift === "all" ||
         (rosterShift === "on"
           ? m.on_shift !== false
@@ -776,9 +839,22 @@ function workerPanel(id) {
 }
 async function laborPanel(key) {
   const [bemsid, soi] = key.split("|");
-  const r = await api("labor?" + new URLSearchParams({ bemsid, soi }));
-  if (r.revision !== D.revision || r.labor_revision !== D.frozen.labor_revision)
-    throw Error("Clock revision changed");
+  const r = await loadPanel(
+    "Labor transactions",
+    "Checking the clock revision…",
+    async () => {
+      const response = await api(
+        "labor?" + new URLSearchParams({ bemsid, soi }),
+      );
+      if (
+        response.revision !== D.revision ||
+        response.labor_revision !== D.frozen.labor_revision
+      )
+        throw Error("Clock revision changed");
+      return response;
+    },
+  );
+  if (!r) return;
   openPanel(
     "Labor transactions",
     `<div class="between mt">${act(bemsid, "worker:" + bemsid, "plain")}${badge(r.touches + " touches", "blue")}</div>
@@ -854,8 +930,11 @@ const managerActions = {
   worker: workerPanel,
   labor: laborPanel,
   tracked: () => {
-    if (["quality", "mechanic"].includes(page)) setOrg("fgi", "");
-    trackTeam = page === "quality" ? "Quality" : filters.team || "";
+    trackTeam =
+      page === "quality" &&
+      D.organization.some((o) => o.team === "Quality" && inScopeRow(o))
+        ? "Quality"
+        : filters.team || "";
     trackPerson = page === "mechanic" ? person : "";
     trackState = "All";
     location.hash = "tracker";
@@ -873,9 +952,9 @@ function watchAssignments(rows) {
       const selected = t.rows.filter((r) => ids.has(r.soi));
       const alerts = selected.filter(isAttention);
       const confirmed = selected.filter((r) => r.state === "Confirmed");
-      box.innerHTML = `<div><b>${clockText(elapsed)} · Provisional</b>
-    <small>${confirmed.length} confirmed · ${alerts.length} need attention · Original roster retained</small></div>
-    ${act("Tracker", "tracked", "plain", "trend")}`;
+      box.querySelector(".confirmed").textContent = confirmed.length;
+      box.querySelector(".attentionCount").textContent = alerts.length;
+      box.setAttribute("aria-busy", "false");
       for (const r of selected) {
         const label = document.getElementById("signal-" + r.soi);
         if (label)
@@ -885,21 +964,26 @@ function watchAssignments(rows) {
           );
       }
     } catch (e) {
-      if (box.isConnected)
-        box.textContent =
+      if (box.isConnected) {
+        box.querySelector("small").textContent =
           "Tracker unavailable. Check current restrictions before work.";
+        box.setAttribute("aria-busy", "false");
+      }
     }
   });
-  return '<div class="between panel watch mb" id="watch" aria-live="polite">Checking observations…</div>';
+  // Reserve the final height before any observation arrives. Replacing a single
+  // loading line can move a control out from under a click or tap.
+  return `<div class="between panel watch mb" id="watch" aria-live="polite" aria-busy="true">
+    <div><b>${clockText(elapsed)} · Provisional</b>
+    <small><span class="confirmed">–</span> confirmed · <span class="attentionCount">–</span> need attention · Original roster retained</small></div>
+    ${act("Tracker", "tracked", "plain", "trend")}</div>`;
 }
 document.addEventListener("change", (e) => {
   const key = e.target.dataset.manage;
   if (!key) return;
   const value = e.target.value;
   if (key === "organization") {
-    setOrg(...value.split("|"));
-    rememberFilters();
-    render();
+    selectOrganization(value);
   } else if (key === "priorityStatus") {
     priorityStatus = value;
     rememberFilters();

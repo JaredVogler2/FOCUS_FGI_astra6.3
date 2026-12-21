@@ -1,0 +1,1122 @@
+<!doctype html>
+<html lang="en" id="top">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Data dictionary · FOCUS FGI</title>
+<link rel="stylesheet" href="guide.css">
+<script defer src="guide.js"></script>
+</head>
+<body>
+<a href="#main" class="skip">Skip to guide</a>
+<header><div class="bar"><a href="index.html" class="brand"><svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><path d="M1 6h32l-5 6H9z" fill="#f7fbff"/><path d="M5 15h21l-5 6H12z" fill="#74c7ff"/><path d="M9 24h10l-5 6z" fill="#408cff"/></svg><b>FOCUS <span>FGI</span></b></a>
+<span class="book">Integration guide</span><a class="download" href="kiro-kit.zip" download>Download kit ↓</a>
+</div></header>
+<div class="wrap">
+<nav class="rail" aria-label="Chapters"><div class="eyebrow">Migration guide</div><a href="index.html"><span>01</span>Start here</a><a href="handoff.html"><span>02</span>Codex to Kiro</a><a href="catalog.html" aria-current="page"><span>03</span>Data dictionary</a><a href="discovery.html"><span>04</span>Database discovery</a><a href="integration.html"><span>05</span>Replace the replay</a><a href="ask-focus.html"><span>06</span>Ask FOCUS</a><a href="connect.html"><span>07</span>Posit Connect</a><a href="cutover.html"><span>08</span>Acceptance tests</a><a href="api.html"><span>09</span>API reference</a>
+<p class="rail-note">Synthetic examples only. This guide runs offline and has no database connection.</p><button type="button" class="print" data-print>Print this page</button></nav>
+<details class="mobile"><summary>Contents <span>Chapter 03 / 09</span></summary><nav aria-label="Mobile chapters"><a href="index.html"><span>01</span>Start here</a><a href="handoff.html"><span>02</span>Codex to Kiro</a><a href="catalog.html" aria-current="page"><span>03</span>Data dictionary</a><a href="discovery.html"><span>04</span>Database discovery</a><a href="integration.html"><span>05</span>Replace the replay</a><a href="ask-focus.html"><span>06</span>Ask FOCUS</a><a href="connect.html"><span>07</span>Posit Connect</a><a href="cutover.html"><span>08</span>Acceptance tests</a><a href="api.html"><span>09</span>API reference</a></nav></details>
+<main id="main"><div class="eyebrow">Chapter 03 / 09</div><h1>Tables, records and field intent</h1><p class="lede">See which facts must come from a source, which records FGI builds and which fields only exist in the synthetic replay.</p>
+<div class="actions">
+  <a class="primary" href="mapping.csv" download>Blank mapping sheet ↓</a>
+  <a href="catalog.csv" download>Field list CSV ↓</a>
+  <a href="catalog.json" download>Catalog JSON ↓</a>
+</div>
+<p><strong>70 records · 444 fields.</strong> The SQLite tables hold the small workspace journal and frozen plans. Most planning facts enter as typed Python records. Nested lists and maps may require several source tables. One row in the worksheet represents one target field.</p>
+<div class="pills" aria-label="Quick filters">
+  <button type="button" data-pick="Input">Required inputs</button>
+  <button type="button" data-pick="SQLite">SQLite tables</button>
+  <button type="button" data-pick="Policy">Policies</button>
+  <a href="#etrac-impact">ETRAC</a><a href="#model-job">Job</a><a href="#run-measurement">Timings</a>
+</div>
+<details class="query"><summary>How to read a record</summary>
+  <p><strong>Input</strong> represents facts needed by the application. Whether a field can be absent depends on the task and data contract. <strong>Policy</strong> needs a rule owner. <strong>Fixture</strong> belongs to sample generation. <strong>Derived</strong> and <strong>Output</strong> explain how a source becomes a decision.</p>
+  <p><strong>SQLite</strong> lists actual local columns, including their declared keys. Foreign links are enforced by application logic. <strong>Proposed</strong> marks a recommended private integration shape, which still needs implementation.</p>
+  <p>One row describes the grain. Read the join and validation notes before choosing a match. <code>None</code> or <code>?</code> indicates possible absence. An empty list is evidence of no requirements only when the feed is complete. Physical minutes are integers from the Unix epoch. Represent identifiers as strings and preserve leading zeros.</p>
+  <p>Each field includes intent. Search words suggest metadata terms only. Do not export live data to this public tool. The <a href="discovery.html">database guide</a> explains what to do with candidate matches.</p>
+</details>
+<div class="filters" role="search" aria-label="Filter records">
+<label class="find">Search<input type="search" id="find" autocomplete="off" placeholder="SOI, BEMSID, part, cutoff…"></label>
+<label>Topic<select data-filter="domain"><option value="">All</option><option>Customer inspection</option><option>Engineering feedback</option><option>Fleet economics</option><option>Jobs &amp; dependencies</option><option>Run times &amp; lineage</option><option>Scope &amp; identity</option><option>Shift operations</option><option>Staffing &amp; skills</option><option>Supply &amp; holds</option></select></label><label>Record type<select data-filter="layer"><option value="">All</option><option>Derived</option><option>Fixture</option><option>Input</option><option>Output</option><option>Policy</option><option>Proposed</option><option>SQLite</option></select></label><button type="button" id="clear">Reset</button>
+</div><div class="countrow"><span id="count" role="status" aria-live="polite"></span>
+<button type="button" id="expand">Expand results</button></div>
+<p id="empty" class="note" hidden>No matches. Try a shorter term or reset the filters.</p><div class="records"><details class="record" id="fgi-scope-event" data-domain="Scope &amp; identity" data-layer="Input">
+<summary><span class="badge input">Input</span>
+<span class="name">744, job and constraint history<small>fgi_scope.Event</small></span>
+<span class="number">5 fields</span></summary>
+<div class="inside"><div class="src"><span>Scope &amp; identity · fgi_scope.py</span><a href="#fgi-scope-event">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One known change on one aircraft. Order by UTC instant and sequence.</dd><dt>How to link</dt><dd>Attach the aircraft key to each job or constraint event. Apply the recorded-time filter before calling evaluate.</dd>
+<dt>Validate</dt><dd>Reject ambiguous ordering. Replay history before 744. A later goal revision can change entry without changing the economic baseline.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>at</code><small>datetime.datetime</small></th><td>Timezone-aware event instant used for replay. Select only revisions actually available by cutoff.<small>Search words · effective change history</small></td></tr>
+<tr><th scope="row"><code>sequence</code><small>int</small></th><td>Stable global tie order for equal instants. Unique with at, even across aircraft.<small>Search words · event sequence change ordinal</small></td></tr>
+<tr><th scope="row"><code>aircraft</code><small>str</small></th><td>Canonical aircraft key across history. Preserve the separate line locator.<small>Search words · airplane unit serial</small></td></tr>
+<tr><th scope="row"><code>kind</code><small>str</small></th><td>scheduled_date, actual_unload, open_job, complete_job, add_constraint or remove_constraint. Actual unload never controls entry.<small>Search words · event type status change</small></td></tr>
+<tr><th scope="row"><code>value</code><small>str</small></th><td>ISO site date for scheduled_date, empty to clear it. Otherwise the normalized job key or the named constraint token as appropriate.<small>Search words · scheduled milestone unload goal date</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="fgi-scope-result" data-domain="Scope &amp; identity" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Eligibility at cutoff<small>fgi_scope.Result</small></span>
+<span class="number">6 fields</span></summary>
+<div class="inside"><div class="src"><span>Scope &amp; identity · fgi_scope.py</span><a href="#fgi-scope-result">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One aircraft at one physical cutoff.</dd><dt>How to link</dt><dd>Join open_jobs to Case.jobs by normalized key and aircraft. Keep pre-gate rows for dependency facts.</dd>
+<dt>Validate</dt><dd>Compare sets to an independent open-work and goal census. Count unknown dates explicitly.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>aircraft</code><small>str</small></th><td>Stable aircraft identifier after identity resolution.</td></tr>
+<tr><th scope="row"><code>scheduled_date</code><small>datetime.date | None</small></th><td>Current scheduled 744 unload date in the site calendar. Null means the goal is missing.<small>Search words · planned target unload milestone</small></td></tr>
+<tr><th scope="row"><code>open_jobs</code><small>tuple[str, ...]</small></th><td>Sorted open job keys after completions and any explicit reopening.</td></tr>
+<tr><th scope="row"><code>active_constraints</code><small>tuple[str, ...]</small></th><td>Remaining aircraft-level stop tokens after matched additions and removals.</td></tr>
+<tr><th scope="row"><code>status</code><small>str</small></th><td>no_open_work, unknown_date, in_scope or pre_gate. Only in_scope enters dispatch.</td></tr>
+<tr><th scope="row"><code>first_scheduled_date</code><small>datetime.date | None</small></th><td>First nonempty known scheduled goal retained independently for the original penalty clock.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="operation-identity" data-domain="Scope &amp; identity" data-layer="Proposed">
+<summary><span class="badge proposed">Proposed</span>
+<span class="name">Private operation key registry<small>operation_identity</small></span>
+<span class="number">7 fields</span></summary>
+<div class="inside"><div class="src"><span>Scope &amp; identity · model.py · Case.jobs / shift_cycle.py · Assignment</span><a href="#operation-identity">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One stable operation instance per source and site, with a separate revision history.</dd><dt>How to link</dt><dd>Resolve all incoming SOIs, predecessor references, ETRAC impacts, clock entries, tags and assignments through the same approved registry.</dd>
+<dt>Validate</dt><dd>Round trip leading zeros and test SOI reuse on two lines. Reject collisions or one-to-many links. Keep the private crosswalk outside the public checkout.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>site</code><small>string</small></th><td>Site namespace used to select the calendar and source system.<small>Search words · plant facility</small></td></tr>
+<tr><th scope="row"><code>system</code><small>string</small></th><td>Origin of the durable source key. Prevents merging unrelated records with equal printed IDs.<small>Search words · source system</small></td></tr>
+<tr><th scope="row"><code>source_key</code><small>string</small></th><td>Immutable native operation-instance key, including any occurrence discriminator.<small>Search words · operation key work order</small></td></tr>
+<tr><th scope="row"><code>aircraft</code><small>string</small></th><td>Canonical aircraft identity. Do not infer it by slicing a display label.<small>Search words · airframe serial unit</small></td></tr>
+<tr><th scope="row"><code>line_number</code><small>string</small></th><td>Exact line for the operation, including leading zeros.<small>Search words · line number airplane</small></td></tr>
+<tr><th scope="row"><code>soi</code><small>string</small></th><td>Shop order identifier for the job task. Preserve the display value even when reused.<small>Search words · shop order operation task id</small></td></tr>
+<tr><th scope="row"><code>job_key</code><small>string</small></th><td>Unique internal Case.jobs key. All joins must resolve to exactly one instance.<small>Search words · normalized operation identifier</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="revision-envelope" data-domain="Scope &amp; identity" data-layer="Proposed">
+<summary><span class="badge proposed">Proposed</span>
+<span class="name">As-known revision envelope<small>revision_envelope</small></span>
+<span class="number">10 fields</span></summary>
+<div class="inside"><div class="src"><span>Scope &amp; identity · Integration proposal · precedes fgi_scope.evaluate</span><a href="#revision-envelope">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One version of one source event, including corrections and withdrawals.</dd><dt>How to link</dt><dd>Wrap each source fact before converting to Python rows. Reconcile source key and version against the pull manifest.</dd>
+<dt>Validate</dt><dd>A later recording cannot alter an earlier frozen board. Detect equal versions with conflicting payloads and deleted facts before replay.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>source_id</code><small>string</small></th><td>Namespaced source and stream, including site. Store private identifiers only internally.<small>Search words · source feed</small></td></tr>
+<tr><th scope="row"><code>event_id</code><small>string</small></th><td>Durable logical event key shared by superseding revisions. Separate from the entity ID.<small>Search words · change document id</small></td></tr>
+<tr><th scope="row"><code>version</code><small>integer</small></th><td>Source-defined monotone revision within the event. Never use arbitrary physical row order.<small>Search words · version sequence revision</small></td></tr>
+<tr><th scope="row"><code>entity_key</code><small>string</small></th><td>Entity the event changes, such as a job, impact or hold.<small>Search words · business natural key</small></td></tr>
+<tr><th scope="row"><code>effective_at</code><small>instant</small></th><td>When this change takes effect. A projected future ECD is separately carried in the payload.<small>Search words · valid from effective timestamp</small></td></tr>
+<tr><th scope="row"><code>recorded_at</code><small>instant</small></th><td>When this revision first became available at the approved source boundary.<small>Search words · posted entered commit timestamp</small></td></tr>
+<tr><th scope="row"><code>observed_at</code><small>instant</small></th><td>When the integration first observed it. Retain with extraction cursor and availability policy.<small>Search words · ingest load capture timestamp</small></td></tr>
+<tr><th scope="row"><code>action</code><small>enum</small></th><td>Upsert, supersede or retract an event. Business removals are explicit events with their own meaning.<small>Search words · deletion void reversal</small></td></tr>
+<tr><th scope="row"><code>sequence</code><small>integer</small></th><td>Stable source order for same-time changes. Establish a governed order across feeds or reject ambiguity.<small>Search words · change ordinal</small></td></tr>
+<tr><th scope="row"><code>payload</code><small>object</small></th><td>Typed source facts with units, raw date precision and status provenance. No automatic null coercion.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="model-case" data-domain="Jobs &amp; dependencies" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Normalized solve input<small>model.Case</small></span>
+<span class="number">11 fields</span></summary>
+<div class="inside"><div class="src"><span>Jobs &amp; dependencies · model.py</span><a href="#model-case">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One internally consistent, validated fleet snapshot for one cutoff.</dd><dt>How to link</dt><dd>Assemble all aircraft and shared constraints before selecting eligible jobs. Run model.admit and independent scope checks.</dd>
+<dt>Validate</dt><dd>Check row-to-job ownership, all required references, complete calendars and versioned policy. Missing material, lock or roster evidence must not imply clearance.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>rows</code><small>tuple[fgi_scope.Result, ...]</small></th><td>All evaluated aircraft rows, including pre-gate and unknown-date aircraft.</td></tr>
+<tr><th scope="row"><code>jobs</code><small>dict[str, model.Job]</small></th><td>Normalized operation key to Job facts. Keys are separate from Job fields.</td></tr>
+<tr><th scope="row"><code>slots</code><small>tuple[model.Slot, ...]</small></th><td>Chronological supply of compatible start slots and their whole resource calendars.</td></tr>
+<tr><th scope="row"><code>cutoff</code><small>int</small></th><td>Physical snapshot instant as integer epoch minutes. Distinct from the performance credit date.</td></tr>
+<tr><th scope="row"><code>zone</code><small>str</small></th><td>IANA site time zone, for example America/New_York in the replay.</td></tr>
+<tr><th scope="row"><code>rules</code><small>dict[str, model.Rule]</small></th><td>Aircraft key to penalty rule. A missing rate leaves cost unknown.</td></tr>
+<tr><th scope="row"><code>receipts</code><small>frozenset[str]</small></th><td>Legacy field containing cleared requirement tokens. Populate actual clearances from in-hand evidence or a removed impact. No receipt feed is required.</td></tr>
+<tr><th scope="row"><code>completed</code><small>dict[str, tuple[int, int]]</small></th><td>Completed prerequisite key to physical start and end minutes, including external work.</td></tr>
+<tr><th scope="row"><code>locks</code><small>tuple[model.Booking, ...]</small></th><td>Protected bookings with exact job, crew and start. Changes require authoritative release.</td></tr>
+<tr><th scope="row"><code>inspections</code><small>InspectionGraph | None</small></th><td>Optional compiled customer inspection graph with its version. A missing feed is different from an approved empty population.</td></tr>
+<tr><th scope="row"><code>required_pairs</code><small>tuple[tuple[str, str], ...]</small></th><td>All-or-none pairs of open operations. Their timing relationship still requires an explicit edge.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="model-job" data-domain="Jobs &amp; dependencies" data-layer="Input">
+<summary><span class="badge input">Input</span>
+<span class="name">Job requirements<small>model.Job</small></span>
+<span class="number">12 fields</span></summary>
+<div class="inside"><div class="src"><span>Jobs &amp; dependencies · model.py</span><a href="#model-job">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One operation per unique Case.jobs key. An SOI denotes a job task.</dd><dt>How to link</dt><dd>Join by normalized operation key. Resolve child-to-parent edges, impact tokens, certifications and required seats in separate child collections before assembling this record.</dd>
+<dt>Validate</dt><dd>One missing requirement census blocks execution. Reconcile baseline and rework counts separately. Never multiply duration through a many-to-many join.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>aircraft</code><small>str</small></th><td>Owning aircraft key. Must agree with open-work and inspection history.<small>Search words · airplane serial unit</small></td></tr>
+<tr><th scope="row"><code>minutes</code><small>int</small></th><td>Positive elapsed job duration in minutes. Labor effort also depends on seat count.<small>Search words · standard duration hours estimate</small></td></tr>
+<tr><th scope="row"><code>roles</code><small>tuple[str, ...]</small></th><td>Ordered required crew seats. A repeated role means additional distinct people. Include required lead and mentor seats.<small>Search words · trade skill staffing craft</small></td></tr>
+<tr><th scope="row"><code>parents</code><small>tuple[model.Edge, ...]</small></th><td>Incoming timing rules. An empty set must be backed by a complete routing census.<small>Search words · precedence dependencies</small></td></tr>
+<tr><th scope="row"><code>parts</code><small>tuple[str, ...]</small></th><td>All applicable material or impact tokens, each requiring clearance for firm dispatch.<small>Search words · shortage kit part requirement</small></td></tr>
+<tr><th scope="row"><code>tool</code><small>str</small></th><td>Single modeled shared tool type consumed by this job. Empty only if no tool is needed.<small>Search words · equipment fixture tooling</small></td></tr>
+<tr><th scope="row"><code>earliest</code><small>int</small></th><td>Earliest permitted physical start in epoch minutes. Include validated release limits.<small>Search words · not before release start</small></td></tr>
+<tr><th scope="row"><code>latest</code><small>int | None</small></th><td>Latest permitted finish, inclusive, in epoch minutes. Null means no hard deadline here. A 744 goal is economic.<small>Search words · finish by expiration end</small></td></tr>
+<tr><th scope="row"><code>rework</code><small>bool</small></th><td>True for corrective work, false for baseline. Preserve actual CI rework separately from projected counts.<small>Search words · nonconformance repair tag</small></td></tr>
+<tr><th scope="row"><code>hold</code><small>bool</small></th><td>Hard job stop, independent of aircraft constraints and material estimates.<small>Search words · stop work suspended</small></td></tr>
+<tr><th scope="row"><code>requirements</code><small>tuple[tuple[str, ...], ...] | None</small></th><td>Each crew member must hold one valid alternative from every group. None means unknown census and () means explicitly clear.<small>Search words · authorization qualification certification</small></td></tr>
+<tr><th scope="row"><code>team</code><small>str | None</small></th><td>Required team. Legacy synthetic fallback uses the seat role as team. Resolve actual team explicitly.<small>Search words · work center crew organization</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="model-edge" data-domain="Jobs &amp; dependencies" data-layer="Input">
+<summary><span class="badge input">Input</span>
+<span class="name">Precedence and concurrency<small>model.Edge</small></span>
+<span class="number">3 fields</span></summary>
+<div class="inside"><div class="src"><span>Jobs &amp; dependencies · model.py</span><a href="#model-edge">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One directed parent relationship in a child Job.parents collection.</dd><dt>How to link</dt><dd>Resolve both endpoints to operation instances. A parent may reside on another aircraft or in Case.completed.</dd>
+<dt>Validate</dt><dd>Reject cycles, unmapped predecessors, unsupported types and ambiguous lag units. Do not convert concurrency to finish-to-start.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>parent</code><small>str</small></th><td>Predecessor job key. The child key comes from the enclosing Job.<small>Search words · predecessor upstream operation</small></td></tr>
+<tr><th scope="row"><code>kind</code><small>str</small></th><td>FS, SS, FF or SF select parent and child endpoints. SAME requires equal starts. OVERLAP puts the child start inside the parent interval. AFTER requires parent finish first.<small>Search words · dependency relation type simultaneity</small></td></tr>
+<tr><th scope="row"><code>lag</code><small>int</small></th><td>Minimum elapsed minutes for the four endpoint types. Special concurrency rules use their own timing tests.<small>Search words · lag offset waiting cure</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="model-booking" data-domain="Jobs &amp; dependencies" data-layer="Input">
+<summary><span class="badge input">Input</span>
+<span class="name">Protected or proposed booking<small>model.Booking</small></span>
+<span class="number">3 fields</span></summary>
+<div class="inside"><div class="src"><span>Jobs &amp; dependencies · model.py</span><a href="#model-booking">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One job in a booking set. Source locks and solver proposals use the same shape.</dd><dt>How to link</dt><dd>Join key to Case.jobs. Align crew to Job.roles in order. Compare every lock against the verified plan.</dd>
+<dt>Validate</dt><dd>Check exact start and names, qualifications and capacity. Fail on a conflicting lock. A prior forecast alone creates no lock.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>key</code><small>str</small></th><td>Normalized job key in this case.<small>Search words · work order operation id</small></td></tr>
+<tr><th scope="row"><code>start</code><small>int</small></th><td>Exact slot start, integer epoch minutes. End is start plus Job.minutes.<small>Search words · locked scheduled start</small></td></tr>
+<tr><th scope="row"><code>crew</code><small>tuple[str, ...]</small></th><td>Ordered, distinct roster keys for every required seat. Keep the employee identifier mapping separate.<small>Search words · assigned technician mechanic</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="model-slot" data-domain="Staffing &amp; skills" data-layer="Input">
+<summary><span class="badge input">Input</span>
+<span class="name">Physical slot and resource supply<small>model.Slot</small></span>
+<span class="number">8 fields</span></summary>
+<div class="inside"><div class="src"><span>Staffing &amp; skills · model.py</span><a href="#model-slot">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One discrete eligible start window in the site calendar.</dd><dt>How to link</dt><dd>Map approved calendar intervals and breaks to nonoverlapping slots. Each shift has a consistent roster. Reference people by roster key.</dd>
+<dt>Validate</dt><dd>The current verifier books at the slot start, charges external duties to the slot and counts tools per slot. Stop if real interval semantics cannot be expressed safely.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>start</code><small>int</small></th><td>Inclusive allowed booking start, epoch minutes. Use the instant as the slot key.<small>Search words · calendar interval shift start</small></td></tr>
+<tr><th scope="row"><code>end</code><small>int</small></th><td>Boundary by which work in the slot must finish. Duration must fit inside.<small>Search words · availability end break start</small></td></tr>
+<tr><th scope="row"><code>shift</code><small>int</small></th><td>Relative roster period shared by several slots. This index is separate from the credited shift number.<small>Search words · roster rotation shift code</small></td></tr>
+<tr><th scope="row"><code>allowed</code><small>frozenset[str]</small></th><td>Set of aircraft accessible for this slot after applying station or area calendars.<small>Search words · station access position calendar</small></td></tr>
+<tr><th scope="row"><code>roster</code><small>dict[str, model.Person]</small></th><td>Roster key to Person. Include all members used in the activation denominator, including unavailable people only per approved rule.<small>Search words · staffing attendance crew</small></td></tr>
+<tr><th scope="row"><code>tools</code><small>dict[str, int]</small></th><td>Tool type to usable concurrent unit count. Missing type gives zero units.<small>Search words · equipment capacity inventory</small></td></tr>
+<tr><th scope="row"><code>external</code><small>tuple[tuple[str, str], ...]</small></th><td>Pairs of roster key and aircraft consuming this entire slot, including other programs or pre-gate aircraft.<small>Search words · existing bookings reservation</small></td></tr>
+<tr><th scope="row"><code>last_start</code><small>int | None</small></th><td>Optional inclusive upper limit on the booking start. A slot beyond that limit is unavailable.<small>Search words · last start restriction</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="model-person" data-domain="Staffing &amp; skills" data-layer="Input">
+<summary><span class="badge input">Input</span>
+<span class="name">Mechanic or inspector on shift<small>model.Person</small></span>
+<span class="number">7 fields</span></summary>
+<div class="inside"><div class="src"><span>Staffing &amp; skills · model.py</span><a href="#model-person">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One roster key for a shift. Each roster record represents one person.</dd><dt>How to link</dt><dd>Use a restricted effective-dated employee crosswalk. Resolve team and pool as of that shift. Match BEMSID to authorized assessment and clock history.</dd>
+<dt>Validate</dt><dd>Verify identical person facts within the shift and one-to-one roster identity. Enforce matching team, seat role, shift and certification for every minute.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>pool</code><small>str</small></th><td>Eligible staffing pool or seat role. Activation limits apply separately in each shift and pool.<small>Search words · trade craft skill class</small></td></tr>
+<tr><th scope="row"><code>valid_from</code><small>int</small></th><td>Availability start, inclusive epoch minutes. Resolve approved attendance and leave.<small>Search words · available start attendance</small></td></tr>
+<tr><th scope="row"><code>valid_until</code><small>int</small></th><td>Upper boundary for the entire booked interval. No work can extend past it.<small>Search words · available end shift end</small></td></tr>
+<tr><th scope="row"><code>budget</code><small>int</small></th><td>Maximum duty minutes for the shift including modeled transfers and external work. Do not copy the demo default.<small>Search words · net available labor minutes</small></td></tr>
+<tr><th scope="row"><code>holdings</code><small>tuple[model.Holding, ...]</small></th><td>Individual certificate validity records, including suspension or revocation evidence.<small>Search words · employee licenses skills</small></td></tr>
+<tr><th scope="row"><code>team</code><small>str | None</small></th><td>Assigned team. Must equal the job team. Legacy null-team cases are synthetic only.<small>Search words · work center crew group</small></td></tr>
+<tr><th scope="row"><code>bemsid</code><small>str | None</small></th><td>Stable employee identifier for joining controlled personnel records. Treat as restricted text and preserve leading zeros.<small>Search words · employee id personnel number worker</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="model-holding" data-domain="Staffing &amp; skills" data-layer="Input">
+<summary><span class="badge input">Input</span>
+<span class="name">Certification interval<small>model.Holding</small></span>
+<span class="number">4 fields</span></summary>
+<div class="inside"><div class="src"><span>Staffing &amp; skills · model.py</span><a href="#model-holding">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One person&#x27;s qualification for a named certification during one intact interval.</dd><dt>How to link</dt><dd>Join through Person.holdings. Match the approved certification identity and alternatives in Job.requirements.</dd>
+<dt>Validate</dt><dd>A certificate expiring partway through a task fails. Two adjacent short intervals cannot be stitched across one job by this verifier.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>name</code><small>str</small></th><td>Authorized qualification identifier for an allowed task requirement.<small>Search words · certificate skill authorization code</small></td></tr>
+<tr><th scope="row"><code>start</code><small>int</small></th><td>Physical minute when the entitlement begins.<small>Search words · effective valid from</small></td></tr>
+<tr><th scope="row"><code>end</code><small>int</small></th><td>Last allowed finish boundary. The entire job must be covered.<small>Search words · expiration valid to</small></td></tr>
+<tr><th scope="row"><code>active</code><small>bool</small></th><td>True only for an effective, usable holding. Resolve revocations and suspensions before assembly.<small>Search words · revoked status suspended</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="organization-history" data-domain="Staffing &amp; skills" data-layer="Proposed">
+<summary><span class="badge proposed">Proposed</span>
+<span class="name">Team and position history<small>organization_history</small></span>
+<span class="number">7 fields</span></summary>
+<div class="inside"><div class="src"><span>Staffing &amp; skills · Proposed replacement for fleet_results.organization</span><a href="#organization-history">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One team-to-position assignment over a validity interval within a site.</dd><dt>How to link</dt><dd>Attach at the plan cutoff to Assignment. Store the assignment with the frozen plan so later reorganizations cannot change history.</dd>
+<dt>Validate</dt><dd>Require one resolved team path at the cutoff. Access checks must use current permissions independently of historical reporting attribution.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>site</code><small>string</small></th><td>Site namespace matching the plan.<small>Search words · facility plant</small></td></tr>
+<tr><th scope="row"><code>team</code><small>string</small></th><td>Canonical group on the shift roster and work requirement.<small>Search words · work center crew</small></td></tr>
+<tr><th scope="row"><code>superintendent</code><small>string</small></th><td>Position key for the superintendent hierarchy. Preserve the position across occupant changes.<small>Search words · supervisory position org node</small></td></tr>
+<tr><th scope="row"><code>mbu</code><small>string</small></th><td>Business unit grouping used by management rollups.<small>Search words · business unit reporting segment</small></td></tr>
+<tr><th scope="row"><code>valid_from</code><small>instant</small></th><td>Inclusive start of this organizational relationship.<small>Search words · effective date</small></td></tr>
+<tr><th scope="row"><code>valid_until</code><small>instant?</small></th><td>Exclusive end if superseded. Check that ranges do not overlap.<small>Search words · expiration end date</small></td></tr>
+<tr><th scope="row"><code>recorded_at</code><small>instant</small></th><td>When this hierarchy version was available to the snapshot.<small>Search words · update timestamp</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="experience-clock" data-domain="Staffing &amp; skills" data-layer="Input">
+<summary><span class="badge input">Input</span>
+<span class="name">Labor clock transaction revision<small>experience.Clock</small></span>
+<span class="number">7 fields</span></summary>
+<div class="inside"><div class="src"><span>Staffing &amp; skills · experience.py</span><a href="#experience-clock">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One posted or void version of a labor interval, keyed by transaction and recorded minute.</dd><dt>How to link</dt><dd>Join BEMSID to the mechanic census and SOI to the approved task grain. Choose the latest known revision per transaction.</dd>
+<dt>Validate</dt><dd>Reject changed identity, equal-version conflicts and open intervals. Include only posted completed intervals. A missing coverage census means unknown history.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>transaction</code><small>str</small></th><td>Durable transaction ID through corrections. One live transaction contributes one touch.<small>Search words · labor posting clock punch id</small></td></tr>
+<tr><th scope="row"><code>bemsid</code><small>str</small></th><td>Employee identity, held stable through the transaction revisions.<small>Search words · employee person number</small></td></tr>
+<tr><th scope="row"><code>soi</code><small>str</small></th><td>Exact task identity to which time was charged. Avoid pooling unlike operations under a reused label.<small>Search words · shop order labor operation</small></td></tr>
+<tr><th scope="row"><code>start</code><small>int</small></th><td>Clock-in instant in physical minutes.<small>Search words · labor start punch in</small></td></tr>
+<tr><th scope="row"><code>end</code><small>int</small></th><td>Clock-out instant after start, no later than recording.<small>Search words · labor end punch out</small></td></tr>
+<tr><th scope="row"><code>recorded</code><small>int</small></th><td>First available minute of this version. Exclude revisions recorded after cutoff.<small>Search words · posting correction date time</small></td></tr>
+<tr><th scope="row"><code>status</code><small>str</small></th><td>posted counts once, void removes the transaction from the count.<small>Search words · transaction status reversal</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="mechanic-touches" data-domain="Staffing &amp; skills" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Mechanic × SOI touch history<small>mechanic_touches</small></span>
+<span class="number">5 fields</span></summary>
+<div class="inside"><div class="src"><span>Staffing &amp; skills · experience.py · History.summary</span><a href="#mechanic-touches">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One covered mechanic and task combination at a cutoff. Summary lists positive counts.</dd><dt>How to link</dt><dd>Aggregate Clock after deduplication. Keep the census of covered employees and SOIs to distinguish zero from unknown.</dd>
+<dt>Validate</dt><dd>A corrected transaction counts once. A void counts zero. Neither tenure nor touch count proves proficiency or grants a certification.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>bemsid</code><small>string</small></th><td>Restricted mechanic key.</td></tr>
+<tr><th scope="row"><code>soi</code><small>string</small></th><td>Task identity within the covered history.</td></tr>
+<tr><th scope="row"><code>touches</code><small>integer</small></th><td>Count of distinct live posted labor transactions for this pair.</td></tr>
+<tr><th scope="row"><code>minutes</code><small>integer</small></th><td>Sum of posted elapsed minutes, independent of touch count.</td></tr>
+<tr><th scope="row"><code>last_end</code><small>minute</small></th><td>Most recent clock-out across the retained intervals.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="fleet-crew-approval" data-domain="Staffing &amp; skills" data-layer="Input">
+<summary><span class="badge input">Input</span>
+<span class="name">Approved task experience<small>fleet_crew.Approval</small></span>
+<span class="number">8 fields</span></summary>
+<div class="inside"><div class="src"><span>Staffing &amp; skills · fleet_crew.py</span><a href="#fleet-crew-approval">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One assessment version per BEMSID, task and seat role.</dd><dt>How to link</dt><dd>Join to explicitly approved task or task-family membership. The default is the exact SOI. Use effective then recorded order.</dd>
+<dt>Validate</dt><dd>Unknown or expired evidence leaves proficiency unknown. Hard qualifications and dedicated lead or mentor coverage are evaluated separately.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>bemsid</code><small>str</small></th><td>Employee assessed for the specific task and role.<small>Search words · employee personnel</small></td></tr>
+<tr><th scope="row"><code>task</code><small>str</small></th><td>Exact SOI or approved comparable task family.<small>Search words · task family operation competency</small></td></tr>
+<tr><th scope="row"><code>role</code><small>str</small></th><td>Seat role that the assessment covers.<small>Search words · craft job role</small></td></tr>
+<tr><th scope="row"><code>level</code><small>int</small></th><td>Nonnegative ordered assessment score. Higher reflects more approved experience within this task and role.<small>Search words · proficiency level assessment</small></td></tr>
+<tr><th scope="row"><code>effective</code><small>int</small></th><td>Minute from which this assessment applies. Future versions are ignored.<small>Search words · effective from</small></td></tr>
+<tr><th scope="row"><code>expires</code><small>int</small></th><td>The appointment must finish by this instant.<small>Search words · expiration valid to</small></td></tr>
+<tr><th scope="row"><code>recorded</code><small>int</small></th><td>Minute this assessment version became visible.<small>Search words · posted recorded date</small></td></tr>
+<tr><th scope="row"><code>approved</code><small>bool</small></th><td>False withdraws the endorsement for that version. Do not fall back to an older approval.<small>Search words · approval revoked status</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="fleet-crew-crewpolicy" data-domain="Staffing &amp; skills" data-layer="Policy">
+<summary><span class="badge policy">Policy</span>
+<span class="name">Schedule-preserving assignment policy<small>fleet_crew.CrewPolicy</small></span>
+<span class="number">3 fields</span></summary>
+<div class="inside"><div class="src"><span>Staffing &amp; skills · fleet_crew.py</span><a href="#fleet-crew-crewpolicy">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One versioned preference policy for the run.</dd><dt>How to link</dt><dd>Apply to eligible seats after obtaining a verified economic plan. Keep protected names, times, downstream bookings and cost unchanged.</dd>
+<dt>Validate</dt><dd>Confirm threshold and task families with owners. Compare verified fleet results before and after reassignment. Record reasons when no safe change exists.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>training_minutes</code><small>int</small></th><td>Minimum verified delay margin for a development opportunity. Fleet replay uses 150 minutes. Smaller known margins prefer more experience.</td></tr>
+<tr><th scope="row"><code>roles</code><small>frozenset[str]</small></th><td>Set of seat roles eligible for preference. Dedicated lead and mentor seats are excluded.</td></tr>
+<tr><th scope="row"><code>enabled</code><small>bool</small></th><td>Preference switch. Disabling preferences leaves all hard rules in force.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="experience-touchpolicy" data-domain="Staffing &amp; skills" data-layer="Policy">
+<summary><span class="badge policy">Policy</span>
+<span class="name">Legacy exposure demonstration<small>experience.TouchPolicy</small></span>
+<span class="number">2 fields</span></summary>
+<div class="inside"><div class="src"><span>Staffing &amp; skills · experience.py</span><a href="#experience-touchpolicy">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One policy for the separate small touch-history demonstration.</dd><dt>How to link</dt><dd>Consumed by experience.History in the local demonstration. The economic fleet uses CrewPolicy and task approvals.</dd>
+<dt>Validate</dt><dd>Do not silently promote this older demonstration to the qualification or proficiency policy.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>critical_minutes</code><small>int</small></th><td>Earlier configurable free-slack threshold. Its example value of 90 minutes does not set the fleet policy.</td></tr>
+<tr><th scope="row"><code>pools</code><small>frozenset[str]</small></th><td>Named demonstration pools that can use the exposure preference.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="fleet-slack-margin" data-domain="Staffing &amp; skills" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Verified opportunity to delay<small>fleet_slack.Margin</small></span>
+<span class="number">2 fields</span></summary>
+<div class="inside"><div class="src"><span>Staffing &amp; skills · fleet_slack.py</span><a href="#fleet-slack-margin">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One tested booking at the proposed schedule.</dd><dt>How to link</dt><dd>Join to Booking and its fixed neighbors, shared resources and aircraft finish.</dd>
+<dt>Validate</dt><dd>Only a verified feasible delay counts as training slack. Missing proof never creates an opportunity.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>minutes</code><small>int | None</small></th><td>Proven feasible delay in minutes under the modeled finish and fixed other work. Null means unknown.</td></tr>
+<tr><th scope="row"><code>witness</code><small>model.Booking | None</small></th><td>Alternative booking that demonstrates the delay when available. It never moves the frozen assignment.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="etrac-operation" data-domain="Supply &amp; holds" data-layer="Input">
+<summary><span class="badge input">Input</span>
+<span class="name">Part impact locator<small>etrac.Operation</small></span>
+<span class="number">2 fields</span></summary>
+<div class="inside"><div class="src"><span>Supply &amp; holds · etrac.py</span><a href="#etrac-operation">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One operation lookup entry for a line and SOI pair.</dd><dt>How to link</dt><dd>Match exactly to ETRAC line_number and soi. The existing index expects its key to equal soi and the locator to be unique.</dd>
+<dt>Validate</dt><dd>Duplicate SOIs across lines require a tested adapter to namespace IDs on both sides and preserve original display values. Reject unresolved duplicates.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>line_number</code><small>str</small></th><td>Line identifier as source text. Preserve significant zero padding.<small>Search words · aircraft unit line number</small></td></tr>
+<tr><th scope="row"><code>soi</code><small>str</small></th><td>Shop order identifier for the affected job task at this line.<small>Search words · operation task shop order</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="etrac-impact" data-domain="Supply &amp; holds" data-layer="Input">
+<summary><span class="badge input">Input</span>
+<span class="name">ETRAC part impact history<small>etrac_impact</small></span>
+<span class="number">11 fields</span></summary>
+<div class="inside"><div class="src"><span>Supply &amp; holds · forward_supply.py · arrivals / etrac.py · materialize</span><a href="#etrac-impact">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One revision of one part impact on one line and SOI. A job may have several impacts.</dd><dt>How to link</dt><dd>Resolve the operation using both line_number and soi. Join by etrac_id through revisions, keeping impact identity separate from part identity.</dd>
+<dt>Validate</dt><dd>Use only effective and recorded facts known by cutoff. A future estimate can drive the forecast. Only actual arrival or explicit removal clears the physical gate.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>etrac_id</code><small>string</small></th><td>Stable unique impact identity. If a native case has several impacted jobs, obtain a durable per-impact key.<small>Search words · shortage exception ticket id</small></td></tr>
+<tr><th scope="row"><code>part_number</code><small>string</small></th><td>Impacted part identifier, separate from its summary label.<small>Search words · material part item number</small></td></tr>
+<tr><th scope="row"><code>part_name</code><small>string?</small></th><td>Human-readable description. The forward reader falls back to the part number.<small>Search words · item description nomenclature</small></td></tr>
+<tr><th scope="row"><code>line_number</code><small>string</small></th><td>Impacted aircraft line, including leading zeros.<small>Search words · aircraft production line</small></td></tr>
+<tr><th scope="row"><code>soi</code><small>string</small></th><td>Impacted job task. Require an unambiguous match with its line.<small>Search words · shop order operation task</small></td></tr>
+<tr><th scope="row"><code>status</code><small>enum?</small></th><td>open, reopened, removed or received. Optional in the forward reader. A received label requires an actual date.<small>Search words · shortage status cancellation</small></td></tr>
+<tr><th scope="row"><code>recorded_at</code><small>instant</small></th><td>When this revision became available to the planner.<small>Search words · posted update timestamp</small></td></tr>
+<tr><th scope="row"><code>effective_at</code><small>instant</small></th><td>When the impact change takes effect. The estimate itself can be later.<small>Search words · effectivity change timestamp</small></td></tr>
+<tr><th scope="row"><code>need_at</code><small>instant?</small></th><td>Requirement or need-by date for triage. Does not prove availability.<small>Search words · material required date</small></td></tr>
+<tr><th scope="row"><code>ecd</code><small>date or instant?</small></th><td>Current estimated part arrival. Preserve source precision, original value and revisions.<small>Search words · estimated completion delivery promise due</small></td></tr>
+<tr><th scope="row"><code>actual_arrival</code><small>date or instant?</small></th><td>Only populated when the part is in hand. Reject an actual later than its recording or cutoff. No separate receipt transaction.<small>Search words · actual arrival in hand date</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="forward-supply-arrivalpolicy" data-domain="Supply &amp; holds" data-layer="Policy">
+<summary><span class="badge policy">Policy</span>
+<span class="name">ECD interpretation<small>forward_supply.ArrivalPolicy</small></span>
+<span class="number">2 fields</span></summary>
+<div class="inside"><div class="src"><span>Supply &amp; holds · forward_supply.py</span><a href="#forward-supply-arrivalpolicy">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One versioned site forecast policy.</dd><dt>How to link</dt><dd>Use with forward_supply.estimate and the physical cutoff zone. Keep the three-week planning cap and the original source date.</dd>
+<dt>Validate</dt><dd>Test past, missing, date-only, offset-bearing and daylight-saving cases. A capped date never supplies in-hand evidence.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>date_minute</code><small>int</small></th><td>Local minute of day used for a date-only ECD. Midnight is the demonstration assumption.</td></tr>
+<tr><th scope="row"><code>overdue_minutes</code><small>int | None</small></th><td>Delay from cutoff for an overdue estimate. Zero provisionally uses cutoff, None withholds the projection. Neither authorizes dispatch.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="forward-supply-arrival" data-domain="Supply &amp; holds" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Part date used in planning<small>forward_supply.Arrival</small></span>
+<span class="number">12 fields</span></summary>
+<div class="inside"><div class="src"><span>Supply &amp; holds · forward_supply.py</span><a href="#forward-supply-arrival">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One latest known ETRAC impact per cutoff.</dd><dt>How to link</dt><dd>Join impact to etrac_id, then line and soi to the operation. All active impacts must be respected.</dd>
+<dt>Validate</dt><dd>A missing estimate blocks projection for the unresolved gate. Recompute the cap at each cutoff. Keep used separate from actual_arrival.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>impact</code><small>str</small></th><td>Stable impact token used in material checks.</td></tr>
+<tr><th scope="row"><code>part</code><small>str</small></th><td>Impacted part number.</td></tr>
+<tr><th scope="row"><code>line</code><small>str</small></th><td>Line identifier copied from the source locator.</td></tr>
+<tr><th scope="row"><code>soi</code><small>str</small></th><td>Exact normalized impacted operation.</td></tr>
+<tr><th scope="row"><code>ecd</code><small>str | None</small></th><td>Original supplier estimate retained for display, even if capped.</td></tr>
+<tr><th scope="row"><code>actual_arrival</code><small>str | None</small></th><td>Known in-hand date. Null while still outstanding.</td></tr>
+<tr><th scope="row"><code>source_state</code><small>str</small></th><td>Normalized open, reopened, received or removed status.</td></tr>
+<tr><th scope="row"><code>recorded_at</code><small>str</small></th><td>Timestamp when the selected version became known.</td></tr>
+<tr><th scope="row"><code>effective_at</code><small>str</small></th><td>Timestamp when the selected impact change took effect.</td></tr>
+<tr><th scope="row"><code>used</code><small>int | None</small></th><td>Earliest forecast minute for this restriction. At most cutoff plus 21 site calendar days, with the same wall-clock time.</td></tr>
+<tr><th scope="row"><code>capped</code><small>bool</small></th><td>True when the estimate used for scheduling was shortened to the three-week limit.</td></tr>
+<tr><th scope="row"><code>overdue</code><small>bool</small></th><td>True when the source estimate was already past under the approved date-precision rule.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="forward-supply-release" data-domain="Supply &amp; holds" data-layer="Input">
+<summary><span class="badge input">Input</span>
+<span class="name">Expected release of a named hold<small>forward_supply.Release</small></span>
+<span class="number">4 fields</span></summary>
+<div class="inside"><div class="src"><span>Supply &amp; holds · forward_supply.py</span><a href="#forward-supply-release">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One version of an estimate per aircraft and active stop token.</dd><dt>How to link</dt><dd>Match hold exactly to Result.active_constraints. Use the newest version known by the cutoff.</dd>
+<dt>Validate</dt><dd>Only a true removal event clears the physical stop. An unrelated estimate cannot clear another hold. The ECD cap is specific to parts.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>aircraft</code><small>str</small></th><td>Canonical owner of the hold.<small>Search words · airframe unit airplane</small></td></tr>
+<tr><th scope="row"><code>hold</code><small>str</small></th><td>Exact name or durable token of the active aircraft stop.<small>Search words · quality hold review suspension</small></td></tr>
+<tr><th scope="row"><code>recorded</code><small>int</small></th><td>Physical minute the estimate was recorded.<small>Search words · recorded revision date</small></td></tr>
+<tr><th scope="row"><code>estimated</code><small>int | None</small></th><td>Expected release minute. Null leaves the stop undated.<small>Search words · approval expected release forecast</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="forward-projection-projection" data-domain="Supply &amp; holds" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Physical and expected inputs<small>forward_projection.Projection</small></span>
+<span class="number">5 fields</span></summary>
+<div class="inside"><div class="src"><span>Supply &amp; holds · forward_projection.py</span><a href="#forward-projection-projection">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One paired view of the same fleet snapshot.</dd><dt>How to link</dt><dd>Project only dated restrictions. Propagate unresolved dependencies and required pairs through the verified schedule.</dd>
+<dt>Validate</dt><dd>Independently recheck every conditional job and all firm bookings. Reconcile changes in eligibility back to the original physical case.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>physical</code><small>model.Case</small></th><td>Original Case with only confirmed clearances for actual work.</td></tr>
+<tr><th scope="row"><code>expected</code><small>model.Case</small></th><td>Forecast Case with modeled earliest starts for dated gates and projected availability.</td></tr>
+<tr><th scope="row"><code>parts</code><small>tuple[forward_supply.Arrival, ...]</small></th><td>Selected Arrival rows explaining every original and modeled date.</td></tr>
+<tr><th scope="row"><code>holds</code><small>tuple[forward_supply.Release, ...]</small></th><td>Selected aircraft hold estimates. They never grant clearance.</td></tr>
+<tr><th scope="row"><code>policy</code><small>forward_supply.ArrivalPolicy</small></th><td>Version of the date rules used to interpret these estimates.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="forward-projection-checked" data-domain="Supply &amp; holds" data-layer="Output">
+<summary><span class="badge output">Output</span>
+<span class="name">Verified conditional forecast<small>forward_projection.Checked</small></span>
+<span class="number">4 fields</span></summary>
+<div class="inside"><div class="src"><span>Supply &amp; holds · forward_projection.py</span><a href="#forward-projection-checked">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One reconciled result at a cutoff.</dd><dt>How to link</dt><dd>Link by cutoff and immutable input fingerprint to the published plan. Use firm for freezing the next shift.</dd>
+<dt>Validate</dt><dd>Require independent forward_verify.audit_projection. A forecast finishing all aircraft may still lack a complete economic price.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>projection</code><small>forward_projection.Projection</small></th><td>Source physical and conditional cases.</td></tr>
+<tr><th scope="row"><code>forecast</code><small>model.Plan</small></th><td>Through-completion plan, including work gated on estimates.</td></tr>
+<tr><th scope="row"><code>firm</code><small>model.Plan</small></th><td>Physical subset excluding uncertain work. Use only its accepted next-shift assignments for dispatch.</td></tr>
+<tr><th scope="row"><code>conditional</code><small>frozenset[str]</small></th><td>Keys blocked in the firm subset that were schedulable in the forecast, including affected successors.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="inspection-events-link" data-domain="Customer inspection" data-layer="Input">
+<summary><span class="badge input">Input</span>
+<span class="name">Customer inspection identity<small>inspection_events.Link</small></span>
+<span class="number">3 fields</span></summary>
+<div class="inside"><div class="src"><span>Customer inspection · inspection_events.py</span><a href="#inspection-events-link">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One exact baseline locator.</dd><dt>How to link</dt><dd>Resolve all three fields to a single normalized baseline operation. Keep the customer inspection registry private.</dd>
+<dt>Validate</dt><dd>A matching display SOI on another line cannot receive the tag.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>aircraft</code><small>str</small></th><td>Aircraft owning the baseline.<small>Search words · aircraft serial</small></td></tr>
+<tr><th scope="row"><code>line_number</code><small>str</small></th><td>Exact aircraft line as text.<small>Search words · line number unit</small></td></tr>
+<tr><th scope="row"><code>soi</code><small>str</small></th><td>Baseline shop order identifier, which can repeat on another line.<small>Search words · parent operation inspection task</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="inspection-events-inspection" data-domain="Customer inspection" data-layer="Input">
+<summary><span class="badge input">Input</span>
+<span class="name">Baseline inspection requirement<small>inspection_events.Inspection</small></span>
+<span class="number">6 fields</span></summary>
+<div class="inside"><div class="src"><span>Customer inspection · inspection_events.py</span><a href="#inspection-events-inspection">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One designated baseline instance and its approved demand templates.</dd><dt>How to link</dt><dd>Join link to Link and key to Job. Load the effective set of designated baselines from an owner-approved private reference.</dd>
+<dt>Validate</dt><dd>Exercise nine synthetic designations with about thirty expected tags each. Do not issue a placeholder as a real rework SOI.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>link</code><small>inspection_events.Link</small></th><td>Exact aircraft, line and baseline SOI identity.<small>Search words · baseline locator</small></td></tr>
+<tr><th scope="row"><code>key</code><small>str</small></th><td>Unique planning key for the baseline instance.<small>Search words · inspection operation key</small></td></tr>
+<tr><th scope="row"><code>expected</code><small>int</small></th><td>Nonnegative anticipated tag count. Thirty in the example. A reserve, never a maximum.<small>Search words · expected findings historical frequency</small></td></tr>
+<tr><th scope="row"><code>opening</code><small>model.Job</small></th><td>Job template for the initial inspection appointment, including duration and qualifications.<small>Search words · inspection opening labor</small></td></tr>
+<tr><th scope="row"><code>estimate</code><small>model.Job</small></th><td>Rework Job template per unissued anticipated finding. Forecast only.<small>Search words · estimated rework hours</small></td></tr>
+<tr><th scope="row"><code>validation</code><small>model.Job</small></th><td>Job template for revalidation before final baseline closure.<small>Search words · recheck customer witness</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="inspection-events-fact" data-domain="Customer inspection" data-layer="Input">
+<summary><span class="badge input">Input</span>
+<span class="name">Inspection event ledger<small>inspection_events.Fact</small></span>
+<span class="number">8 fields</span></summary>
+<div class="inside"><div class="src"><span>Customer inspection · inspection_events.py</span><a href="#inspection-events-fact">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One recorded revision of one inspection event.</dd><dt>How to link</dt><dd>Join link to the baseline, tag to its unique normalized rework job when applicable, and event_id through corrections.</dd>
+<dt>Validate</dt><dd>Require an explicit inspection_complete or writeup_complete event. No inferred closure from quiet time, an estimate or a particular tag count.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>event_id</code><small>str</small></th><td>Persistent event identity for revisions or retraction.<small>Search words · inspection history transaction</small></td></tr>
+<tr><th scope="row"><code>link</code><small>inspection_events.Link</small></th><td>Aircraft, line and baseline SOI to which the event belongs.<small>Search words · parent inspection reference</small></td></tr>
+<tr><th scope="row"><code>kind</code><small>str</small></th><td>started, issued, revised, resolved, cancelled, reopened, inspection_complete, writeup_complete, writeup_reopened, validation_passed, validation_failed, baseline_completed or retracted.<small>Search words · event action disposition status</small></td></tr>
+<tr><th scope="row"><code>at</code><small>int</small></th><td>When the event physically took effect, epoch minutes.<small>Search words · inspection effective timestamp</small></td></tr>
+<tr><th scope="row"><code>recorded</code><small>int</small></th><td>When this revision became known. Enforce both clocks at replay.<small>Search words · entry update posted timestamp</small></td></tr>
+<tr><th scope="row"><code>sequence</code><small>int</small></th><td>Deterministic tie ordering of visible events.<small>Search words · event order sequence</small></td></tr>
+<tr><th scope="row"><code>tag</code><small>str | None</small></th><td>Unique actual CI rework job key for tag events only.<small>Search words · finding discrepancy repair ticket</small></td></tr>
+<tr><th scope="row"><code>work</code><small>model.Job | None</small></th><td>Complete Job on issue or revision, including resource and predecessor requirements.<small>Search words · corrective task detail</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="inspection-events-tag" data-domain="Customer inspection" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Actual CI rework<small>inspection_events.Tag</small></span>
+<span class="number">6 fields</span></summary>
+<div class="inside"><div class="src"><span>Customer inspection · inspection_events.py</span><a href="#inspection-events-tag">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One distinct finding after replay at cutoff.</dd><dt>How to link</dt><dd>Link tag key to the baseline balance and the actual rework job.</dd>
+<dt>Validate</dt><dd>A resolved or cancelled finding still consumes one expected finding. A reopened finding blocks validation again.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>key</code><small>str</small></th><td>Normalized rework identity.</td></tr>
+<tr><th scope="row"><code>work</code><small>model.Job</small></th><td>Latest complete job facts for the actual finding.</td></tr>
+<tr><th scope="row"><code>issued</code><small>int</small></th><td>First issue minute for this finding.</td></tr>
+<tr><th scope="row"><code>state</code><small>str</small></th><td>open, resolved or cancelled at cutoff.</td></tr>
+<tr><th scope="row"><code>ended</code><small>int | None</small></th><td>Effective end of a resolution or cancellation. Cleared by reopening.</td></tr>
+<tr><th scope="row"><code>recorded</code><small>int | None</small></th><td>Recording minute for that ending decision, when present.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="inspection-events-balance" data-domain="Customer inspection" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Baseline inspection state<small>inspection_events.Balance</small></span>
+<span class="number">8 fields</span></summary>
+<div class="inside"><div class="src"><span>Customer inspection · inspection_events.py</span><a href="#inspection-events-balance">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One reconstructed baseline at cutoff.</dd><dt>How to link</dt><dd>Combine the inspection specification with visible event versions and the current set of tags.</dd>
+<dt>Validate</dt><dd>Before write-up closes, remaining is max(0, expected minus distinct findings) on the initial pass. A failed validation does not create another full reserve.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>spec</code><small>inspection_events.Inspection</small></th><td>Approved baseline and demand templates.</td></tr>
+<tr><th scope="row"><code>started</code><small>int | None</small></th><td>Actual opening minute. A plan to start is insufficient evidence.</td></tr>
+<tr><th scope="row"><code>writeup</code><small>int | None</small></th><td>Explicit accepted completion of the write-up. Reopening or failed validation may clear this.</td></tr>
+<tr><th scope="row"><code>validated</code><small>int | None</small></th><td>Most recent still-valid pass minute, after write-up and all findings are addressed.</td></tr>
+<tr><th scope="row"><code>closed</code><small>int | None</small></th><td>Physical baseline completion after successful validation.</td></tr>
+<tr><th scope="row"><code>closed_recorded</code><small>int | None</small></th><td>When the baseline completion became known for accounting.</td></tr>
+<tr><th scope="row"><code>failed</code><small>int</small></th><td>Count of failed validations.</td></tr>
+<tr><th scope="row"><code>tags</code><small>tuple[inspection_events.Tag, ...]</small></th><td>All distinct actual findings and their reconstructed state, including ended ones.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="inspections-activity" data-domain="Customer inspection" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Compiled inspection duty<small>inspections.Activity</small></span>
+<span class="number">2 fields</span></summary>
+<div class="inside"><div class="src"><span>Customer inspection · inspections.py</span><a href="#inspections-activity">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One generated activity key attached to a baseline.</dd><dt>How to link</dt><dd>Resolve to the parent SOI so appointment IDs cannot be mistaken for new jobs.</dd>
+<dt>Validate</dt><dd>Only eligible real duties can appear as appointments. The estimated portion stays in the outlook.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>baseline</code><small>str</small></th><td>Unique baseline operation key.</td></tr>
+<tr><th scope="row"><code>phase</code><small>str</small></th><td>Inspection duty phase distinguishing opening, forecast allowance and validation.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="inspections-inspectiongraph" data-domain="Customer inspection" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Compiled inspection network<small>inspections.InspectionGraph</small></span>
+<span class="number">6 fields</span></summary>
+<div class="inside"><div class="src"><span>Customer inspection · inspections.py</span><a href="#inspections-inspectiongraph">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One resource-constrained inspection graph per cutoff.</dd><dt>How to link</dt><dd>Join revision to Plan and Frozen. Retain original job facts for independent verification.</dd>
+<dt>Validate</dt><dd>Never dispatch estimated SOIs. Do not close the baseline until the verified validation and completion sequence permits it.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>revision</code><small>str</small></th><td>Digest binding the cutoff, specifications and visible facts.</td></tr>
+<tr><th scope="row"><code>balances</code><small>dict[str, inspection_events.Balance]</small></th><td>Reconstructed inspection state by baseline.</td></tr>
+<tr><th scope="row"><code>activities</code><small>dict[str, inspections.Activity]</small></th><td>Generated duty keys mapped back to baseline and phase.</td></tr>
+<tr><th scope="row"><code>estimates</code><small>frozenset[str]</small></th><td>Keys representing forecast-only unissued findings.</td></tr>
+<tr><th scope="row"><code>deferred</code><small>frozenset[str]</small></th><td>Operations withheld from real dispatch pending inspection evidence.</td></tr>
+<tr><th scope="row"><code>originals</code><small>dict[str, model.Job]</small></th><td>Unexpanded baseline job facts used to audit the translated graph.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="model-penaltyclock" data-domain="Fleet economics" data-layer="Policy">
+<summary><span class="badge policy">Policy</span>
+<span class="name">Penalty start clock<small>model.PenaltyClock</small></span>
+<span class="number">4 fields</span></summary>
+<div class="inside"><div class="src"><span>Fleet economics · model.py</span><a href="#model-penaltyclock">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One clock definition per applicable aircraft term.</dd><dt>How to link</dt><dd>Join through Rule.clock to the aircraft goal history. Store policy version and approval outside the public app.</dd>
+<dt>Validate</dt><dd>The code can fall back to the current date if no original was supplied. A migration must prove the initial history or use unconfirmed. Reject ambiguous or missing local minutes.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>basis</code><small>str</small></th><td>original_744, current_744, fixed or unconfirmed. The default keeps the original scheduled date.<small>Search words · contract baseline original commitment</small></td></tr>
+<tr><th scope="row"><code>day_offset</code><small>int</small></th><td>Signed site calendar days from the chosen date. The example default is one day.<small>Search words · grace period days</small></td></tr>
+<tr><th scope="row"><code>minute_of_day</code><small>int</small></th><td>Local minute after midnight on that calendar day. Convert to a physical instant once.<small>Search words · penalty start time</small></td></tr>
+<tr><th scope="row"><code>anchor</code><small>datetime.date | None</small></th><td>Explicit site date for a fixed clock. A missing required anchor withholds a price.<small>Search words · fixed contractual date</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="model-rule" data-domain="Fleet economics" data-layer="Policy">
+<summary><span class="badge policy">Policy</span>
+<span class="name">Aircraft penalty terms<small>model.Rule</small></span>
+<span class="number">4 fields</span></summary>
+<div class="inside"><div class="src"><span>Fleet economics · model.py</span><a href="#model-rule">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One active rule per aircraft with ordered marginal price tiers.</dd><dt>How to link</dt><dd>Use Case.rules keyed by aircraft. Require a controlled version for each curve, unit, clock and stop milestone.</dd>
+<dt>Validate</dt><dd>Check threshold ordering and rate units. Independently integrate elapsed minutes in each tier. Compare plans only with identical economic scope and pricing coverage.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>curve</code><small>tuple[tuple[int, int], ...]</small></th><td>Pairs of lateness offset in minutes and synthetic marginal units per elapsed minute. The first offset is zero. Rates may change between tiers.<small>Search words · penalty damages escalation rate schedule</small></td></tr>
+<tr><th scope="row"><code>milestone</code><small>str</small></th><td>release uses the last required finish. handoff adds the configured lag. Confirm the actual contractual stop condition.<small>Search words · delivery handover completion</small></td></tr>
+<tr><th scope="row"><code>lag</code><small>int</small></th><td>Additional elapsed minutes to the handoff milestone.<small>Search words · acceptance handover delay</small></td></tr>
+<tr><th scope="row"><code>clock</code><small>model.PenaltyClock</small></th><td>Versioned rule selecting the date and site time at which lateness begins.<small>Search words · economic baseline</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="model-plan" data-domain="Fleet economics" data-layer="Output">
+<summary><span class="badge output">Output</span>
+<span class="name">Verified plan or forecast<small>model.Plan</small></span>
+<span class="number">6 fields</span></summary>
+<div class="inside"><div class="src"><span>Fleet economics · model.py</span><a href="#model-plan">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One candidate at one cutoff. Treat as accepted only after verification and publication.</dd><dt>How to link</dt><dd>Match every eligible job to either work or blocked. Join finish and penalties by aircraft, preserving nulls.</dd>
+<dt>Validate</dt><dd>The total is unknown if any cost is unknown. Always report the priced set, blocked reasons and finish coverage alongside any known subtotal.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>work</code><small>list[model.Booking]</small></th><td>List of Booking records with proposed start and crew.</td></tr>
+<tr><th scope="row"><code>blocked</code><small>dict[str, str]</small></th><td>Unassigned job key to explicit blocking reason.</td></tr>
+<tr><th scope="row"><code>finish</code><small>dict[str, int | None]</small></th><td>Aircraft to forecast milestone minute. Null if required work has no known completion.</td></tr>
+<tr><th scope="row"><code>penalties</code><small>dict[str, int | None]</small></th><td>Aircraft to modeled cost. Null for unknown finish, missing terms or an unresolvable clock.</td></tr>
+<tr><th scope="row"><code>crew_choices</code><small>dict</small></th><td>Assignment rationale, including preference exceptions and evidence where available.</td></tr>
+<tr><th scope="row"><code>inspection_revision</code><small>str | None</small></th><td>Inspection graph version binding this result to the snapshot.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="shift-cycle-completion" data-domain="Shift operations" data-layer="Input">
+<summary><span class="badge input">Input</span>
+<span class="name">Actual completion evidence<small>shift_cycle.Completion</small></span>
+<span class="number">4 fields</span></summary>
+<div class="inside"><div class="src"><span>Shift operations · shift_cycle.py</span><a href="#shift-cycle-completion">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One accepted completion per closed operation in the snapshot.</dd><dt>How to link</dt><dd>Match both job and aircraft against the original assignment. Map source timestamps to physical minutes under a signed-off precision policy.</dd>
+<dt>Validate</dt><dd>Require finished ≤ observed ≤ closing cutoff. An unmapped aircraft can supply an external timing anchor only. A missing row cannot earn completion.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>job</code><small>str</small></th><td>Normalized operation key, stable through assignment and completion.<small>Search words · shop order task completion</small></td></tr>
+<tr><th scope="row"><code>aircraft</code><small>str | None</small></th><td>Owning aircraft. Null for an external time anchor without a proven mapping.<small>Search words · unit serial</small></td></tr>
+<tr><th scope="row"><code>finished</code><small>int</small></th><td>Physical completion instant, independent of data entry time.<small>Search words · actual finish close date</small></td></tr>
+<tr><th scope="row"><code>observed</code><small>int</small></th><td>When the completion was available to the snapshot.<small>Search words · posted update timestamp</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="shift-cycle-cut" data-domain="Shift operations" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Open and completed census<small>shift_cycle.Cut</small></span>
+<span class="number">3 fields</span></summary>
+<div class="inside"><div class="src"><span>Shift operations · shift_cycle.py</span><a href="#shift-cycle-cut">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One versioned source snapshot at a physical cutoff.</dd><dt>How to link</dt><dd>Hash at, open_work and done together. Join adjacent cuts to close a frozen shift.</dd>
+<dt>Validate</dt><dd>A key cannot be simultaneously open and done. Detect duplicates and late reports explicitly.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>at</code><small>int</small></th><td>Physical cutoff minute. Use the actual site instant for eligibility.</td></tr>
+<tr><th scope="row"><code>open_work</code><small>tuple[tuple[str, str], ...]</small></th><td>Pairs of normalized job key and owning aircraft still open at cutoff.</td></tr>
+<tr><th scope="row"><code>done</code><small>tuple[shift_cycle.Completion, ...]</small></th><td>Explicit observed Completion records, including mapped external facts where needed.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="shift-cycle-assignment" data-domain="Shift operations" data-layer="Output">
+<summary><span class="badge output">Output</span>
+<span class="name">Frozen dispatch line<small>shift_cycle.Assignment</small></span>
+<span class="number">12 fields</span></summary>
+<div class="inside"><div class="src"><span>Shift operations · shift_cycle.py</span><a href="#shift-cycle-assignment">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One firm operation per assigned job in the accepted shift.</dd><dt>How to link</dt><dd>Join through the frozen plan ID and job. Keep crew, organization, time and original display identifiers as accepted.</dd>
+<dt>Validate</dt><dd>Do not rewrite history from a new roster. Effort equals elapsed duration multiplied by crew size. Preserve the exact protected flag.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>job</code><small>str</small></th><td>Internal job key for assignment and closure matching.</td></tr>
+<tr><th scope="row"><code>aircraft</code><small>str</small></th><td>Aircraft receiving the work.</td></tr>
+<tr><th scope="row"><code>team</code><small>str</small></th><td>Team accountable at opening.</td></tr>
+<tr><th scope="row"><code>crew</code><small>tuple[str, ...]</small></th><td>Roster keys assigned in role order.</td></tr>
+<tr><th scope="row"><code>start</code><small>int</small></th><td>Physical planned start minute.</td></tr>
+<tr><th scope="row"><code>end</code><small>int</small></th><td>Physical planned finish minute, inside the frozen interval.</td></tr>
+<tr><th scope="row"><code>protected</code><small>bool</small></th><td>True when the exact booking is locked.</td></tr>
+<tr><th scope="row"><code>line_number</code><small>str | None</small></th><td>Source line locator as text when supplied.</td></tr>
+<tr><th scope="row"><code>bemsids</code><small>tuple[str, ...]</small></th><td>Authorized employee keys aligned with crew order. Restrict and mask by audience.</td></tr>
+<tr><th scope="row"><code>superintendent</code><small>str | None</small></th><td>Superintendent position accountable at the snapshot.</td></tr>
+<tr><th scope="row"><code>mbu</code><small>str | None</small></th><td>Management business unit for the frozen reporting hierarchy.</td></tr>
+<tr><th scope="row"><code>source_soi</code><small>str | None</small></th><td>Original task label if distinct from the internal key. Defaults to job on display.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="shift-cycle-appointment" data-domain="Shift operations" data-layer="Output">
+<summary><span class="badge output">Output</span>
+<span class="name">Real inspection appointment<small>shift_cycle.Appointment</small></span>
+<span class="number">3 fields</span></summary>
+<div class="inside"><div class="src"><span>Shift operations · shift_cycle.py</span><a href="#shift-cycle-appointment">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One unscored inspection duty on a real baseline.</dd><dt>How to link</dt><dd>Attach the assignment to the existing SOI and phase. Include appointments in board row counts.</dd>
+<dt>Validate</dt><dd>Keep separate from scored baseline completion and from unissued forecast estimates.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>phase</code><small>str</small></th><td>Opening or validation phase for this duty.</td></tr>
+<tr><th scope="row"><code>soi</code><small>str</small></th><td>Baseline identifier shown to the inspection team.</td></tr>
+<tr><th scope="row"><code>assignment</code><small>shift_cycle.Assignment</small></th><td>Firm crew, time and organization for the duty.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="shift-cycle-frozen" data-domain="Shift operations" data-layer="Output">
+<summary><span class="badge output">Output</span>
+<span class="name">Immutable next-shift baseline<small>shift_cycle.Frozen</small></span>
+<span class="number">7 fields</span></summary>
+<div class="inside"><div class="src"><span>Shift operations · shift_cycle.py</span><a href="#shift-cycle-frozen">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One accepted shift plan, identified by the fingerprint of its canonical payload.</dd><dt>How to link</dt><dd>Store the plan separately from the forecast. Join subsequent observations by plan ID and job. Use the next physical cut to evaluate this plan.</dd>
+<dt>Validate</dt><dd>Reject replacement at a frozen cutoff, duplicate assignments and assignments outside the interval. Do not infer credit from a disappearing job.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>source</code><small>shift_cycle.Cut</small></th><td>Opening Cut and its census.</td></tr>
+<tr><th scope="row"><code>until</code><small>int</small></th><td>Required closing cutoff. Comparison uses the interval after opening through and including closing.</td></tr>
+<tr><th scope="row"><code>assignments</code><small>tuple[shift_cycle.Assignment, ...]</small></th><td>Ordered accepted assignments scored for performance.</td></tr>
+<tr><th scope="row"><code>materials</code><small>str</small></th><td>Fingerprint of the material facts used when freezing this shift.</td></tr>
+<tr><th scope="row"><code>labor</code><small>str | None</small></th><td>Optional reference to the labor evidence version.</td></tr>
+<tr><th scope="row"><code>inspection_revision</code><small>str | None</small></th><td>Inspection graph version at publication.</td></tr>
+<tr><th scope="row"><code>appointments</code><small>tuple[shift_cycle.Appointment, ...]</small></th><td>Real customer inspection duties held outside the scored assignment list.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="performance-ledger" data-domain="Shift operations" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Performance score components<small>performance_ledger</small></span>
+<span class="number">13 fields</span></summary>
+<div class="inside"><div class="src"><span>Shift operations · shift_cycle.py · compare / grade</span><a href="#performance-ledger">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One frozen team at one closed shift, rolled up by pooling minutes.</dd><dt>How to link</dt><dd>Join the opening assignments to closing Completion records. Use the frozen team, superintendent position and MBU for rollups.</dd>
+<dt>Validate</dt><dd>Unresolved evidence withholds the score. The example has zero E, X and S without approved adjustments. Never average displayed team scores.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>team</code><small>string</small></th><td>Responsible team at the opening cutoff.</td></tr>
+<tr><th scope="row"><code>superintendent</code><small>string</small></th><td>Superintendent position at opening.</td></tr>
+<tr><th scope="row"><code>mbu</code><small>string</small></th><td>Opening business unit.</td></tr>
+<tr><th scope="row"><code>at</code><small>instant</small></th><td>Opening site instant for deriving the shift and credited day.</td></tr>
+<tr><th scope="row"><code>B</code><small>integer</small></th><td>Frozen planned obligation in standard person-minutes.</td></tr>
+<tr><th scope="row"><code>E</code><small>integer?</small></th><td>Verified relief from the original obligation in person-minutes.</td></tr>
+<tr><th scope="row"><code>P</code><small>integer?</small></th><td>Earned planned minutes supported by matched completion evidence.</td></tr>
+<tr><th scope="row"><code>X</code><small>integer?</small></th><td>Eligible extra minutes under an approved policy.</td></tr>
+<tr><th scope="row"><code>S</code><small>integer?</small></th><td>Minutes of approved deliberate sequence exceptions.</td></tr>
+<tr><th scope="row"><code>planned</code><small>integer</small></th><td>Count of scored opening assignments.</td></tr>
+<tr><th scope="row"><code>earned</code><small>integer</small></th><td>Number with confirmed completion in the shift.</td></tr>
+<tr><th scope="row"><code>unresolved</code><small>integer</small></th><td>Number lacking both a matching completion and reliable still-open evidence.</td></tr>
+<tr><th scope="row"><code>score</code><small>decimal?</small></th><td>Synthetic score from 0 to 100. Missing inputs or zero net obligation yield no score.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="shift-identity" data-domain="Shift operations" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Reporting calendar<small>shift_identity</small></span>
+<span class="number">2 fields</span></summary>
+<div class="inside"><div class="src"><span>Shift operations · shift_calendar.py · credit</span><a href="#shift-identity">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One credit label per offset-aware physical instant and site.</dd><dt>How to link</dt><dd>Derive shift_calendar.credit for presentation and period filters. Use shift_calendar.window to map the label back to physical boundaries.</dd>
+<dt>Validate</dt><dd>Sunday 22:00 credits Monday third shift. A Monday goal is still pre-gate on Sunday. Test seven- and nine-hour overnight intervals.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>shift_number</code><small>integer</small></th><td>1 at 06:00, 2 at 14:00, 3 at 22:00 local in this calendar. Times before 06:00 remain third shift.</td></tr>
+<tr><th scope="row"><code>credit_date</code><small>date</small></th><td>Reporting day. Add one local day from 22:00 through midnight. This date never advances the 744 gate.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="frozen-shifts" data-domain="Shift operations" data-layer="SQLite">
+<summary><span class="badge sqlite">SQLite</span>
+<span class="name">Local baseline archive<small>frozen_shifts</small></span>
+<span class="number">3 fields</span></summary>
+<div class="inside"><div class="src"><span>Shift operations · shift_cycle.py · Archive.record</span><a href="#frozen-shifts">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One SQLite row per accepted opening cutoff. Created on Archive.record.</dd><dt>How to link</dt><dd>plan_id connects review_sources and accepted plans. payload contains the Frozen data, including the source snapshot.</dd>
+<dt>Validate</dt><dd>Restore and recompute fingerprints. An accepted cutoff must not be overwritten by a rerun. This demo archive is local.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>cutoff</code><small>INTEGER PK</small></th><td>Primary opening instant in epoch minutes.</td></tr>
+<tr><th scope="row"><code>plan_id</code><small>TEXT nullable</small></th><td>Unique fingerprint of the accepted canonical shift payload.</td></tr>
+<tr><th scope="row"><code>payload</code><small>TEXT nullable</small></th><td>Serialized Frozen JSON including source, assignments and version references.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="events" data-domain="Engineering feedback" data-layer="SQLite">
+<summary><span class="badge sqlite">SQLite</span>
+<span class="name">Feedback and review history<small>events</small></span>
+<span class="number">10 fields</span></summary>
+<div class="inside"><div class="src"><span>Engineering feedback · worklog.py · Log</span><a href="#events">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One append-only ticket event. This local table is distinct from aircraft scope events.</dd><dt>How to link</dt><dd>ticket groups the thread. revision links review_sources. Join proposals and review_facts by ticket. Relationships are enforced in code.</dd>
+<dt>Validate</dt><dd>Check transitions against worklog.TRANSITIONS. Accepted feedback must go through the authoritative engineering change process before rescheduling.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>id</code><small>INTEGER PK</small></th><td>Local event primary key and optimistic version for a review.</td></tr>
+<tr><th scope="row"><code>revision</code><small>TEXT nullable</small></th><td>Workspace revision of the ticket event.</td></tr>
+<tr><th scope="row"><code>ticket</code><small>INTEGER nullable</small></th><td>Thread identifier assigned at the opening report.</td></tr>
+<tr><th scope="row"><code>job</code><small>TEXT nullable</small></th><td>Internal task key referenced by the report.</td></tr>
+<tr><th scope="row"><code>kind</code><small>TEXT nullable</small></th><td>Precedence, Duration, Material, Inspection or Access. Determines the support route.</td></tr>
+<tr><th scope="row"><code>related</code><small>TEXT nullable</small></th><td>Other operation involved in a precedence issue, otherwise empty.</td></tr>
+<tr><th scope="row"><code>actor</code><small>TEXT nullable</small></th><td>Synthetic author or reviewer. Replace browser-supplied identity with a verified principal in private deployments.</td></tr>
+<tr><th scope="row"><code>state</code><small>TEXT nullable</small></th><td>Reported, In review, Needs detail, Accepted, Declined or Closed.</td></tr>
+<tr><th scope="row"><code>note</code><small>TEXT nullable</small></th><td>Free-text evidence or decision rationale. Treat as untrusted restricted content.</td></tr>
+<tr><th scope="row"><code>created</code><small>TEXT nullable</small></th><td>Timestamp the local event was written or the fixed replay timestamp.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="proposals" data-domain="Engineering feedback" data-layer="SQLite">
+<summary><span class="badge sqlite">SQLite</span>
+<span class="name">Proposed routing or duration change<small>proposals</small></span>
+<span class="number">3 fields</span></summary>
+<div class="inside"><div class="src"><span>Engineering feedback · worklog.py · Log</span><a href="#proposals">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>At most one structured proposal per feedback ticket.</dd><dt>How to link</dt><dd>Join ticket to events.ticket and review_facts.ticket.</dd>
+<dt>Validate</dt><dd>Validate against the captured predecessor and descendant set. A proposal cannot edit a frozen schedule.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>ticket</code><small>INTEGER PK</small></th><td>Primary key of the linked review thread.</td></tr>
+<tr><th scope="row"><code>relation</code><small>TEXT nullable</small></th><td>Review, Add predecessor or Remove predecessor for an engineering request.</td></tr>
+<tr><th scope="row"><code>observed</code><small>INTEGER nullable</small></th><td>Observed duration in minutes. Optional for duration reports, range 1 through 10080.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="review-sources" data-domain="Engineering feedback" data-layer="SQLite">
+<summary><span class="badge sqlite">SQLite</span>
+<span class="name">Review-to-plan reference<small>review_sources</small></span>
+<span class="number">2 fields</span></summary>
+<div class="inside"><div class="src"><span>Engineering feedback · worklog.py · Log</span><a href="#review-sources">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One recorded mapping per workspace revision.</dd><dt>How to link</dt><dd>Join events.revision to revision, then plan_id to frozen_shifts.plan_id.</dd>
+<dt>Validate</dt><dd>Use the original plan when investigating old tickets. Logical links require explicit integrity tests.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>revision</code><small>TEXT PK</small></th><td>Primary workspace data revision.</td></tr>
+<tr><th scope="row"><code>plan_id</code><small>TEXT required</small></th><td>Accepted shift identifier at the time of capture.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="review-facts" data-domain="Engineering feedback" data-layer="SQLite">
+<summary><span class="badge sqlite">SQLite</span>
+<span class="name">Evidence at time of report<small>review_facts</small></span>
+<span class="number">2 fields</span></summary>
+<div class="inside"><div class="src"><span>Engineering feedback · worklog.py · Log</span><a href="#review-facts">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One preserved job context per reported ticket.</dd><dt>How to link</dt><dd>Join events.ticket to ticket. Interpret JSON using the review_context contract.</dd>
+<dt>Validate</dt><dd>Retain evidence after the job leaves the open census. Apply access control, redaction and an approved retention period.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>ticket</code><small>INTEGER PK</small></th><td>Primary feedback thread key.</td></tr>
+<tr><th scope="row"><code>evidence</code><small>TEXT required</small></th><td>Canonical JSON of the job context captured at opening.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="review-context" data-domain="Engineering feedback" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Fields inside review_facts.evidence<small>review_context</small></span>
+<span class="number">12 fields</span></summary>
+<div class="inside"><div class="src"><span>Engineering feedback · worklog.py · Log._capture</span><a href="#review-context">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One embedded JSON object per feedback ticket.</dd><dt>How to link</dt><dd>Use the ticket revision, plan ID and original job key to interpret these historical values.</dd>
+<dt>Validate</dt><dd>Treat local priority and rate as evidence of the historical display. Do not reuse them as finance-approved penalty terms.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>soi</code><small>string</small></th><td>Displayed task identifier.</td></tr>
+<tr><th scope="row"><code>title</code><small>string</small></th><td>Task description at report time.</td></tr>
+<tr><th scope="row"><code>aircraft</code><small>string</small></th><td>Aircraft owning the reported operation.</td></tr>
+<tr><th scope="row"><code>line_number</code><small>string</small></th><td>Line locator for the reported work.</td></tr>
+<tr><th scope="row"><code>team</code><small>string</small></th><td>Team accountable on that snapshot.</td></tr>
+<tr><th scope="row"><code>superintendent</code><small>string</small></th><td>Position attached to the team in that revision.</td></tr>
+<tr><th scope="row"><code>mbu</code><small>string</small></th><td>Business unit associated with the frozen assignment.</td></tr>
+<tr><th scope="row"><code>rate</code><small>number?</small></th><td>Displayed synthetic economic rate at report time.</td></tr>
+<tr><th scope="row"><code>rank</code><small>integer?</small></th><td>Displayed priority order, if known.</td></tr>
+<tr><th scope="row"><code>minutes</code><small>integer</small></th><td>Standard job duration used to compare the observed duration.</td></tr>
+<tr><th scope="row"><code>parents</code><small>list</small></th><td>Direct dependencies when the report opened.</td></tr>
+<tr><th scope="row"><code>downstream</code><small>list</small></th><td>Affected downstream operations when the report opened.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="handoffs" data-domain="Shift operations" data-layer="SQLite">
+<summary><span class="badge sqlite">SQLite</span>
+<span class="name">Crew acknowledgment history<small>handoffs</small></span>
+<span class="number">6 fields</span></summary>
+<div class="inside"><div class="src"><span>Shift operations · worklog.py · Log</span><a href="#handoffs">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One local assignment acknowledgment or completion report.</dd><dt>How to link</dt><dd>Use revision and job for the assignment, id for handoff_time. Actor must belong to the assigned crew.</dd>
+<dt>Validate</dt><dd>Only valid state changes with the expected version. A reported completion is provisional until the authoritative source confirms it.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>id</code><small>INTEGER PK</small></th><td>Local append-only key and optimistic version.</td></tr>
+<tr><th scope="row"><code>revision</code><small>TEXT nullable</small></th><td>Workspace revision of the accepted assignment.</td></tr>
+<tr><th scope="row"><code>job</code><small>TEXT nullable</small></th><td>Task on the current shift board.</td></tr>
+<tr><th scope="row"><code>actor</code><small>TEXT nullable</small></th><td>Reporting crew member. Validate against authenticated identity in a real service.</td></tr>
+<tr><th scope="row"><code>state</code><small>TEXT nullable</small></th><td>Acknowledged or Completion reported. A repeated acknowledgment can retract a report.</td></tr>
+<tr><th scope="row"><code>created</code><small>TEXT nullable</small></th><td>Timestamp when the event entered this local journal.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="handoff-time" data-domain="Shift operations" data-layer="SQLite">
+<summary><span class="badge sqlite">SQLite</span>
+<span class="name">Intrashift reporting clock<small>handoff_time</small></span>
+<span class="number">2 fields</span></summary>
+<div class="inside"><div class="src"><span>Shift operations · worklog.py · Log</span><a href="#handoff-time">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One elapsed-time entry per handoff event.</dd><dt>How to link</dt><dd>Join event to handoffs.id, then apply the plan cutoff and physical span.</dd>
+<dt>Validate</dt><dd>Reject replay time travel and reports outside the accepted shift.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>event</code><small>INTEGER PK</small></th><td>Primary key of the associated acknowledgment or report.</td></tr>
+<tr><th scope="row"><code>elapsed</code><small>INTEGER required</small></th><td>Whole minutes from the start of the shift, starting at zero and excluding the end.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="fixture-job" data-domain="Jobs &amp; dependencies" data-layer="Fixture">
+<summary><span class="badge fixture">Fixture</span>
+<span class="name">Compact replay job tuple<small>fixture_job</small></span>
+<span class="number">7 fields</span></summary>
+<div class="inside"><div class="src"><span>Jobs &amp; dependencies · workload.py · normalize</span><a href="#fixture-job">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One ordered seven-element row inside an aircraft payload. The order is significant only in this fixture.</dd><dt>How to link</dt><dd>workload.normalize expands the tuple into normalized Job records. Replace the expansion with governed operation and requirement data.</dd>
+<dt>Validate</dt><dd>Never derive real precedence from extraction order. Source duration, teams, qualifications, tooling and seats separately.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>k</code><small>string</small></th><td>Unique internal job key.</td></tr>
+<tr><th scope="row"><code>rework</code><small>boolean</small></th><td>Marks the generated corrective jobs.</td></tr>
+<tr><th scope="row"><code>qa</code><small>boolean</small></th><td>Selects a 45-minute QA example with alternative certificates. Otherwise the example uses 90 minutes.</td></tr>
+<tr><th scope="row"><code>linked</code><small>boolean</small></th><td>When true, creates an FS edge to the previous generated row.</td></tr>
+<tr><th scope="row"><code>tool</code><small>boolean</small></th><td>Requires the synthetic shared kit.</td></tr>
+<tr><th scope="row"><code>part</code><small>boolean</small></th><td>Requires the synthetic stock token.</td></tr>
+<tr><th scope="row"><code>extra</code><small>boolean</small></th><td>Adds a second work seat on non-QA examples.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="fixture-history" data-domain="Scope &amp; identity" data-layer="Fixture">
+<summary><span class="badge fixture">Fixture</span>
+<span class="name">Packed scope event tuple<small>fixture_history</small></span>
+<span class="number">4 fields</span></summary>
+<div class="inside"><div class="src"><span>Scope &amp; identity · fleet_source.py · capture / refresh.py · Store</span><a href="#fixture-history">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One four-element event within an aircraft payload.</dd><dt>How to link</dt><dd>The enclosing manifest supplies the aircraft key. refresh.Store converts integer timestamps to UTC for fgi_scope.evaluate.</dd>
+<dt>Validate</dt><dd>This fixture carries no independent recorded_at field. A private adapter must enforce as-known revision semantics before replay.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>at</code><small>minute</small></th><td>Synthetic event time in epoch minutes.</td></tr>
+<tr><th scope="row"><code>sequence</code><small>integer</small></th><td>Globally unique tie ordering at that time.</td></tr>
+<tr><th scope="row"><code>kind</code><small>string</small></th><td>Scope event name.</td></tr>
+<tr><th scope="row"><code>value</code><small>string</small></th><td>Event payload such as an operation key, hold token or scheduled date.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="fixture-manifest" data-domain="Run times &amp; lineage" data-layer="Fixture">
+<summary><span class="badge fixture">Fixture</span>
+<span class="name">Synthetic snapshot directory<small>fixture_manifest</small></span>
+<span class="number">11 fields</span></summary>
+<div class="inside"><div class="src"><span>Run times &amp; lineage · fleet_source.py · capture</span><a href="#fixture-manifest">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One set of content-addressed files across consecutive replay scenes.</dd><dt>How to link</dt><dd>Read receipts.json for integrity, scene for a cutoff and manifest, then a payload per aircraft. The word receipts here denotes file verification only.</dd>
+<dt>Validate</dt><dd>Do not import synthetic truth files as an enterprise source. Prove scope with a separate governed reconciliation extract.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>suite</code><small>string</small></th><td>Synthetic fixture family.</td></tr>
+<tr><th scope="row"><code>size</code><small>integer</small></th><td>Reference job-volume parameter.</td></tr>
+<tr><th scope="row"><code>assumptions</code><small>digest</small></th><td>Content fingerprint of assumptions.json.</td></tr>
+<tr><th scope="row"><code>inputs</code><small>map</small></th><td>Scene to digests of the input manifest and synthetic expected truth.</td></tr>
+<tr><th scope="row"><code>cut</code><small>minute</small></th><td>First item of the scene tuple, indicating the physical cutoff.</td></tr>
+<tr><th scope="row"><code>manifest</code><small>map</small></th><td>Second item of the scene tuple, aircraft key to payload digest.</td></tr>
+<tr><th scope="row"><code>jobs</code><small>list</small></th><td>First aircraft payload item containing compact job rows.</td></tr>
+<tr><th scope="row"><code>events</code><small>list</small></th><td>Second aircraft payload item containing packed scope events.</td></tr>
+<tr><th scope="row"><code>opened</code><small>map</small></th><td>Only in truth files. Expected open-set fingerprint by aircraft.</td></tr>
+<tr><th scope="row"><code>completed</code><small>digest</small></th><td>Only in truth files. Expected completion-set fingerprint.</td></tr>
+<tr><th scope="row"><code>first</code><small>map</small></th><td>Only in truth files. First scheduled dates used by the independent check.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="assumptions-json" data-domain="Run times &amp; lineage" data-layer="Fixture">
+<summary><span class="badge fixture">Fixture</span>
+<span class="name">Physical replay supplements<small>assumptions.json</small></span>
+<span class="number">10 fields</span></summary>
+<div class="inside"><div class="src"><span>Run times &amp; lineage · fleet_source.py · supplements</span><a href="#assumptions-json">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One synthetic set of fixture parameters per suite.</dd><dt>How to link</dt><dd>Translate to explicit governed facts. Never import random seeds or staffing shortcuts as business truth.</dd>
+<dt>Validate</dt><dd>Document and sign off every term, restriction, roster, tool and inspection method independently.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>terms</code><small>map</small></th><td>Per-aircraft price curve, clock fields and lag used to generate Rule values.</td></tr>
+<tr><th scope="row"><code>material</code><small>list</small></th><td>Original synthetic part-impact events for the physical control.</td></tr>
+<tr><th scope="row"><code>approvals</code><small>list</small></th><td>Positional fleet_crew.Approval rows supplying synthetic task assessment evidence.</td></tr>
+<tr><th scope="row"><code>scarce</code><small>pair</small></th><td>Synthetic staffing restriction parameters.</td></tr>
+<tr><th scope="row"><code>tool_count</code><small>integer</small></th><td>Shared demonstration kit supply.</td></tr>
+<tr><th scope="row"><code>family_offset</code><small>integer</small></th><td>Synthetic offset used to generate task families.</td></tr>
+<tr><th scope="row"><code>specialist_tasks</code><small>map</small></th><td>Per-aircraft specialist-task selection used by the fixture.</td></tr>
+<tr><th scope="row"><code>pattern</code><small>integer</small></th><td>Generator seed selecting a workload variant.</td></tr>
+<tr><th scope="row"><code>inspection_events</code><small>list</small></th><td>Fixture inspection event sequence.</td></tr>
+<tr><th scope="row"><code>structure</code><small>object?</small></th><td>Optional generated observations, required joint work and station restrictions.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="forward-json" data-domain="Run times &amp; lineage" data-layer="Fixture">
+<summary><span class="badge fixture">Fixture</span>
+<span class="name">Forward replay supplements<small>forward.json</small></span>
+<span class="number">5 fields</span></summary>
+<div class="inside"><div class="src"><span>Run times &amp; lineage · forward_source.py · supplement</span><a href="#forward-json">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One versioned extension to the physical control fixture.</dd><dt>How to link</dt><dd>forward_source.read verifies the digest and combines this file with the original physical case.</dd>
+<dt>Validate</dt><dd>Skipping the synthetic marker is unsafe. Build a separate authorized provider for real calendars and material history.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>synthetic</code><small>boolean</small></th><td>Required guard for this fixture reader.</td></tr>
+<tr><th scope="row"><code>material</code><small>list</small></th><td>As-known source history for future part dates and real arrival facts in the example.</td></tr>
+<tr><th scope="row"><code>holds</code><small>list</small></th><td>Named hold release estimates.</td></tr>
+<tr><th scope="row"><code>policy</code><small>object</small></th><td>Date-only and overdue assumptions.</td></tr>
+<tr><th scope="row"><code>future_roster</code><small>string</small></th><td>Required synthetic rotation version. Never extrapolate actual staffing by copying this example.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="fleet-source-eastern" data-domain="Run times &amp; lineage" data-layer="Fixture">
+<summary><span class="badge fixture">Fixture</span>
+<span class="name">Demonstration calendar generator<small>fleet_source.Eastern</small></span>
+<span class="number">5 fields</span></summary>
+<div class="inside"><div class="src"><span>Run times &amp; lineage · fleet_source.py</span><a href="#fleet-source-eastern">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One synthetic reference calendar for the replay week.</dd><dt>How to link</dt><dd>Generate roster key and physical cutoff from a scenario index. Use approved actual calendar records for a private adapter.</dd>
+<dt>Validate</dt><dd>A constant 480-minute step is specific to these fixtures. Use site-local interval boundaries across daylight-saving changes.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>value</code><small>int</small></th><td>Regular duration used for the replay index, in physical minutes.</td></tr>
+<tr><th scope="row"><code>first</code><small>int</small></th><td>First physical replay cutoff.</td></tr>
+<tr><th scope="row"><code>rotations</code><small>int</small></th><td>Number of distinct rotating demonstration crews.</td></tr>
+<tr><th scope="row"><code>mechanics</code><small>int</small></th><td>Synthetic mechanic roster count per rotation.</td></tr>
+<tr><th scope="row"><code>inspectors</code><small>int</small></th><td>Synthetic inspection roster count per rotation.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="refresh-entry" data-domain="Run times &amp; lineage" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Verified aircraft cache<small>refresh.Entry</small></span>
+<span class="number">5 fields</span></summary>
+<div class="inside"><div class="src"><span>Run times &amp; lineage · refresh.py</span><a href="#refresh-entry">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One cached aircraft payload and derived scope state.</dd><dt>How to link</dt><dd>Bind the entry seal to its raw digest, derived row, completion anchors, local day and time horizon.</dd>
+<dt>Validate</dt><dd>Invalidate on altered bytes, broken seals, backward cuts, day rollover or newly visible events. Scope reuse does not permit reusing a stale whole-fleet solve.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>raw</code><small>bytes</small></th><td>Original serialized synthetic aircraft payload.</td></tr>
+<tr><th scope="row"><code>row</code><small>object</small></th><td>Derived Result at the cache horizon.</td></tr>
+<tr><th scope="row"><code>anchors</code><small>tuple</small></th><td>Completion start and end pairs. The demo infers starts from duration. Source actual starts in a real system.</td></tr>
+<tr><th scope="row"><code>day</code><small>int</small></th><td>Site-local ordinal day of the calculation.</td></tr>
+<tr><th scope="row"><code>through</code><small>int</small></th><td>Last processed physical cutoff minute.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="fleet-intake-input" data-domain="Run times &amp; lineage" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Accepted physical input<small>fleet_intake.Input</small></span>
+<span class="number">3 fields</span></summary>
+<div class="inside"><div class="src"><span>Run times &amp; lineage · fleet_intake.py</span><a href="#fleet-intake-input">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One verified synthetic acquisition.</dd><dt>How to link</dt><dd>Inputs flow from the replay store through intake checks and normalization.</dd>
+<dt>Validate</dt><dd>Replace the fixture truth source with an independent reconciliation. Never weaken this reader to claim real-data readiness.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>case</code><small>object</small></th><td>Assembled physical Case.</td></tr>
+<tr><th scope="row"><code>evidence</code><small>fleet_crew.Evidence</small></th><td>Task-specific approvals and family mapping.</td></tr>
+<tr><th scope="row"><code>report</code><small>dict</small></th><td>Pull metrics, source identity, scope and normalization evidence.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="forward-source-cut" data-domain="Run times &amp; lineage" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Forward input package<small>forward_source.Cut</small></span>
+<span class="number">4 fields</span></summary>
+<div class="inside"><div class="src"><span>Run times &amp; lineage · forward_source.py</span><a href="#forward-source-cut">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One accepted forward scenario input.</dd><dt>How to link</dt><dd>Links the physical and expected cases, task evidence and material policy to the same normalized revision.</dd>
+<dt>Validate</dt><dd>Ensure a changed ECD, hold, staffing record or policy changes the derived input identity.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>view</code><small>forward_projection.Projection</small></th><td>Physical and expected projection.</td></tr>
+<tr><th scope="row"><code>evidence</code><small>object</small></th><td>Approved experience data for this cut.</td></tr>
+<tr><th scope="row"><code>report</code><small>dict</small></th><td>Pull evidence including material decisions, release assumptions and fingerprints.</td></tr>
+<tr><th scope="row"><code>settings</code><small>dict</small></th><td>Physical synthetic supplements used to construct the workload.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="fleet-cycle-previous" data-domain="Shift operations" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Prior shift comparison inputs<small>fleet_cycle.Previous</small></span>
+<span class="number">3 fields</span></summary>
+<div class="inside"><div class="src"><span>Shift operations · fleet_cycle.py</span><a href="#fleet-cycle-previous">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One retained set of prior run references.</dd><dt>How to link</dt><dd>Compare the frozen plan to the adjacent actual snapshot. Compare projected assignments separately for churn.</dd>
+<dt>Validate</dt><dd>A changed forecast or reassignment alone is never performance credit.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>frozen</code><small>object</small></th><td>Previously accepted plan used for closing the shift.</td></tr>
+<tr><th scope="row"><code>projected</code><small>tuple</small></th><td>Prior through-completion work projected into the following dispatch window.</td></tr>
+<tr><th scope="row"><code>inspections</code><small>tuple</small></th><td>Prior inspection commitment details used for the comparison.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="fleet-cycle-budget" data-domain="Run times &amp; lineage" data-layer="Policy">
+<summary><span class="badge policy">Policy</span>
+<span class="name">Normal-cycle budget<small>fleet_cycle.Budget</small></span>
+<span class="number">3 fields</span></summary>
+<div class="inside"><div class="src"><span>Run times &amp; lineage · fleet_cycle.py</span><a href="#fleet-cycle-budget">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One wall-clock policy for the complete workflow.</dd><dt>How to link</dt><dd>Start at the earlier of first pull and cutoff. Derive the search deadline from this same origin.</dd>
+<dt>Validate</dt><dd>Limit is 900 seconds including ordinary fallback. The 120- and 45-second reserves are part of the budget.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>limit_s</code><small>float</small></th><td>Maximum ordinary elapsed seconds until a complete verified usable lead board.</td></tr>
+<tr><th scope="row"><code>verify_s</code><small>float</small></th><td>Seconds reserved for final verification.</td></tr>
+<tr><th scope="row"><code>publication_s</code><small>float</small></th><td>Seconds reserved for publication and read-back checks.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="run-measurement" data-domain="Run times &amp; lineage" data-layer="Output">
+<summary><span class="badge output">Output</span>
+<span class="name">Per-shift measured milestones<small>run_measurement</small></span>
+<span class="number">25 fields</span></summary>
+<div class="inside"><div class="src"><span>Run times &amp; lineage · fleet_cycle.py / forward_delivery.py / run_times.py</span><a href="#run-measurement">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One measured method, refresh mode and physical cutoff, tied to a specific plan.</dd><dt>How to link</dt><dd>Bind to input fingerprint, plan_id and forecast revision. Read stages cumulatively from one origin, then difference adjacent values.</dd>
+<dt>Validate</dt><dd>A partial display cannot pass. Initial build and exceptional recovery are separate. The elapsed board time includes ordinary fallback.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>scene</code><small>string</small></th><td>Named synthetic cutoff in the replay.</td></tr>
+<tr><th scope="row"><code>cutoff</code><small>instant</small></th><td>Physical planning instant. The reporting label is derived separately.</td></tr>
+<tr><th scope="row"><code>credit</code><small>object</small></th><td>Credited date and shift number.</td></tr>
+<tr><th scope="row"><code>method</code><small>string</small></th><td>Scheduling method actually measured.</td></tr>
+<tr><th scope="row"><code>plan_id</code><small>string</small></th><td>Verified frozen plan identifier.</td></tr>
+<tr><th scope="row"><code>forecast</code><small>string</small></th><td>Separate forecast revision.</td></tr>
+<tr><th scope="row"><code>inputs</code><small>object</small></th><td>Mode, fallback flag, normalized digest, open count, fetched and reused partitions.</td></tr>
+<tr><th scope="row"><code>ordinary</code><small>boolean</small></th><td>True for a normal cycle subject to the 15-minute gate.</td></tr>
+<tr><th scope="row"><code>pre_pull_s</code><small>seconds</small></th><td>Elapsed before the pull if cutoff is earlier. Already included in pull_s.</td></tr>
+<tr><th scope="row"><code>pull_s</code><small>seconds</small></th><td>Pull, validate and reconstruct inputs. No live database latency is measured in this replay.</td></tr>
+<tr><th scope="row"><code>incumbent_s</code><small>seconds</small></th><td>Time when a first verified candidate was available, inside the solver stage.</td></tr>
+<tr><th scope="row"><code>solve_s</code><small>seconds</small></th><td>Schedule search and candidate checks complete.</td></tr>
+<tr><th scope="row"><code>crew_s</code><small>seconds</small></th><td>Qualified crew selection and preference application complete.</td></tr>
+<tr><th scope="row"><code>witness_s</code><small>seconds</small></th><td>Final checks including alternate-start witnesses complete.</td></tr>
+<tr><th scope="row"><code>staged_s</code><small>seconds</small></th><td>Complete lead board prepared and checked.</td></tr>
+<tr><th scope="row"><code>desktop_s</code><small>seconds</small></th><td>All required desktop cells read and verified.</td></tr>
+<tr><th scope="row"><code>board_s</code><small>seconds</small></th><td>Phone read-back and board publication complete. This is the gated result.</td></tr>
+<tr><th scope="row"><code>forecast_s</code><small>seconds</small></th><td>Cumulative readiness of the independently checked forecast from the same origin.</td></tr>
+<tr><th scope="row"><code>verified</code><small>boolean</small></th><td>Independent schedule and publication evidence accepted.</td></tr>
+<tr><th scope="row"><code>preferences_preserved</code><small>boolean</small></th><td>Crew preference pass retained protected work and modeled economic results.</td></tr>
+<tr><th scope="row"><code>fallback_verified</code><small>string?</small></th><td>Normalized digest of the verified fallback, required when fallback occurred.</td></tr>
+<tr><th scope="row"><code>within_900s</code><small>boolean?</small></th><td>Original unrounded gate result for ordinary runs. Null for separately reported runs.</td></tr>
+<tr><th scope="row"><code>next_shift</code><small>integer</small></th><td>Scored dispatch records on the accepted shift.</td></tr>
+<tr><th scope="row"><code>appointments</code><small>integer</small></th><td>Unscored inspection duties on the board.</td></tr>
+<tr><th scope="row"><code>display_rows</code><small>integer</small></th><td>Complete displayed row count, equal to next_shift plus appointments.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="live-run-span" data-domain="Run times &amp; lineage" data-layer="Proposed">
+<summary><span class="badge proposed">Proposed</span>
+<span class="name">Private end-to-end telemetry<small>live_run_span</small></span>
+<span class="number">13 fields</span></summary>
+<div class="inside"><div class="src"><span>Run times &amp; lineage · Integration proposal · extend run_times.py</span><a href="#live-run-span">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One interval per run, stage, attempt and contributing data source or display probe.</dd><dt>How to link</dt><dd>Correlate across acquisition, worker, storage, serving layer and client by an opaque run ID. Store failures too.</dd>
+<dt>Validate</dt><dd>Use monotonic elapsed durations within a process and synchronized UTC for correlation. Do not sum parallel spans or omit queue and retry time.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>run_id</code><small>string</small></th><td>Durable identity created before first pull. Retain the same identity during ordinary fallback.</td></tr>
+<tr><th scope="row"><code>cutoff</code><small>instant</small></th><td>Designated physical site cutoff serialized as an unambiguous instant.</td></tr>
+<tr><th scope="row"><code>first_pull</code><small>instant</small></th><td>Earliest acquisition start across source systems, including prefetch.</td></tr>
+<tr><th scope="row"><code>source_alias</code><small>string?</small></th><td>Governed opaque source or probe name, without hostnames, queries or user data.</td></tr>
+<tr><th scope="row"><code>stage</code><small>string</small></th><td>Queue, connect, query, transfer, normalize, solve, verify, publish, desktop, phone or forecast.</td></tr>
+<tr><th scope="row"><code>attempt</code><small>integer</small></th><td>Retry number, including any full rebuild.</td></tr>
+<tr><th scope="row"><code>started_at</code><small>instant</small></th><td>UTC span opening.</td></tr>
+<tr><th scope="row"><code>ended_at</code><small>instant?</small></th><td>UTC span completion. An open span cannot prove readiness.</td></tr>
+<tr><th scope="row"><code>duration_ms</code><small>number?</small></th><td>Measured local monotonic duration in milliseconds.</td></tr>
+<tr><th scope="row"><code>row_count</code><small>integer?</small></th><td>Expected or verified count with a documented grain.</td></tr>
+<tr><th scope="row"><code>status</code><small>enum</small></th><td>Started, passed, failed, timed out or withheld with a redacted reason.</td></tr>
+<tr><th scope="row"><code>plan_id</code><small>string?</small></th><td>Accepted plan fingerprint, absent before publication.</td></tr>
+<tr><th scope="row"><code>forecast_id</code><small>string?</small></th><td>Separate verified forecast identifier when available.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="forward-solver-attempt" data-domain="Run times &amp; lineage" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Forward calendar attempt<small>forward_solver.Attempt</small></span>
+<span class="number">5 fields</span></summary>
+<div class="inside"><div class="src"><span>Run times &amp; lineage · forward_solver.py</span><a href="#forward-solver-attempt">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One solve attempt with the slots available so far.</dd><dt>How to link</dt><dd>Keep all attempts in order, including a failed attempt or horizon extension.</dd>
+<dt>Validate</dt><dd>When the calendar ends, request later authorized staffing and station windows. Never invent an availability interval.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>slots</code><small>int</small></th><td>Number of slots in the attempted case.</td></tr>
+<tr><th scope="row"><code>last_end</code><small>int | None</small></th><td>End minute of the last available slot, if any.</td></tr>
+<tr><th scope="row"><code>status</code><small>str</small></th><td>Search status returned for the attempted calendar.</td></tr>
+<tr><th scope="row"><code>remaining</code><small>int</small></th><td>Blocked job count after the attempt.</td></tr>
+<tr><th scope="row"><code>retryable</code><small>int</small></th><td>Count of blocked operations that a later calendar might unlock.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="forward-solver-outcome" data-domain="Run times &amp; lineage" data-layer="Output">
+<summary><span class="badge output">Output</span>
+<span class="name">Forward solver decision<small>forward_solver.Outcome</small></span>
+<span class="number">8 fields</span></summary>
+<div class="inside"><div class="src"><span>Run times &amp; lineage · forward_solver.py</span><a href="#forward-solver-outcome">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One result for the requested cutoff after all calendar attempts.</dd><dt>How to link</dt><dd>Use checked.firm for physical work and checked.forecast for the outlook. Store attempts and conclusion with the job census.</dd>
+<dt>Validate</dt><dd>Check publishable and independent verification separately from coverage of prices. The three raw monotonic timestamps are local to one process.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>economic</code><small>fleet_search.Solution</small></th><td>Selected economic search result before the assignment preference pass.</td></tr>
+<tr><th scope="row"><code>checked</code><small>forward_projection.Checked</small></th><td>Independently reconciled physical and forecast plans after preference checks.</td></tr>
+<tr><th scope="row"><code>attempts</code><small>tuple[forward_solver.Attempt, ...]</small></th><td>History of calendar attempts, including remaining hard blockers.</td></tr>
+<tr><th scope="row"><code>conclusion</code><small>str</small></th><td>COMPLETE, UNRESOLVED_HARD_INPUTS, NO_PLACEMENT_WITH_AVAILABLE_CALENDARS, SEARCH_LIMIT or REJECTED_TRIAL.</td></tr>
+<tr><th scope="row"><code>opportunities</code><small>int</small></th><td>Verified development opportunities with a feasible alternative start.</td></tr>
+<tr><th scope="row"><code>incumbent_at</code><small>float</small></th><td>Monotonic time when a first verified candidate became available.</td></tr>
+<tr><th scope="row"><code>solved_at</code><small>float</small></th><td>Monotonic time when the economic search ended.</td></tr>
+<tr><th scope="row"><code>crew_at</code><small>float</small></th><td>Monotonic time after staffing preferences.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="fleet-search-solution" data-domain="Fleet economics" data-layer="Output">
+<summary><span class="badge output">Output</span>
+<span class="name">Selected economic schedule<small>fleet_search.Solution</small></span>
+<span class="number">7 fields</span></summary>
+<div class="inside"><div class="src"><span>Fleet economics · fleet_search.py</span><a href="#fleet-search-solution">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One search result per supplied case and method.</dd><dt>How to link</dt><dd>Persist the full method, policy, trial history and input fingerprint alongside the plan.</dd>
+<dt>Validate</dt><dd>Use the label best verified plan found unless the status proves optimality. An unverified candidate cannot replace the incumbent.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>plan</code><small>model.Plan</small></th><td>Verified economic schedule before any subsequent assignment preferences.</td></tr>
+<tr><th scope="row"><code>selected</code><small>str</small></th><td>Winning candidate label inside the selected method.</td></tr>
+<tr><th scope="row"><code>trials</code><small>tuple[fleet_search.Trial, ...]</small></th><td>Results of candidate evaluations, including failures.</td></tr>
+<tr><th scope="row"><code>first_incumbent_s</code><small>float</small></th><td>Seconds from search start to first retained candidate within this search.</td></tr>
+<tr><th scope="row"><code>seconds</code><small>float</small></th><td>Elapsed search seconds for this invocation.</td></tr>
+<tr><th scope="row"><code>status</code><small>str</small></th><td>Solver completion status. Only OPTIMAL supports an optimality claim.</td></tr>
+<tr><th scope="row"><code>lower_bound</code><small>int | None</small></th><td>Valid economic lower bound if established for this solve.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="fleet-search-trial" data-domain="Fleet economics" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Economic comparison record<small>fleet_search.Trial</small></span>
+<span class="number">9 fields</span></summary>
+<div class="inside"><div class="src"><span>Fleet economics · fleet_search.py</span><a href="#fleet-search-trial">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One attempted candidate within a search.</dd><dt>How to link</dt><dd>Attach to its immutable reference case and the incumbent used for comparison.</dd>
+<dt>Validate</dt><dd>Log incomplete trials. Compare known costs only when the priced aircraft match and no coverage has been lost.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>name</code><small>str</small></th><td>Candidate strategy label.</td></tr>
+<tr><th scope="row"><code>seconds</code><small>float</small></th><td>Time consumed by the trial.</td></tr>
+<tr><th scope="row"><code>decision</code><small>str</small></th><td>Decision to keep, discard or reject the candidate.</td></tr>
+<tr><th scope="row"><code>total</code><small>int | None</small></th><td>Whole-fleet cost when all aircraft can be priced.</td></tr>
+<tr><th scope="row"><code>subtotal</code><small>int | None</small></th><td>Sum for the known priced subset, where available.</td></tr>
+<tr><th scope="row"><code>covered</code><small>tuple[str, ...]</small></th><td>Aircraft keys in the priced subset.</td></tr>
+<tr><th scope="row"><code>blocked</code><small>int | None</small></th><td>Unscheduled job count when a trial yielded a schedule.</td></tr>
+<tr><th scope="row"><code>delta</code><small>fleet_cost.Comparison | None</small></th><td>Structured comparison to the incumbent, with coverage differences.</td></tr>
+<tr><th scope="row"><code>details</code><small>dict</small></th><td>Method-specific diagnostic evidence.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="fleet-search-searchpolicy" data-domain="Fleet economics" data-layer="Policy">
+<summary><span class="badge policy">Policy</span>
+<span class="name">Bounded economic search controls<small>fleet_search.SearchPolicy</small></span>
+<span class="number">20 fields</span></summary>
+<div class="inside"><div class="src"><span>Fleet economics · fleet_search.py</span><a href="#fleet-search-searchpolicy">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One versioned computational policy, independent of enterprise business facts.</dd><dt>How to link</dt><dd>Run identical budgets across methods and capture every setting in the study. These values belong to engineering configuration.</dd>
+<dt>Validate</dt><dd>Changes require matched development and held-out tests. None of these controls authorizes relaxation of an input constraint.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>rank_window</code><small>int</small></th><td>Size of the candidate ordering window.</td></tr>
+<tr><th scope="row"><code>perturbations</code><small>int</small></th><td>Number of extra trial variations allowed.</td></tr>
+<tr><th scope="row"><code>exact_jobs</code><small>int</small></th><td>Small-instance threshold for exact search.</td></tr>
+<tr><th scope="row"><code>exact_nodes</code><small>int</small></th><td>Node budget for exact exploration.</td></tr>
+<tr><th scope="row"><code>exchange</code><small>bool</small></th><td>Enables bottleneck exchange attempts.</td></tr>
+<tr><th scope="row"><code>flow</code><small>bool</small></th><td>Enables the flow ordering variant.</td></tr>
+<tr><th scope="row"><code>guides</code><small>tuple[str, ...]</small></th><td>Candidate ranking strategies available to the search.</td></tr>
+<tr><th scope="row"><code>control_order</code><small>bool</small></th><td>Whether to include the control ordering experiment.</td></tr>
+<tr><th scope="row"><code>beams</code><small>tuple[str, ...]</small></th><td>Configured beam search variants.</td></tr>
+<tr><th scope="row"><code>beam_width</code><small>int</small></th><td>Maximum retained alternatives per beam step.</td></tr>
+<tr><th scope="row"><code>capacity_nodes</code><small>int</small></th><td>Node budget for capacity-based ordering.</td></tr>
+<tr><th scope="row"><code>capacity_offsets</code><small>tuple[int, ...]</small></th><td>Starting offsets for capacity-based alternatives.</td></tr>
+<tr><th scope="row"><code>close_cells</code><small>int</small></th><td>Size cutoff for compact closeout searches.</td></tr>
+<tr><th scope="row"><code>close_width</code><small>int</small></th><td>Closeout neighborhood width.</td></tr>
+<tr><th scope="row"><code>close_passes</code><small>int</small></th><td>Number of bounded closeout passes.</td></tr>
+<tr><th scope="row"><code>close_group</code><small>int</small></th><td>Group size for closeout moves.</td></tr>
+<tr><th scope="row"><code>close_after</code><small>int</small></th><td>Number of later positions considered in the neighborhood.</td></tr>
+<tr><th scope="row"><code>close_radius</code><small>int</small></th><td>Maximum local displacement radius.</td></tr>
+<tr><th scope="row"><code>close_nodes</code><small>int</small></th><td>Node budget for one closeout exploration.</td></tr>
+<tr><th scope="row"><code>close_seconds</code><small>float</small></th><td>Per-search closeout time cap in seconds, also constrained by the cycle deadline.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="fleet-bound-bound" data-domain="Fleet economics" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Economic lower-bound evidence<small>fleet_bound.Bound</small></span>
+<span class="number">5 fields</span></summary>
+<div class="inside"><div class="src"><span>Fleet economics · fleet_bound.py</span><a href="#fleet-bound-bound">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One bound computed for a verified schedule and its priced aircraft.</dd><dt>How to link</dt><dd>Compare with cost only for the same covered set. Use the bound to quantify uncertainty when an optimum is unknown.</dd>
+<dt>Validate</dt><dd>A lower bound remains separate from the cost of any executable plan.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>aircraft</code><small>tuple[str, ...]</small></th><td>Keys included in the bound calculation.</td></tr>
+<tr><th scope="row"><code>total</code><small>int | None</small></th><td>Fleet bound only when the entire fleet is priced.</td></tr>
+<tr><th scope="row"><code>covered</code><small>int | None</small></th><td>Bound on the covered subset.</td></tr>
+<tr><th scope="row"><code>accrued</code><small>int | None</small></th><td>Unavoidable modeled charge through cutoff on this subset.</td></tr>
+<tr><th scope="row"><code>earliest_only</code><small>int | None</small></th><td>Relaxed bound using individual earliest release times.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="fleet-plan-recommendation" data-domain="Fleet economics" data-layer="Output">
+<summary><span class="badge output">Output</span>
+<span class="name">Arrivals-only control result<small>fleet_plan.Recommendation</small></span>
+<span class="number">5 fields</span></summary>
+<div class="inside"><div class="src"><span>Fleet economics · fleet_plan.py</span><a href="#fleet-plan-recommendation">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One recommendation from the physical comparison method.</dd><dt>How to link</dt><dd>Use for matched control studies. Use the forward Outcome to include ECDs.</dd>
+<dt>Validate</dt><dd>Do not substitute the control for the forward model without showing its different coverage and inputs.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>method</code><small>str</small></th><td>Measured physical-control strategy.</td></tr>
+<tr><th scope="row"><code>economic</code><small>fleet_search.Solution</small></th><td>Economic solution before staffing preferences.</td></tr>
+<tr><th scope="row"><code>staffed</code><small>model.Plan</small></th><td>Verified solution with assignment preferences applied.</td></tr>
+<tr><th scope="row"><code>verified_opportunities</code><small>int</small></th><td>Count of demonstrated training alternatives.</td></tr>
+<tr><th scope="row"><code>bound</code><small>fleet_bound.Bound</small></th><td>Supporting lower-bound evidence.</td></tr>
+</tbody></table></div>
+</details></div>
+<footer><a href="handoff.html">← Codex to Kiro</a><a href="discovery.html">Database discovery →</a></footer><small>FOCUS FGI · Synthetic reference · No live data</small>
+</main></div>
+<div id="toast" role="status" aria-live="polite"></div>
+</body></html>

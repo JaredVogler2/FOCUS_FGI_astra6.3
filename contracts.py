@@ -38,6 +38,15 @@ def catalog(data):
             "fleet_shift_review": "economics/tracker",
             "fleet_shift_performance": "economics/performance",
             "fleet_method_evidence": "economics/study",
+            "arrival_based_plan": "outlook",
+            "part_planning_dates": "outlook/parts",
+            "firm_assignments": "outlook/dispatch",
+            "through_completion": "outlook/forecast",
+            "outlook_dependencies": "outlook/job",
+            "outlook_provisional": "outlook/tracker",
+            "planning_runtime": "outlook/runtime",
+            "forecast_method_evidence": "outlook/study",
+            "outlook_closed_results": "outlook/performance",
         },
         "identity": {
             "job": ["soi"],
@@ -47,6 +56,14 @@ def catalog(data):
             "frozen_assignment": ["plan_id", "soi"],
             "shift": ["credit_date", "shift_number"],
             "economic_job": ["scene", "plan_id", "job"],
+            "part_projection": [
+                "plan_id",
+                "availability_revision",
+                "impact",
+                "part",
+                "line",
+                "soi",
+            ],
         },
     }
 
@@ -603,6 +620,37 @@ def fleet_contracts():
     }
     targets = record(opportunities=count, satisfied=count, before=count, changed=count)
     counts = {"type": "object", "additionalProperties": count}
+    crew_report = record(
+        seats=count, critical=targets, development=targets, skipped=counts, unmet=counts
+    )
+    org_model = {"const": "synthetic-team-rotation-v1"}
+    reporting = record(
+        organization_model=org_model,
+        units=record(team=names, superintendent=names, mbu=names),
+        paths=array(record(team=identifier, superintendent=identifier, mbu=identifier)),
+    )
+    reporting_scope = maybe(
+        record(
+            organization_model=org_model,
+            level={"enum": ["fgi", "mbu", "superintendent", "team"]},
+            unit=text,
+            open=count,
+            baseline=count,
+            rework=count,
+            next_shift=count,
+            protected=count,
+            appointments=count,
+            blocked=counts,
+            aircraft=counts,
+            conditional_sois=count,
+            conditional_by_aircraft=counts,
+            parts=counts,
+            holds=counts,
+            crew=crew_report,
+        )
+    ) | {
+        "description": "Whole selected organization at the cutoff before search and pagination. Null if no level was supplied. Parts count linked SOIs, including paths through other teams. These counts can overlap."
+    }
     churn = record(kept=count, added=count, removed=count, changed=count)
     earlier = record(
         plan_id=digest,
@@ -676,6 +724,14 @@ def fleet_contracts():
         due=boolean,
         slack_minutes=maybe(count),
         training_minutes=count,
+        delay_480=maybe(count)
+        | {
+            "description": "Extra charge if this aircraft's milestone alone slips eight hours from the frozen forecast. Shared by its SOIs. Never sum across jobs."
+        },
+        review_order=maybe({"type": "integer", "minimum": 1})
+        | {
+            "description": "Intervention order within the selected reporting group. Null outside the review queue. Does not resequence work."
+        },
     )
     paired = record(
         cases=count,
@@ -689,6 +745,8 @@ def fleet_contracts():
     choices = record(opportunities=count, before=count, satisfied=count, changed=count)
     study_method = record(
         method=keys["method"],
+        name=identifier,
+        approach=identifier,
         mean=number,
         full=paired,
         partial=paired,
@@ -795,6 +853,7 @@ def fleet_contracts():
     ]
     return {
         "economics/study": record(
+            timeline={"const": "control"},
             synthetic={"const": True},
             method=keys["method"],
             label=identifier,
@@ -845,6 +904,60 @@ def fleet_contracts():
             predecessors=array(linked),
             successors=array(linked),
         ),
+        "economics/runtime": record(
+            **keys,
+            commit={"type": "string", "pattern": "^[0-9a-f]{40}$"},
+            implementation=digest,
+            display={"const": "complete-chromium-1440-390"},
+            origin={"const": "earlier_of_first_pull_or_cutoff"},
+            size=count,
+            limit_s={"const": 900},
+            verify_reserve_s=count,
+            publication_reserve_s=count,
+            ordinary_count=count,
+            passed_count=count,
+            fallback_count=count,
+            median_board_s=maybe(number),
+            worst_board_s=maybe(number),
+            worst_scene=maybe(keys["scene"]),
+            runs=array(
+                record(
+                    **credit,
+                    scene=keys["scene"],
+                    cutoff=instant,
+                    plan_id=digest,
+                    forecast_revision=digest,
+                    revision=digest,
+                    ordinary=boolean,
+                    fallback=boolean,
+                    mode=identifier,
+                    passed=maybe(boolean),
+                    pre_pull_s=number,
+                    board_s=number,
+                    forecast_s=number,
+                    first_incumbent_s=number,
+                    display_rows=count,
+                    open=count,
+                    fetched=count,
+                    reused=count,
+                    phases=array(
+                        record(
+                            key=identifier,
+                            name=identifier,
+                            seconds=number | {"minimum": 0},
+                            elapsed=number | {"minimum": 0},
+                        )
+                    )
+                    | {"minItems": 8, "maxItems": 8},
+                )
+                | {
+                    "if": record(ordinary={"const": True}),
+                    "then": record(passed=boolean),
+                    "else": record(passed={"type": "null"}),
+                }
+            )
+            | {"minItems": 1, "maxItems": 7},
+        ),
         "economics/performance": record(
             **keys,
             organization_model={"const": "synthetic-team-rotation-v1"},
@@ -887,6 +1000,11 @@ def fleet_contracts():
             elapsed=count | {"maximum": 480},
             team=maybe(identifier),
             teams=names,
+            level={"enum": ["team", "superintendent", "mbu", "fgi"]},
+            unit=text,
+            organization_model={"const": "synthetic-team-rotation-v1"},
+            units=record(team=names, superintendent=names, mbu=names),
+            to_review=count,
             score=score,
             planned=count,
             planned_minutes=count,
@@ -946,13 +1064,8 @@ def fleet_contracts():
             change=units,
             known_change=units,
             training_minutes=count,
-            crew=record(
-                seats=count,
-                critical=targets,
-                development=targets,
-                skipped=counts,
-                unmet=counts,
-            ),
+            crew=crew_report,
+            reporting=reporting,
             churn=maybe(churn),
             previous=maybe(earlier),
             projected=count,
@@ -992,6 +1105,7 @@ def fleet_contracts():
         ),
         "economics/forecast": record(
             **keys,
+            scope=reporting_scope,
             total=count,
             offset=count,
             items=array(row) | {"maxItems": 50},
@@ -1000,12 +1114,248 @@ def fleet_contracts():
     }
 
 
+def forward_contracts():
+    """The economic outcomes share a shape. Each reply pins its own arrival evidence."""
+    from copy import deepcopy
+
+    schemas = {
+        k.replace("economics", "outlook", 1): deepcopy(v)
+        for k, v in fleet_contracts().items()
+    }
+
+    def add(obj, **new):
+        obj["required"].extend(new)
+        obj["properties"].update(new)
+
+    study = schemas["outlook/study"]["properties"]
+    study["timeline"] = {"const": "outlook"}
+    add(
+        study["cases"]["items"],
+        availability_revision=digest,
+        open=count,
+        placed=count,
+        conditional=count,
+        frozen=count,
+        capped=count,
+        overdue=count,
+    )
+    method = study["methods"]["items"]["properties"]
+    for k in ("fallback_max", "initial_max", "recovery_max"):
+        method[k] = maybe(number) | {
+            "description": "Seconds, or null when this cohort did not include this type of run."
+        }
+
+    when = maybe({"anyOf": [day, instant]})
+    counts = {"type": "object", "additionalProperties": count}
+    prior = record(
+        scene=identifier,
+        cutoff=instant,
+        ecd=when,
+        used_at=maybe(instant),
+        actual_arrival=when,
+        capped=boolean,
+        basis=identifier,
+        scheduled=maybe(instant),
+    )
+    part = record(
+        impact=identifier,
+        soi=identifier,
+        part=identifier,
+        line=identifier,
+        name=identifier,
+        aircraft=identifier,
+        ecd=when,
+        used_at=maybe(instant),
+        used=maybe(count),
+        actual_arrival=when,
+        need=maybe(instant),
+        restricted=boolean,
+        overdue=boolean,
+        capped=boolean,
+        basis=identifier,
+        source_state=identifier,
+        recorded_at=instant,
+        effective_at=instant,
+        successors=count,
+        contingent=count,
+        scheduled=maybe(instant),
+        history=array(prior),
+        risk=maybe(
+            record(
+                supplier_at=instant,
+                booking_gap_minutes=maybe(count),
+                forecast_milestone=maybe(instant),
+                minimum_slip_minutes=maybe(count),
+                minimum_aircraft_penalty_increase=maybe(count),
+            )
+        ),
+        source_history=array(
+            record(
+                effective_at=instant, recorded_at=instant, status=identifier, ecd=when
+            )
+        ),
+    ) | {
+        "allOf": [
+            {
+                "if": record(capped={"const": True}),
+                "then": record(
+                    restricted={"const": True},
+                    used_at=instant,
+                    actual_arrival={"type": "null"},
+                    basis={"const": "3-week cap"},
+                ),
+            },
+            {
+                "if": record(restricted={"const": False}),
+                "then": record(used_at={"type": "null"}, capped={"const": False}),
+            },
+        ]
+    }
+    hold = record(
+        aircraft=identifier,
+        hold=identifier,
+        recorded_at=instant,
+        estimate=maybe(instant),
+        scheduled=maybe(instant),
+        affected=count,
+    )
+    availability = record(
+        parts=array(part),
+        holds=array(hold),
+        conditional_by_aircraft=counts,
+        conditional_sois=count,
+        conditional_activities=count,
+        conditional_id=digest,
+        standby=names,
+        restricted_now=counts,
+        zone={"const": "America/New_York"},
+        cap_days={"const": 21},
+        cap_at=instant,
+        policy=record(date_minute=count, overdue_minutes=maybe(count)),
+    )
+    keys = (
+        "revision",
+        "cutoff",
+        "synthetic",
+        "plan_id",
+        "forecast_revision",
+        "method",
+        "scene",
+        "shift_number",
+        "credit_date",
+    )
+    schemas["outlook/parts"] = record(
+        **{k: schemas["outlook"]["properties"][k] for k in keys},
+        availability=availability,
+        scope=schemas["outlook/forecast"]["properties"]["scope"],
+        effect=maybe(
+            record(
+                impact=identifier,
+                root=identifier,
+                active=boolean,
+                total=count,
+                waiting_on_part=count,
+                conditional=count,
+                by_aircraft=counts,
+                first=instant,
+                last=instant,
+                offset=count,
+                next_offset=maybe(count),
+                items=array(
+                    record(
+                        key=identifier,
+                        aircraft=identifier,
+                        start=instant,
+                        end=instant,
+                        via=maybe(identifier),
+                        relation=identifier,
+                        steps=count,
+                        conditional=boolean,
+                        committed=boolean,
+                        other_impacts=array(identifier),
+                        holds=array(identifier),
+                    )
+                ),
+            )
+        ),
+    )
+    for target in schemas.values():
+        add(
+            target,
+            scenario={"const": "synthetic-arrival-outlook"},
+            availability_revision=digest,
+        )
+    add(
+        schemas["outlook"],
+        availability=availability,
+        placed=count,
+        quality=maybe(
+            record(
+                full=boolean,
+                lower=count,
+                remaining=count,
+                upper_bp=maybe(count),
+                baseline_total=maybe(count),
+                reduction=maybe(count),
+                captured_bp=maybe(count)
+                | {
+                    "description": "Conservative share of possible improvement in basis points, only on fully priced comparisons."
+                },
+            )
+        ),
+    )
+    add(schemas["outlook"]["properties"]["aircraft"]["items"], conditional_sois=count)
+    row = schemas["outlook/forecast"]["properties"]["items"]["items"]
+    add(row, conditional=boolean)
+    row["allOf"].append(
+        {
+            "if": record(conditional={"const": True}),
+            "then": record(status={"const": "Forecast"}),
+        }
+    )
+    add(
+        schemas["outlook/tracker"],
+        live_parts=array(
+            record(
+                impact=identifier,
+                soi=identifier,
+                part=identifier,
+                line=identifier,
+                active=boolean,
+                ecd=when,
+                actual_arrival=when,
+                recorded_at=instant,
+                planned_at=maybe(instant),
+                changed=boolean,
+            )
+        ),
+    )
+    job = schemas["outlook/job"]
+    add(
+        job,
+        conditions=record(conditional=boolean, parts=array(part), holds=array(hold)),
+    )
+    for obj in [
+        job["properties"]["node"],
+        *(job["properties"][k]["items"] for k in ("predecessors", "successors")),
+    ]:
+        obj["properties"]["state"] = {
+            "enum": list(
+                dict.fromkeys(
+                    [*obj["properties"]["state"]["enum"], "Conditional forecast"]
+                )
+            )
+        }
+    return schemas
+
+
 def envelopes():
     def listing(kind, **more):
         return record(**identity, items=array(ref(kind)), **more)
 
     return {
         **fleet_contracts(),
+        **forward_contracts(),
         "reference": record(
             scenes=names,
             attached=boolean,
@@ -1120,6 +1470,9 @@ def describe(paths):
         "reviews": record(ticket=count, version=count, state=identifier),
         "handoffs": record(version=count, state=identifier),
     }
+    posts["ask"]["properties"]["study_revision"] = digest | {
+        "description": "Present on method-selection answers. Match revision from the corresponding fleet study before combining evidence."
+    }
     for path, item in paths.items():
         key = path.removeprefix("/api/v1/")
         for method, formats in (("get", gets), ("post", posts)):
@@ -1132,7 +1485,7 @@ def describe(paths):
                 + key.replace("/", "_").replace("-", "_").replace("{id}", "by_id")
             )
             responses = operation["responses"]
-            if key not in ("reference/board", "economics/board"):
+            if key not in ("reference/board", "economics/board", "outlook/board"):
                 responses["200"]["content"] = {
                     "application/json": {"schema": formats[key]}
                 }

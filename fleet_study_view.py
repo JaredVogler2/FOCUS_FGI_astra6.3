@@ -1,7 +1,7 @@
 """Read-only methods comparison for the synthetic fleet workspace.
 
-The active schedule comes exclusively from fleet_release. Changing a cohort
-or reference changes only the paired comparison, never the selected method.
+Each study uses its own selected, verified release. Changing a cohort or
+reference changes only the paired comparison, never the selected method.
 """
 
 from collections import Counter
@@ -19,6 +19,34 @@ from workload import digest, encode
 
 ROOT = Path(__file__).parent / "evidence"
 COHORTS = ("all", "unseen", *SUITES)
+
+# Use the same explanations in the browser, Ask FOCUS, HTTP and MCP.
+APPROACHES = {
+    "baseline": (
+        "Frozen baseline",
+        "Uses the original job ordering, penalty-rate priorities and crew packing as the reference.",
+    ),
+    "delay": (
+        "Delay dispatch",
+        "Estimates the cost of waiting from remaining work, critical paths and the next penalty tier. It also prioritizes work that other aircraft need.",
+    ),
+    "search": (
+        "Bounded search",
+        "Starts with the verified baseline and tests changes to aircraft order and qualified crew assignments around shared constraints.",
+    ),
+    "capacity": (
+        "Capacity search",
+        "Tests different orders for aircraft competing for the busiest trade. It checks the resulting assignments and recalculates every aircraft’s charge.",
+    ),
+    "closeout": (
+        "Closeout search",
+        "Reworks shared crew assignments around nearby aircraft finishes. It keeps a change only after checking the complete schedule and fleet cost.",
+    ),
+    "restart": (
+        "Second start",
+        "Tries improving the finish sequence from another verified crew and aircraft order when one is available. It keeps the better verified fleet result.",
+    ),
+}
 
 
 def describe(s):
@@ -46,7 +74,7 @@ def study():
     return docs, verdict, summary
 
 
-def checked_limits(docs, verdict, proofs, published):
+def checked_limits(docs, verdict, proofs, published, *, forward=False):
     """Bind displayed values to the published offline check.
 
     The expensive proof from raw calendars and integer prices runs separately
@@ -75,7 +103,7 @@ def checked_limits(docs, verdict, proofs, published):
         records = join(doc["rows"], method, proof["items"])
         index.update({(suite, k): v for k, v in records.items()})
     check(
-        table(proofs) == published,
+        table(proofs, forward=forward) == published,
         "Offline certificate differs from the published check",
     )
     return index, digest(encode(proofs))
@@ -90,6 +118,27 @@ def published_limits():
         [json.loads((ROOT / f"fleet-prices-{s}.json").read_bytes()) for s in SUITES],
         (ROOT.parent / "FLEET_QUALITY.md").read_bytes().decode("utf-8"),
     )
+
+
+@lru_cache(maxsize=1)
+def projected_study():
+    """A forward comparison must have the complete registered study and proofs."""
+    from forward_decision import ROOT as home, read, report
+
+    docs, refresh = read(home)
+    verdict = report(docs, refresh)
+    check(
+        verdict == json.loads((home / "decision.json").read_bytes()),
+        "Changed ECD study",
+    )
+    quality = checked_limits(
+        docs,
+        verdict,
+        [json.loads((home / f"prices-{s}.json").read_bytes()) for s in SUITES],
+        (home.parent.parent / "FORWARD_QUALITY.md").read_bytes().decode("utf-8"),
+        forward=True,
+    )
+    return docs, verdict, quality
 
 
 def aggregate(items, reference, method):
@@ -114,6 +163,8 @@ def aggregate(items, reference, method):
             churn.update(r["churn"])
     return dict(
         method=method,
+        name=APPROACHES[method][0],
+        approach=APPROACHES[method][1],
         mean=round(mean(full), 2),
         **comparison(reference, method, items),
         verified=len(rows),
@@ -123,9 +174,17 @@ def aggregate(items, reference, method):
         board_median=round(median(r["board_s"] for r in ordinary), 5),
         board_max=max(r["board_s"] for r in ordinary),
         forecast_max=max(r["forecast_s"] for r in ordinary),
-        fallback_max=max(r["board_s"] for r in ordinary if r["inputs"]["fallback"]),
-        initial_max=max(r["board_s"] for r in rows if r["scene"] == "initial"),
-        recovery_max=max(r["board_s"] for r in rows if r["scene"] == "recovery"),
+        # Most ECD workloads exercise only the heavy and correction cuts.
+        # A missing timing is distinct from either a pass or a zero.
+        fallback_max=max(
+            (r["board_s"] for r in ordinary if r["inputs"]["fallback"]), default=None
+        ),
+        initial_max=max(
+            (r["board_s"] for r in rows if r["scene"] == "initial"), default=None
+        ),
+        recovery_max=max(
+            (r["board_s"] for r in rows if r["scene"] == "recovery"), default=None
+        ),
         churn={k: churn[k] for k in ("kept", "changed", "removed", "added")},
         **rates,
     )
@@ -198,7 +257,7 @@ def pair(suite, g, selected, reference):
     )
 
 
-def compare(docs, selected, cohort, against):
+def compare(docs, selected, cohort, against, *, forward=False):
     if cohort not in COHORTS or against not in METHODS:
         raise ValueError("Unknown study cohort or reference method")
     selected_docs = [
@@ -213,10 +272,34 @@ def compare(docs, selected, cohort, against):
     pairs = []
     groups = []
     for doc in selected_docs:
-        for cut in SCENES:
+        cuts = SCENES if not forward or doc["suite"] == "heldout" else ("busy", "late")
+        check(
+            (doc.get("scenario") == "synthetic-arrival-outlook") == forward,
+            "Mismatched study timeline",
+        )
+        if forward:
+            check(list(cuts) == doc["scenes"], "Mismatched ECD calendar")
+        check(
+            len(doc["rows"]) == len(cuts) * len(METHODS),
+            "Incomplete or duplicate measurements",
+        )
+        for cut in cuts:
             g = {r["method"]: r for r in doc["rows"] if r["scene"] == cut}
             check(set(g) == set(METHODS), "Missing method")
-            pairs.append(pair(doc["suite"], g, selected, against))
+            result = pair(doc["suite"], g, selected, against)
+            if forward:
+                row = g[selected]
+                a = row["availability"]
+                result.update(
+                    availability_revision=row["availability_id"],
+                    open=row["inputs"]["open"],
+                    placed=row["placed"],
+                    conditional=a["conditional_sois"],
+                    frozen=row["next_shift"],
+                    capped=sum(p["capped"] for p in a["parts"]),
+                    overdue=sum(p["overdue"] for p in a["parts"]),
+                )
+            pairs.append(result)
             groups.append(g)
     return dict(
         cohort=cohort,
@@ -226,19 +309,43 @@ def compare(docs, selected, cohort, against):
     )
 
 
-def results(*, cohort="all", against="baseline"):
+def results(*, cohort="all", against="baseline", timeline="control"):
     if cohort not in COHORTS or against not in METHODS:
         raise ValueError("Unknown study cohort or reference method")
-    docs, verdict, summary = study()
-    method = verdict["selected"]
-    refresh = summary["controlled_refresh"]
-    index, revision = published_limits()
-    comparison = compare(docs, method, cohort, against)
+    identity = dict(timeline=timeline)
+    if timeline == "outlook":
+        docs, verdict, (index, revision) = projected_study()
+        method = verdict["selected"]
+        identity.update(
+            scenario="synthetic-arrival-outlook",
+            availability_revision=digest(
+                encode(
+                    [
+                        (d["suite"], r["scene"], r["availability_id"])
+                        for d in docs
+                        for r in d["rows"]
+                        if r["method"] == method
+                    ]
+                )
+            ),
+        )
+        refresh = verdict["refresh"]
+        refresh_choice = verdict["refresh_choice"]
+    elif timeline == "control":
+        docs, verdict, summary = study()
+        method = verdict["selected"]
+        refresh = summary["controlled_refresh"]
+        refresh_choice = summary["refresh_choice"]
+        index, revision = published_limits()
+    else:
+        raise ValueError("Select one measured timeline")
+    comparison = compare(docs, method, cohort, against, forward=timeline == "outlook")
     for case in comparison["cases"]:
         case["quality"] = index[case["suite"], case["scene"]].copy()
     bounds = summarize([row["quality"] for row in comparison["cases"]])
     return dict(
         synthetic=True,
+        **identity,
         method=method,
         label=verdict["label"],
         revision=digest(encode(verdict)),
@@ -249,7 +356,7 @@ def results(*, cohort="all", against="baseline"):
         **comparison,
         bounds=dict(**bounds, revision=revision),
         refresh_suite="heldout",
-        refresh_choice=summary["refresh_choice"],
+        refresh_choice=refresh_choice,
         refresh=[
             dict(
                 mode=k,

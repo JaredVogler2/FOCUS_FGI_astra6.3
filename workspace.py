@@ -33,6 +33,34 @@ from shift_cycle import Archive
 from worklog import ROUTES, TRANSITIONS, Conflict, Log
 
 WEB = Path(__file__).parent / "web"
+DOC_MIME = {
+    ".html": "text/html",
+    ".css": "text/css",
+    ".js": "text/javascript",
+    ".json": "application/json",
+    ".csv": "text/csv",
+    ".zip": "application/zip",
+}
+DOC_PAGES = {"index.html", "guide.js", "guide.css", "openapi.json", "api-docs.zip"}
+DOCS = {"/api-docs/" + f for f in DOC_PAGES} | {
+    "/guide/" + f
+    for f in DOC_PAGES
+    | {
+        "catalog.html",
+        "discovery.html",
+        "integration.html",
+        "ask-focus.html",
+        "api.html",
+        "handoff.html",
+        "cutover.html",
+        "connect.html",
+        "catalog.csv",
+        "mapping.csv",
+        "catalog.json",
+        "guide-site.zip",
+        "kiro-kit.zip",
+    }
+}
 AGENT = dict(
     name="fgi-guide",
     description="Trace synthetic FGI blockers and schedule evidence.",
@@ -43,13 +71,26 @@ ECONOMICS = {
     "economics": ["scene"],
     "economics/study": ["cohort", "against"],
     "economics/performance": ["scene", *PERFORMANCE_FILTERS],
+    "economics/runtime": ["scene"],
     "economics/board": ["scene"],
     "economics/dispatch": ["scene"],
     "economics/job": ["scene", "key"],
-    "economics/tracker": ["scene", "elapsed", "team"],
-    "economics/forecast": ["scene", "q", "aircraft", "status", "offset", "focus"],
+    "economics/tracker": ["scene", "elapsed", "team", "level", "unit"],
+    "economics/forecast": [
+        "scene",
+        "q",
+        "aircraft",
+        "status",
+        "offset",
+        "focus",
+        "level",
+        "unit",
+    ],
 }
-BOARDS = ("reference/board", "economics/board")
+OUTLOOK = {k.replace("economics", "outlook", 1): v for k, v in ECONOMICS.items()}
+OUTLOOK["outlook/parts"] = ["scene", "impact", "offset", "level", "unit"]
+ECONOMICS.update(OUTLOOK)
+BOARDS = ("reference/board", "economics/board", "outlook/board")
 PATHS = [
     *ECONOMICS,
     "reference",
@@ -190,7 +231,12 @@ def schema():
                         )
                     if key == "scene":
                         param["schema"].update(
-                            enum=list(fleet_release.SCENES), default="removal"
+                            enum=list(fleet_release.SCENES),
+                            default="recovery"
+                            if name.endswith("/runtime")
+                            else "busy"
+                            if name in OUTLOOK
+                            else "removal",
                         )
                     if key == "opening":
                         param["schema"].update(enum=list(fleet_release.SCENES[:-1]))
@@ -203,18 +249,26 @@ def schema():
                         param["description"] = (
                             "Use the job key from this cutoff. A repeating inspection SOI alone is ambiguous."
                         )
+                    if key == "impact":
+                        param["schema"].update(minLength=1)
+                        param["description"] = (
+                            "Exact impact ID from this cutoff. Returns a paged trace of linked SOIs and their additional restrictions."
+                        )
                     if key == "team":
-                        param["description"] = "Exact frozen team. Omit to see all FGI."
+                        param["description"] = (
+                            "Exact frozen team. Alternatively use level and unit for a single reporting filter. Omit all filters for FGI."
+                        )
                     if key == "status":
                         param["schema"].update(
                             enum=["Committed", "Blocked", "Forecast"]
+                            + (["Conditional"] if name in OUTLOOK else [])
                         )
                     if key == "offset":
                         param["schema"].update(minimum=0)
                     if key == "focus":
                         param["schema"].update(enum=list(fleet_release.FOCUS))
                         param["description"] = (
-                            "Filter committed SOIs by protected status, slack or verified development opportunity. Cannot combine with Forecast or Blocked."
+                            "Filter committed SOIs by protected status, slack or verified development opportunity. Can only be combined with the Committed status."
                         )
                     if key == "q":
                         param["schema"].update(maxLength=150)
@@ -226,6 +280,14 @@ def schema():
                     param["schema"] = contracts.instant
                 if name == "labor":
                     param["required"] = True
+                if key == "level" and name in (
+                    "outlook/forecast",
+                    "economics/forecast",
+                    "outlook/parts",
+                ):
+                    param["description"] = (
+                        "Select one opening organization before pagination. Supply unit with team, mbu or superintendent. The scope object counts its whole workload before search. Aircraft prices and material history cover the full plan."
+                    )
                 if key in ("level", "group"):
                     param["schema"]["enum"] = (["fgi"] if key == "level" else []) + [
                         "team",
@@ -245,13 +307,16 @@ def schema():
                 if key == "elapsed":
                     param["schema"].update(
                         minimum=0,
-                        maximum=SPAN if name == "economics/tracker" else SPAN - 1,
+                        maximum=SPAN
+                        if name in ("economics/tracker", "outlook/tracker")
+                        else SPAN - 1,
                         **(
                             {}
                             if name == "priorities"
                             else {
                                 "default": 360
-                                if name in ("tracker", "economics/tracker")
+                                if name
+                                in ("tracker", "economics/tracker", "outlook/tracker")
                                 else 0
                             }
                         ),
@@ -334,6 +399,10 @@ class App:
 
     def read(self, path, q):
         if path.removeprefix("/api/v1/") in ECONOMICS and path.startswith("/api/v1/"):
+            if path[8:] in OUTLOOK:
+                import forward_release
+
+                return forward_release.get(path[8:], q)
             return fleet_release.get(path[8:], q)
         if "shift" in q and q["shift"] != self.data["shift"]:
             return self.view(q["shift"]).read(path, q)
@@ -563,6 +632,9 @@ def query_fields(query):
 
 
 class Handler(BaseHTTPRequestHandler):
+    def application(self):
+        return self.server.app
+
     def send(self, value, status=200, ctype="application/json"):
         buf = (
             value
@@ -570,14 +642,17 @@ class Handler(BaseHTTPRequestHandler):
             else json.dumps(value, ensure_ascii=False).encode()
         )
         self.send_response(status)
-        self.send_header("Content-Type", ctype + "; charset=utf-8")
+        self.send_header(
+            "Content-Type",
+            ctype if ctype == "application/zip" else ctype + "; charset=utf-8",
+        )
         self.send_header("Content-Length", str(len(buf)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         policy = "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
-        if (
-            ctype == "text/html"
-            and unquote(urlsplit(self.path).path) == "/api/v1/economics/board"
+        if ctype == "text/html" and unquote(urlsplit(self.path).path) in (
+            "/api/v1/economics/board",
+            "/api/v1/outlook/board",
         ):
             script = (WEB / "fleet-board.js").read_text().encode()
             signature = b64encode(sha256(script).digest()).decode("ascii")
@@ -603,14 +678,29 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(data, dict):
                     raise ValueError("Expected object")
                 shift = query_fields(url.query).get("shift", "day")
-                return self.send(self.server.app.view(shift).write(path, data))
+                return self.send(self.application().view(shift).write(path, data))
             if path == "/favicon.ico":
                 return self.send(b"", 204, "image/x-icon")
+            if path in ("/guide", "/api-docs"):
+                self.send_response(302)
+                self.send_header("Location", path[1:] + "/index.html")
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if path in ("/guide/", "/api-docs/"):
+                path += "index.html"
+            if path in DOCS:
+                doc = WEB / path[1:]
+                return self.send(doc.read_bytes(), 200, DOC_MIME[doc.suffix])
             if path == "/customer":
                 path = "/"
+            if path == "/analytics":
+                path = "/analytics.html"
             if path in (
                 "/",
                 "/app.js",
+                "/preview.js",
                 "/style.css",
                 "/icons.js",
                 "/management.js",
@@ -621,6 +711,11 @@ class Handler(BaseHTTPRequestHandler):
                 "/fleet-study.js",
                 "/economics.js",
                 "/economics.css",
+                "/outlook.js",
+                "/outlook.css",
+                "/analytics.html",
+                "/analytics.css",
+                "/analytics.js",
             ):
                 f = WEB / (path[1:] or "index.html")
                 return self.send(
@@ -632,7 +727,7 @@ class Handler(BaseHTTPRequestHandler):
                         ".js": "text/javascript",
                     }[f.suffix],
                 )
-            result = self.server.app.read(path, query_fields(url.query))
+            result = self.application().read(path, query_fields(url.query))
             return self.send(
                 result,
                 ctype="text/html" if path[8:] in BOARDS else "application/json",

@@ -18,7 +18,8 @@ const date = (x, hour = false) =>
         timeZone: "UTC",
       }) + (hour && x.length > 10 ? " · " + x.slice(11, 16) : "");
 const shift = new URLSearchParams(location.search).get("shift") || "day";
-const shiftPath = (id, view) => "?shift=" + id + "#" + view;
+const shiftPath = (id, view) =>
+  "?" + orgParams(new URLSearchParams({ shift: id })) + "#" + view;
 const hours = () =>
   D.frozen.start.slice(11, 16) + "–" + D.frozen.end.slice(11, 16) + " UTC";
 const shiftLabel = () =>
@@ -55,6 +56,7 @@ const navs = {
   support: ["Support desk", "headset"],
   engineering: ["Engineering", "network"],
   performance: ["Performance", "bars"],
+  outlook: ["Fleet plan", "plane"],
   economics: ["Fleet decisions", "trend"],
   reference: ["Scale replay", "clock"],
   sources: ["Data sources", "database"],
@@ -99,7 +101,7 @@ const next = () => D.jobs.filter((j) => j.status === "This shift");
 const root = (j) => j.reason === "parts" || j.reason === "hold";
 const why = (j) =>
   ({
-    parts: "Missing receipt",
+    parts: "Awaiting arrival",
     hold: "Active hold",
     "unresolved dependency or cycle": "Predecessor",
   })[j.reason] || j.reason;
@@ -121,10 +123,14 @@ const helpBlocked =
 const choose = (name, values, current, all = "") =>
   `<select aria-label="${esc(name)}" data-select="${esc(name)}">${all ? `<option value="">${esc(all)}</option>` : ""}${values.map((v) => `<option ${current === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>`;
 async function api(path, body) {
+  if (reviewTab.handles(path, body))
+    return reviewTab.request(path, body, shift);
   const r = await fetch(
-    "/api/v1/" +
+    "./api/v1/" +
       path +
-      (shift === "day" || path.startsWith("economics")
+      (shift === "day" ||
+      path.startsWith("economics") ||
+      path.startsWith("outlook")
         ? ""
         : (path.includes("?") ? "&" : "?") +
           "shift=" +
@@ -137,6 +143,9 @@ async function api(path, body) {
         }
       : {},
   );
+  if (r.headers.get("X-FGI-Workspace") === "synthetic-tab") reviewTab.enable();
+  if (!r.ok && !r.headers.get("content-type")?.includes("application/json"))
+    throw Error("Service unavailable. Please try again.");
   const x = await r.json();
   if (!r.ok) throw Error(x.error || "Request failed");
   return x;
@@ -147,18 +156,22 @@ function toast(message) {
   clearTimeout(toast.t);
   toast.t = setTimeout(() => ($("#toast").hidden = true), 3800);
 }
+const isFleet = (current) => current === "economics" || current === "outlook";
 function chrome() {
+  const study =
+    isFleet(page) && new URLSearchParams(location.search).has("study");
   const group = (s, ids) =>
     `<div class="navgroup">${s}</div>` +
     ids
       .map(
         (k) =>
-          `<a href="#${k}" ${page === k ? 'aria-current="page" class="active"' : ""}>${ico(navs[k][1])}${navs[k][0]}</a>`,
+          `<a href="${study && isFleet(k) ? "./" : ""}#${k}" ${!study && page === k ? 'aria-current="page" class="active"' : ""}>${ico(navs[k][1])}${navs[k][0]}</a>`,
       )
       .join("");
   $("#nav").innerHTML =
     `<div class="logo"><svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><path d="M1 6h32l-5 6H9z" fill="#eff7ff"/><path d="M5 15h21l-5 6H12z" fill="#6cb7ff"/><path d="M9 24h10l-5 6z" fill="#3980ff"/></svg>FOCUS <small>FGI</small></div>` +
     group("Operations", [
+      "outlook",
       "overview",
       "priorities",
       "tracker",
@@ -181,9 +194,13 @@ function chrome() {
       "reference",
       "sources",
     ]) +
+    `<a href="./?study=all#outlook" id="schedulingStudy" ${study ? 'aria-current="page" class="active"' : ""}>${ico("bars")}Scheduling study</a>
+    <a href="./analytics" id="runTimesLink">${ico("clock")}Run times</a>` +
+    `<a href="./guide/index.html" id="integrationGuide">${ico("help")}Integration guide</a>` +
+    `<a href="./api-docs/index.html" id="apiDocs">${ico("box")}API reference</a>` +
     `<div class="navfoot">${act("Help & guide", "help", "navbtn", "help")}<div class="profile">${avatar("Morgan Reed")}<div>Morgan Reed<small>Operations lead</small></div></div></div>`;
   phoneBar();
-  if (page === "economics") {
+  if (isFleet(page)) {
     $("#top").innerHTML = fleetView.top();
     return;
   }
@@ -282,7 +299,7 @@ function overview() {
       `<div class="overviewActions">${organizationControl()}${link("dispatch", "Open dispatch", "btn primary")}</div>`,
     ) +
     `<div class="pulse mb" id="overviewPulse" aria-live="polite">Checking provisional progress…</div>
-    <div class="evPortal"><span>${ico("plane", 18)} This UTC role exercise uses the earlier assignment policy.</span>${link("economics", "Open fleet decisions", "plain")}</div>
+    <div class="evPortal"><span>${ico("plane", 18)} This UTC role exercise uses the earlier assignment policy.</span>${link("outlook", "Open fleet plan with part ECDs", "plain")}</div>
     <div id="overviewBody">${management.level === "fgi" ? overviewBody(D.trend) : '<section class="panel">Checking closed shift evidence…</section>'}</div>`
   );
 }
@@ -380,8 +397,7 @@ function jobsForPage() {
       .sort((a, b) => a.start.localeCompare(b.start));
   if (page === "quality") rows = rows.filter((j) => j.team === "Quality");
   if (page === "support") rows = rows.filter((j) => j.reason);
-  if (["jobs", "dispatch", "support"].includes(page))
-    rows = rows.filter(inScopeRow);
+  rows = rows.filter(inScopeRow);
   return rows.filter(
     (j) =>
       (!filters.air || j.aircraft === filters.air) &&
@@ -419,8 +435,13 @@ function jobpage() {
       "Resolve direct stops first. Select a dependent job to trace its root cause.",
     ],
   }[page];
-  const rows = jobsForPage(),
-    people = unique(next().flatMap((j) => j.crew));
+  const people = unique(
+    next()
+      .filter(inScopeRow)
+      .flatMap((j) => j.crew),
+  );
+  if (page === "mechanic" && !people.includes(person)) person = people[0] || "";
+  const rows = jobsForPage();
   const n = 12;
   return (
     title(
@@ -429,11 +450,11 @@ function jobpage() {
         ? link("inspections", "Inspection replay", "btn")
         : "") + act("Export CSV", "export", "btn", "download"),
     ) +
-    (["jobs", "dispatch", "support"].includes(page)
-      ? `<div class="scopeFilter mb">${organizationControl()}</div>`
-      : "") +
+    `<div class="scopeFilter mb">${organizationControl()}</div>` +
     (page === "mechanic"
-      ? `<section class="panel between mb"><div class="row">${avatar(person)}<div><h2>${person}</h2><small>${rows.length} assignments · ${rows.reduce((a, j) => a + j.minutes, 0)} standard minutes</small></div></div>${choose("Crew member", people, person)}</section>`
+      ? !person
+        ? '<div class="notice">No assignments for this organization in this shift.</div>'
+        : `<section class="panel between mb"><div class="row">${avatar(person)}<div><h2>${person}</h2><small>${rows.length} assignments · ${rows.reduce((a, j) => a + j.minutes, 0)} standard minutes</small></div></div>${choose("Crew member", people, person)}</section>`
       : "") +
     (page === "quality"
       ? `<div class="notice">${ico("shield")} Inspection appointments require actual predecessor release. Forecast slots are provisional.</div>`
@@ -446,7 +467,7 @@ function jobpage() {
       : "") +
     `<div class="filters">${choose(
       "Aircraft",
-      D.fleet.map((a) => a.id),
+      localFleet().map((a) => a.id),
       filters.air,
       "All aircraft",
     )}
@@ -478,28 +499,51 @@ function jobpage() {
       : "")
   );
 }
+function localFleet() {
+  if (management.level === "fgi") return D.fleet.slice();
+  const jobs = D.jobs.filter(inScopeRow);
+  return D.fleet
+    .map((a) => {
+      const matching = jobs.filter((j) => j.aircraft === a.id);
+      return {
+        ...a,
+        open: matching.length,
+        blocked: matching.filter((j) => j.reason).length,
+      };
+    })
+    .filter((a) => a.open);
+}
 function fleetPage() {
   const safe = page === "customer",
-    known = D.fleet.filter((a) => a.finish);
-  const rows = D.fleet
-    .slice()
-    .sort((a, b) => (safe ? a.goal.localeCompare(b.goal) : b.rate - a.rate));
+    internal = !location.pathname.endsWith("/customer"),
+    scoped = internal && management.level !== "fgi";
+  const rows = (internal ? localFleet() : D.fleet.slice()).sort((a, b) =>
+    safe ? a.goal.localeCompare(b.goal) : b.rate - a.rate,
+  );
+  const known = rows.filter((a) => a.finish);
   return (
     title(
       safe ? "Customer lookahead" : "Fleet outlook",
       `Scheduled 744 goals · ${known.length} of ${rows.length} releases modeled · UTC`,
       safe
-        ? (location.pathname === "/customer"
+        ? (location.pathname.endsWith("/customer")
             ? ""
-            : '<a class="btn" href="/customer?shift=' +
+            : '<a class="btn" href="./customer?shift=' +
               shift +
-              '" target="_blank" rel="noopener">Clean view</a>') +
-            act("Print outlook", "print", "btn", "download")
+              '" target="_blank" rel="noopener">Clean view' +
+              (scoped ? " · all FGI" : "") +
+              "</a>") + act("Print outlook", "print", "btn", "download")
         : link("economics", "Fleet decisions", "btn primary") +
             link("customer", "Customer view", "btn"),
     ) +
+    (internal
+      ? `<div class="scopeFilter mb">${organizationControl()}</div>`
+      : "") +
+    (scoped
+      ? `<p class="mb muted">Open and blocked counts reflect the selected work. Release dates${safe ? "" : " and penalties"} cover the entire aircraft.</p>`
+      : "") +
     `<div class="notice">${ico("info")}Through-completion forecast as of ${date(D.cutoff, true)} UTC. Dates are estimates, not commitments. Unknown means open work lacks a verified placement.</div>
- <section class="panel tablepanel"><div class="between toolbar"><h2>Aircraft milestones</h2>${safe ? badge("Customer summary", "blue") : D.penalty == null ? badge("Total penalty unknown", "orange") : badge(fmt(D.penalty) + " fleet units", "blue")}</div>` +
+ <section class="panel tablepanel"><div class="between toolbar"><h2>Aircraft milestones</h2>${safe ? badge("Customer summary", "blue") : scoped ? badge("Whole-aircraft penalties", "blue") : D.penalty == null ? badge("Total penalty unknown", "orange") : badge(fmt(D.penalty) + " fleet units", "blue")}</div>` +
     table(
       [
         "Aircraft",
@@ -573,11 +617,12 @@ function supply() {
         " UTC · Ranked by aircraft rate",
       act("How impact works", "help", "btn", "help"),
     ) +
-    `<div class="scopeFilter mb">${organizationControl()}</div><div class="between mb"><div role="group" aria-label="Material evidence time" class="materialSwitch">
+    `<div class="evPortal"><span>${ico("box", 18)} Review original ECDs, the 3-week scheduling cap and actual arrivals in the Eastern fleet plan.</span><a href="./?cut=busy&amp;view=parts#outlook" class="plain">Open parts &amp; holds ${ico("arrow", 15)}</a></div>
+     <div class="scopeFilter mb">${organizationControl()}</div><div class="between mb"><div role="group" aria-label="Material evidence time" class="materialSwitch">
  <button aria-pressed="${!supplyReading}" data-action="supply:opening">At cutoff · ${clockAt(0)}</button>
  <button aria-pressed="${supplyReading}" data-action="supply:tracker">Intrashift · ${clockAt(elapsed)}</button></div>
  ${link("tracker", "Set tracker time")}</div>
- <div class="notice">${ico("box")} <span>${supplyReading ? "Provisional observations. The dispatch list and crew stay frozen." : "Opening snapshot. Receipt simulations use the original cutoff."} An ECD is an estimated arrival. Only a confirmed receipt satisfies a required part.</span></div>
+ <div class="notice">${ico("box")} <span>${supplyReading ? "Provisional observations. The dispatch list and crew stay frozen." : "Opening snapshot. Arrival simulations use the original cutoff."} An ECD is an estimated arrival. A required part must be in hand for firm dispatch.</span></div>
  <div id="supplyBoard" aria-live="polite">${supplyReading ? "Loading observations…" : materialBoard(D.etracs)}</div>` +
     ticketPanel("Supply chain")
   );
@@ -614,11 +659,11 @@ function materialBoard(rows) {
         return `<tr data-job="${p.soi}"><td><button class="jobtitle" data-job="${p.soi}">${p.name}</button><small>${p.part_number} · ${act(p.id, "impact:" + p.id, "plain")}</small></td><td>${p.line_number}<small>${j.aircraft}</small></td><td>${p.soi}<small>${j.title}</small></td><td>${date(p.need, true)}<small class="${p.late ? "negative" : ""}">${needText(p)}</small></td>
  <td>${estimateText(p)}<small class="${p.ecd_state === "Past ECD" ? "negative" : ""}">${p.ecd_state}</small></td>
  <td>${1 + j.downstream.length}<small>${j.status === "This shift" ? "On dispatch" : ""}</small></td>
- <td>${j.rate} u/h</td><td>${supplyReading ? act("Intervene", "supplyreport:" + p.id, "plain", "flag") : act("Receipt at cutoff", "scenario:" + p.id, "plain", "trend")}</td></tr>`;
+ <td>${j.rate} u/h</td><td>${supplyReading ? act("Intervene", "supplyreport:" + p.id, "plain", "flag") : act("Arrival at cutoff", "scenario:" + p.id, "plain", "trend")}</td></tr>`;
       }),
     ) +
     "</section>" +
-    (changes.length ? materialLog(changes, "Updates & receipts") : "") +
+    (changes.length ? materialLog(changes, "Updates & arrivals") : "") +
     '<p class="small muted mt">Select an ETRAC number to review its history. Job counts include downstream dependencies and can overlap. Rates are per aircraft.</p>'
   );
 }
@@ -642,7 +687,7 @@ function impactPanel(id) {
         "Arrival ECD": estimateText(p),
         "Dependent jobs": j?.downstream.length ?? "—",
       }) +
-      `<h3>ETRAC history</h3><p class="muted small">Latest records first · UTC · Estimates never confirm receipt.</p>
+      `<h3>ETRAC history</h3><p class="muted small">Latest records first · UTC · Estimates never confirm arrival.</p>
  ${events.map((r) => `<div class="deltaRow"><div class="between"><b>${date(r.recorded_at, true)}</b>${badge(r.status, r.status === "received" ? "green" : "blue")}</div><span>ECD · ${estimateText(r)}</span><small>Effective ${date(r.effective_at, true)} · Recorded ${date(r.recorded_at, true)}</small></div>`).join("")}
  <div class="row mt">${j ? act("View SOI", "detail:" + p.soi, "btn") : ""}${p.active && j ? act("Report to supply chain", "supplyreport:" + p.id, "btn primary", "flag") : ""}</div>
  <h3>Downstream jobs</h3>${chain(j?.downstream || [])}`,
@@ -656,7 +701,7 @@ function reportImpact(p) {
   report(p.soi);
   $("#report [name=kind]").value = "Material";
   $("#report textarea").value =
-    `${withObservations() ? clockText(elapsed) : clockText(0)} · ${p.id} · ${p.name} · ${materialText(p)}. Please verify arrival and receipt.`;
+    `${withObservations() ? clockText(elapsed) : clockText(0)} · ${p.id} · ${p.name} · ${materialText(p)}. Please confirm when the part is in hand.`;
   updateRoute();
 }
 function scoreDetails() {
@@ -666,9 +711,7 @@ function scoreDetails() {
 let reviewFilter = "All reviews";
 function ticketPanel(scope) {
   const available = reviews
-    .filter(
-      (t) => !["supply", "support"].includes(page) || inScopeRow(t.evidence),
-    )
+    .filter((t) => scopedMember(t.evidence))
     .filter((t) =>
       scope === "My reports"
         ? t.history[0].actor === person
@@ -721,7 +764,7 @@ function engineering() {
       act("Report issue", "report", "btn primary", "flag"),
     ) +
     `<div class="notice">${ico("network")} Precedence reports route to manufacturing engineering. Duration discrepancies route to industrial engineering. Reviews never overwrite approved dependencies.</div>
- <div class="filters">${choose("Discipline", ["Manufacturing engineering", "Industrial engineering"], team, "All disciplines")}</div>` +
+ <div class="filters">${organizationControl()}${choose("Discipline", ["Manufacturing engineering", "Industrial engineering"], team, "All disciplines")}</div>` +
     ticketPanel(team || "Engineering") +
     `<section class="panel mt"><div class="between"><h2>Explore the precedence network</h2>${act("Find operation", "search", "btn", "search")}</div><p class="muted mt">Select an operation to inspect the release path and planned duration.</p>${chain(["WO-4101", "WO-4104", "WO-4107", "WO-4109", "WO-4111"])}</section>`
   );
@@ -731,7 +774,7 @@ function sources() {
     title(
       "Data sources",
       "Synthetic snapshot · " + D.revision,
-      `<a class="btn" href="/openapi.json" target="_blank" rel="noopener">OpenAPI ${ico("arrow", 16)}</a>`,
+      `<a class="btn" href="./openapi.json" target="_blank" rel="noopener">OpenAPI ${ico("arrow", 16)}</a>`,
     ) +
     `<section class="panel"><h2>Authority by record</h2>${Object.entries(
       D.sources,
@@ -741,7 +784,7 @@ function sources() {
           `<div class="source"><strong>${k}</strong><span>${v}</span></div>`,
       )
       .join("")}</section>
- <section class="panel mt"><h2>Integration access</h2><p class="muted mt">REST v1 · Read-only MCP tools over stdio · Synchronous Agent Communication Protocol discovery and runs. The inspections endpoint uses its own synthetic plan and evidence revision. Write access is limited to the local coordination and handoff logs.</p><div class="row mt"><a class="plain" href="/api/v1/sources?shift=${shift}" target="_blank" rel="noopener">Provenance JSON</a> · <a class="plain" href="/agents" target="_blank" rel="noopener">Agent catalog</a></div></section>`
+ <section class="panel mt"><h2>Integration access</h2><div class="row mt"><a class="btn" href="./guide/index.html">Kiro handoff</a><a class="btn" href="./guide/catalog.html">Data dictionary</a><a class="btn" href="./api-docs/index.html">API reference</a></div><p class="muted mt">REST v1 · Read-only MCP tools over stdio · Synchronous Agent Communication Protocol discovery and runs. The inspections endpoint uses its own synthetic plan and evidence revision. Write access is limited to the local coordination and handoff logs.</p><div class="row mt"><a class="plain" href="./api/v1/sources?shift=${shift}" target="_blank" rel="noopener">Provenance JSON</a> · <a class="plain" href="./agents" target="_blank" rel="noopener">Agent catalog</a></div></section>`
   );
 }
 
@@ -777,10 +820,24 @@ function openPanel(name, body, subtitle = "") {
   stopClock();
   if (finder.open) finder.close();
   drawer.innerHTML = `<div class="between dhead"><h2>${name}</h2><button data-action="close" class="icon" aria-label="Close panel">${ico("close", 22)}</button></div><div class="dbody">${subtitle ? `<p class="muted">${subtitle}</p>` : ""}${body}</div>`;
+  reviewTab.notice(drawer);
   if (!drawer.open) drawer.showModal();
   drawer.scrollTop = 0;
   drawer.querySelector("button").focus();
   labelTables();
+}
+// A response belongs to its original open panel. An Escape, a new role or a
+// different action must never let that response replace someone's current draft.
+const activePanel = (node) => drawer.open && drawer.contains(node);
+async function loadPanel(title, message, read) {
+  openPanel(title, `<p class="muted" role="status">${esc(message)}</p>`);
+  const pending = drawer.querySelector("[role=status]");
+  try {
+    const result = await read();
+    if (activePanel(pending)) return result;
+  } catch (err) {
+    if (activePanel(pending)) pending.textContent = err.message;
+  }
 }
 function observationCard(j, t) {
   const r = t.rows.find((x) => x.soi === j.soi);
@@ -797,19 +854,24 @@ function observationCard(j, t) {
     ${r && alerts ? act("Intervene", "intervene:" + j.soi, "plain", "flag") : ""}</section>`;
 }
 function partDetail(p) {
-  return `<div class="issue"><h3>${ico("box")} ${p.id} · ${p.name}</h3><p>${p.part_number} · Line ${p.line_number} · SOI ${p.soi}<br>At cutoff · ${needText(p)}. ECD ${estimateText(p)} · ${p.ecd_state}. Receipt unconfirmed at cutoff.</p>${act("Simulate receipt at cutoff", "scenario:" + p.id, "btn", "trend")}</div>`;
+  return `<div class="issue"><h3>${ico("box")} ${p.id} · ${p.name}</h3><p>${p.part_number} · Line ${p.line_number} · SOI ${p.soi}<br>At cutoff · ${needText(p)}. ECD ${estimateText(p)} · ${p.ecd_state}. No actual arrival at cutoff.</p>${act("Simulate arrival at cutoff", "scenario:" + p.id, "btn", "trend")}</div>`;
 }
 async function inspect(k) {
   const j = job(k);
   if (!j) return;
-  stopClock();
-  const [result, t] = await Promise.all([
-    api("jobs/" + k),
-    readTracker(elapsed),
-  ]);
+  const detail = await loadPanel(
+    j.title,
+    "Checking the assignment and latest observations…",
+    async () => {
+      const pair = await Promise.all([api("jobs/" + k), readTracker(elapsed)]);
+      if (pair[0].revision !== D.revision)
+        throw Error("Schedule changed. Refresh this view.");
+      return pair;
+    },
+  );
+  if (!detail) return;
+  const [result, t] = detail;
   progress = t;
-  if (result.revision !== D.revision)
-    throw Error("Schedule changed. Refresh this view.");
   openPanel(
     j.title,
     `<div class="row mt">${status(j)}${j.protected ? badge("Protected", "blue") : ""}${j.rework ? badge("Rework", "orange") : ""}</div>
@@ -835,7 +897,7 @@ async function inspect(k) {
 }
 function airPanel(k) {
   const a = aircraft(k),
-    rows = D.jobs.filter((j) => j.aircraft === k);
+    rows = D.jobs.filter((j) => j.aircraft === k && inScopeRow(j));
   if (!a) return;
   openPanel(
     k,
@@ -844,12 +906,13 @@ function airPanel(k) {
       "Forecast release": date(a.finish, true),
       "Modeled penalty": fmt(a.cost),
       Rate: a.rate + " u/h",
-      "Blocked jobs": a.blocked,
+      "Blocked jobs": rows.filter((j) => j.reason).length,
     }) +
       "<h3>Direct blockers</h3>" +
       chain(rows.filter(root).map((j) => j.id)) +
-      "<h3>All open operations</h3>" +
+      "<h3>Open operations</h3>" +
       chain(rows.map((j) => j.id)),
+    scopeText() + " · Release and penalty cover the whole aircraft",
   );
 }
 function showScore() {
@@ -891,6 +954,7 @@ function showHelp() {
   openPanel(
     "Workspace guide",
     `<h3>Start with your role</h3><p>Leads use Dispatch to see the next shift. Mechanics use My work to check their crew and report issues. Quality checks inspection gates. Supply chain traces shortages. Engineering reviews feedback and requests details.</p>
+ <h3>Who owns this work?</h3><p>Choose Organization to see an MBU, a superintendent position or one team. Tap a name in the path to broaden or narrow the view. The selection follows you across role views and shifts. Job exports use the same filters. Related operations and whole-aircraft forecasts stay visible for context. The large fleet replay has a separate roster.</p>
  <h3>How do customer inspections work?</h3><p>Choose Inspections for a separate synthetic work list. Actual findings consume the estimate one at a time. Only an explicit completion of the write-up releases unused estimates. Resolve the tags and pass revalidation before closing the baseline SOI. Only dispatched SOIs earn completion credit.</p>
  <h3>What am I looking at?</h3><p>${helpShift} The clock is fixed to a synthetic shift. “This shift” is a verified booking, not evidence of completion. “Forecast” is future work. “Blocked” means unplaced.</p>
  <h3>Which job matters most?</h3><p>${helpRate} A missing release makes the fleet total unknown.</p>
@@ -899,9 +963,14 @@ function showHelp() {
   );
 }
 function report(k) {
-  const j = job(k) || jobsForPage()[0] || D.jobs[0];
+  const j = job(k) || jobsForPage()[0] || D.jobs.find(inScopeRow);
+  if (!j) return toast("No matching work in this organization.");
   const opt = (v, s = "") => `<option value="${esc(v)}">${esc(v + s)}</option>`;
-  const jobs = D.jobs.map((x) => opt(x.id, " · " + x.title)).join("");
+  const option = (x) => opt(x.id, " · " + x.title);
+  const jobs = D.jobs
+    .filter((x) => inScopeRow(x) || x.id === j.id)
+    .map(option)
+    .join("");
   openPanel(
     "Report a job issue",
     `<form id="report"><label>Operation<select name="job">${jobs}</select></label>
@@ -911,8 +980,21 @@ function report(k) {
  <div class="notice" id="route"></div>
  <label id="relation">Proposed change<select name="relation"><option>Review</option><option>Add predecessor</option><option>Remove predecessor</option></select></label>
  <label id="observed">Observed elapsed minutes<input name="observed" type="number" min="1" max="10080" step="1" placeholder="Minutes worked on the operation"></label>
- <label id="related">Related operation<select name="related"><option value="">Choose an operation</option>${jobs}</select></label>
- <label>Reported by<select name="actor">${[...new Set([...(page === "mechanic" ? [person] : []), ...j.crew, "Shift lead", ...unique(next().flatMap((x) => x.crew))])].map((x) => opt(x)).join("")}</select></label>
+ <label id="related">Related operation<select name="related"><option value="">Choose an operation</option>${D.jobs.map(option).join("")}</select></label>
+ <label>Reported by<select name="actor">${[
+   ...new Set([
+     ...(page === "mechanic" && person ? [person] : []),
+     ...j.crew,
+     "Shift lead",
+     ...unique(
+       next()
+         .filter(inScopeRow)
+         .flatMap((x) => x.crew),
+     ),
+   ]),
+ ]
+   .map((x) => opt(x))
+   .join("")}</select></label>
  <label>Observation<textarea name="note" required maxlength="800" rows="5" placeholder="Which step needs to change and why? Use synthetic examples only."></textarea></label>
  <p class="error" role="alert"></p><button class="btn primary">Send to review</button></form>`,
     "Review requests cannot change the verified plan.",
@@ -998,7 +1080,9 @@ function matches(x) {
   }
   const people = q
     ? D.mechanics
-        .filter((m) => contains(["BEMSID", m.bemsid, m.name]))
+        .filter(
+          (m) => scopedMember(m) && contains(["BEMSID", m.bemsid, m.name]),
+        )
         .slice(0, 6)
         .map((m) =>
           act(
@@ -1011,13 +1095,14 @@ function matches(x) {
         .join("")
     : "";
   const ids = [
-    ...D.fleet
+    ...localFleet()
       .filter((a) => q && a.id.toLowerCase().includes(q))
       .map((a) => a.id),
     ...currentMaterials()
       .filter(
         (p) =>
           q &&
+          scopedMember(job(p.soi)) &&
           contains([
             p.name,
             "ETRAC",
@@ -1031,6 +1116,7 @@ function matches(x) {
       )
       .map((p) => p.id),
     ...D.jobs
+      .filter(inScopeRow)
       .filter((j) =>
         contains([
           j.title,
@@ -1059,41 +1145,56 @@ function ask(k) {
   if (ci && !k) context = ci;
   openPanel(
     "Ask FOCUS",
-    `<p class="muted">Evidence guide · Synthetic opening plan at ${clockText(0)}. ${withObservations() ? "Includes observations through " + clockText(elapsed) + "." : "Use Shift tracker for intrashift questions."} Select a link to inspect a source record.</p><div id="conversation"></div>
+    `${management.level === "fgi" ? "" : '<div class="notice">Ask FOCUS can trace work across teams. Summary answers cover all FGI.</div>'}<p class="muted">Evidence guide · Synthetic opening plan at ${clockText(0)}. ${withObservations() ? "Includes observations through " + clockText(elapsed) + "." : "Use Shift tracker for intrashift questions."} Select a link to inspect a source record.</p><div id="conversation"></div>
  <div class="suggestions">${(ci ? ["All customer inspections", "Trace " + ci, "Why wait for revalidation?"] : [...(withObservations() ? ["Shift progress"] : []), "Top blockers", "Late parts", "Explain score"]).map((s) => act(s, "query:" + s, "btn")).join("")}</div>
  <form id="ask"><div class="row"><input name="question" placeholder="${ci ? "How many findings are open?" : "Why is WO-4111 blocked?"}" aria-label="Ask about work" required maxlength="500"><button class="btn primary" aria-label="Send question">${ico("send")}</button></div><p class="error" role="alert"></p></form>`,
   );
   conversation();
-  if (k) query("Trace " + k);
+  if (k) return query("Trace " + k);
   else $("#ask input").focus();
 }
 function conversation() {
   $("#conversation").innerHTML = chat
     .map(
       ([q, r]) =>
-        `<div class="question">${esc(q)}</div><p>${esc(r.answer)}</p>${r.source === "economics" ? fleetView.links(r) : r.source === "inspections" ? inspection.links(r) : chain(r.links)}<small class="evSource">Source · ${esc(r.source)} · ${date(new Date(r.asof).toISOString(), true)} UTC · ${esc(r.revision)}</small>`,
+        `<div class="question">${esc(q)}</div><p>${esc(r.answer)}</p>${isFleet(r.source) ? fleetView.links(r) : r.source === "inspections" ? inspection.links(r) : chain(r.links)}<small class="evSource">Source · ${esc(r.source)} · ${date(new Date(r.asof).toISOString(), true)} UTC · ${esc(r.revision)}</small>`,
     )
     .join("");
   drawer.scrollTop = drawer.scrollHeight;
 }
 async function query(q) {
-  if (
-    ["Shift progress", "Top blockers", "Late parts", "Explain score"].includes(
-      q,
+  const form = $("#ask");
+  if (!activePanel(form) || form.matches('[aria-busy="true"]')) return;
+  const buttons = drawer.querySelectorAll(".suggestions button, #ask button");
+  for (const button of buttons) button.disabled = true;
+  form.querySelector(".error").textContent = "";
+  form.setAttribute("aria-busy", "true");
+  try {
+    if (
+      [
+        "Shift progress",
+        "Top blockers",
+        "Late parts",
+        "Explain score",
+      ].includes(q)
     )
-  )
-    context = "";
-  const r = await api("ask", {
-    question: q,
-    context: page === "economics" ? fleetView.context() : context,
-    ...(withObservations() ? { elapsed } : {}),
-  });
-  context = r.context;
-  chat.push([q, r]);
-  if ($("#ask")) {
-    $("#ask").reset();
+      context = "";
+    const r = await api("ask", {
+      question: q,
+      context: isFleet(page) ? fleetView.context() : context,
+      ...(withObservations() ? { elapsed } : {}),
+    });
+    if (!activePanel(form)) return;
+    context = r.context;
+    chat.push([q, r]);
+    if (form.elements.question.value === q) form.reset();
     conversation();
-    $("#ask input").focus();
+    form.elements.question.focus();
+  } catch (e) {
+    if (activePanel(form)) form.querySelector(".error").textContent = e.message;
+  } finally {
+    form.removeAttribute("aria-busy");
+    for (const button of buttons) button.disabled = false;
   }
 }
 
@@ -1116,9 +1217,11 @@ function render() {
     mechanics: mechanicsView,
     sources,
     economics: fleetView.page,
+    outlook: fleetView.page,
     reference,
   };
   $("#main").innerHTML = views[page]();
+  scopeBar();
   labelTables();
 }
 function route() {
@@ -1133,7 +1236,7 @@ function route() {
   document.body.classList.remove("menu");
   drawer.close();
   finder.close();
-  if (previous === "economics" || page === "economics") chat = [];
+  if (isFleet(previous) || isFleet(page)) chat = [];
   document.title = (navs[page]?.[0] || "All work") + " · FOCUS FGI";
   rememberFilters();
   chrome();
@@ -1226,29 +1329,17 @@ async function action(s) {
   if (k === "delta") return showDelta(v);
   if (k === "deltaexport") return downloadDelta();
   if (k === "scaledelta") {
-    openPanel(
+    const close = await loadPanel(
       "Reference closeout",
-      '<p class="muted" role="status">Checking original assignments and the following snapshot…</p>',
+      "Checking original assignments and the following snapshot…",
+      () =>
+        api(
+          "reference/closure?scene=" +
+            v +
+            (ref.sample === "inspections" ? "&sample=inspections" : ""),
+        ),
     );
-    const seq = ++deltaSeq;
-    try {
-      const close = await api(
-        "reference/closure?scene=" +
-          v +
-          (ref.sample === "inspections" ? "&sample=inspections" : ""),
-      );
-      if (
-        seq === deltaSeq &&
-        page === "reference" &&
-        drawer.open &&
-        $("#drawer [role=status]") &&
-        ref.scene === v
-      )
-        showClose(close);
-    } catch (e) {
-      if (seq === deltaSeq && drawer.open && $("#drawer [role=status]"))
-        $("#drawer [role=status]").textContent = e.message;
-    }
+    if (close && page === "reference" && ref.scene === v) showClose(close);
     return;
   }
   if (k === "intervene") return intervene(v);
@@ -1301,7 +1392,13 @@ async function action(s) {
   else if (k === "scenario") return scenario(v);
   else if (k === "print") return window.print();
   else if (k === "ticket") {
-    reviews = await api("reviews");
+    const entries = await loadPanel(
+      "Review",
+      "Checking the current response…",
+      () => api("reviews"),
+    );
+    if (!entries) return;
+    reviews = entries;
     return ticket(v);
   } else
     return {
@@ -1436,7 +1533,8 @@ document.addEventListener("submit", async (e) => {
       });
       handoffs = await api("handoffs");
       render();
-      return await inspect(p.job);
+      if (activePanel(form)) return await inspect(p.job);
+      return toast("Handoff recorded.");
     }
     if (form.id === "reply") {
       p.ticket = +p.ticket;
@@ -1446,9 +1544,12 @@ document.addEventListener("submit", async (e) => {
     const result = await api("reviews", { ...p, revision: D.revision });
     reviews = await api("reviews");
     render();
-    ticket(result.ticket);
+    if (activePanel(form)) ticket(result.ticket);
+    else toast("Feedback recorded.");
   } catch (err) {
-    form.querySelector(".error").textContent = err.message;
+    if (activePanel(form))
+      form.querySelector(".error").textContent = err.message;
+    else toast(err.message);
   } finally {
     button.disabled = false;
   }
@@ -1462,13 +1563,13 @@ document.addEventListener("keydown", (e) => {
     $("#tip").hidden = true;
   }
   if (
-    location.pathname !== "/customer" &&
+    !location.pathname.endsWith("/customer") &&
     e.key === "/" &&
     !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) &&
     D
   ) {
     e.preventDefault();
-    if (page === "economics") return fleetView.find();
+    if (isFleet(page)) return fleetView.find();
     find();
   }
 });
@@ -1498,13 +1599,14 @@ for (const ev of ["mouseover", "focusin"])
 for (const ev of ["mouseout", "focusout", "scroll"])
   document.addEventListener(ev, () => ($("#tip").hidden = true), true);
 window.addEventListener("hashchange", () => {
-  if (D && location.pathname !== "/customer") {
+  if (D && !location.pathname.endsWith("/customer")) {
     route();
-    refreshLog().catch(() => toast("Journal unavailable"));
+    if (!reviewTab.enabled)
+      refreshLog().catch(() => toast("Journal unavailable"));
   }
 });
 async function init() {
-  if (location.pathname === "/customer") {
+  if (location.pathname.endsWith("/customer")) {
     const ci =
       new URLSearchParams(location.search).get("view") === "inspections";
     D = await api(ci ? "inspections/customer" : "customer");
@@ -1514,14 +1616,20 @@ async function init() {
     labelTables();
     return;
   }
-  [D, reviews, handoffs] = await Promise.all([
-    api("snapshot"),
-    api("reviews"),
-    api("handoffs"),
-  ]);
+  const snapshot = await api("snapshot");
+  if (reviewTab.enabled && !location.hash && !location.search) {
+    history.replaceState(null, "", "./?cut=busy#outlook");
+  }
+  const state = reviewTab.enabled
+    ? await reviewTab.restore($("#main"), shift)
+    : await Promise.all([api("reviews"), api("handoffs")]);
+  if (!state) return;
+  D = snapshot;
+  [reviews, handoffs] = state;
   person = next()[0]?.crew[0] || "";
   initializeSelection();
   route();
+  if (reviewTab.enabled) return;
   setInterval(() => {
     if (!document.hidden && !drawer.open && !finder.open)
       refreshLog().catch(() =>
@@ -1534,7 +1642,7 @@ init().catch(
     ($("#main").innerHTML =
       '<div class="empty">Unable to load the verified board. ' +
       esc(e.message) +
-      ' <a href="/">Reset and retry</a></div>'),
+      ' <a href="./">Reset and retry</a></div>'),
 );
 
 function handoffPanel(j) {
@@ -1558,7 +1666,7 @@ function scenario(k) {
   openPanel(
     "If " + k + " arrived at cutoff",
     `<div class="notice">${ico("shield")} Independently verified simulation · Frozen plan unchanged</div>
- <h3>${p.name} · ${p.aircraft}</h3><p>Assume one confirmed receipt at ${D.cutoff.slice(11, 16)} and solve the fleet again with the same protected commitments. The ECD only estimates arrival.</p>
+ <h3>${p.name} · ${p.aircraft}</h3><p>Assume one actual arrival at ${D.cutoff.slice(11, 16)} and solve the fleet again with the same protected commitments. The ECD only estimates arrival.</p>
  ${details({ "Current release": "Unknown", "Simulated release · UTC": date(s.release, true), "Simulated aircraft cost": fmt(s.cost) + " units", "Known releases": s.coverage + " of " + D.fleet.length, "Protected assignments kept": s.protected_kept, "Changed shift bookings": s.displaced.length })}
  <p>Unresolved finishes prevent a fleet savings claim.</p>
  <h3>Other releases delayed or lost</h3>${chain(s.moved_later)}
@@ -1729,7 +1837,7 @@ function reference() {
         inspectionScale(r) +
         (r.attached
           ? `<div class="between mb"><div><b>Verified plan ${r.plan_id.slice(0, 8)}</b><small class="muted"> · ${date(r.cutoff, true)} UTC</small></div>
- <div class="row boardLinks"><a id="completeBoard" target="_blank" rel="noopener" class="btn primary" href="/api/v1/reference/board?scene=${encodeURIComponent(ref.scene)}${receipt.inspections ? "&amp;sample=inspections" : ""}">Open all ${fmt(receipt.next_shift + (receipt.inspections?.appointments || 0))} assignments ${ico("arrow", 15)}</a>
+ <div class="row boardLinks"><a id="completeBoard" target="_blank" rel="noopener" class="btn primary" href="./api/v1/reference/board?scene=${encodeURIComponent(ref.scene)}${receipt.inspections ? "&amp;sample=inspections" : ""}">Open all ${fmt(receipt.next_shift + (receipt.inspections?.appointments || 0))} assignments ${ico("arrow", 15)}</a>
  ${ref.scene !== "initial" ? act("Review prior shift", "scaledelta:" + ref.scene, "btn", "list") : ""}</div></div><form id="replay" class="filters"><input name="q" value="${esc(ref.q)}" placeholder="Aircraft, SOI or person ID" aria-label="Replay search" maxlength="64" style="max-width:300px">${choose("Replay state", ["This shift", "Forecast", "Blocked"], ref.status, "All work")}<button class="btn primary">Search replay</button></form>
   <section class="panel tablepanel"><div class="between toolbar"><h2>${fmt(r.count)} matching ${r.count === 1 ? "job" : "jobs"}</h2><small>Cutoff · ${date(r.cutoff, true)} UTC</small></div>` +
             table(
@@ -1994,8 +2102,7 @@ function materialLog(rows, name = "ETRAC at planning cutoff") {
   );
 }
 
-let selectedClose,
-  deltaSeq = 0;
+let selectedClose;
 async function showDelta(id) {
   const scoped =
     ["performance", "overview"].includes(page) && management.level !== "fgi";
@@ -2006,8 +2113,10 @@ async function showDelta(id) {
   const c =
     id === D.last_close.plan_id && !scoped
       ? D.last_close
-      : await api("closure?" + args);
-  showClose(c);
+      : await loadPanel("Shift results", "Checking the closing snapshot…", () =>
+          api("closure?" + args),
+        );
+  if (c) showClose(c);
 }
 function showClose(c) {
   selectedClose = c;

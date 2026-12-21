@@ -60,7 +60,7 @@ def check(app):
             if (
                 "get" not in item
                 or route.startswith("reference/")
-                or route == "economics/board"
+                or route in ("economics/board", "outlook/board")
             ):
                 continue
             q = (
@@ -68,7 +68,7 @@ def check(app):
                 if route == "labor"
                 else {}
             )
-            if route == "economics/job":
+            if route in ("economics/job", "outlook/job"):
                 q = {"key": "A13-0141"}
             inspect("get", route, active.read(path.replace("{id}", job["soi"]), q))
         for route, q in (
@@ -117,27 +117,31 @@ def check(app):
             measured["results"]["score"] = 100
             if validator("get", name).is_valid(measured):
                 raise ValueError("Scored an incomplete reporting period")
-    name = "economics/study"
-    d = inspect(
-        "get", name, app.read("/api/v1/" + name, dict(cohort="unseen", against="delay"))
-    )
-    unknown = next(x for x in d["cases"] if x["selected"] is None)
-    unknown["total_change"] = 0
-    if validator("get", name).is_valid(d):
-        raise ValueError("An unknown total acquired a study change")
-    unknown["total_change"] = None
-    unknown["quality"]["captured_bp"] = 10000
-    if validator("get", name).is_valid(d):
-        raise ValueError("A partial forecast acquired a fleet improvement percentage")
-    unknown["quality"]["captured_bp"] = None
-    known = next(x for x in d["cases"] if x["selected"] is not None)
-    known["quality"]["full"] = False
-    if validator("get", name).is_valid(d):
-        raise ValueError("A complete forecast lost its bound coverage")
-    known["quality"]["full"] = True
-    known["partial_change"] = known["total_change"]
-    if validator("get", name).is_valid(d):
-        raise ValueError("A complete case acquired a partial gain")
+    for name in ("economics/study", "outlook/study"):
+        d = inspect(
+            "get",
+            name,
+            app.read("/api/v1/" + name, dict(cohort="unseen", against="delay")),
+        )
+        unknown = next(x for x in d["cases"] if x["selected"] is None)
+        unknown["total_change"] = 0
+        if validator("get", name).is_valid(d):
+            raise ValueError("An unknown total acquired a study change")
+        unknown["total_change"] = None
+        unknown["quality"]["captured_bp"] = 10000
+        if validator("get", name).is_valid(d):
+            raise ValueError(
+                "A partial forecast acquired a fleet improvement percentage"
+            )
+        unknown["quality"]["captured_bp"] = None
+        known = next(x for x in d["cases"] if x["selected"] is not None)
+        known["quality"]["full"] = False
+        if validator("get", name).is_valid(d):
+            raise ValueError("A complete forecast lost its bound coverage")
+        known["quality"]["full"] = True
+        known["partial_change"] = known["total_change"]
+        if validator("get", name).is_valid(d):
+            raise ValueError("A complete case acquired a partial gain")
     for elapsed in (0, 479, 480):
         name = "economics/tracker"
         data = inspect(
@@ -179,6 +183,50 @@ def check(app):
     blocked["items"][0]["reason"] = None
     if validator("get", "economics/forecast").is_valid(blocked):
         raise ValueError("A blocked SOI without a reason passed")
+    for cut in ("initial", "busy", "late", "removal", "recovery"):
+        inspect("get", "outlook", app.read("/api/v1/outlook", dict(scene=cut)))
+        inspect(
+            "get", "outlook/parts", app.read("/api/v1/outlook/parts", dict(scene=cut))
+        )
+    info = inspect(
+        "get", "outlook/parts", app.read("/api/v1/outlook/parts", dict(scene="busy"))
+    )
+    cap = next(p for p in info["availability"]["parts"] if p["capped"])
+    cap["used_at"] = None
+    if validator("get", "outlook/parts").is_valid(info):
+        raise ValueError("Capped part is missing the date used")
+    info = inspect(
+        "get", "outlook/parts", app.read("/api/v1/outlook/parts", dict(scene="removal"))
+    )
+    info["availability"]["parts"][0]["used_at"] = info["cutoff"]
+    if validator("get", "outlook/parts").is_valid(info):
+        raise ValueError("Actual arrival combined with a projected date")
+    linked = inspect(
+        "get",
+        "outlook/parts",
+        app.read("/api/v1/outlook/parts", dict(scene="busy", impact="SIM-LONG")),
+    )
+    if not linked["effect"]["waiting_on_part"]:
+        raise ValueError("Missing linked jobs")
+    del linked["effect"]["items"][0]["holds"]
+    if validator("get", "outlook/parts").is_valid(linked):
+        raise ValueError("Missing independent hold evidence")
+    assigned = inspect(
+        "get",
+        "outlook/forecast",
+        app.read("/api/v1/outlook/forecast", dict(status="Committed")),
+    )
+    assigned["items"][0]["conditional"] = True
+    if validator("get", "outlook/forecast").is_valid(assigned):
+        raise ValueError("A conditional firm assignment passed")
+    for key in ("A13-0142", "A29-0141"):
+        inspect("get", "outlook/job", app.read("/api/v1/outlook/job", dict(key=key)))
+    for minute in (0, 464, 465, 480):
+        inspect(
+            "get",
+            "outlook/tracker",
+            app.read("/api/v1/outlook/tracker", dict(elapsed=minute)),
+        )
     if app.reference.home:
         inspect(
             "get",
@@ -198,7 +246,7 @@ def check(app):
     if validator("get", "inspections/customer").is_valid(inspections):
         raise ValueError("Customer inspection projection leaked a crew")
     print(
-        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and fourteen rejected mutations"
+        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and seventeen rejected mutations"
     )
 
 

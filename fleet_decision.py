@@ -92,6 +92,11 @@ def decision(docs):
         set(groups) == set(SUITES) and set(FRESH) <= set(groups),
         "Incomplete held-out study",
     )
+    return rank_verified(docs, groups)
+
+
+def rank_verified(docs, groups):
+    """Use the same economic and delivery gates for already audited case groups."""
     all_cuts = [g for test in groups.values() for g in test]
     held = [g for suite, tests in groups.items() if suite in FRESH for g in tests]
     table = {}

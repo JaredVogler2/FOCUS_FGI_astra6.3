@@ -1,0 +1,91 @@
+<div class="actions"><a class="primary" href="openapi.json" download>OpenAPI JSON ↓</a><a href="api-docs.zip" download>Standalone docs ↓</a><a href="#rest">Browse endpoints</a></div>
+<aside class="note"><h3>Static documentation · safe to open offline</h3>
+<p>Examples use the local synthetic service. This page sends no requests. The shipped specification describes the full application. Some preview deployments expose a smaller data set or withhold an unverified comparison. Check actual server capabilities and the release revision before relying on results.</p></aside>
+<h2 id="first-request">Your first read</h2>
+<p>Start <code>python workspace.py</code> from the reviewed application checkout. The local base is <code>http://127.0.0.1:3000</code>. On Connect, include the complete protected content prefix in the base address. The docs themselves can be hosted under a different address. The application serves the same contract at <code>GET /openapi.json</code>.</p>
+<div class="example"><div><span>Shell · the same forward timeline and cutoff</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>BASE=http://127.0.0.1:3000
+curl -fsS "$BASE/api/v1/outlook?scene=busy"
+curl -fsS "$BASE/api/v1/outlook/dispatch?scene=busy"
+curl -fsS "$BASE/api/v1/outlook/parts?scene=busy"
+curl -fsS "$BASE/api/v1/outlook/job?scene=busy&amp;key=A13-0141"
+curl -fsS "$BASE/api/v1/outlook/runtime?scene=busy"</code></pre></div>
+<p>Pin <code>scene</code> explicitly. Compare revision, cutoff, plan ID and forecast revision before combining responses. Match the availability revision on the forward timeline. A customer projection and a verified lead board support different audiences. A conditional forecast row is never a dispatch instruction.</p>
+<details class="query"><summary>Read one job and its forecast with a revision check</summary>
+<div class="example"><div><span>Python 3.12 · synthetic local service only</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>import json
+from urllib.parse import urlencode
+from urllib.request import urlopen
+
+base = "http://127.0.0.1:3000/api/v1/outlook"
+def read(path, **params):
+    query = urlencode({"scene": "busy", **params})
+    with urlopen(base + path + "?" + query, timeout=30) as response:
+        return json.load(response)
+
+plan = read("")
+job = read("/job", key="A13-0141")
+for field in ("plan_id", "forecast_revision", "availability_revision"):
+    if not plan.get(field) or plan[field] != job.get(field):
+        raise ValueError("Mismatched publication")
+print(job["node"]["state"])</code></pre></div></details>
+<h3>Choose the correct data set</h3>
+<table><thead><tr><th>Route family</th><th>Meaning</th></tr></thead><tbody>
+<tr><th><code>outlook</code></th><td>Forward planning with supplier estimates, actual arrivals and separate firm assignments. Use for future part projections.</td></tr>
+<tr><th><code>economics</code></th><td>Historical arrivals-only control and method study. Its costs and blocked populations can differ. Keep the timeline label.</td></tr>
+<tr><th>Shift workspace</th><td>Smaller demonstration selected by <code>shift</code>. Its jobs, revision IDs and feedback are separate from the fleet studies.</td></tr>
+<tr><th><code>reference</code></th><td>Optional earlier evidence. Explicit selection of unattached evidence may return an unavailable response.</td></tr>
+</tbody></table>
+<p>Dates use ISO calendar dates. Encode timestamps with a zone or offset. Elapsed means physical minutes from opening. Use the credit date for day filters and the physical cutoff for scheduling. For a hierarchy filter, use the allowed <code>level</code> and exact <code>unit</code> from that revision. The <code>group</code> parameter controls aggregation. Follow returned pagination cursors until exhausted. Do not count one page as a complete work census.</p>
+<details class="query"><summary>Filter an MBU, position or team without changing the plan</summary>
+<p>Read <code>reporting.paths</code> from the selected fleet summary. It gives the synthetic MBU, superintendent position and team at that cutoff. Use its exact keys in <code>level</code> and <code>unit</code>. The small role exercise has its own directory in <code>snapshot.organization</code>.</p>
+<div class="example"><div><span>Read the same reporting unit from three services</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>ROOT=http://127.0.0.1:3000/api/v1/outlook
+Q='scene=busy&amp;level=team&amp;unit=qa'
+curl -fsS "$ROOT/forecast?$Q&amp;status=Committed"
+curl -fsS "$ROOT/tracker?$Q&amp;elapsed=120"
+curl -fsS "$ROOT/parts?$Q"</code></pre></div>
+<p>Count confirmed work against the frozen shift. The first response’s <code>total</code> is the number of committed SOIs after filtering. Its <code>scope.next_shift</code> is the complete selection before additional search. With no other filters, both should match <code>planned</code> in the tracker for the same plan ID. Inspection appointments have their own count. Use the complete <code>scope.parts</code> map for linked job counts. Some paths cross other teams.</p>
+<p>Open, blocked and future tasks use the team responsible at cutoff. The approved private hierarchy needs effective and recorded dates, one unambiguous ownership rule and preserved historical memberships. An organizational filter alone does not restrict access. The board, timing, release dates, raw part history and economic penalty remain whole-plan evidence.</p></details>
+<details class="query"><summary>Compare the scheduler across shifts</summary>
+<p>Choose one timeline. The ECD study uses forecasts conditional on estimated arrivals. The control admits only work with cleared restrictions. Each response keeps the selected method fixed. Changing <code>against</code> changes the comparison. The state of the schedule stays intact.</p>
+<div class="example"><div><span>Read paired cutoffs with the same reference</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>ROOT=http://127.0.0.1:3000/api/v1
+curl -fsS "$ROOT/outlook/study?cohort=unseen&amp;against=baseline"
+curl -fsS "$ROOT/economics/study?cohort=unseen&amp;against=baseline"</code></pre></div>
+<p>Compare methods <strong>within each response</strong>. A null <code>total_change</code> signals partial pricing. Read <code>unknown_price</code>, <code>unknown_finish</code> and <code>partial_change</code> together. Never convert a missing value to zero or subtract totals across different coverage. A missing fallback or recovery time means the workload did not exercise that run type. Proof bounds always refer to the frozen baseline. The refresh comparison uses the complete Replication A sequence.</p>
+<p>ECD cases return <code>availability_revision</code> for that cutoff. Compare a Replication A row with the plan and work list by its <code>plan_id</code>, <code>revision</code> and <code>availability_revision</code>. The revision at the top of the study identifies the entire set. Treat each opening as a fresh forecast of much of the same work. Adding the savings would double-count those jobs.</p>
+</details>
+<h2 id="rest">REST endpoints</h2>
+<p>Generated from the application contract. Expand a row for endpoint details. Use the OpenAPI download for required fields, nested types, bounds and alternatives. The examples with angle brackets are templates. Replace them using a matching authorized snapshot before a local test.</p>
+{{operations}}
+<h2 id="agents">Ask FOCUS, MCP and ACP</h2>
+<div class="example"><div><span>Read an evidence answer</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>curl -fsS -H 'Content-Type: application/json' \
+  --data '{"question":"Which jobs depend on the valve?","context":"outlook:busy"}' \
+  http://127.0.0.1:3000/api/v1/ask</code></pre></div>
+<p>The reply includes <code>answer</code>, <code>context</code>, <code>source</code>, <code>revision</code>, <code>asof</code> and <code>links</code>. Keep plan and availability IDs where included. Select a fresh scope for a changed timeline. The demo uses deterministic retrieval and offers no raw SQL or mutation tool.</p>
+<h3>Model Context Protocol</h3>
+<p>Use <code>agent_stdio.py</code> locally with the approved Python MCP SDK. This is a stdio process, separate from the HTTP server. Inspect the advertised schemas and version. Use <code>timeline="outlook"</code> for forward variants of work, job, tracker, performance and timing tools. Annotations describe expected behavior. A private deployment must enforce access controls within the service.</p>
+<p>For the same matched evidence use <code>fleet_study</code> with <code>timeline="outlook"</code>, <code>cohort="unseen"</code> and <code>against="baseline"</code>. The default <code>timeline="control"</code> preserves older arrivals-only requests.</p>
+{{protocol}}
+<h3>Agent Communication Protocol subset</h3>
+<p>The demo supports <code>GET /ping</code>, <code>GET /agents</code>, <code>GET /agents/fgi-guide</code> and <code>POST /runs</code>. The synchronous guide accepts one plain-text part in the last user message. Session IDs, arbitrary tools, async runs and streaming are outside this implementation. This is distinct from the editor Agent Client Protocol.</p>
+<div class="example"><div><span>POST /runs · application/json</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>{
+  "agent_name": "fgi-guide",
+  "mode": "sync",
+  "input": [{
+    "role": "user",
+    "parts": [{"content_type": "text/plain", "content": "Fleet plan busy ECD cap"}]
+  }]
+}</code></pre></div>
+<h2 id="safety">Service boundaries and failures</h2>
+<ul>
+<li><strong>400</strong> · Inspect the field type, supported parameter combination, time, key or revision. URL-encode values. Avoid repeated query parameters. JSON bodies are limited to 16 KiB on the demonstration HTTP handler.</li>
+<li><strong>403</strong> · The demonstration rejects cross-site writes or unsuitable request content types. A private service must additionally distinguish unauthenticated users from denied actions.</li>
+<li><strong>404</strong> · Check the full deployment prefix, route and identifier. A blocked route can indicate a limited review deployment.</li>
+<li><strong>409</strong> · Reload the authoritative revision and reconcile the user’s intent. Never replay a mutation blindly. The hosted demo also blocks direct writes to local journals.</li>
+<li><strong>503</strong> · Evidence or a service may be unavailable. Show a release-specific unavailable state and use bounded retries for idempotent reads only.</li>
+</ul>
+<p>Local review and handoff writes use an optimistic version. The hosted simulation uses a temporary tab journal via a demo-specific transport. It is outside the stable API. Do not treat that transport as a production write endpoint. The sample server provides no enterprise authentication or row-level security. Use the private application’s authorization service, secure storage, redaction, auditing and controlled change workflow.</p>

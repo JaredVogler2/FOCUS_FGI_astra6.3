@@ -35,7 +35,7 @@ const inspection = (() => {
   const tip =
     "Estimate one hour of mechanic time per unissued finding in this synthetic case. The forecast uses real crew limits. No estimated finding can appear on the lead list.";
   const selectSection = (r) => {
-    const query = new URLSearchParams({ shift: r, elapsed: "0" });
+    const query = orgParams(new URLSearchParams({ shift: r, elapsed: "0" }));
     if (selected) query.set("ci", selected);
     return "?" + query + "#inspections";
   };
@@ -51,7 +51,7 @@ const inspection = (() => {
     const n = D.shifts.indexOf(shift);
     const next = D.shifts[n + 1];
     const nextText = next ? "Next snapshot" : "Replay first shift";
-    const navigation = `<a class="btn" href="/customer?view=inspections&amp;shift=${esc(shift)}" target="_blank" rel="noopener">Customer lookahead ${ico("arrow", 15)}</a>
+    const navigation = `<a class="btn" href="./customer?view=inspections&amp;shift=${esc(shift)}" target="_blank" rel="noopener">Customer lookahead ${ico("arrow", 15)}</a>
     <a class="btn primary" id="ciNext" href="${esc(selectSection(next || "day"))}">${nextText} ${ico("arrow", 15)}</a>`;
     queueMicrotask(load);
     return (
@@ -60,7 +60,9 @@ const inspection = (() => {
         "Separate synthetic work list · " + shiftLabel(),
         navigation,
       ) +
-      `<div class="ci">
+      `<div class="scopeFilter mb">${organizationControl()}</div>
+      ${management.level === "fgi" ? "" : '<p class="mb muted">Counts for all nine baselines and their forecast stay visible across teams. The lead list, findings and closed assignments reflect your selection.</p>'}
+      <div class="ci">
       <section class="panel ciClock" aria-label="Inspection observation time">
         <div class="row"><span class="ciTime">${ico("clock", 19)} <strong id="ciAt">${clockText(elapsed)}</strong></span><span id="ciMode"></span></div>
         <button class="btn" data-action="ci:minute-0">Cutoff</button>
@@ -206,7 +208,7 @@ const inspection = (() => {
       <div id="ciResults"></div>
     </section>
     <div class="ciSource">Synthetic inspection plan ${id(data.plan_id)} · Evidence ${id(data.revision)} · UTC
-      <a class="plain" href="/api/v1/inspections?shift=${esc(shift)}&amp;elapsed=${elapsed}" target="_blank" rel="noopener">Source JSON ${ico("arrow", 14)}</a></div>`;
+      <a class="plain" href="./api/v1/inspections?shift=${esc(shift)}&amp;elapsed=${elapsed}" target="_blank" rel="noopener">Source JSON ${ico("arrow", 14)}</a></div>`;
     refreshRows();
   }
   function gate(c) {
@@ -263,8 +265,8 @@ const inspection = (() => {
         .map(
           (
             p,
-          ) => `<div class="ciPart ${p.active ? "waiting" : "received"}">${ico("box")}<div><b>${esc(p.soi)} · ${esc(p.part_number)} · ${p.active ? "Awaiting receipt" : "Received"}</b>
-          <div>ETRAC ${esc(p.etrac_id)} · ECD ${date(p.ecd, true)} UTC${p.active ? " · Verify receipt before release." : " · Posted " + date(p.recorded_at, true) + " UTC"}</div></div></div>`,
+          ) => `<div class="ciPart ${p.active ? "waiting" : "received"}">${ico("box")}<div><b>${esc(p.soi)} · ${esc(p.part_number)} · ${p.active ? "Awaiting arrival" : "Received"}</b>
+          <div>ETRAC ${esc(p.etrac_id)} · ECD ${date(p.ecd, true)} UTC${p.active ? " · Confirm arrival before release." : " · Posted " + date(p.recorded_at, true) + " UTC"}</div></div></div>`,
         )
         .join("")}
       <div class="between ciDetailFooter">
@@ -292,13 +294,17 @@ const inspection = (() => {
           ? "Close baseline"
           : "CI rework",
     }));
-    return [...rows, ...duties].sort(
-      (a, b) => a.start.localeCompare(b.start) || a.soi.localeCompare(b.soi),
-    );
+    return [...rows, ...duties]
+      .filter(scopedMember)
+      .sort(
+        (a, b) => a.start.localeCompare(b.start) || a.soi.localeCompare(b.soi),
+      );
   }
   function dispatch() {
     const rows = list();
-    const title = `<h3>${data.assignments.length} ${data.assignments.length === 1 ? "SOI" : "SOIs"} · ${data.appointments.length} inspection ${data.appointments.length === 1 ? "duty" : "duties"}</h3>
+    const assigned = rows.filter((a) => !a.phase).length,
+      duties = rows.length - assigned;
+    const title = `<h3>${assigned} ${assigned === 1 ? "SOI" : "SOIs"} · ${duties} inspection ${duties === 1 ? "duty" : "duties"}</h3>
      <p>Frozen at ${clockText(0)}. Status as of ${clockText(elapsed)}. Only real SOI completions count toward performance.</p>`;
     const content = rows.map((a) => {
       const finished = ["Confirmed", "Started", "Passed"].includes(a.state);
@@ -321,7 +327,8 @@ const inspection = (() => {
   }
   function filteredTags() {
     return choose()
-      .tags.filter(
+      .tags.filter(scopedMember)
+      .filter(
         (t) =>
           tagFilter === "All findings" ||
           (tagFilter === "On lead list"
@@ -415,12 +422,17 @@ const inspection = (() => {
   }
   function close() {
     const p = data.previous;
+    const rows = p.outcomes.filter(scopedMember);
+    const done = rows.filter((a) => a.state === "Completed");
+    const total = (items) => items.reduce((sum, a) => sum + a.minutes, 0);
     return (
-      `<div class="ciIntro"><h3>${creditLabel(p)} · ${p.earned} of ${p.planned} completed · Score ${fmt(p.score)}</h3>
-        <p>${p.earned_minutes} of ${p.planned_minutes} planned person-minutes confirmed. ${p.unplanned.length} completions outside the plan. Opening and revalidation duties carry no SOI credit.</p></div>` +
+      (management.level !== "fgi"
+        ? `<div class="ciIntro"><h3>${creditLabel(p)} · ${done.length} of ${rows.length} completed</h3><p>${total(done)} of ${total(rows)} planned person-minutes confirmed for ${esc(scopeText())}. Whole inspection shift score ${fmt(p.score)}. Opening and revalidation duties carry no SOI credit.</p></div>`
+        : `<div class="ciIntro"><h3>${creditLabel(p)} · ${p.earned} of ${p.planned} completed · Score ${fmt(p.score)}</h3>
+        <p>${p.earned_minutes} of ${p.planned_minutes} planned person-minutes confirmed. ${p.unplanned.length} completions outside the plan. Opening and revalidation duties carry no SOI credit.</p></div>`) +
       table(
         ["Frozen SOI", "Team", "Crew", "Effort", "At next cutoff"],
-        p.outcomes.map(
+        rows.map(
           (a) => `<tr><td>${esc(a.soi)}</td>
        <td>${esc(a.team)}</td><td>${esc(a.crew.join(" · "))}</td><td>${hoursOf(a.minutes)}</td>
        <td>${badge(a.state, a.state === "Completed" ? "green" : "orange")}</td></tr>`,
@@ -555,7 +567,7 @@ const inspection = (() => {
     if (!data || data.asof !== instant(elapsed)) return "";
     const hits = [];
     for (const r of data.items) {
-      for (const t of [r, ...r.tags]) {
+      for (const t of [r, ...r.tags.filter(scopedMember)]) {
         const p = data.materials.find((x) => x.soi === t.soi),
           a = list().find((x) => x.soi === t.soi);
         if (

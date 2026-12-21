@@ -2,7 +2,43 @@
 
 FOCUS FGI builds a verified next-shift work list and a separate fleet forecast using synthetic aircraft, jobs, crews and events. The scheduler minimizes modeled lateness beyond scheduled 744 among the feasible plans it evaluates. This public exercise contains no operational data, production configuration or live connectors. It confers no dispatch authority.
 
-## Fleet scheduler
+Open [Run times](http://127.0.0.1:3000/analytics) to compare each shift from collection through crew checks, rendering and publication. Download the timing CSV or select the Board ready tile in Fleet plan. The 15-minute gate applies to a normal pre-shift run, including fallback. The multi-method research study is offline.
+
+## Integration and transfer
+
+Start with the [Kiro handoff](https://focus-fgi.vercel.app/guide/handoff.html), [data dictionary](https://focus-fgi.vercel.app/guide/catalog.html), [Ask FOCUS plan](https://focus-fgi.vercel.app/guide/ask-focus.html), [Posit Connect guide](https://focus-fgi.vercel.app/guide/connect.html) and [API reference](https://focus-fgi.vercel.app/api-docs/index.html). The [downloadable kit](https://focus-fgi.vercel.app/guide/kiro-kit.zip) contains offline HTML, a blank mapping worksheet, read-only metadata templates, disconnected checks and private work prompts. The documentation also ships in `web/guide` and `web/api-docs` for the exact checked-out revision.
+
+The [static site](https://focus-fgi.vercel.app/guide/guide-site.zip) and [API-only reference](https://focus-fgi.vercel.app/guide/api-docs.zip) can be published separately. No enterprise database, credential, real mapping or production deployment is included. Keep all actual discovery inside the approved environment. Use [HOSTING.md](HOSTING.md) to rehearse with the intended Connect prefix. Run `python -S package_connect.py --stage results/posit` from a complete release to build separate verified application, guide and API reference directories offline.
+
+```sh
+python -S build_guide.py --check
+python -S -m unittest test_migration test_guide test_connect_review
+python -S migration/kit/prove_history.py
+python -S connect_review.py --prefix /content/demo-fgi --port 3081
+```
+
+## Fleet plan
+
+See the [hosted review guide](HOSTING.md) for sample routes, tab-only feedback and deployment checks. The hosted landing page opens Fleet plan. Local operation also supports the append-only review journal.
+
+Start `python workspace.py` with Python 3.12 and open [Fleet plan → Parts](http://127.0.0.1:3000/?cut=busy&view=parts#outlook). Choose a shift or trace a job by its shop order identifier (SOI).
+
+**FGI uses part ECDs to plan future work.** When a supplier date is more than three site weeks away, the scheduler uses the 21-day limit. The part card shows both dates, the first booked slot and any gap to the supplier date. In the example, a Feb 12 ECD becomes Jan 23 at 06:00 for a Jan 2 cutoff. Visit the [next shift](http://127.0.0.1:3000/?cut=late&view=parts#outlook) to see the corrected ECD and the [following shift](http://127.0.0.1:3000/?cut=removal&view=parts#outlook) to see the actual arrival.
+
+The lead board stays fixed. A conditional forecast can reserve a crew and tools for the affected job and its successors. Only the verified physical plan supplies commitments, tracker targets and closed performance. [How the two plans work](FORWARD.md) · [Economic and timing decision](FORWARD_DECISION.md) · [Limits on possible improvement](FORWARD_QUALITY.md) · [Views, API and agent clients](WORKSPACE.md)
+
+```sh
+python forward_decision.py --markdown
+python fleet_plan.py --scene busy --out results/selected-ecd
+```
+
+The first command reads the published synthetic experiment. For a new solve follow the [local solver setup](FLEET_SEARCH.md#reproduce-the-experiment). See `shift/lead.html`, `shift/dispatch.json`, `shift/forecast.json` and `shift/availability.json`. For a normalized case with as-of history, use `fleet_plan.plan`. All economics and hold-release estimates are synthetic. No live ETRAC access is configured.
+
+Open the [scheduling study](https://focus-fgi.vercel.app/?study=all#outlook) under Insights or select **Evidence → Compare across shifts**. Inspect fully priced wins, unpriced aircraft, assignment stability, crew opportunity counts and the checked limit on further improvement. Switch between the ECD forecast and arrivals-only control to review each experiment separately. Filtering the study leaves the accepted schedule unchanged.
+
+## Arrivals-only fleet control
+
+The separate control admits only work whose material and hold constraints have already cleared. Some aircraft therefore lack a finish. The following results describe this stricter information set. Avoid comparing its partial subtotals with the complete forward plans.
 
 Six methods run on the same cutoffs. The frozen scheduler is the control. The alternatives price delay along critical paths, search alternative sequences, coordinate scarce capacity across aircraft, reassign work and qualified crews near release times, and repeat the last search from a different starting order. Each challenger keeps a verified incumbent. A move must satisfy all hard rules, preserve coverage and lower the combined modeled charges. Approved crew preferences break economic ties before the shift freezes.
 
@@ -48,7 +84,7 @@ For a fresh solve, use the [environment setup](FLEET_SEARCH.md#reproduce-the-exp
 
 ```sh
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-python fleet_plan.py --scene removal --out results/selected-one
+python fleet_plan.py --arrivals-only --scene removal --out results/selected-one
 python -u fleet_study.py --measure results/window-study
 python -u fleet_study.py --verify results/window-study
 ```
@@ -102,7 +138,7 @@ Only real SOIs and scheduled inspection duties reach the lead board. Resolve the
 
 ## Does it finish within 15 minutes?
 
-The [current decision table](#fleet-scheduler) and [stage timings](FLEET_DECISION.md#refresh-and-verified-delivery) cover the measured path through the first usable lead board. Each method pulls local synthetic inputs, constructs the eligible scope, solves, verifies, applies the crew preference, rechecks, publishes and reads the full board back in Chromium on both phone and desktop layouts. The forecast has a separate readiness time. The gate includes ordinary fallback and excludes initial and exceptional recovery runs. Replay timing excludes preparing the simulated upstream source and subsequent offline analysis. Live acquisition, identity checks, organizational service queues, physical handsets and a deployed network remain unmeasured.
+The [ECD study](FORWARD_DECISION.md) and [arrivals-only timing results](FLEET_DECISION.md#refresh-and-verified-delivery) cover the measured path through the first usable lead board. Each method pulls local synthetic inputs, constructs the eligible scope, solves, verifies, applies the crew preference, rechecks, publishes and reads the full board back in Chromium on both phone and desktop layouts. The forecast has a separate readiness time. The gate includes ordinary fallback and excludes initial and exceptional recovery runs. Replay timing excludes preparing the simulated upstream source and subsequent offline analysis. Live acquisition, identity checks, organizational service queues, physical handsets and a deployed network remain unmeasured.
 
 **Historical controls.** In the original control with 30 aircraft and 50,000 initial jobs, 75 ordinary cycles delivered every verified assignment on desktop and phone. Median elapsed time was 15.80 seconds. The slowest took 33.10 seconds. The separate forecast maximum was 38.035 seconds. All ten in-cycle rebuilds counted against the original cutoff. Two additional checks timed the whole 21-path batch through a fresh application in 7 min 57 s and 8 min 49 s. Live integrations, network distribution and physical device performance remain unmeasured.
 

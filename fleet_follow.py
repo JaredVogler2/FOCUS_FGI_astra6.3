@@ -17,13 +17,14 @@ from fleet_intake import require, read
 from fleet_source import CAL, IMPACT, SCENES, ZONE, capture
 from model import Case, Plan
 from refresh import Store
-from shift_cycle import Frozen, compare, restore, track
+from shift_cycle import Frozen, compare, grade, track
+from replay_graph import ReadGraph, cached
 from verify import verify
 
 
 @dataclass(frozen=True)
 class Context:
-    case: Case
+    case: Case | ReadGraph
     plan: Plan
     frozen: Frozen
     children: dict
@@ -31,9 +32,10 @@ class Context:
     commitments: frozenset
     blockers: dict
     impacts: dict
+    conditional: frozenset = frozenset()
 
 
-def index(c, p, frozen, materials=()):
+def index(c, p, frozen, materials=(), *, conditional=frozenset()):
     """Index actual edges, including prerequisites outside the dispatch boundary."""
     children = defaultdict(list)
     visible = {r.aircraft for r in c.rows if r.status == "in_scope"}
@@ -65,13 +67,23 @@ def index(c, p, frozen, materials=()):
         )
         impacts[key] = item["line_number"]
     return Context(
-        c, p, frozen, dict(children), bookings, commitments, blockers, impacts
+        c,
+        p,
+        frozen,
+        dict(children),
+        bookings,
+        commitments,
+        blockers,
+        impacts,
+        conditional,
     )
 
 
 @lru_cache(maxsize=3)
 def opening(replay, scene):
-    frozen = restore(replay.artifact(scene, "dispatch.json"))
+    from fleet_release import checked_dispatch
+
+    frozen = checked_dispatch(replay.artifact(scene, "dispatch.json"))
     require(frozen.id == replay.row(scene)["plan_id"], "Unmatched shift plan")
     return frozen
 
@@ -82,8 +94,18 @@ _BUILD = Lock()
 @lru_cache(maxsize=2)
 def _context(replay, scene):
     """Recreate immutable facts on the first drill-down into this cutoff."""
-    row = replay.row(scene)
     frozen = opening(replay, scene)
+    loaded = cached(replay, scene, frozen)
+    if loaded is not None:
+        return loaded
+    return from_source(replay, scene, frozen)
+
+
+def from_source(replay, scene, frozen):
+    """Rebuild from the original files and independently verify the plan."""
+    row = replay.row(scene)
+    if hasattr(replay, "reconstruct"):
+        return replay.reconstruct(scene, frozen)
     with TemporaryDirectory() as tmp:
         root = Path(tmp) / "source"
         required = replay.source
@@ -123,11 +145,20 @@ def context(replay, scene):
         return _context(replay, scene)
 
 
-def labor_rows(frozen, at, closing, impacts, parents, *, team="", closure=None):
+def labor_rows(
+    frozen, at, closing, impacts, parents, *, team="", members=None, closure=None
+):
     """Observe at a physical minute. Only the adjacent snapshot can be final."""
     require(frozen.source.at <= at <= frozen.until, "Outside this shift")
     require(closing is None or closing.at == frozen.until, "Non-adjacent evidence")
-    require(not team or team in {a.team for a in frozen.assignments}, "Unknown team")
+    all_teams = {a.team for a in frozen.assignments}
+    require(not team or team in all_teams, "Unknown team")
+    if members is None:
+        members = {team} if team else all_teams
+    require(
+        members <= all_teams and (not team or members == {team}),
+        "Unknown reporting team",
+    )
     final = at == frozen.until
     score = None
     if final:
@@ -148,11 +179,7 @@ def labor_rows(frozen, at, closing, impacts, parents, *, team="", closure=None):
                 ),
                 "Shift closure does not match the next receipt",
             )
-        score = (
-            result["score"]
-            if not team
-            else next(t["score"] for t in result["teams"] if t["team"] == team)
-        )
+        score = grade([t for t in result["teams"] if t["team"] in members])
         rows = [
             dict(r, due=True, reason=None, waiting_for=[], etracs=[])
             for r in result["outcomes"]
@@ -176,7 +203,8 @@ def labor_rows(frozen, at, closing, impacts, parents, *, team="", closure=None):
                 x.update(
                     state="Due unconfirmed", reason="Check progress and posting time"
                 )
-    rows = [r for r in rows if not team or team == r["team"]]
+    # Evaluate predecessor evidence across the full fleet before filtering.
+    rows = [r for r in rows if r["team"] in members]
     known = {"Confirmed", "Completed"}
     return dict(
         closed=final,
@@ -184,7 +212,7 @@ def labor_rows(frozen, at, closing, impacts, parents, *, team="", closure=None):
         asof=stamp(at),
         elapsed=at - frozen.source.at,
         team=team or None,
-        teams=sorted({a.team for a in frozen.assignments}),
+        teams=sorted(all_teams),
         score=score,
         planned=len(rows),
         planned_minutes=sum(r["minutes"] for r in rows),
@@ -221,7 +249,58 @@ def labor_rows(frozen, at, closing, impacts, parents, *, team="", closure=None):
     )
 
 
-def tracker(replay, scene, elapsed=360, team=""):
+REVIEW = {"Blocked", "Check predecessor", "Due unconfirmed", "Still open", "Unresolved"}
+
+
+def interventions(items, delay):
+    """Rank checks only. The underlying plan, grade and economics are immutable.
+
+    Known eight-hour exposures describe one aircraft milestone, not marginal
+    savings for an individual job. Unknowns get explicit review within a tier.
+    """
+
+    def order(r):
+        slack = r["slack_minutes"]
+        exposure = r["delay_480"]
+        return (
+            not r["protected"],
+            r["state"] != "Blocked",
+            0
+            if slack == 0
+            else 1
+            if slack is None
+            else 2
+            if slack < r["training_minutes"]
+            else 3,
+            exposure is not None,
+            -exposure if exposure is not None else None,
+            r["end"],
+            r["job"],
+        )
+
+    for r in items:
+        r.update(delay_480=delay[r["aircraft"]], review_order=None)
+    queue = sorted((r for r in items if r["state"] in REVIEW), key=order)
+    for rank, row in enumerate(queue, 1):
+        row["review_order"] = rank
+    return len(queue)
+
+
+def delay_at_opening(replay, scene, aircraft):
+    from fleet_release import exposure
+
+    r = replay.row(scene)
+    return {
+        a: exposure(
+            replay.terms[a], *r["inputs"]["anchor"][a], r["finishes"][a], r["prices"][a]
+        )
+        for a in aircraft
+    }
+
+
+def tracker(replay, scene, elapsed=360, team="", *, level="fgi", unit=""):
+    from fleet_results import tracker_scope
+
     if (
         isinstance(elapsed, str)
         and elapsed.isascii()
@@ -234,20 +313,23 @@ def tracker(replay, scene, elapsed=360, team=""):
         "Invalid shift query",
     )
     ctx = context(replay, scene)
+    identity = replay.identity(scene)
+    members, meta = tracker_scope(
+        ctx.frozen, identity, team=team, level=level, unit=unit
+    )
     i = SCENES.index(scene)
     next_scene = SCENES[i + 1] if i + 1 < len(SCENES) else None
     closing = opening(replay, next_scene).source if next_scene else None
     at = ctx.frozen.source.at + elapsed
-    parts = materialize(
-        replay.material, {IMPACT: Operation("0013", IMPACT)}, at, zone=ZONE
-    )
+    parts = replay.materials(at)
     ledger = labor_rows(
         ctx.frozen,
         at,
         closing,
         parts,
         ctx.blockers,
-        team=team,
+        team=meta["unit"] if meta["level"] == "team" else "",
+        members=members,
         closure=replay.row(next_scene)["closure"]
         if next_scene and elapsed == CAL.value
         else None,
@@ -263,7 +345,11 @@ def tracker(replay, scene, elapsed=360, team=""):
             slack_minutes=choice["slack_minutes"],
             training_minutes=choice["training_minutes"],
         )
-    return replay.identity(scene) | ledger
+    delay = delay_at_opening(replay, scene, {r["aircraft"] for r in ledger["items"]})
+    ledger["to_review"] = interventions(ledger["items"], delay)
+    if hasattr(replay, "live"):
+        ledger["live_parts"] = replay.live(scene, at)
+    return identity | meta | ledger
 
 
 def describe(ctx, key):
@@ -297,6 +383,8 @@ def describe(ctx, key):
         state = "Committed" if key in ctx.commitments else "Forecast"
         if activity and start < ctx.frozen.until:
             state = "Inspection duty"
+        if key in ctx.conditional:
+            state = "Conditional forecast"
     elif key in c.completed:
         start, end = c.completed[key]
         state = "Confirmed completion"
@@ -352,4 +440,8 @@ def trace(ctx, key):
 
 
 def job(replay, scene, key):
-    return replay.identity(scene) | trace(context(replay, scene), key)
+    ctx = context(replay, scene)
+    result = replay.identity(scene) | trace(ctx, key)
+    if hasattr(replay, "conditions"):
+        result["conditions"] = replay.conditions(scene, ctx, key)
+    return result

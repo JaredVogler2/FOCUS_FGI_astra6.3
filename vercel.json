@@ -1,0 +1,279 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "web",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 180,
+      "excludeFiles": "{test_*.py,experiments/**,results/**,.git/**,**/__pycache__/**,evidence/*.png}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/customer",
+      "destination": "/index.html"
+    },
+    { "source": "/analytics", "destination": "/analytics.html" },
+    {
+      "source": "/api/v1/outlook/study",
+      "destination": "/api/index?__fgi_path=api/v1/outlook/study"
+    },
+    {
+      "source": "/api/v1/outlook/runtime",
+      "destination": "/api/index?__fgi_path=api/v1/outlook/runtime"
+    },
+    {
+      "source": "/api/v1/economics/runtime",
+      "destination": "/api/index?__fgi_path=api/v1/economics/runtime"
+    },
+    {
+      "source": "/api/v1/economics",
+      "destination": "/api/index?__fgi_path=api/v1/economics"
+    },
+    {
+      "source": "/api/v1/economics/study",
+      "destination": "/api/index?__fgi_path=api/v1/economics/study"
+    },
+    {
+      "source": "/api/v1/economics/performance",
+      "destination": "/api/index?__fgi_path=api/v1/economics/performance"
+    },
+    {
+      "source": "/api/v1/economics/board",
+      "destination": "/api/index?__fgi_path=api/v1/economics/board"
+    },
+    {
+      "source": "/api/v1/economics/dispatch",
+      "destination": "/api/index?__fgi_path=api/v1/economics/dispatch"
+    },
+    {
+      "source": "/api/v1/economics/job",
+      "destination": "/api/index?__fgi_path=api/v1/economics/job"
+    },
+    {
+      "source": "/api/v1/economics/tracker",
+      "destination": "/api/index?__fgi_path=api/v1/economics/tracker"
+    },
+    {
+      "source": "/api/v1/economics/forecast",
+      "destination": "/api/index?__fgi_path=api/v1/economics/forecast"
+    },
+    {
+      "source": "/api/v1/outlook",
+      "destination": "/api/index?__fgi_path=api/v1/outlook"
+    },
+    {
+      "source": "/api/v1/outlook/performance",
+      "destination": "/api/index?__fgi_path=api/v1/outlook/performance"
+    },
+    {
+      "source": "/api/v1/outlook/board",
+      "destination": "/api/index?__fgi_path=api/v1/outlook/board"
+    },
+    {
+      "source": "/api/v1/outlook/dispatch",
+      "destination": "/api/index?__fgi_path=api/v1/outlook/dispatch"
+    },
+    {
+      "source": "/api/v1/outlook/job",
+      "destination": "/api/index?__fgi_path=api/v1/outlook/job"
+    },
+    {
+      "source": "/api/v1/outlook/tracker",
+      "destination": "/api/index?__fgi_path=api/v1/outlook/tracker"
+    },
+    {
+      "source": "/api/v1/outlook/forecast",
+      "destination": "/api/index?__fgi_path=api/v1/outlook/forecast"
+    },
+    {
+      "source": "/api/v1/outlook/parts",
+      "destination": "/api/index?__fgi_path=api/v1/outlook/parts"
+    },
+    {
+      "source": "/api/v1/reference",
+      "destination": "/api/index?__fgi_path=api/v1/reference"
+    },
+    {
+      "source": "/api/v1/reference/board",
+      "destination": "/api/index?__fgi_path=api/v1/reference/board"
+    },
+    {
+      "source": "/api/v1/reference/closure",
+      "destination": "/api/index?__fgi_path=api/v1/reference/closure"
+    },
+    {
+      "source": "/api/v1/snapshot",
+      "destination": "/api/index?__fgi_path=api/v1/snapshot"
+    },
+    {
+      "source": "/api/v1/calendar",
+      "destination": "/api/index?__fgi_path=api/v1/calendar"
+    },
+    {
+      "source": "/api/v1/etracs",
+      "destination": "/api/index?__fgi_path=api/v1/etracs"
+    },
+    {
+      "source": "/api/v1/inspections",
+      "destination": "/api/index?__fgi_path=api/v1/inspections"
+    },
+    {
+      "source": "/api/v1/inspections/customer",
+      "destination": "/api/index?__fgi_path=api/v1/inspections/customer"
+    },
+    {
+      "source": "/api/v1/baseline",
+      "destination": "/api/index?__fgi_path=api/v1/baseline"
+    },
+    {
+      "source": "/api/v1/tracker",
+      "destination": "/api/index?__fgi_path=api/v1/tracker"
+    },
+    {
+      "source": "/api/v1/closure",
+      "destination": "/api/index?__fgi_path=api/v1/closure"
+    },
+    {
+      "source": "/api/v1/jobs",
+      "destination": "/api/index?__fgi_path=api/v1/jobs"
+    },
+    {
+      "source": "/api/v1/jobs/:job",
+      "destination": "/api/index?__fgi_path=api/v1/jobs/:job"
+    },
+    {
+      "source": "/api/v1/dispatch",
+      "destination": "/api/index?__fgi_path=api/v1/dispatch"
+    },
+    {
+      "source": "/api/v1/fleet",
+      "destination": "/api/index?__fgi_path=api/v1/fleet"
+    },
+    {
+      "source": "/api/v1/customer",
+      "destination": "/api/index?__fgi_path=api/v1/customer"
+    },
+    {
+      "source": "/api/v1/shortages",
+      "destination": "/api/index?__fgi_path=api/v1/shortages"
+    },
+    {
+      "source": "/api/v1/performance",
+      "destination": "/api/index?__fgi_path=api/v1/performance"
+    },
+    {
+      "source": "/api/v1/rollup",
+      "destination": "/api/index?__fgi_path=api/v1/rollup"
+    },
+    {
+      "source": "/api/v1/mechanics",
+      "destination": "/api/index?__fgi_path=api/v1/mechanics"
+    },
+    {
+      "source": "/api/v1/labor",
+      "destination": "/api/index?__fgi_path=api/v1/labor"
+    },
+    {
+      "source": "/api/v1/priorities",
+      "destination": "/api/index?__fgi_path=api/v1/priorities"
+    },
+    {
+      "source": "/api/v1/miss-impact",
+      "destination": "/api/index?__fgi_path=api/v1/miss-impact"
+    },
+    {
+      "source": "/api/v1/sources",
+      "destination": "/api/index?__fgi_path=api/v1/sources"
+    },
+    {
+      "source": "/api/v1/reviews",
+      "destination": "/api/index?__fgi_path=api/v1/reviews"
+    },
+    {
+      "source": "/api/v1/events",
+      "destination": "/api/index?__fgi_path=api/v1/events"
+    },
+    {
+      "source": "/api/v1/handoffs",
+      "destination": "/api/index?__fgi_path=api/v1/handoffs"
+    },
+    {
+      "source": "/api/v1/ask",
+      "destination": "/api/index?__fgi_path=api/v1/ask"
+    },
+    {
+      "source": "/api/v1/demo-journal",
+      "destination": "/api/index?__fgi_path=api/v1/demo-journal"
+    },
+    {
+      "source": "/openapi.json",
+      "destination": "/api/index?__fgi_path=openapi.json"
+    },
+    {
+      "source": "/ping",
+      "destination": "/api/index?__fgi_path=ping"
+    },
+    {
+      "source": "/agents",
+      "destination": "/api/index?__fgi_path=agents"
+    },
+    {
+      "source": "/agents/fgi-guide",
+      "destination": "/api/index?__fgi_path=agents/fgi-guide"
+    },
+    {
+      "source": "/runs",
+      "destination": "/api/index?__fgi_path=runs"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
+      "source": "/:docs(guide|api-docs)/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; object-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/:page(index.html|customer|analytics|analytics.html)?",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; object-src 'none'; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
+  ]
+}

@@ -81,6 +81,79 @@ class FollowTests(unittest.TestCase):
         self.assertEqual(self.see(104), early)
         self.assertEqual(self.plan.id, frozen_id)
 
+    def test_scoped_progress_keeps_external_evidence_and_pools_minutes(self):
+        self.assertEqual(
+            self.see(104, members={"Q"})["items"][0]["waiting_for"], ["first"]
+        )
+        self.assertEqual(
+            self.see(105, members={"Q"})["items"][0]["state"], "Due unconfirmed"
+        )
+        self.assertEqual(self.see(480, members={"Q", "T"})["score"], 80.0)
+        self.assertEqual(self.see(480, members={"T"})["score"], 100.0)
+        self.assertEqual(self.see(480, members={"Q"})["score"], 0.0)
+        with self.assertRaises(ValueError):
+            self.see(480, members={"other"})
+        with self.assertRaises(ValueError):
+            self.see(480, team="T", members={"Q"})
+
+    def test_queue_separates_review_from_the_frozen_sequence(self):
+        from fleet_follow import interventions
+
+        def row(name, slack=0, state="Due unconfirmed", protected=False):
+            return dict(
+                job=name,
+                aircraft=name.split("-")[0],
+                end="2031-01-02T14:00Z",
+                slack_minutes=slack,
+                training_minutes=120,
+                protected=protected,
+                state=state,
+            )
+
+        rows = [
+            row("A"),
+            row("B"),
+            row("C"),
+            row("D"),
+            row("B-2"),
+            row("D-pin", protected=True),
+            row("A-wait", 300, state="Blocked"),
+            row("B-done", state="Completed"),
+            row("A-free", 120),
+            row("A-short", 119),
+            row("B-unknown", None),
+        ]
+        before = [r["job"] for r in rows]
+        prices = dict(A=81, B=210, C=None, D=0)
+        self.assertEqual(interventions(rows, prices), len(rows) - 1)
+        self.assertEqual([r["job"] for r in rows], before)
+        self.assertEqual(
+            [
+                r["job"]
+                for r in sorted(
+                    [x for x in rows if x["review_order"] is not None],
+                    key=lambda x: x["review_order"],
+                )
+            ],
+            [
+                "D-pin",
+                "A-wait",
+                "C",
+                "B",
+                "B-2",
+                "A",
+                "D",
+                "B-unknown",
+                "A-short",
+                "A-free",
+            ],
+        )
+        self.assertIsNone(rows[2]["delay_480"])
+        self.assertEqual(rows[3]["delay_480"], 0)
+        self.assertIsNone(rows[7]["review_order"])
+        self.assertEqual(rows[1]["delay_480"], rows[4]["delay_480"])
+        self.assertEqual(prices, dict(A=81, B=210, C=None, D=0))
+
     def test_wrong_aircraft_missing_adjacent_or_mismatched_closure(self):
         foreign = replace(self.close, done=(replace(self.close.done[0], aircraft="B"),))
         with self.assertRaises(ValueError):

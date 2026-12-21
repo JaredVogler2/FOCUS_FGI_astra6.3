@@ -732,7 +732,7 @@
 
 /* Tracker, adjacent shift close and the SOI evidence drawer. */
 .evTrackFilters {
-  grid-template-columns: 1.25fr 0.8fr 1.2fr 1.35fr;
+  grid-template-columns: 1.25fr 1fr 1.2fr 1.15fr;
 }
 .evTotals {
   display: grid;
@@ -774,6 +774,32 @@
 }
 .evTrackNote button {
   flex-shrink: 0;
+}
+#evIntervention {
+  background: #f6f9fe;
+  margin: 0 22px 6px;
+  border-left: 3px solid #3167b9;
+  padding: 15px 18px 8px;
+  line-height: 1.5;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#evIntervention .evOver {
+  color: #325683;
+  margin-bottom: 4px;
+}
+#evIntervention p {
+  color: #3d526d;
+  margin: 3px 0 0;
+}
+#evIntervention summary {
+  color: #174e99;
+  font-weight: 600;
+  padding: 10px 0;
+  cursor: pointer;
+}
+#evIntervention details[open] {
+  padding-bottom: 10px;
 }
 #evRows {
   scroll-margin-top: 84px;
@@ -824,6 +850,10 @@
   }
 }
 @media (max-width: 680px) {
+  #evIntervention {
+    margin: 0 12px 8px;
+    padding: 12px 13px 6px;
+  }
   .evTotals {
     margin: 16px 12px;
     padding: 12px;
@@ -893,6 +923,80 @@
 .evStudyLink:hover {
   color: white;
   text-decoration: underline;
+}
+.stProfiles {
+  margin: 8px 0;
+}
+.stProfiles div {
+  display: grid;
+  grid-template-columns: minmax(124px, 18%) 1fr;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.stProfiles dt {
+  font-weight: 650;
+}
+.stProfiles dd {
+  margin: 0;
+  color: #415a79;
+}
+@media (max-width: 620px) {
+  .stProfiles div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+}
+.stContext {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px 16px;
+  margin: 0 0 20px;
+  font-size: 13px;
+  color: #455e7d;
+}
+.stContext nav {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 4px;
+  gap: 3px;
+  background: #e2eaf5;
+  border-radius: 12px;
+}
+.stContext nav > * {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  min-height: 40px;
+  text-decoration: none;
+  color: #334d72;
+  font-weight: 600;
+  border-radius: 9px;
+}
+.stContext [aria-current] {
+  background: #fff;
+  box-shadow: 0 1px 3px #09204420;
+  color: #1249bb;
+}
+.stContext a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 480px) {
+  .stContext {
+    font-size: 12px;
+  }
+  .stContext nav {
+    width: 100%;
+  }
+  .stContext nav > * {
+    justify-content: center;
+    padding: 0 4px;
+    flex: 1 1 0;
+  }
 }
 #study,
 .stHero {
@@ -1348,5 +1452,152 @@
   .stRange {
     grid-template-columns: 1fr;
     gap: 12px;
+  }
+}
+
+/* Opening organization is carried across this replay, distinct from the UTC exercise. */
+.evScope {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-bottom: 14px;
+  color: var(--ink);
+  font-size: 13px;
+}
+.evScopeChoice {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  min-width: 0;
+}
+.evScopeChoice select {
+  font-size: 14px;
+  font-weight: 500;
+  width: 196px;
+  max-width: 100%;
+  min-width: 0;
+  margin-left: 5px;
+}
+.evScope:has(.evScopeData) {
+  background: #edf3ff;
+  border: 1px solid #d6e4ff;
+  padding: 10px 15px;
+  border-radius: 12px;
+}
+.evScopeData {
+  flex: 1 0 auto;
+  min-width: 0;
+}
+.evScopeTitle {
+  color: #213f70;
+  font-weight: 600;
+}
+.evScopeData > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+.evScopeLink {
+  font-weight: 500;
+  font-size: 13px;
+  min-height: 32px;
+  padding: 2px 0;
+}
+.evScopeLink strong {
+  font-size: 15px;
+}
+.evScopeReset {
+  font-size: 13px;
+}
+.evScope p {
+  font-size: 12px;
+  color: #435c7f;
+  line-height: 1.4;
+  flex: 1 1 150px;
+  max-width: 22em;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .evScopeLink,
+  .evScopeReset {
+    min-height: 44px;
+  }
+}
+@media (max-width: 760px) {
+  .evScope {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 10px;
+  }
+  .evScope:has(.evScopeData) {
+    padding: 8px 10px;
+  }
+  .evScopeChoice,
+  .evScopeData {
+    grid-column: 1/-1;
+  }
+  .evScopeChoice select {
+    flex: 1;
+    max-width: 240px;
+    min-height: 44px;
+  }
+  .evScopeData > div {
+    justify-content: flex-start;
+    gap: 0 14px;
+  }
+  .evScope p {
+    max-width: 100%;
+    font-size: 11.5px;
+  }
+}
+@media (max-width: 369px) {
+  .evScopeData > div {
+    gap: 0 9px;
+  }
+  .evScopeLink {
+    font-size: 12px;
+  }
+  .evScopeLink strong {
+    font-size: 13px;
+  }
+  .evScopeChoice select {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+}
+
+#evList {
+  scroll-margin-top: 72px;
+}
+.evSkip {
+  display: none;
+}
+@media (max-width: 700px) {
+  .evWorkHeading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .evSkip {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  #fleetFilter {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+  #fleetFilter label:not(:first-child) {
+    grid-column: auto;
+  }
+  #fleetFilter select {
+    font-size: 14px;
+    padding-inline: 5px;
+    height: 44px;
+    text-overflow: ellipsis;
+  }
+  #fleetFilter input {
+    height: 44px;
   }
 }

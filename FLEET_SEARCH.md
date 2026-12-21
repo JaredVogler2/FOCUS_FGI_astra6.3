@@ -1,5 +1,7 @@
 # Fleet scheduling and verification
 
+This page documents the **arrivals-only control**. See [Planning through completion](FORWARD.md) for the current ECD-based forecast and the independent comparison on that information.
+
 The economic experiment is synthetic. Its unit of cost has no currency conversion. It makes no inference about a production tariff, crew assessment, branch protection, outage frequency or network latency.
 
 ## Reproduce the experiment
@@ -38,7 +40,7 @@ PYTHONPATH=. python experiments/coupled.py --validation | cmp - evidence/fleet-c
 PYTHONPATH=. python experiments/turns.py --validation | cmp - evidence/fleet-turns-validation.json
 ```
 
-For a single synthetic board and forecast, use the measured policy with `python fleet_plan.py --scene removal --out results/one-shift`. For a smaller development exercise run `python fleet_benchmark.py --suite development --jobs 9000 --out results/short` followed by `python audit_fleet.py results/short/report.json --files --witnesses`.
+For a single synthetic board and forecast, use the measured policy with `python fleet_plan.py --arrivals-only --scene removal --out results/one-shift`. For a smaller development exercise run `python fleet_benchmark.py --suite development --jobs 9000 --out results/short` followed by `python audit_fleet.py results/short/report.json --files --witnesses`.
 
 For the full serial study, allow several hours and a few GB of disk. The recorded Linux x86-64 environment had a four-CPU quota and 16 GiB memory. It used CPython 3.12.14, local Chromium 156 and Playwright 1.62.0. Wall time depends on host load. The last command repeats the independent physical checks without re-running a timed solver.
 

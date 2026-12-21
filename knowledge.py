@@ -84,7 +84,7 @@ class Network:
             if j["reason"] == "parts":
                 for part in j["parts"]:
                     if part in self.parts:
-                        paths.append(dict(path=path + [part], reason="Missing receipt"))
+                        paths.append(dict(path=path + [part], reason="Awaiting arrival"))
             elif j["reason"] in ("hold", "external or missing predecessor"):
                 paths.append(dict(path=path, reason=j["reason"]))
             for parent in j["parents"]:
@@ -431,14 +431,14 @@ class Network:
                 if key not in self.parts:
                     return answer(
                         details
-                        + "This impact arrived after cutoff. No receipt scenario is available on the frozen plan.",
+                        + "This impact arrived after cutoff. No arrival scenario is available on the frozen plan.",
                         [p["soi"]],
                         "materials",
                     )
                 sim = self.parts[key]["scenario"]
                 other = ", ".join(sim["moved_later"]) or "none"
                 return answer(
-                    f"Verified simulation only. With {key} received at cutoff, {j['aircraft']} would release at {sim['release'] or 'unknown'}. Other releases delayed or lost include {other}. No real receipt recorded.",
+                    f"Verified simulation only. With {key} received at cutoff, {j['aircraft']} would release at {sim['release'] or 'unknown'}. Other releases delayed or lost include {other}. No actual arrival recorded.",
                     [key, j["aircraft"], *sim["moved_later"]],
                     "forecast",
                 )
@@ -447,7 +447,7 @@ class Network:
             return answer(
                 details
                 + late
-                + f"Receipt remains unconfirmed. {len(affected)} downstream jobs on this path.",
+                + f"Actual arrival is unconfirmed. {len(affected)} downstream jobs on this path.",
                 [p["soi"], *affected],
                 "materials",
             )

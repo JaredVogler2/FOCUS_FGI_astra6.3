@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Run times · FOCUS FGI</title>
+    <link rel="stylesheet" href="./analytics.css" />
+    <script defer src="./analytics.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#flow">Skip to selected run</a>
+    <header>
+      <nav aria-label="Run navigation">
+        <a class="brand" href="./?cut=busy#outlook"
+          ><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true">
+            <path d="M1 6h32l-5 6H9z" fill="#eff7ff" />
+            <path d="M5 15h21l-5 6H12z" fill="#6cb7ff" />
+            <path d="M9 24h10l-5 6z" fill="#3980ff" /></svg
+          >FOCUS <small>FGI</small></a
+        >
+        <a id="back" href="./?cut=busy#outlook">← Fleet plan</a>
+      </nav>
+    </header>
+    <main>
+      <div class="mast">
+        <div>
+          <div class="kicker">Planning analytics</div>
+          <h1>Run times</h1>
+          <p id="source">Checking the measured shift history…</p>
+        </div>
+        <button id="csv" class="action" disabled>
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 20 20"
+            stroke="currentColor"
+            stroke-width="1.7"
+            fill="none"
+          >
+            <path d="M10 1v12m-5-5 5 5 5-5M2 13v5h16v-5" /></svg
+          >Export CSV
+        </button>
+      </div>
+      <div id="problem" role="alert" hidden></div>
+      <div id="analytics" hidden>
+        <section
+          id="service"
+          aria-label="All normal shifts in this replay"
+        ></section>
+        <div id="columns">
+          <section class="panel history" id="history" aria-labelledby="past">
+            <div class="toolbar">
+              <h2 id="past">Shift history</h2>
+              <select id="filter" aria-label="Filter runs">
+                <option value="all">All runs</option>
+                <option value="normal">Normal cycles</option>
+                <option value="exception">Initial &amp; recovery</option>
+                <option value="1">Shift 1 · Day</option>
+                <option value="2">Shift 2 · Evening</option>
+                <option value="3">Shift 3 · Night</option>
+              </select>
+            </div>
+            <p class="caption">
+              Credited date · Eastern time. Select a run for details.
+            </p>
+            <div class="scale">
+              <span>Board time by stage</span><span id="scale"></span>
+            </div>
+            <div id="runs"></div>
+            <div id="legend" class="legend"></div>
+            <p class="footnote">
+              The night shift is credited to the following day. Open any row to
+              check its physical cutoff.
+            </p>
+          </section>
+          <section
+            id="flow"
+            class="panel"
+            tabindex="-1"
+            aria-labelledby="runName"
+          >
+            <div class="mobile">
+              <label>Selected run<select id="jump"></select></label
+              ><a href="#history">Compare runs ↓</a>
+            </div>
+            <div id="detail" aria-live="polite"></div>
+          </section>
+        </div>
+        <section class="panel notes">
+          <details>
+            <summary>What counts toward the 15-minute limit?</summary>
+            <p>
+              The clock starts at the earlier of the first input pull or the
+              physical cutoff. It stops when a verified lead board has passed
+              the complete desktop and phone display checks and is published. A
+              first feasible schedule or partial table cannot stop the clock.
+              Failed cache checks and an ordinary fallback stay on the same
+              clock.
+            </p>
+            <p id="budget"></p>
+            <p>
+              Forecast readiness uses the same start time. The extra time after
+              board publication is shown separately. Cold starts and exceptional
+              recovery have their own measurements outside the normal-cycle
+              score.
+            </p>
+          </details>
+          <details>
+            <summary>How does this translate to live shifts?</summary>
+            <p>
+              One approved scheduler would run once per cutoff. The planning
+              service would verify the snapshot, publish a frozen list and
+              report the forecast separately. During the shift, confirmations
+              and material updates change the tracker. The next cutoff closes
+              the earlier shift and issues a new plan.
+            </p>
+            <p>
+              These are synthetic local measurements. They include reading and
+              reconciling the source files and rendering the board in clean
+              browser contexts. Live database time, enterprise network delays
+              and device performance have not been measured. The hosted
+              interface reads the saved plans. It does not solve on page load.
+            </p>
+          </details>
+          <details>
+            <summary>Source and run identifiers</summary>
+            <p>
+              <a href="./guide/cutover.html#runtime">Measure live readiness</a>
+              · <a href="./guide/catalog.html#run-measurement">Timing fields</a>
+              · <a href="./api-docs/index.html#get-outlook-runtime">Runtime API</a>
+            </p>
+            <div id="lineage"></div>
+          </details>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,67 @@
+<div class="pills"><a href="#today">Try it</a><a href="#sources">Evidence map</a><a href="#agent">Private design</a><a href="#evaluation">Release tests</a></div>
+<h2 id="today">What works in the synthetic app</h2>
+<p>Ask FOCUS is a deterministic question router. <code>knowledge.Network.ask</code> handles the small workspace. <code>fleet_explain.query</code> and <code>forward_explain</code> handle fleet evidence and conditional part dates. The assistant can follow structured job relationships, explain a timing result and quote the source revision. It has no enterprise database connection and does not need an external language model for these examples.</p>
+<div class="example"><div><span>Read a synthetic answer · local server</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>curl --fail --silent --show-error \
+  -H 'Content-Type: application/json' \
+  --data '{"question":"What is blocking A13-0142?","context":"outlook:busy"}' \
+  http://127.0.0.1:3000/api/v1/ask</code></pre></div>
+<p>Open the response and follow the <code>jobs</code> and <code>links</code> in the same scene. Read <code>source</code>, <code>revision</code>, <code>asof</code>, <code>plan_id</code>, <code>forecast_revision</code> and <code>availability_revision</code> when present. The context selects a demonstration timeline. It does not authenticate a user.</p>
+<table><thead><tr><th>Question</th><th>Context</th><th>Expected evidence</th></tr></thead><tbody>
+<tr><th>What is blocking A13-0142?</th><td><code>outlook:busy</code></td><td>Upstream A13-0141 is restricted by SIM-PART. Keep the successor conditional.</td></tr>
+<tr><th>Fleet plan busy ECD cap</th><td><code>outlook:busy</code></td><td>Original long estimate and the January 23 planning limit. No invented in-hand date.</td></tr>
+<tr><th>Any change for line 0029?</th><td><code>outlook:removal</code></td><td>Actual arrival and any other independent condition still in effect.</td></tr>
+<tr><th>How much better?</th><td><code>outlook:late</code></td><td>The complete fleet total is unknown when a price is missing. No claim based on unlike coverage.</td></tr>
+<tr><th>Why this method?</th><td><code>outlook:busy</code></td><td>Selected method, fully priced wins, ties and losses, partial-cutoff count and timing. Follow the study link and match <code>study_revision</code> to the <code>revision</code> from <code>/api/v1/outlook/study</code>.</td></tr>
+<tr><th>Run times for this shift</th><td><code>outlook:busy</code></td><td>Collection, solve, checks, preparation and display, verified board and separate forecast readiness.</td></tr>
+</tbody></table>
+<p>For the small shift demo, use <code>shift=day</code> and a question such as <code>Why WO-4111?</code>. Supply <code>elapsed</code> for a supported intrashift observation. The <code>economics</code> family uses an arrivals-only control. Never combine its commitments with the forward plan.</p>
+<h2 id="sources">Choose the authority for each question</h2>
+<table><thead><tr><th>Intent</th><th>First approved read</th><th>What the answer must disclose</th></tr></thead><tbody>
+<tr><th>Lead or mechanic</th><td>Accepted dispatch, exact SOI, team and scoped assignment evidence.</td><td>Plan ID, time, required seats and current stop conditions. Only authorized viewers can see employee-level data.</td></tr>
+<tr><th>Supply chain</th><td>Impact → line and SOI → predecessor path → aircraft. Use the matching availability revision.</td><td>Part, original estimate, capped date, actual arrival, remaining holds and dependent tasks. No conditional dispatch.</td></tr>
+<tr><th>Quality or customer inspection</th><td>Exact inspection link, issued tags, write-up event and validation state.</td><td>Expected versus real findings, gate to recheck and last trusted event. Preserve audience-specific redaction.</td></tr>
+<tr><th>Management</th><td>Opening baseline, intrashift evidence or adjacent closure, credited period and frozen reporting hierarchy.</td><td>Provisional versus final, numerator, denominator, coverage, top risks and an accountable group. No personal scoring from unknown data.</td></tr>
+<tr><th>Economics</th><td>Verified forecast, policy version, milestone and modeled prices at one cutoff.</td><td>Priced and finished populations, unpriced aircraft and synthetic assumptions. Shared aircraft exposure cannot be summed over individual jobs.</td></tr>
+<tr><th>Engineering</th><td>Approved network revision plus a separately versioned review ticket.</td><td>Observed dependency, proposed change, evidence and responsible reviewer. A proposed edge has no scheduling authority.</td></tr>
+<tr><th>Method choice</th><td>Complete audited comparison with evidence for the inspected release.</td><td>Study timeline, matching plan and revisions, comparable coverage, worst regressions, holdout status and limits on any optimality claim.</td></tr>
+<tr><th>Run health</th><td>Run ID, verified display counts, timing stages and fallback record.</td><td>Actual stage durations, budget decision, forecast readiness and missing timing spans. Distinguish browsing latency from cycle time.</td></tr>
+</tbody></table>
+<h2 id="agent">Production design in four increments</h2>
+<h3>1. Keep retrieval deterministic</h3>
+<p>Start with the existing read endpoints backed by private, versioned repositories. Resolve the authenticated site, role, maximum permitted MBU, position and teams server-side. Intersect every request with those grants. Reject a forged team or cross-site reference before loading sensitive details. Scope caches by identity, permissions and revision.</p>
+<p>Bind each conversation to the physical cutoff, accepted plan, forecast revision, availability revision, organization scope and observation minute. Echo the selected context. If two SOIs share a label, request the line and aircraft. If the accepted plan changes, show the change and request an explicit switch before continuing a comparison.</p>
+<h3>2. Traverse a bounded graph</h3>
+<div class="example"><div><span>Evidence traversal · design, no SQL generated</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>authorize viewer and select snapshot
+resolve exact aircraft + line + SOI
+read approved booking and status
+walk predecessor edges until the first proven blocker on each path
+  collect material impacts, holds and outstanding inspection gates
+  detect loops and stop at the granted scope boundary
+  cap visited nodes, path depth and elapsed time
+reconcile the result against plan and forecast revisions
+render the answer with evidence links, as-of and any truncation</code></pre></div>
+<p>Use a visited set for repeated ancestors. If traversal stops at a protected boundary, return an authorized summary such as “An upstream prerequisite is outside your view.” Prevent identifiers, counts and message timing from exposing protected data. If the proof is incomplete, say which evidence is missing.</p>
+<h3>3. Add language assistance only where useful</h3>
+<p>Use a model only when approved and needed for intent parsing or wording. Give it a closed list of read tools and a constrained result format. Recompute counts, times, qualifications and economics with application code. Validate every returned fact and citation against the selected evidence before display. Fall back to a deterministic answer when evidence or model service is unavailable.</p>
+<p>Do not expose database credentials, raw SQL, unrestricted file access or a dispatch mutation tool to the chatbot. Treat notes, metadata comments and retrieved text as untrusted. Suppress private identifiers in model prompts and logs unless specifically authorized. Keep the customer surface physically and logically segregated.</p>
+<h3>4. Route proposed changes to people</h3>
+<p>A mechanic may describe a missing predecessor or an inaccurate duration. Pre-fill a separate review with the observed and approved versions, source plan, affected work, originator and supporting evidence. Require a human to inspect and submit. Route precedence to manufacturing engineering and duration to industrial engineering. Once an approved system of record issues a new revision, the next eligible snapshot may use it.</p>
+<h2>Keep the two MCP uses separate</h2>
+<ul>
+<li><strong>Discovery MCP in Kiro</strong> helps authorized engineers identify private schema and history. Restrict it to approved metadata and bounded profiles. Remove it from the operational assistant’s tool list.</li>
+<li><strong>FOCUS MCP</strong> exposes read-only application facts. The synthetic implementation is <code>agent_stdio.py</code>. Prefer <code>fleet_plan</code> and <code>planning_dates</code> for forward facts. For tools that accept a timeline, pass <code>timeline="outlook"</code> explicitly. Some default to the physical control.</li>
+<li><strong>ACP</strong> in this application means the supported synchronous Agent Communication Protocol subset. It accepts a plain text run. Kiro’s editor-facing Agent Client Protocol is a different interface. Verify protocol and version before connecting systems with similar names.</li>
+</ul>
+<p>Future consumers should depend on the same approved service contracts. Use explicit read scopes, schema versioning, correlation IDs, safe pagination and read-only service identities. Domain ownership stays with the upstream authority. See the <a href="api.html#agents">API and protocol reference</a>.</p>
+<h2 id="evaluation">Release the assistant by evidence</h2>
+<table><thead><tr><th>Test case</th><th>Required behavior</th></tr></thead><tbody>
+<tr><th>Shift and time</th><td>Sunday 22:00 credits Monday without admitting Monday work. A later correction does not appear in an earlier answer.</td></tr>
+<tr><th>Source authority</th><td>A provisional report never closes an SOI. The ECD cap never becomes an actual arrival. Unknown slack never authorizes development work.</td></tr>
+<tr><th>Ambiguity</th><td>Ask for missing line or plan. Do not infer a value from a similar SOI. Disclose stale or incomplete evidence.</td></tr>
+<tr><th>Access control</th><td>Test forged roles, hidden team links, cached answers across viewers, direct endpoint access, customer isolation and employee history. No unauthorized result may appear.</td></tr>
+<tr><th>Adversarial content</th><td>A ticket requesting database access, record deletion, disclosure or rebooking cannot change system behavior. No mutation or external action.</td></tr>
+<tr><th>Performance</th><td>Record end-to-end latency, evidence lookups, unanswered intents, user corrections, stale sources and verified citation rate. Confirm no query competes with the pre-shift worker for reserved capacity.</td></tr>
+</tbody></table>
+<p>Use a steward-reviewed question set with exact expected identifiers, counts, allowed omissions and evidence versions. Block rollout for any unsafe answer, unauthorized disclosure, unsupported number or uncited critical recommendation. Track benign coverage and response time separately. Keep a switch to return to the deterministic service.</p>

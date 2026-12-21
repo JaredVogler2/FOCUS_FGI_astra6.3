@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" id="top">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Codex to Kiro · FOCUS FGI</title>
+<link rel="stylesheet" href="guide.css">
+<script defer src="guide.js"></script>
+</head>
+<body>
+<a href="#main" class="skip">Skip to guide</a>
+<header><div class="bar"><a href="index.html" class="brand"><svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><path d="M1 6h32l-5 6H9z" fill="#f7fbff"/><path d="M5 15h21l-5 6H12z" fill="#74c7ff"/><path d="M9 24h10l-5 6z" fill="#408cff"/></svg><b>FOCUS <span>FGI</span></b></a>
+<span class="book">Integration guide</span><a class="download" href="kiro-kit.zip" download>Download kit ↓</a>
+</div></header>
+<div class="wrap">
+<nav class="rail" aria-label="Chapters"><div class="eyebrow">Migration guide</div><a href="index.html"><span>01</span>Start here</a><a href="handoff.html" aria-current="page"><span>02</span>Codex to Kiro</a><a href="catalog.html"><span>03</span>Data dictionary</a><a href="discovery.html"><span>04</span>Database discovery</a><a href="integration.html"><span>05</span>Replace the replay</a><a href="ask-focus.html"><span>06</span>Ask FOCUS</a><a href="connect.html"><span>07</span>Posit Connect</a><a href="cutover.html"><span>08</span>Acceptance tests</a><a href="api.html"><span>09</span>API reference</a>
+<p class="rail-note">Synthetic examples only. This guide runs offline and has no database connection.</p><button type="button" class="print" data-print>Print this page</button></nav>
+<details class="mobile"><summary>Contents <span>Chapter 02 / 09</span></summary><nav aria-label="Mobile chapters"><a href="index.html"><span>01</span>Start here</a><a href="handoff.html" aria-current="page"><span>02</span>Codex to Kiro</a><a href="catalog.html"><span>03</span>Data dictionary</a><a href="discovery.html"><span>04</span>Database discovery</a><a href="integration.html"><span>05</span>Replace the replay</a><a href="ask-focus.html"><span>06</span>Ask FOCUS</a><a href="connect.html"><span>07</span>Posit Connect</a><a href="cutover.html"><span>08</span>Acceptance tests</a><a href="api.html"><span>09</span>API reference</a></nav></details>
+<main id="main"><div class="eyebrow">Chapter 02 / 09</div><h1>What to finish and where</h1><p class="lede">Keep repeatable engineering work local. Use the approved Kiro environment for decisions that depend on internal data, permissions or installed systems.</p>
+<div class="pills"><a href="#before">Before transfer</a><a href="#roles">Tool choices</a><a href="#sessions">First three sessions</a><a href="#cost">Limit usage</a></div>
+<div class="decision">
+<h3>Recommended boundary</h3>
+<p>Hand off a pinned synthetic release, its failing and passing tests and a blank mapping worksheet. Complete live discovery and private adapters inside your authorized environment. Use conventional scripts for repeatable pulls and schedule runs once integration is approved. A Kiro conversation should never be a pre-shift dependency.</p>
+</div>
+<h2 id="before">What remains before the handoff</h2>
+<p>The table distinguishes deliverables you can transfer from checks that must be rerun on the exact revision you choose. A passing demo establishes a test target. It does not certify the internal deployment.</p>
+<table><thead><tr><th>Checkpoint</th><th>What to finish in Codex</th><th>Proof to keep</th></tr></thead><tbody>
+<tr><th>Freeze the release</th><td>Select the reviewed FGI main commit after the final matched study and UI checks. Record the full Git SHA, Python version and source digest. Keep the old development system untouched.</td><td>Exact commit, clean checkout and corresponding entries in PROGRESS.md. Exclude partial trial packages.</td></tr>
+<tr><th>Resolve public defects</th><td>Rerun the oracle and control comparison, the ECD projection, timing, UI roles, hierarchy filters, mobile layouts and API contract. Retain known failures. Repair defects that need no private data in the synthetic repository.</td><td>Minimum test set below, plus browser and study evidence for the pinned release. Review CONSTRAINTS.md and FORWARD.md.</td></tr>
+<tr><th>Define the seams</th><td>Separate source acquisition, canonical contract, verification, immutable output, serving and private feedback. Record which features use the small workspace versus the fleet replay.</td><td>Source dictionary, <a href="integration.html#modules">adapter map</a>, <a href="api.html">API reference</a> and full fixture examples.</td></tr>
+<tr><th>Test portability</th><td>Open the extracted static guide, check relative paths, run synthetic checks and test the planned URL prefix. Exercise rejected queries, stale revisions and missing data.</td><td>Clean test results and screenshots with no internal content. Real reverse proxy and identity tests stay open for Connect.</td></tr>
+<tr><th>Prepare the private copy</th><td>Scan tracked files and exported bundles for secrets, private mappings, absolute local paths, real employee or aircraft references and source extracts. Use approved transfer and a private destination without a public push remote.</td><td>Transfer manifest and reviewer approval. Keep the source system inventory and actual configuration private.</td></tr>
+</tbody></table>
+<div class="example"><div><span>Minimum release checks · FGI checkout, Python 3.12</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>git status --porcelain
+git rev-parse HEAD
+python --version
+python -S build_guide.py --check
+python -S -m unittest test_migration test_guide test_mapping_review test_fgi_scope test_credit test_shift_cycle test_fleet_examples test_forward_supply test_forward_projection test_run_times
+python -S migration/kit/prove_history.py</code></pre></div>
+<p>Inspect any dirty status. Use the separate full verification commands in the release’s README and PROGRESS.md before relying on the evidence. Include the smoke commands in the private repository’s onboarding notes. Transfer the application separately from the guide kit. The ZIP contains documentation and discovery utilities only.</p>
+<h2 id="roles">Which tool should handle each task?</h2>
+<table><thead><tr><th>Tool</th><th>Use it for</th><th>Limit the work</th></tr></thead><tbody>
+<tr><th>Codex</th><td>Finish general architecture, fixture generation, field definitions, solver improvements, UI polish and adversarial tests using fictitious data.</td><td>When a private problem exposes a generic bug, recreate the behavior with new synthetic facts. Share only the safe reproduction.</td></tr>
+<tr><th>Kiro IDE</th><td>Review the approved private checkout. Create a small spec for each source family with requirements, design and testable tasks. Inspect mappings and proposed diffs alongside the real source owner.</td><td>Give the IDE the relevant target records and the approved aggregate evidence. Reuse a concise steering file. Open one vertical slice at a time.</td></tr>
+<tr><th>MCP in Kiro</th><td>Use the organization’s sanctioned catalog or database server to list visible metadata, inspect approved keys and run bounded read-only profiling queries if permitted.</td><td>Start with one database and owner. Export a scoped metadata subset once. Keep internal results private. An MCP tool label alone provides no access control.</td></tr>
+<tr><th>Kiro CLI</th><td>Review a narrow redacted diff, explain a test discrepancy or turn an agreed private mapping into a focused test plan. Check available options for the installed CLI version.</td><td>Run deterministic unit tests, transforms and report comparisons directly in the shell. Use the agent once there is a specific unresolved question.</td></tr>
+<tr><th>Kiro Crew</th><td>Optional independent review of a stable redacted evidence packet. Assign separate reviews of source semantics, operational safety and release evidence, then reconcile findings once.</td><td>Crew can persist memory and call tools. Use an approved isolated workspace and read-only controls. Withhold production credentials, raw rows, write tools and external messaging. Skip Crew when a single reviewer can resolve the question.</td></tr>
+<tr><th>Human owners</th><td>Decide source authority, revision semantics, workforce permissions, penalty policy, QA release authority and production acceptance.</td><td>Record a named decision, effective time and evidence for each unresolved issue. No agent can approve its own mapping.</td></tr>
+</tbody></table>
+<h2 id="sessions">The first three private sessions</h2>
+<ol>
+<li><strong>Inventory and identity.</strong> Copy the kit into a controlled folder. Keep <code>catalog.json</code> and the private worksheet separate. In Kiro IDE, confirm the target grain for aircraft, SOI and operations history. In MCP, inspect one approved schema, keys and view lineage. Verify lossless joins with aggregate counts. Stop if a line and SOI pair maps to more than one instance.</li>
+<li><strong>One replayable slice.</strong> Choose two adjacent cutoffs at a date boundary. Map scheduled 744 history, open work, completion and hold changes, an outside predecessor and one affected material line. Record the effective and recorded clocks. Build the smallest private read adapter. Compare full and incremental results to independent owner totals. Keep scheduling disabled until the hard-input inventory is complete.</li>
+<li><strong>Resource and publication proof.</strong> Add calendars, seats, holds, QA, certification, protected work, inspections, assessments and approved terms. Test the cutoff, immutable plan, intrashift observations, adjacent closure and conditional forecast. Rehearse a read-only Connect deployment and full latency measurements. Bring disputed records to the appropriate owner.</li>
+</ol>
+<details class="query"><summary>Suggested Kiro workspace setup</summary>
+<p>Keep the steering note short and stable. The kit includes <code>steering.example.md</code> and <code>prompts.md</code>. Review them and copy only approved text into a private <code>.kiro/steering/</code> folder. Use a separate spec for each data domain. Provide small domain extracts on demand instead of including every mapping in always-loaded context.</p>
+<p>Use a centrally managed MCP registry if available. Otherwise have the administrator configure the approved client. The kit’s <code>mcp.example.json</code> is disabled and contains a placeholder. It never installs a server. Confirm scope, authentication and data egress policy before enabling any connection. Do not save secrets in workspace files.</p>
+<div class="example"><div><span>Disabled example · mcp.example.json</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>{
+  &quot;mcpServers&quot;: {
+    &quot;approved-metadata&quot;: {
+      &quot;command&quot;: &quot;REPLACE_WITH_APPROVED_ABSOLUTE_EXECUTABLE&quot;,
+      &quot;args&quot;: [],
+      &quot;disabled&quot;: true,
+      &quot;autoApprove&quot;: []
+    }
+  }
+}</code></pre></div>
+</details>
+<details class="query"><summary>One bounded CLI review</summary>
+<p>Run this example only in a clean, approved workspace containing the intended redacted text. Confirm tool permissions, MCP settings, parent steering and hooks. Use a plain shell for the verification commands above. If the CLI cannot complete without extra permissions, switch to interactive review.</p>
+<div class="example"><div><span>Check your client before invoking a review</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>kiro-cli --version
+kiro-cli chat --help
+kiro-cli chat --no-interactive "Use only the following synthetic finding. A goal dated Monday was admitted at Sunday 22:00 site time. Propose one regression test. Do not invoke tools."</code></pre></div>
+<p>A prompt is not a security boundary. Enforce denied tools and network policy independently. Avoid blanket trust flags and broad workspace access.</p>
+</details>
+<h2 id="cost">Reduce repeated model use</h2>
+<p>Use one stable private project brief, one evidence file per domain and one sign-off ledger. Include the release SHA, question, failing assertion and at most a few redacted rows of aggregate evidence. Cache approved metadata by schema revision. Reopen a mapping only for a changed source, failed contract or new requirement.</p>
+<ul>
+<li>Run <code>match_catalog.py</code> on each scoped metadata export before asking for semantic review. Investigate the top few matches and any unmatched hard fields.</li>
+<li>Use Python and SQL to compute nulls, duplicates, join multiplicity, set differences, coverage and timing statistics. Pass only the permitted summary and unresolved exception into the model.</li>
+<li>Keep Crew reviews non-overlapping and bounded. Require a short list of findings with severity, field, evidence and one test. Reject a second implementation when a review was requested.</li>
+<li>Use <a href="discovery.html#worksheet-check">check_mapping.py</a> before Kiro review. Correct missing references, cycles and incomplete forms locally. Reserve Kiro time for source semantics or conflicts that still need internal evidence.</li>
+<li>Measure agent invocations, repeated catalog pulls and accepted mappings per domain. Track unresolved high-risk issues alongside consumption. Saving requests never justifies skipping a required proof.</li>
+</ul>
+<h2>Private release blockers</h2>
+<p>The owner-approved real data mapping, identity controls, persistent store, live worker, source freshness checks, business terms and observed end-to-end times remain private work. The guide cannot establish these from a synthetic replay. Use the <a href="cutover.html">acceptance checklist</a> to close each item.</p>
+<h3>Official Kiro references</h3>
+<p><a href="https://kiro.dev/docs/specs/">Specs</a> · <a href="https://kiro.dev/docs/steering/">Steering</a> · <a href="https://kiro.dev/docs/mcp/configuration/">MCP configuration</a> · <a href="https://kiro.dev/docs/mcp/security/">MCP security</a> · <a href="https://kiro.dev/docs/cli/headless/">CLI headless usage</a> · <a href="https://kiro.dev/docs/crew/">Kiro Crew</a> · <a href="https://kiro.dev/docs/crew/security/">Crew security</a></p>
+<footer><a href="index.html">← Start here</a><a href="catalog.html">Data dictionary →</a></footer><small>FOCUS FGI · Synthetic reference · No live data</small>
+</main></div>
+<div id="toast" role="status" aria-live="polite"></div>
+</body></html>

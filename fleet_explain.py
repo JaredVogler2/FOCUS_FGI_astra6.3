@@ -2,12 +2,13 @@
 
 import re
 
+import forward_explain as arrivals
 from fleet_release import replay
 from fleet_source import SCENES
 
 INTENT = re.compile(r"\bfleet (?:replay|economics|decision[s]?)\b", re.I)
 CUT = re.compile(
-    r"\b(?:replay|economics|decisions?|cut|cutoff|scene)\s+("
+    r"\b(?:replay|economics|decisions?|plan|outlook|cut|cutoff|scene)\s+("
     + "|".join(SCENES)
     + r")\b",
     re.I,
@@ -129,6 +130,50 @@ def closed_results(model, scene, question, request):
     )
 
 
+METHOD_REQUEST = re.compile(
+    r"\b(?:why (?:this|that|the chosen|the selected) (?:method|algorithm|scheduler)"
+    r"|(?:which|what) (?:scheduling )?(?:method|algorithm|scheduler)"
+    r"|(?:method|algorithm|scheduler) (?:chosen|selected|comparison|decision)"
+    r"|scheduling study|compare (?:the )?(?:methods|algorithms|schedulers))\b",
+    re.I,
+)
+
+
+def explain_method(view, scene, timeline):
+    """Only explain a global method decision tied to the inspected release."""
+    from fleet_study_view import results
+
+    doc = results(timeline=timeline)
+    case = next(
+        c for c in doc["cases"] if c["suite"] == "heldout" and c["scene"] == scene
+    )
+    if (
+        doc["method"] != view["method"]
+        or doc["timeline"] != timeline
+        or case["selected_subtotal"] != view["subtotal"]
+        or case["plan_id"] != view["plan_id"]
+        or case["revision"] != view["revision"]
+        or case.get("availability_revision") != view.get("availability_revision")
+    ):
+        raise ValueError("Study and inspected cutoff differ")
+    choice = next(m for m in doc["methods"] if m["method"] == doc["method"])
+    costs = choice["full"]
+    rule = (
+        "The frozen baseline stayed in place."
+        if doc["method"] == "baseline"
+        else "Selection required improvements on development and unseen cases, no matched cost increases and verified delivery within the ordinary time limit."
+    )
+    text = (
+        f"{choice['name']} was selected across the study. {choice['approach']} "
+        f"Against the frozen baseline on {costs['cases']} fully priced cutoffs, "
+        f"it had {costs['wins']} wins, {costs['ties']} ties and {costs['losses']} losses. "
+        f"The mean excludes {choice['partial']['cases']} partial cutoffs. "
+        f"{choice['passed']} of {choice['ordinary']} ordinary boards passed. {rule} "
+        "This is the best verified plan found. Optimality is unproved."
+    )
+    return text, doc["revision"]
+
+
 def improvement(view, scene):
     """Report the independently checked bound on this measured cutoff."""
     from fleet_study_view import results
@@ -233,28 +278,39 @@ def observations(model, scene, question):
 
 def query(question, context):
     """An explicit request enters a separate synthetic timeline."""
-    if not (INTENT.search(question) or context.startswith("economics:")):
+    forward = bool(arrivals.INTENT.search(question)) or (
+        context.startswith("outlook:") and not INTENT.search(question)
+    )
+    if not (forward or INTENT.search(question) or context.startswith("economics:")):
         return None
     requested = set(x.lower() for x in CUT.findall(question))
     if len(requested) > 1:
         raise ValueError("Choose one economic replay cutoff at a time")
+    channel = "outlook" if forward else "economics"
+    default = "busy" if forward else "removal"
     scene = next(
         iter(requested),
-        context.split(":", 1)[1] if context.startswith("economics:") else "removal",
+        context.split(":", 1)[1] if context.startswith(channel + ":") else default,
     )
-    model = replay()
+    if forward:
+        import forward_release
+
+        model = forward_release.replay()
+    else:
+        model = replay()
     view = model.summary(scene)
     links = []
     jobs = []
     asof = view["cutoff"]
     impact = view["impact"]
+    extra = {}
 
     def parts():
         if not impact:
             return "No ETRAC is recorded at this cutoff."
         ecd = impact["ecd"] or "unknown"
         reason = (
-            "A receipt is still required, even after the ECD."
+            "An actual arrival is still required for firm dispatch."
             if impact["active"]
             else "This shortage has cleared."
         )
@@ -282,12 +338,41 @@ def query(question, context):
                 why = (
                     item["reason"] or f"{item['start']} with {', '.join(item['crew'])}"
                 )
-                text += f" SOI {item['soi']} is {item['status'].lower()} ({why})."
+                status = (
+                    "conditional forecast"
+                    if item.get("conditional")
+                    else item["status"].lower()
+                )
+                text += f" SOI {item['soi']} is {status} ({why})."
                 jobs.append(item["job"])
                 if TRACE.search(question):
                     details, jobs = network(model, scene, item["job"])
                     text += " " + details
-        if (
+        if forward and plane[name]["status"] == "in_scope":
+            if match.group(2) and jobs:
+                from fleet_follow import job as get_job
+
+                conditions = get_job(model, scene, jobs[0])["conditions"]
+            elif not match.group(2):
+                conditions = dict(
+                    parts=[
+                        p
+                        for p in view["availability"]["parts"]
+                        if p["aircraft"] == name
+                    ],
+                    holds=[
+                        h
+                        for h in view["availability"]["holds"]
+                        if h["aircraft"] == name
+                    ],
+                )
+            else:
+                conditions = None
+            if conditions and (conditions["parts"] or conditions["holds"]):
+                reason, _, sources = arrivals.explain(conditions, "conditional")
+                text += " " + reason
+                jobs = list(dict.fromkeys(jobs + sources))
+        elif (
             impact
             and name == impact["aircraft"]
             and (not match.group(2) or match[0].upper() == impact["soi"])
@@ -295,10 +380,21 @@ def query(question, context):
             text += " " + parts()
     elif request := CLOSED_REQUEST.search(question):
         text = closed_results(model, scene, question, request)
+    elif METHOD_REQUEST.search(question):
+        text, extra["study_revision"] = explain_method(
+            view, scene, "outlook" if forward else "control"
+        )
     elif GAP.search(question):
-        text = improvement(view, scene)
+        text = arrivals.bound(view) if forward else improvement(view, scene)
     elif MONITOR.search(question):
         text, asof = observations(model, scene, question)
+    elif forward and arrivals.MATERIAL.search(question):
+        text, links, jobs = arrivals.explain(view["availability"], question)
+        if jobs and arrivals.LINKED.search(question):
+            details, planes, linked = arrivals.linked(model, view, jobs)
+            text += " " + details
+            links = list(dict.fromkeys(links + planes))
+            jobs = list(dict.fromkeys(jobs + linked))
     elif re.search(r"\b(slip|delay|exposure|risk|costliest)\b", question, re.I):
         known = sorted(
             (a for a in plane.values() if a["delay_480"] is not None),
@@ -328,12 +424,13 @@ def query(question, context):
             "Only approved task assessments break ties."
         )
     elif re.search(
-        r"\b(ready|time|clock|minutes|speed|seconds|fallback)\b", question, re.I
-    ) and not re.search(r"\b(penalty|cost|total)\b", question, re.I):
-        text = (
-            f"The complete verified board took {view['board_s']:.2f} seconds. The verified forecast took {view['forecast_s']:.2f} seconds from the same origin. "
-            f"This was {'an ordinary cycle' if view['ordinary'] else 'a separate cold or recovery cycle'}. Timing covers a synthetic local replay."
-        )
+        r"\b(ready|time|clock|minutes|speed|seconds|fallback|run times?|runtime|timing|how long|rendering|solver time)\b",
+        question,
+        re.I,
+    ) and not re.search(r"\b(penalty|cost|total cost)\b", question, re.I):
+        from run_times import explain
+
+        text = explain(model, scene)
     elif re.search(
         r"\b(blocked|unknown|scope|eligibility|missing|coverage)\b", question, re.I
     ):
@@ -364,14 +461,20 @@ def query(question, context):
                 f"{a['aircraft']} changed by {a['change']:+,}." for a in extremes
             )
         )
+    if forward and re.search(r"\b(coverage|conditional|blocked)\b", question, re.I):
+        text += f" All {view['placed']:,} SOIs have a booking. {view['availability']['conditional_sois']:,} depend on future availability."
     return dict(
-        answer=f"Synthetic fleet replay · {scene} · {view['cutoff']}. {text}",
+        answer=f"Synthetic fleet {'plan' if forward else 'replay'} · {scene} · {view['cutoff']}. {text}",
         links=links,
         jobs=jobs,
-        context=f"economics:{scene}",
-        source="economics",
+        context=f"{channel}:{scene}",
+        source=channel,
         revision=view["revision"],
         asof=asof,
         plan_id=view["plan_id"],
         forecast_revision=view["forecast_revision"],
+        **extra,
+        **(
+            dict(availability_revision=view["availability_revision"]) if forward else {}
+        ),
     )

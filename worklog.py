@@ -26,7 +26,8 @@ class Conflict(ValueError):
 
 
 class Log:
-    def __init__(self, path, data):
+    def __init__(self, path, data, *, recorded_at=None):
+        self.recorded_at = recorded_at
         self.path = path
         self.data = data
         self.jobs = {j["id"]: j for j in data["jobs"]}
@@ -249,7 +250,7 @@ class Log:
                     actor,
                     state,
                     note,
-                    datetime.now(timezone.utc).isoformat(),
+                    self.recorded_at or datetime.now(timezone.utc).isoformat(),
                 ),
             )
             return dict(ticket=ticket, version=cur.lastrowid, state=state)
@@ -325,7 +326,13 @@ class Log:
                         raise Conflict("Retract dependent reports first: " + child)
             cur = db.execute(
                 "INSERT INTO handoffs VALUES(NULL,?,?,?,?,?)",
-                (rev, j["id"], actor, state, datetime.now(timezone.utc).isoformat()),
+                (
+                    rev,
+                    j["id"],
+                    actor,
+                    state,
+                    self.recorded_at or datetime.now(timezone.utc).isoformat(),
+                ),
             )
             db.execute("INSERT INTO handoff_time VALUES(?,?)", (cur.lastrowid, elapsed))
             return dict(version=cur.lastrowid, state=state)
