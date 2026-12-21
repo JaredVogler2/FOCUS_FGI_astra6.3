@@ -1,0 +1,7 @@
+# Synthetic fleet study and its API schema tests on Python 3.12.
+# Provide local Chromium via CHROMIUM. The optional engine comparison uses
+# ortools==9.15.6755 separately. No external solver or service is needed.
+numpy==2.3.5
+scipy==1.17.0
+playwright==1.62.0
+jsonschema==4.26.0

@@ -4,49 +4,78 @@ The economic experiment is synthetic. Its unit of cost has no currency conversio
 
 ## Reproduce the experiment
 
-Use Python 3.12, IANA time zones, Playwright and a local Chromium. The scheduler, oracle and artifact checks use the standard library. Chromium is needed to pass the display test. Set `CHROMIUM` if the executable differs from `/usr/bin/chromium`. No solver service or commercial license is required. Use new output directories. The benchmark refuses to replace an existing run.
+Use Python 3.12, system IANA time zones, NumPy, SciPy, Playwright and a local Chromium. The restricted integer models run with HiGHS in SciPy. The optional engine experiment also uses OR-Tools 9.15.6755. No commercial solver, external agent or factory service is needed. To run the experiment, start in a clean checkout and use new output directories. The benchmark rejects a path that already exists.
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements-fleet.txt
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+# If Chromium is already available, set CHROMIUM to its local executable.
+# Otherwise install the browser through Playwright and locate it as follows.
+python -m playwright install chromium
+export CHROMIUM="$(python -c 'from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+    print(pw.chromium.executable_path)')"
+```
+
+The **measurement** used the local `/usr/bin/chromium`. Using a different build will change the recorded environment. The comparison requires one common environment for all arms. The local API and archived schedules are usable without installing the optional CP solver.
 
 ```sh
 python -m unittest -q
 python fleet_oracle.py | cmp - evidence/oracle.json
+python fleet_examples.py | cmp - FLEET_EXAMPLES.md
+PYTHONPATH=. python experiments/review.py | cmp - ENGINE_DECISION.md
 python fleet_probe.py | cmp - evidence/fleet-small-dev.json
 PYTHONPATH=. python experiments/coupled.py | cmp - evidence/fleet-coupled-dev.json
+PYTHONPATH=. python experiments/turns.py | cmp - evidence/fleet-turns-dev.json
 python fleet_probe.py --held-out | cmp - evidence/fleet-small-heldout.json
 PYTHONPATH=. python experiments/coupled.py --held-out | cmp - evidence/fleet-coupled-held.json
 python fleet_probe.py --challenge | cmp - evidence/fleet-small-challenge.json
 PYTHONPATH=. python experiments/coupled.py --challenge | cmp - evidence/fleet-coupled-challenge.json
+python fleet_probe.py --validation | cmp - evidence/fleet-small-validation.json
+PYTHONPATH=. python experiments/coupled.py --validation | cmp - evidence/fleet-coupled-validation.json
+PYTHONPATH=. python experiments/turns.py --validation | cmp - evidence/fleet-turns-validation.json
 ```
 
 For a single synthetic board and forecast, use the measured policy with `python fleet_plan.py --scene removal --out results/one-shift`. For a smaller development exercise run `python fleet_benchmark.py --suite development --jobs 9000 --out results/short` followed by `python audit_fleet.py results/short/report.json --files --witnesses`.
 
-For the full serial study, allow several hours and a few GB of local disk. The recorded Linux x86-64 environment had a four-CPU quota and 16 GiB memory. It used CPython 3.12.14, local Chromium 156 and Playwright 1.62.0. Some small offline checks shared the machine. Exact elapsed times will vary. Timing stops separately in every cycle. The final command is an optional second physical audit of the same files with the same code.
+For the full serial study, allow several hours and a few GB of disk. The recorded Linux x86-64 environment had a four-CPU quota and 16 GiB memory. It used CPython 3.12.14, local Chromium 156 and Playwright 1.62.0. Wall time depends on host load. The last command repeats the independent physical checks without re-running a timed solver.
 
 ```sh
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-python -u fleet_study.py --measure results/capacity-study
-python -u fleet_study.py --verify results/capacity-study
+python -u fleet_study.py --measure results/window-study
+python -u fleet_study.py --verify results/window-study
 ```
 
-This measures four policies at seven consecutive Eastern cutoffs in each of five streams. Development (107) comes first. The earlier comparison had already used `heldout` (2713) and `stress` (8617), so both count as replications. The two independent challenges, `challenge_a` (31847) and `challenge_b` (90713), were set aside before opening their results. The measured code and the acceptance criteria were frozen before the first stream. See [the registration](PROGRESS.md#four-method-registration-after-94b18432239769c40cdfd8c6a559c5c75b02c1e8) and [first study](evidence/first-study/README.md).
+The [registration](PROGRESS.md#six-method-registration-after-d6ef657aa82ff837347e67c38671f4d44a00f1d8) and the [measurement revision](https://github.com/JaredVogler2/FOCUS_FGI_astra6.3/tree/379db7b9a2a15094b7723d1b1e09b052be0324e1) freeze six methods at seven consecutive Eastern cutoffs in each of seven streams. Run the commands on a clean checkout of the final branch to use the new tables and UI. The measured component hash must match the registration. No study opens a reserved workload before the development conditions are fixed.
 
-After the 140 method runs, the winning method repeats all seven cutoffs of the first replication in full, incremental and incremental with verified reuse modes. After all 161 measured paths, the program independently reconstructs every input, published board, assignment, forecast and reported training alternative. Only then does it write a decision to the study directory. Successive runs change timings. Recreate the comparison tables from your own output with
+|Role|Stream and seed|Purpose|
+|---|---|---|
+|Development|`development` 107|Economics, window selection, alternative starts and fault injection|
+|Replications|`heldout` 2713 and `stress` 8617|First evaluated in the [three-method study](evidence/first-study/README.md)|
+|Replications|`challenge_a` 31847 and `challenge_b` 90713|First evaluated in the [four-method study](evidence/second-study/README.md)|
+|Unseen|`challenge_c` 143837|New prices, work mix and separately staffed same-start and overlap observations|
+|Unseen|`challenge_d` 235831|New draws with joint observations, mixed roles and a restricted station calendar|
+
+After the 294 method paths, the provisionally selected method repeats all seven cutoffs of the first replication in full, incremental and incremental with verified reuse modes. Across all 315 paths, 225 are ordinary, including 44 forced refresh recoveries. Initial snapshots and exceptional recoveries are separate. After timing, the program reconstructs every input, board, assignment, forecast, intermediate search movement and reported training alternative. Only then does it write a final decision. Recreate the decision and tables from the new reports with Bash.
 
 ```sh
-python fleet_decision.py results/capacity-study/{development,heldout,stress,challenge_a,challenge_b}/report.json --markdown
-python fleet_evaluation.py --runs results/capacity-study/{development,heldout,stress,challenge_a,challenge_b,refresh} --markdown
+python fleet_decision.py results/window-study/{development,heldout,stress,challenge_a,challenge_b,challenge_c,challenge_d}/report.json --markdown
+python fleet_evaluation.py --runs results/window-study/{development,heldout,stress,challenge_a,challenge_b,challenge_c,challenge_d,refresh} --markdown
 ```
 
 For the original evidence, run these checks from the repository root. The artifact audit works on a temporary reconstruction of the synthetic source. It verifies the measured files without solving again. No browser or network service is needed to read the archive.
 
 ```sh
-python fleet_decision.py evidence/fleet-{development,heldout,stress,challenge_a,challenge_b}.json | cmp - evidence/fleet-decision.json
+python fleet_decision.py evidence/fleet-{development,heldout,stress,challenge_a,challenge_b,challenge_c,challenge_d}.json | cmp - evidence/fleet-decision.json
 python fleet_evaluation.py | cmp - evidence/fleet-evaluation.json
 python fleet_brief.py
 python fleet_evaluation.py --markdown | cmp - FLEET_DECISION.md
 python fleet_release.py --verify
 ```
 
-The seven archives in `evidence/fleet-artifacts` retain the actual frozen documents, crew preferences, lead views, forecasts and cycle receipts for all four methods on replication A. All 140 files can be verified from the repository. Source snapshots are rebuilt using the sealed seed and verified against the manifest. Regenerating a timing receipt will naturally change its wall-clock measurements. To package your own audited held-out directory, create an empty evidence folder, copy that run's `report.json` there as `fleet-heldout.json` and use `python fleet_release.py --evidence <folder> --pack <run>`. Packaging checks each member against the matching receipt and refuses to replace an existing archive folder. The built-in workspace serves only the preselected research method.
+The seven archives in `evidence/fleet-artifacts` retain the actual frozen documents, crew preferences, lead views, forecasts and cycle receipts for all six methods on replication A. All 210 files can be verified from the repository. Source snapshots are rebuilt using the sealed seed and verified against the manifest. Regenerating a timing receipt will naturally change its wall-clock measurements. To package your own audited held-out directory, create an empty evidence folder, copy that run's `report.json` there as `fleet-heldout.json` and use `python fleet_release.py --evidence <folder> --pack <run>`. Packaging checks each member against the matching receipt and refuses to replace an existing archive folder. The built-in workspace serves only the preselected research method.
 
 Brace expansion in the decision and evaluation commands is Bash syntax. `--jobs 9000` and `--jobs 18000` select smaller integration exercises. The selection script requires 50,000 jobs. Each method gets the same seven snapshots, protected assignments and clock. Rotate the first method by one position each shift to reduce order effects. Inputs are exogenous replay facts. Later completions are fixed across methods and are not predictions of what people would have done under each alternate assignment.
 
@@ -100,8 +129,13 @@ Giving B the first turn costs 75 on A and saves 750 on B. The 675-unit saving is
 2. **Integrated delay dispatch.** Estimate the workload from scarce capacity and longest downstream chains. Recalculate the cost of an additional representative delay at the expected completion time after each aircraft choice. Propagate urgency to cross-aircraft prerequisites. Group interchangeable ready work, then use the hard ledger at real slot starts. A rejected raw proposal remains in the trial list. The measured delay method includes its verified fallback.
 3. **Bounded search.** Start from the same verified control and test the delay proposal. Solve overlapping subset ordering problems on the duration estimate. Work backward from estimated releases to prioritize scarce pools, tools and upstream tasks. Try two eligible crew orderings. The backward schedule and dynamic program are ranking devices. Only the actual forward bookings, complete fleet repricing and independent verification can change the incumbent.
 4. **Capacity search.** Retain the whole bounded-search sequence, including the exchange. Compress the priced aircraft into blocks of required seats on the most heavily loaded trade. Estimate step prices with 120 deterministic integer updates using smoothed occupancy. A displacement-limited dynamic program gives the first order. Then A* merges subsets with identical cumulative load, retaining the least expensive prefix. A prefix-price bound on the remaining blocks, restricted to reachable start counts, can eliminate only those that cannot improve the compressed objective. The search allows 30,000 subset expansions. It tries actual calendar positions and an alternative with releases estimated two slots later. Only the former can give a lower bound. Both proposals get a full forward decode under each of two crew orderings. A relaxation status never certifies the original problem.
-5. **Exact restricted exchange.** Match compatible aircraft to whole reservation patterns using an integer minimum-cost assignment. Check the primal cost and dual certificate. Exclude protected aircraft, external or cross-aircraft anchors, differing calendars, nonidentical resource and dependency signatures and unknown outcomes. A relabeling preserves same-aircraft versus different-aircraft transfers. Reverify the proposed fleet. The assignment proof applies only inside that restricted class.
-6. **Small oracle.** Enumerate starts and named crews subject to hard locks and occupied seats. Check every surviving leaf with `verify.py`. Every non-forced job must be present. Exhaustion on fully priced cases can prove an optimum. A forced unknown, node limit, time limit or restricted domain gets a distinct status. A timeout preserves the checked incumbent and gives no optimality certificate. The extra small-case comparison disables final enumeration so the search cannot borrow the answer from the oracle.
+5. **Closeout search.** Start from the capacity winner. Schedule operations around the forecast releases in each window with integer placement counts, actual aircraft charges and exact crew matching. Run three passes, regrouping neighboring releases. Reprice the complete physical solution between passes. Reconstruct every changed start or person and keep the previous incumbent if a batch fails. On small calendars the model can use every slot. See [the restrictions and verification](CLOSEOUT.md).
+6. **Second start.** Keep the closeout winner and its evidence. If an unbuffered capacity order with the ordinary roster produced another comparable verified plan, try the same passes on that schedule. Keep even the discarded proposal reconstructible. A higher starting cost can still lead to a better final fleet schedule. Measure the time for both paths. [Engine and restart experiments](ENGINE_DECISION.md) explain the design and failures.
+
+Two components are shared by multiple methods.
+
+- **Exact restricted exchange.** Match compatible aircraft to whole reservation patterns using an integer minimum-cost assignment. Check the primal cost and dual certificate. Exclude protected aircraft, external or cross-aircraft anchors, differing calendars, nonidentical resource and dependency signatures and unknown outcomes. A relabeling preserves same-aircraft versus different-aircraft transfers. Reverify the proposed fleet. The assignment proof applies only inside that restricted class.
+- **Small oracle.** Enumerate starts and named crews subject to hard locks and occupied seats. Check every surviving leaf with `verify.py`. Every non-forced job must be present. Exhaustion on fully priced cases can prove an optimum. A forced unknown, node limit, time limit or restricted domain gets a distinct status. A timeout preserves the checked incumbent and gives no optimality certificate. The extra small-case comparison disables final enumeration so the search cannot borrow the answer from the oracle.
 
 The measured policy omits wider beam proposals, repeated nearby swaps, fully backward packing and overlap variants that did not improve the fixed reference screens. See [first screen](evidence/fleet-first-screen.jsonl), [resource ranking](evidence/fleet-reverse-screen.jsonl) and [beam study](evidence/fleet-beam-screen.jsonl). These are development probes without publication timing. Match them at their recorded revisions in [PROGRESS](PROGRESS.md). Two post-hoc development checks also failed to improve the measured policy. [One-slot group advances](evidence/fleet-last-slot.jsonl) needed a compatible earlier position for every job controlling the last release and every tight predecessor. The conservative matcher found none. [Another 15 order changes](evidence/fleet-order-probe.jsonl) used actual incumbent finishes to propose changes and reran the full scarce-resource decoder. All 15 were verified but more expensive on the corresponding priced set. Neither probe is part of the timed search.
 
@@ -109,18 +143,9 @@ A preliminary [capacity-based ordering study](evidence/fleet-packing-order.jsonl
 
 ## Small-case results
 
-A complete enumeration is the comparison standard. The tier family uses the same reservable bundles and changes the penalty rates, tier boundaries and handoff lags. The coupled family changes job lengths, the available certified mechanic, the inspection edge, work windows, a cross-aircraft prerequisite and the penalties. It also has a protected final turn, an external duty and an acknowledged receipt. Every fourth draw adds an aircraft with no part receipt. The first family favors exact assignment. In the second family the control can try all aircraft permutations because at most five aircraft are present. This makes it a much stronger control.
+The [oracle comparison](FLEET_EXAMPLES.md) contains every draw family, paired changes, known optima, match counts and gap statistics. Reconstruct the fixed 3,600 to 2,925 case by exhausting the 720 possible orders. The reversal swaps only the two sensitive penalty tiers. A separate blocked example reports 2,385 on the common priced aircraft with no total.
 
-|Draws|Cases|Baseline matches|Delay matches|Bounded matches|Capacity matches|
-|---|---:|---:|---:|---:|---:|
-|[Tiered replication](evidence/fleet-small-heldout.json) · full|20|0|8|20|20|
-|[Tiered challenge](evidence/fleet-small-challenge.json) · full|20|0|12|20|20|
-|[Coupled replication](evidence/fleet-coupled-held.json) · full|18|18|18|18|18|
-|Coupled replication · same priced names|6|5|6|6|6|
-|[Coupled challenge](evidence/fleet-coupled-challenge.json) · full|18|18|18|18|18|
-|Coupled challenge · same priced names|6|6|6|6|6|
-
-Both search columns disable final enumeration. The tier column for delay is the raw order, before the incumbent guard. Its largest absolute gaps were 1,470 and 765 units, compared with 2,550 and 2,400 for the control. The integer assignment alone closed all forty. The control missed one partial coupled optimum by 245 units. Its gap to a complete fleet optimum on that case is unknown. The development files contain the [ten tier draws and five fixed controls](evidence/fleet-small-dev.json) and [eight coupled draws](evidence/fleet-coupled-dev.json). All resource bounds tested were at or below the corresponding exact covered result. Small examples expose counterexamples. Large-instance quality is assessed separately.
+The three new validation families contain 68 fully priced draws and 16 with unknown totals. The tiered family isolates order and tariff changes. The coupled family includes a protected final turn, a cross-aircraft predecessor, a station tool, an outside booking and a certified inspection. The shared-turn family requires six aircraft and two inspections and exceeds both built-in enumeration shortcuts. On its 30 fully priced validation draws, the baseline, delay, bounded and capacity methods reached 2, 6, 9 and 11 proved optima respectively. Both closeout methods reached all 30 and matched the same-priced minima on the ten incomplete draws. A [limited one-pass screen](evidence/fleet-turns-local.json) missed all twelve development minima. Neither the exact small-workload comparisons nor a restricted integer optimum establish an optimal large-fleet plan.
 
 ## Large-instance lower bound
 
@@ -141,7 +166,7 @@ To propose new certificates, install the optional SciPy package in a separate en
 
 ```sh
 mkdir -p results/price-proposals
-for suite in development heldout stress challenge_a challenge_b
+for suite in development heldout stress challenge_a challenge_b challenge_c challenge_d
 do
   python fleet_quality.py --build "$suite" > "results/price-proposals/fleet-prices-$suite.json"
 done
