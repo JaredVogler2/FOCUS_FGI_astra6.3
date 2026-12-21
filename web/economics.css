@@ -1601,3 +1601,9 @@
     height: 44px;
   }
 }
+
+/* Reserve space while a fleet desk loads so scrolling to its tab works
+   before the full set of rows has arrived. */
+#evBody {
+  min-height: calc(100vh - 160px);
+}

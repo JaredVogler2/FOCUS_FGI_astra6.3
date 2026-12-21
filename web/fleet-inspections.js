@@ -91,7 +91,7 @@ function fleetInspections({
     root.innerHTML = `<header class="fqHeader">
       <div><h2>Customer inspections</h2>
       <p>${dateText(data.cutoff)} · ${esc(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric" }).format(new Date(data.cutoff)))} · Shift ${data.shift_number} · Synthetic</p></div>
-      <a class="btn" id="fqShare" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Customer lookahead ↗</a></header>
+      <a class="btn" id="fqShare" href="${esc(link)}" target="_blank" rel="noopener noreferrer" aria-label="Customer lookahead, opens in new tab">Customer lookahead ${ico("external", 15)}</a></header>
       <div class="fqFilters">
         <label>Participating organization<select id="fqScope">${opts(fleetScopeOptions(current().reporting.units), selection.unit())}</select></label>
         <label>Aircraft<select id="fqPlane">${opts({ "": "All aircraft", ...aircraftChoices }, aircraft)}</select></label>

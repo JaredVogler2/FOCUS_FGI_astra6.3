@@ -11,6 +11,10 @@ Choose [Fleet plan](http://127.0.0.1:3000/?cut=busy#outlook) for the Eastern rep
 - **Managers** can open the [tracker](http://127.0.0.1:3000/?cut=busy&view=tracker#outlook) or [closed results](http://127.0.0.1:3000/?cut=recovery&view=results#outlook). Compare observations with the frozen opening list. During the shift, new estimates and completions are provisional. The next snapshot closes performance. Changes to forecast appointments never count as completed work.
 - **Ask FOCUS** about `Fleet plan busy ECD cap`, `Fleet plan late SIM-VALVE` or `Fleet plan removal part 0029`. The account of what was known belongs to the selected cutoff. No live ETRAC connection or production action is involved.
 
+On a phone, use **Fleet**, **Work**, **Tracker** and **Results** for the active Eastern plan. **More** opens the same menu as the desktop sidebar. From there, open **Team reasons**, **Quality**, **Customer visits**, **Certification & training** or **Run times**. The lead board and customer visits open separately for the current cutoff. The board contains all firm commitments. The restricted visit list contains only customer-facing windows. Read **Help & guide** for the active exercise.
+
+Switch between **ECD fleet plan** and **Arrivals-only study** to compare the same cutoff and reporting group under each material policy. Only the ECD plan has a Parts & holds view. Each timeline has its own plan IDs, frozen work and reason history. The separate **12-aircraft overview** runs on UTC.
+
 ## Inspect the arrivals-only control
 
 Open [Fleet decisions](http://127.0.0.1:3000/?cut=removal#economics) for the independent Eastern workload. Each of seven synthetic cutoffs has a complete board, frozen SOIs and appointments, and a separate forecast. Select **Open lead board** for the full measured HTML. The source-backed role exercises below have their own UTC timeline. A common date or SOI label cannot join these two experiments.
@@ -34,7 +38,7 @@ Try [the overnight boundary](http://127.0.0.1:3000/?cut=quiet#economics), [open 
 5. In [third shift](http://127.0.0.1:3000/?shift=night#tracker), check the physical opening and credit date. At the [following first shift](http://127.0.0.1:3000/?shift=following#performance), the prior third shift closes with 21 of 28 jobs and 77.4 points.
 6. Open the [full March 18 scorecard](http://127.0.0.1:3000/?shift=following&period=day&date=2031-03-18#performance). The three closed shifts earned 9,405 of 10,845 person-minutes and completed 109 of 125 SOIs. The score is **86.7/100**. Switch the organization, regroup by superintendent position or MBU, choose a duty number and an inclusive date range, or export the underlying shift rows. A partial day shows how many shifts have closed. A date without evidence has no score.
 
-The mobile navigation links Overview, Priorities, Tracker and Performance. More opens all roles. Choose Organization to narrow overview, priorities, dispatch, all work, customer and fleet lookahead, support, supply chain, engineering, quality, inspection queues, mechanic work and the directory, tracker and reconciliation. Use the path to return to a parent or choose a child. Shift changes preserve the selected organization. CSV rows honor the selection. The independent customer link stays free of the hierarchy and contains the whole customer summary. A superintendent selection represents a position at the time of the plan. Team relationships are frozen on each assignment. Performance links preserve filter choices on reload. The snapshot selector chooses a new exercise cutoff. Tap information controls for definitions or use keyboard focus and hover on desktop.
+In the UTC role exercise the mobile navigation links Overview, Priorities, Tracker and Performance. More opens all roles. Choose Organization to narrow overview, priorities, dispatch, all work, customer and fleet lookahead, support, supply chain, engineering, quality, inspection queues, mechanic work and the directory, tracker and reconciliation. Use the path to return to a parent or choose a child. Shift changes preserve the selected organization. CSV rows honor the selection. The independent customer link stays free of the hierarchy and contains the whole customer summary. A superintendent selection represents a position at the time of the plan. Team relationships are frozen on each assignment. Performance links preserve filter choices on reload. The snapshot selector chooses a new exercise cutoff. Tap information controls for definitions or use keyboard focus and hover on desktop.
 
 ### Filter the Eastern fleet
 
@@ -316,6 +320,8 @@ SCREENSHOTS=results/fleet-screens ENGINES=chromium,webkit,firefox python check_e
 SCREENSHOTS=results/fleet-screens ENGINES=chromium,webkit,firefox python check_study.py
 SCREENSHOTS=results/fleet-screens ENGINES=chromium,webkit,firefox python check_fleet_results.py
 ENGINES=chromium,webkit,firefox python check_fleet_board.py
+ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_fleet_navigation.py
+ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_fleet_navigation.py --control --connect
 ENGINES=chromium,webkit,firefox python check_mobile.py
 ENGINES=chromium,webkit,firefox python check_inspections.py
 # Attach the three-shift 50k run generated by the README commands

@@ -74,6 +74,7 @@ const fleetView = (() => {
     if (value === "fgi:") url.searchParams.delete("scope");
     else url.searchParams.set("scope", value);
     history.replaceState(null, "", url);
+    fleetNavigation();
   }
   const selection = { unit: () => unitKey, remember: rememberOrganization };
   let sequence = 0,
@@ -197,11 +198,15 @@ const fleetView = (() => {
     if (stream !== namespace()) {
       sequence++;
       if (stream) {
-        rememberOrganization("fgi:");
+        const params = new URLSearchParams(location.search);
+        const target = params.get("view");
+        const cut = params.get("cut");
+        unitKey = params.get("scope") || "fgi:";
+        groupPage = null;
         reset();
         reference = "baseline";
-        view = "planes";
-        scene = ahead() ? "busy" : "removal";
+        view = Object.hasOwn(views, target) ? target : "planes";
+        scene = Object.hasOwn(cuts, cut) ? cut : ahead() ? "busy" : "removal";
       } else {
         // The hosted landing page selects a timeline once its snapshot arrives.
         const cut = new URLSearchParams(location.search).get("cut");
@@ -212,6 +217,8 @@ const fleetView = (() => {
     }
     if (!ahead() && view === "parts") view = "planes";
     if (study.active()) return study.page();
+    fleetNavigation();
+    outlook.dock(view);
     queueMicrotask(load);
     return '<section class="ev" id="ev"><div class="panel" role="status">Checking fleet decision and cutoff…</div></section>';
   }
@@ -242,6 +249,48 @@ const fleetView = (() => {
     const params = new URLSearchParams({ cut: scene, study: "all" });
     if (unitKey !== "fgi:") params.set("scope", unitKey);
     return `./?${params}#${namespace()}`;
+  }
+  // Keep fleet navigation on the measured timeline. The smaller UTC role
+  // simulation has its own assignments, organizations, and shift controls.
+  function fleetTarget(key, target = namespace()) {
+    const params = new URLSearchParams({ cut: scene });
+    if (key !== "planes") params.set("view", key);
+    if (unitKey !== "fgi:") params.set("scope", unitKey);
+    return "./?" + params + "#" + target;
+  }
+  function fleetNavigation() {
+    const portal = $("#switchPlan");
+    if (portal) portal.setAttribute("href", fleetTarget(view, "outlook"));
+    const nav = $("#evNav");
+    if (!nav) return;
+    if (!data || data.scene !== scene) {
+      nav.innerHTML = '<div class="navgroup">Checking fleet…</div>';
+      return;
+    }
+    const mode = namespace();
+    function tab(key, label, icon) {
+      return `<a href="${esc(fleetTarget(key))}" data-fleet-tab="${key}" ${key === "training" ? 'id="trainingLink"' : ""} ${view === key ? 'aria-current="page" class="active"' : ""}>${ico(icon)}${label}</a>`;
+    }
+    const cross = ahead() ? "economics" : "outlook";
+    const counter = view === "parts" ? "planes" : view;
+    nav.innerHTML = `<div class="navgroup">${ahead() ? "Operations · ET" : "Arrivals only · ET"}</div>
+    ${tab("planes", ahead() ? "Fleet plan" : "Fleet decisions", "plane")}
+    <a href="./api/v1/${mode}/board?scene=${scene}" id="fleetLead" target="_blank" rel="noopener" aria-label="Lead board, opens in new tab">${ico("list")}Lead board ${ico("external", 14)}</a>
+    ${tab("work", "Work list", "search")}
+    ${tab("tracker", "Shift tracker", "trend")}
+    ${tab("blockers", "Team reasons", "flag")}
+    ${tab("results", "Performance", "bars")}
+    ${tab("people", "Crew", "person")}
+    <div class="navgroup">Support</div>
+    ${ahead() ? tab("parts", "Parts &amp; holds", "box") : ""}
+    ${tab("inspections", "Quality", "shield")}
+    <a href="./visits.html?cut=${scene}&amp;timeline=${mode}" id="fleetVisits" target="_blank" rel="noopener noreferrer" aria-label="Customer visits, opens in new tab">${ico("calendar")}Customer visits ${ico("external", 14)}</a>
+    ${tab("training", "Certification &amp; training", "network")}
+    <div class="navgroup">Insights</div>
+    ${tab("evidence", "Plan evidence", "database")}
+    <a href="${esc(studyTarget())}" id="schedulingStudy">${ico("bars")}Scheduling study</a>
+    <a href="./analytics?cut=${scene}&amp;timeline=${mode}" id="runTimesLink">${ico("clock")}Run times</a>
+    <a href="${esc(fleetTarget(counter, cross))}" id="switchFleet">${ico("trend")}${ahead() ? "Arrivals-only study" : "ECD fleet plan"}</a>`;
   }
   function headline() {
     const d = data,
@@ -308,7 +357,7 @@ const fleetView = (() => {
     ${
       ahead()
         ? outlook.summary(reference, methods) + outlook.alert()
-        : `<div class="evPortal"><span>${ico("box", 18)} This control waits for actual arrivals.</span><a class="plain" href="./?cut=${scene}#outlook">Use the ECD-based fleet plan ${ico("arrow", 15)}</a></div>
+        : `<div class="evPortal"><span>${ico("box", 18)} This control waits for actual arrivals.</span><a class="plain" id="switchPlan" href="${esc(fleetTarget(view, "outlook"))}">Use the ECD-based fleet plan ${ico("arrow", 15)}</a></div>
     <div class="evOverview">${headline()}${tiles()}</div>`
     }
     <div class="evViews" role="group" aria-label="Fleet sections">${Object.entries(
@@ -331,7 +380,8 @@ const fleetView = (() => {
     for (const b of document.querySelectorAll(".evViews button"))
       b.setAttribute("aria-pressed", b.dataset.action === "econ:" + view);
     $("#ev").dataset.view = view;
-    if (ahead()) outlook.dock(view);
+    outlook.dock(view);
+    fleetNavigation();
     const url = new URL(location.href);
     if (view !== "training") url.searchParams.delete("window");
     if (view !== "tracker")

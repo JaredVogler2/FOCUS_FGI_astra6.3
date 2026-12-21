@@ -174,36 +174,42 @@ function chrome() {
       .join("");
   $("#nav").innerHTML =
     `<div class="logo"><svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><path d="M1 6h32l-5 6H9z" fill="#eff7ff"/><path d="M5 15h21l-5 6H12z" fill="#6cb7ff"/><path d="M9 24h10l-5 6z" fill="#3980ff"/></svg>FOCUS <small>FGI</small></div>` +
-    group("Operations", [
-      "outlook",
-      "overview",
-      "priorities",
-      "tracker",
-      "dispatch",
-      "mechanic",
-      "fleet",
-      "customer",
-    ]) +
-    group("Support", [
-      "quality",
-      "inspections",
-      "supply",
-      "support",
-      "engineering",
-    ]) +
-    `<a href="./?cut=busy&amp;view=training#outlook" id="trainingLink">${ico("shield")}Certification &amp; training</a>` +
-    group("Insights", [
-      "economics",
-      "performance",
-      "mechanics",
-      "reference",
-      "sources",
-    ]) +
-    `<a href="./?study=all#outlook" id="schedulingStudy" ${study ? 'aria-current="page" class="active"' : ""}>${ico("bars")}Scheduling study</a>
-    <a href="./analytics" id="runTimesLink">${ico("clock")}Run times</a>` +
+    (isFleet(page) && !study
+      ? '<nav id="evNav" aria-label="Selected fleet"><div class="navgroup">Checking fleet…</div></nav>'
+      : group("Operations", [
+          "outlook",
+          "overview",
+          "priorities",
+          "tracker",
+          "dispatch",
+          "mechanic",
+          "fleet",
+          "customer",
+        ]) +
+        group("Support", [
+          "quality",
+          "inspections",
+          "supply",
+          "support",
+          "engineering",
+        ]) +
+        `<a href="./?cut=busy&amp;view=training#outlook" id="trainingLink">${ico("shield")}Certification &amp; training</a>` +
+        group("Insights", [
+          "economics",
+          "performance",
+          "mechanics",
+          "reference",
+          "sources",
+        ]) +
+        `<a href="./?study=all#outlook" id="schedulingStudy" ${study ? 'aria-current="page" class="active"' : ""}>${ico("bars")}Scheduling study</a>
+    <a href="./analytics" id="runTimesLink">${ico("clock")}Run times</a>`) +
     `<a href="./guide/index.html" id="integrationGuide">${ico("help")}Integration guide</a>` +
     `<a href="./api-docs/index.html" id="apiDocs">${ico("box")}API reference</a>` +
+    (isFleet(page) && !study
+      ? `<div class="navgroup">Role exercise · UTC</div><a id="roleEntry" href="#overview">${ico("grid")}12-aircraft overview</a>`
+      : "") +
     `<div class="navfoot">${act("Help & guide", "help", "navbtn", "help")}<div class="profile">${avatar("Morgan Reed")}<div>Morgan Reed<small>Operations lead</small></div></div></div>`;
+  $("#nav").scrollTop = 0;
   phoneBar();
   if (isFleet(page)) {
     $("#top").innerHTML = fleetView.top();
@@ -1233,6 +1239,33 @@ function render() {
   scopeBar();
   labelTables();
 }
+const compactNav = matchMedia("(max-width: 1100px)");
+let menuReturn;
+function setMenu(open, restore = true) {
+  const visible = open && compactNav.matches;
+  const wasOpen = document.body.classList.contains("menu");
+  if (visible && !wasOpen) menuReturn = document.activeElement;
+  document.body.classList.toggle("menu", visible);
+  for (const trigger of document.querySelectorAll('[data-action="menu"]')) {
+    trigger.setAttribute("aria-controls", "nav");
+    trigger.setAttribute("aria-expanded", String(visible));
+  }
+  for (const target of document.querySelectorAll("#shell, #dock, .skip"))
+    target.inert = visible;
+  if (visible) {
+    $("#nav").scrollTop = 0;
+    $("#nav a")?.focus({ preventScroll: true });
+  } else if (wasOpen && restore) {
+    const returnTo =
+      menuReturn?.isConnected &&
+      menuReturn.offsetWidth &&
+      menuReturn !== document.body
+        ? menuReturn
+        : $("#top .mobile");
+    returnTo?.focus({ preventScroll: true });
+  }
+}
+compactNav.addEventListener("change", () => setMenu(false, false));
 function route() {
   stopClock();
   const previous = page;
@@ -1242,7 +1275,7 @@ function route() {
   filters = {};
   offset = 0;
   segment = "All";
-  document.body.classList.remove("menu");
+  setMenu(false, false);
   drawer.close();
   finder.close();
   if (isFleet(previous) || isFleet(page)) chat = [];
@@ -1250,6 +1283,7 @@ function route() {
   rememberFilters();
   chrome();
   render();
+  setMenu(false, false);
   window.scrollTo(0, 0);
 }
 function download() {
@@ -1411,14 +1445,21 @@ async function action(s) {
     return ticket(v);
   } else
     return {
-      menu: () => document.body.classList.toggle("menu"),
+      menu: () => setMenu(!document.body.classList.contains("menu")),
       search: find,
       ask,
       close: () => {
         finder.close();
         drawer.close();
       },
-      help: showHelp,
+      help: () =>
+        isFleet(page)
+          ? fleetView.action(
+              new URLSearchParams(location.search).has("study")
+                ? "studyHelp"
+                : "help",
+            )
+          : showHelp(),
       air: airPanel,
       score: showScore,
       report,
@@ -1430,8 +1471,20 @@ async function action(s) {
 document.addEventListener("click", async (e) => {
   const t = e.target.closest("[data-action],[data-job],[data-air],[data-tip]");
   $("#tip").hidden = true;
-  if (e.target === $("#shade") || e.target.closest("#nav a"))
-    document.body.classList.remove("menu");
+  if (e.target === $("#shade") || e.target.closest("#nav a, #nav .navbtn"))
+    setMenu(false);
+  const section = e.target.closest("#evNav a[data-fleet-tab]");
+  if (
+    section &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.shiftKey &&
+    !e.altKey &&
+    e.button === 0
+  ) {
+    e.preventDefault();
+    return fleetView.action(section.dataset.fleetTab);
+  }
   if (e.target === drawer || e.target === finder) {
     const r = e.target.getBoundingClientRect();
     if (
@@ -1568,11 +1621,12 @@ document.addEventListener("input", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    document.body.classList.remove("menu");
+    setMenu(false);
     $("#tip").hidden = true;
   }
   if (
     !location.pathname.endsWith("/customer") &&
+    !document.body.classList.contains("menu") &&
     e.key === "/" &&
     !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) &&
     D

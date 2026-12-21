@@ -146,8 +146,8 @@ def exercise(browser, engine, width, url, timeline):
         ctx.close()
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(probe=exercise, description=__doc__):
+    parser = argparse.ArgumentParser(description=description)
     options = parser.add_mutually_exclusive_group()
     options.add_argument("--url")
     options.add_argument("--connect", action="store_true")
@@ -184,7 +184,7 @@ def main():
                 for width in map(
                     int, os.getenv("WIDTHS", "320,390,768,1440").split(",")
                 ):
-                    exercise(
+                    probe(
                         browser,
                         engine,
                         width,

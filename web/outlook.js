@@ -349,7 +349,7 @@ function arrivalView({ current, button, time, facts, org }) {
             `<button data-action="econ:${key}" aria-pressed="${key === view || (key === "planes" && ["parts", "people", "evidence"].includes(view))}">${ico(icon, 20)}${title}</button>`,
         )
         .join("") +
-      `<button data-action="menu" aria-label="More views">${ico("menu", 20)}More</button>`;
+      `<button data-action="menu" aria-label="More views" aria-controls="nav" aria-expanded="false">${ico("menu", 20)}More</button>`;
   }
   return { summary, alert, parts, detail, live, dock, linked };
 }
