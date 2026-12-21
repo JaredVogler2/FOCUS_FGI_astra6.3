@@ -1024,10 +1024,15 @@ const fleetView = (() => {
       }
       return;
     }
-    if (key.startsWith("report-") || key.startsWith("cases-")) {
+    if (
+      key.startsWith("report-") ||
+      key.startsWith("cases-") ||
+      key.startsWith("gaps-")
+    ) {
       if (drawer.open) drawer.close();
       if (key.startsWith("report-"))
         reviews.pick(scene, decodeURIComponent(key.slice(7)));
+      else if (key.startsWith("gaps-")) reviews.pick(key.slice(5), "", true);
       else reviews.pick(key.slice(6) || undefined);
       view = "blockers";
       body(false);

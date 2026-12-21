@@ -10,6 +10,7 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
     queueMode = "all",
     teamSearch = "",
     selectedJob = "",
+    jumpToMisses = false,
     step = 0,
     pageAt = 0,
     logPeriod = "day",
@@ -144,6 +145,7 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
       currentOpening = undefined;
       filter = "";
       selectedJob = "";
+      jumpToMisses = false;
       missGroup = "";
       needSearch = "";
     }
@@ -151,12 +153,15 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
     queueMicrotask(refresh);
     return '<section class="br" id="brView" aria-label="Blocker review"><p class="evHint" role="status">Checking frozen work and review history…</p></section>';
   }
-  function pick(opening, job = "") {
+  function pick(opening, job = "", followup = false) {
     horizon = namespace() + ":" + current().plan_id;
     currentOpening = opening;
     teamSearch = "";
     queueMode = "all";
     selectedJob = job;
+    jumpToMisses = followup;
+    missGroup = followup ? "automatic" : "";
+    needSearch = "";
     filter = "";
     pageAt = 0;
   }
@@ -179,6 +184,17 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
     if (!panel || !d) return;
     const [level, unit] = selection.unit().split(":");
     panel.setAttribute("aria-busy", "true");
+    // Do not allow a report or export against the previous opening or scope
+    // while the user sees the new selection. Background reads stay unobtrusive.
+    if (
+      !background &&
+      live &&
+      (currentOpening !== live.opening ||
+        level !== live.level ||
+        unit !== live.unit)
+    )
+      panel.innerHTML =
+        '<p class="evHint" role="status">Checking assignments for the selected shift and organization…</p>';
     try {
       const info = await request({ opening: currentOpening, level, unit });
       if (!panel.isConnected || d !== current() || step !== order) return;
@@ -403,6 +419,10 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
     showLedger();
     showCases();
     discover();
+    if (jumpToMisses && m) {
+      jumpToMisses = false;
+      jump("#brLedger");
+    }
   }
 
   function pageRows(box, rows, format, activate, start, more) {
@@ -520,6 +540,7 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
     }
     const categories = {
       "": "All misses · " + fmt(m.missed),
+      automatic: "No team report · " + fmt(m.needed + m.signal),
       ...Object.fromEntries(
         Object.entries(why).map(([k, v]) => [k, v + " · " + fmt(m[k])]),
       ),
@@ -546,7 +567,11 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
         (d) =>
           (missGroup === "unresolved"
             ? d.outcome === "Unresolved"
-            : d.capture && (!missGroup || d.reason_status === missGroup)) &&
+            : d.capture &&
+              (!missGroup ||
+                (missGroup === "automatic"
+                  ? !d.reports.length
+                  : d.reason_status === missGroup))) &&
           [d.job, d.soi, d.aircraft, ...d.bemsids]
             .join(" ")
             .toLowerCase()
@@ -1263,6 +1288,51 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
     </details>`;
   }
 
+  function followUp(h, r) {
+    const shifts = r.trend.filter((s) => s.selected && s.planned != null);
+    if (
+      !h ||
+      shifts.length !== h.shifts.length ||
+      !h.shifts.every(
+        (s, i) =>
+          s.scene === shifts[i].scene &&
+          s.plan_id === shifts[i].plan_id &&
+          s.credit_date === shifts[i].credit_date &&
+          s.shift_number === shifts[i].shift_number &&
+          s.unresolved === shifts[i].unresolved &&
+          s.missed ===
+            shifts[i].planned - shifts[i].earned - shifts[i].unresolved &&
+          s.reported + s.automatic_only === s.missed,
+      ) ||
+      [
+        "missed",
+        "reported",
+        "automatic_only",
+        "automatic_only_minutes",
+        "unresolved",
+      ].some((k) => h[k] !== h.shifts.reduce((n, x) => n + x[k], 0))
+    )
+      throw Error("Follow-up evidence differs from the closed period.");
+    if (!shifts.length)
+      return '<p class="brPeriodNone">No closed assignment evidence for this selection.</p>';
+    const rows = h.shifts
+      .slice()
+      .reverse()
+      .map(
+        (s) =>
+          `<li><span><strong>${date(s.credit_date)} · Shift ${s.shift_number}</strong><small>${fmt(s.reported)} of ${fmt(s.missed)} misses with team reports${s.unresolved ? " · " + fmt(s.unresolved) + " unknown" : ""}</small></span>
+        ${
+          s.automatic_only
+            ? `<button class="plain" data-action="econ:gaps-${esc(s.scene)}">Review ${fmt(s.automatic_only)} without a report →</button>`
+            : `<span>${s.missed ? "All reported" : "No confirmed misses"}</span>`
+        }</li>`,
+      );
+    return `<details class="brHandoff">
+      <summary><b>${fmt(h.automatic_only)} without a team report</b> · ${fmt(h.missed)} missed${h.unresolved ? " · " + fmt(h.unresolved) + " unknown" : ""}${r.coverage.complete ? "" : " · Closed shifts only"}</summary>
+      <p>Each confirmed miss is captured at close. ${fmt(h.reported)} have a team report. The remaining ${fmt(h.automatic_only_minutes)} planned person-minutes have automatic evidence only. A predecessor signal can help identify the cause. No automatic capture changes the score.</p>
+      <ul>${rows.join("")}</ul></details>`;
+  }
+
   async function scores(box, r, query) {
     const d = current(),
       root = box.querySelector(".brCompare");
@@ -1271,7 +1341,9 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
     const key = selected.length === 1 ? selected[0].scene : "";
     const link = `<button class="plain" data-action="econ:cases-${key}">Team reasons &amp; review →</button>`;
     try {
-      const { raw, adjusted, rechecks } = await request({ performance: query });
+      const { raw, adjusted, rechecks, handoff } = await request({
+        performance: query,
+      });
       if (!root.isConnected || current() !== d) return;
       if (
         raw.score !== r.score ||
@@ -1296,7 +1368,8 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
        &nbsp; Approved relief <b>${adjusted.summary.E == null ? "—" : fmt(adjusted.summary.E) + " min"}</b></p></div>${link}</div>
        ${rechecks ? `<p class="brCaution"><b>Recheck approved relief · ${fmt(rechecks)}</b> A later partial-release report conflicts with an approval. Only an independent reversal restores the target.</p>` : ""}
        ${changes.length ? `<div class="brChanges">${changes.join("")}</div>` : ""}
-       ${r.coverage.complete ? math(r.summary, adjusted.summary) : "<p>Incomplete period. Both overall scores are withheld.</p>"}`;
+       ${r.coverage.complete ? math(r.summary, adjusted.summary) : "<p>Incomplete period. Both overall scores are withheld.</p>"}
+       ${followUp(handoff, r)}`;
     } catch (err) {
       if (root.isConnected)
         root.innerHTML = `<p>Adjusted result unavailable. ${esc(err.message)}</p>${link}`;

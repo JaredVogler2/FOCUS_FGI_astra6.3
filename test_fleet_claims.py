@@ -259,6 +259,76 @@ class Claims(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.read(performance=dict(opening="busy"))
 
+    def test_open_shift_roster_does_not_load_a_graph_for_future_signals(self):
+        with patch(
+            "fleet_claims.context", side_effect=AssertionError("unexpected graph")
+        ):
+            info = self.read("busy", opening="busy")
+        self.assertFalse(info["closed"])
+        self.assertIsNone(info["miss_census"])
+        self.assertTrue(info["duties"])
+        self.assertTrue(all(not d["delayed"] for d in info["duties"]))
+
+    def test_handoff_counts_a_missed_assignment_once_per_opening(self):
+        self.assertIsNone(self.read("initial", performance={})["handoff"])
+        day = dict(period="day", date="2031-01-02")
+        self.post(self.report())
+        self.post(self.report(cause="material", reference="KIT"))
+        self.post(self.report(job="F", cause="search", reference="KIT"))
+        partial = self.read(performance=day)
+        self.assertFalse(partial["raw"]["coverage"]["complete"])
+        self.assertEqual(partial["handoff"]["missed"], 3)
+        self.assertEqual(partial["handoff"]["reported"], 1)
+        result = self.read("removal", performance=day)
+        handoff = result["handoff"]
+        self.assertEqual(
+            [s["scene"] for s in handoff["shifts"]], ["quiet", "busy", "late"]
+        )
+        self.assertEqual([s["shift_number"] for s in handoff["shifts"]], [3, 1, 2])
+        self.assertEqual([s["reported"] for s in handoff["shifts"]], [1, 0, 0])
+        self.assertEqual(handoff["missed"], 9)
+        self.assertEqual(handoff["reported"], 1)
+        self.assertEqual(handoff["automatic_only"], 8)
+        self.assertEqual(handoff["automatic_only_minutes"], 310)
+        self.assertEqual(handoff["unresolved"], 0)
+        self.assertEqual(result["raw"], result["adjusted"])
+        for options, counts in [
+            (dict(level="team", unit="work"), (3, 1, 2, 160)),
+            (dict(level="mbu", unit="Inspection"), (6, 0, 6, 150)),
+            (dict(level="superintendent", unit="Position 3"), (3, 1, 2, 50)),
+            (dict(duty="3"), (3, 1, 2, 50)),
+            (dict(duty="2"), (3, 0, 3, 130)),
+            (dict(date="2031-03-12"), (0, 0, 0, 0)),
+        ]:
+            with self.subTest(options=options):
+                h = self.read("removal", performance=day | options)["handoff"]
+                self.assertEqual(
+                    (
+                        h["missed"],
+                        h["reported"],
+                        h["automatic_only"],
+                        h["automatic_only_minutes"],
+                    ),
+                    counts,
+                )
+
+    def test_handoff_excludes_unknown_outcomes_and_future_reports(self):
+        self.model = Shifts(unresolved=True)
+        self.post(self.report())
+        self.post(
+            self.report(job="P", cause="search", reference="", by="Manager"),
+            "late",
+        )
+        q = dict(period="shift", opening="quiet")
+        earlier = self.read(performance=q)["handoff"]
+        later = self.read("late", performance=q)["handoff"]
+        self.assertEqual(
+            (earlier["missed"], earlier["unresolved"], earlier["reported"]), (2, 1, 0)
+        )
+        self.assertEqual(
+            (later["missed"], later["unresolved"], later["reported"]), (2, 1, 1)
+        )
+
     def test_ineligible_and_unresolved_evidence_stay_open_for_engineering(self):
         for source, job, reason in (
             ("UNKNOWN", "J", "No matching"),

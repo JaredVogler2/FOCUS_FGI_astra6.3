@@ -265,13 +265,18 @@ def check(app):
     review = inspect(
         "post", "blocker-review", app.write("/api/v1/blocker-review", packet)
     )
-    inspect(
+    period = inspect(
         "post",
         "blocker-review",
         app.write(
             "/api/v1/blocker-review", packet | dict(performance={"period": "shift"})
         ),
     )
+    if period["handoff"]["automatic_only"] != review["miss_census"]["missed"]:
+        raise ValueError("The untouched shift contains unexpected reports")
+    del period["handoff"]["shifts"][0]["plan_id"]
+    if validator("post", "blocker-review").is_valid(period):
+        raise ValueError("Unbound handoff count")
     missed = next(x for x in review["duties"] if x["outcome"] == "Still open")
     event = dict(
         action="report",

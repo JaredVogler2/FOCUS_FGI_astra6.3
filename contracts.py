@@ -1807,6 +1807,27 @@ def review_reply():
     task["if"] = {"properties": {"outcome": {"const": "Still open"}}}
     task["then"] = {"required": ["capture", "reason_status"]}
     period = maybe({"allOf": [ref("Period"), record(score=score)]})
+    captured = dict(
+        missed=count,
+        reported=count,
+        automatic_only=count,
+        automatic_only_minutes=count,
+        unresolved=count,
+    )
+    handoff = maybe(
+        record(
+            **captured,
+            shifts=array(
+                record(
+                    scene=identifier,
+                    plan_id=digest,
+                    closed_at=instant,
+                    **credit,
+                    **captured,
+                )
+            ),
+        )
+    )
     return record(
         synthetic={"const": True},
         timeline=identifier,
@@ -1846,7 +1867,7 @@ def review_reply():
                 reporters=names,
                 openings=array(record(scene=identifier, **credit)),
             ),
-            record(raw=period, adjusted=period, rechecks=count),
+            record(raw=period, adjusted=period, rechecks=count, handoff=handoff),
         ]
     }
 

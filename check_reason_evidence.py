@@ -222,6 +222,29 @@ def audit(model, timeline):
             ),
             "Missing feedback, duplicate miss or incorrect desk",
         )
+        period = {k: v for k, v in params.items() if k != "opening"} | dict(
+            performance=dict(period="shift", opening=before)
+        )
+        missing_minutes = sum(
+            a["minutes"] for a in truth.values() if a["outcome"] == "Still open"
+        )
+        for evidence, written, minutes in (
+            ([], 0, missing_minutes),
+            (events, len(routes), 0),
+        ):
+            readback = evaluate(model, period, evidence, hosted=False)
+            h = readback["handoff"]
+            require(
+                len(h["shifts"]) == 1
+                and h["shifts"][0]["plan_id"] == base["opening_id"]
+                and h["reported"] == written
+                and h["missed"] == counts["missed"]
+                and h["unresolved"] == counts["unresolved"]
+                and h["automatic_only"] == counts["missed"] - written
+                and h["automatic_only_minutes"] == minutes
+                and readback["raw"] == readback["adjusted"],
+                "Wrong missed work after shift report",
+            )
         require(
             first == model.artifact(before, "dispatch.json")
             and second == model.artifact(after, "dispatch.json"),
@@ -245,6 +268,23 @@ def audit(model, timeline):
     require(
         open_shift["score"] is None and open_shift["miss_census"] is None,
         "Premature close",
+    )
+    period = dict(
+        timeline=timeline,
+        scene=scene,
+        plan_id=model.row(scene)["plan_id"],
+        performance=dict(
+            period="range",
+            start=model.row(SCENES[0])["credit"]["credit_date"],
+            end=model.row(SCENES[-2])["credit"]["credit_date"],
+        ),
+    )
+    span = evaluate(model, period, [], hosted=False)["handoff"]
+    require(
+        [x["scene"] for x in span["shifts"]] == list(SCENES[:-1])
+        and span["automatic_only"] == span["missed"] == totals["missed"]
+        and span["unresolved"] == totals["unresolved"],
+        "Wrong across-shift handoff",
     )
     print("TOTAL", timeline, json.dumps(totals, sort_keys=True))
 

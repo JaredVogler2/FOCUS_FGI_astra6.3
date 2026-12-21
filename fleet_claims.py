@@ -473,7 +473,9 @@ def roster(model, at, scene, member, relief, cases):
     """
     closed = TIME[scene] < TIME[at]
     state = closure(model, scene)[0] if closed else {}
-    ctx = context(model, scene)
+    # Only an observed miss needs the as-of graph here. An open shift uses
+    # the frozen assignments and any submitted reports, never future signals.
+    ctx = context(model, scene) if closed else None
     duties = assignment_index(model, scene)
     reported = defaultdict(list)
     for c in cases:
@@ -563,6 +565,83 @@ def roster(model, at, scene, member, relief, cases):
     )
 
 
+def handoff(model, raw, cases):
+    """Reconcile unique missed assignments for the closed portion of a period.
+
+    Match immutable assignment keys instead of report counts. A case can have
+    many desk decisions and observations, and an SOI can recur next shift.
+    Use the verified close only. Do not invoke six more graph reconstructions
+    to guess whether a particular automatic capture is the root cause.
+    """
+    if raw is None:
+        return None
+    reported = {(c["opening"], c["job"]) for c in cases}
+    shifts = []
+    metrics = (
+        "missed",
+        "reported",
+        "automatic_only",
+        "automatic_only_minutes",
+        "unresolved",
+    )
+    totals = {name: 0 for name in metrics}
+    for row in raw["trend"]:
+        if not row["selected"] or row["planned"] is None:
+            continue
+        scene = row["scene"]
+        require(row["plan_id"] == model.row(scene)["plan_id"], "Handoff plan mismatch")
+        outcomes = closure(model, scene)[0]
+        counts = dict.fromkeys(metrics, 0)
+        planned = earned = 0
+        for a in assignment_index(model, scene).values():
+            path = organization(a.team, row["shift_number"])
+            if raw["level"] != "fgi" and path[raw["level"]] != raw["unit"]:
+                continue
+            planned += 1
+            state = outcomes[a.job]
+            if state == "Completed":
+                earned += 1
+            elif state == "Unresolved":
+                counts["unresolved"] += 1
+            else:
+                require(state == "Still open", "Unknown close status")
+                counts["missed"] += 1
+                if (scene, a.job) in reported:
+                    counts["reported"] += 1
+                else:
+                    counts["automatic_only"] += 1
+                    counts["automatic_only_minutes"] += a.effort
+        require(
+            (planned, earned, counts["unresolved"])
+            == (row["planned"], row["earned"], row["unresolved"])
+            and planned - earned - counts["unresolved"]
+            == counts["missed"]
+            == counts["reported"] + counts["automatic_only"],
+            "Handoff differs from scoped shift",
+        )
+        for name in metrics:
+            totals[name] += counts[name]
+        shifts.append(
+            dict(
+                scene=scene,
+                plan_id=row["plan_id"],
+                credit_date=row["credit_date"],
+                shift_number=row["shift_number"],
+                closed_at=row["closed_at"],
+                **counts,
+            )
+        )
+    summary = raw["summary"]
+    if summary["planned"] is not None:
+        require(
+            summary["planned"] - summary["earned"] - summary["unresolved"]
+            == totals["missed"]
+            and summary["unresolved"] == totals["unresolved"],
+            "Handoff differs from period",
+        )
+    return dict(**totals, shifts=shifts)
+
+
 def validate_history(events, horizon):
     require(type(events) is list, "Invalid synthetic review journal")
     previous = -1
@@ -640,7 +719,12 @@ def evaluate(model, payload, events, *, hosted):
                     or case["affected"][raw["level"]] == raw["unit"]
                 ):
                     rechecks += int(review.state(case, at)["recheck"])
-        return result | dict(raw=raw, adjusted=adjusted, rechecks=rechecks)
+        return result | dict(
+            raw=raw,
+            adjusted=adjusted,
+            rechecks=rechecks,
+            handoff=handoff(model, raw, review.cases.values()),
+        )
     default_opening = SCENES[max(0, now - 1)]
     if appended is not None:
         default_opening = (

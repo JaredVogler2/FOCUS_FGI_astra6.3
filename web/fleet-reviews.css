@@ -498,3 +498,38 @@
 #brPersonChoice:empty {
   display: none;
 }
+
+.brHandoff {
+  border-top: 1px solid #dce6f2;
+  padding-top: 10px;
+}
+.brHandoff summary {
+  color: #174888;
+  font-weight: 550;
+  cursor: pointer;
+  padding-block: 8px;
+}
+.brHandoff ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.brHandoff li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px;
+  border-top: 1px solid #dce6f2;
+  padding: 11px 0;
+}
+.brHandoff small {
+  display: block;
+  color: #455d79;
+  font-size: 13px;
+}
+.brHandoff button.plain {
+  text-align: left;
+  white-space: normal;
+  min-height: 44px;
+}
