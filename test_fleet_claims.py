@@ -656,6 +656,42 @@ class Claims(unittest.TestCase):
             self.read("busy", opening="quiet")["score"]["adjusted"]["E"], 80
         )
 
+    def test_get_scores_is_readonly_and_never_takes_feedback_in_a_query(self):
+        from workspace import App
+        from hosted import Review as Hosted
+        from types import SimpleNamespace
+
+        route = "/api/v1/blocker-review"
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "shared score data.db"
+            path.touch()
+            view = SimpleNamespace(path=path)
+            packet = self.request()
+            query = packet | dict(period="shift", opening="quiet")
+            empty = App.read(view, route, query)
+            self.assertEqual(empty["storage"], "local")
+            self.assertEqual(empty["version"], 0)
+            self.assertEqual(path.read_bytes(), b"")
+            review.serve(self.request(event=self.report(), version=0), path)
+            expected = review.serve(
+                self.request(performance=dict(period="shift", opening="quiet")), path
+            )
+            before = path.read_bytes()
+            current = App.read(view, route, query)
+            self.assertEqual(current, expected)
+            self.assertEqual(current["handoff"]["reported"], 1)
+            self.assertNotIn("cases", current)
+            self.assertIsNone(current["appended"])
+            hosted = Hosted(view).read(route, query)
+            self.assertEqual(hosted["storage"], "tab")
+            self.assertEqual(hosted["handoff"]["reported"], 0)
+            for field in ("event", "journal", "version", "note", "shift", "actor"):
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    App.read(view, route, query | {field: "do not submit this"})
+            with self.assertRaises(Conflict):
+                App.read(view, route, query | dict(plan_id="wrong"))
+            self.assertEqual(before, path.read_bytes())
+
     def test_tab_and_local_journals_are_distinct_and_conflicts_cannot_write(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "review.sqlite"

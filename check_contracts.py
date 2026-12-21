@@ -68,6 +68,14 @@ def check(app):
                 if route == "labor"
                 else {}
             )
+            if route == "blocker-review":
+                q = dict(
+                    timeline="economics",
+                    scene="busy",
+                    plan_id=active.read("/api/v1/economics", dict(scene="busy"))[
+                        "plan_id"
+                    ],
+                )
             if route in ("economics/job", "outlook/job"):
                 q = {"key": "A13-0141"}
             inspect("get", route, active.read(path.replace("{id}", job["soi"]), q))
@@ -272,6 +280,16 @@ def check(app):
             "/api/v1/blocker-review", packet | dict(performance={"period": "shift"})
         ),
     )
+    readonly = inspect(
+        "get",
+        "blocker-review",
+        app.read("/api/v1/blocker-review", packet | dict(period="shift")),
+    )
+    if readonly != period:
+        raise ValueError("GET result differs from journal read")
+    readonly["appended"] = {}
+    if validator("get", "blocker-review").is_valid(readonly):
+        raise ValueError("Read-only scores allowed an append")
     if period["handoff"]["automatic_only"] != review["miss_census"]["missed"]:
         raise ValueError("The untouched shift contains unexpected reports")
     del period["handoff"]["shifts"][0]["plan_id"]

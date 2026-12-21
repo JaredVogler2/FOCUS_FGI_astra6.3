@@ -11,8 +11,8 @@ from pathlib import Path
 from statistics import mean, median
 
 from audit_fleet import METHODS, check
-from fleet_decision import change, comparison, decision
-from fleet_evaluation import evaluate
+from fleet_decision import change, comparison
+from fleet_evaluation import verified_results
 from fleet_limits import join, summarize
 from fleet_source import FRESH, SCENES, SUITES
 from workload import digest, encode
@@ -67,9 +67,8 @@ def study():
         return json.loads((ROOT / f"fleet-{label}.json").read_bytes())
 
     docs = [read(s) for s in SUITES]
-    verdict = decision(docs)
+    verdict, summary = verified_results(docs, read("refresh"))
     check(verdict == read("decision"), "Selection does not match its source studies")
-    summary = evaluate(docs, read("refresh"))
     check(summary == read("evaluation"), "Delivery does not match its source studies")
     return docs, verdict, summary
 

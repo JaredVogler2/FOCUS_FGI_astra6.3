@@ -143,6 +143,10 @@ class Review:
         return Review(self.app, shift)
 
     def read(self, path, params):
+        if path == PREFIX + "blocker-review":
+            from fleet_claims import scores
+
+            return scores(params)
         return self.app.read(path, params)
 
     def write(self, path, body):

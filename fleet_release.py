@@ -283,7 +283,18 @@ class Replay:
     """Seven immutable cutoffs. Every response identifies its own planning evidence."""
 
     def __init__(self, home=ROOT):
-        verdict, doc = load_decision(home)
+        if home == ROOT:
+            # The immutable workspace and Ask FOCUS use the same checked
+            # publication. Do not re-run the complete decision per reader.
+            # Keep this instance's mutable objects out of the study cache.
+            from fleet_study_view import study
+
+            suites, choice, _ = study()
+            verdict, doc = deepcopy(
+                (choice, next(x for x in suites if x["suite"] == "heldout"))
+            )
+        else:
+            verdict, doc = load_decision(home)
         self.home = home / ARCHIVE
         import run_times
 

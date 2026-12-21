@@ -52,7 +52,20 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
     const journal = readJournal(key);
     const body = { timeline, scene: d.scene, plan_id: d.plan_id, ...options };
     if (journal) body.journal = journal;
-    const r = await api("blocker-review", body);
+    // Keep ordinary period reads GET-only. Tab evidence stays in a request
+    // body whenever present. Never put a teammate's notes in a URL.
+    const r =
+      options.performance && !options.event && !journal?.length
+        ? await api(
+            "blocker-review?" +
+              new URLSearchParams({
+                timeline,
+                scene: d.scene,
+                plan_id: d.plan_id,
+                ...options.performance,
+              }),
+          )
+        : await api("blocker-review", body);
     if (
       !r.synthetic ||
       r.plan_id !== d.plan_id ||

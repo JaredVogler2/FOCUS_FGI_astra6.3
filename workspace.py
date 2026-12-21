@@ -373,7 +373,9 @@ def schema():
                     "content": {"application/json": {"schema": body}},
                 },
             }
-    paths["/api/v1/blocker-review"] = contracts.review_endpoint()
+    paths["/api/v1/blocker-review"] = contracts.review_endpoint(
+        paths["/api/v1/economics/performance"]["get"]["parameters"]
+    )
     contracts.describe(paths)
     return {
         "openapi": "3.1.0",
@@ -409,6 +411,10 @@ class App:
             return self._views[name]
 
     def read(self, path, q):
+        if path == "/api/v1/blocker-review":
+            from fleet_claims import scores
+
+            return scores(q, self.path)
         if path.removeprefix("/api/v1/") in ECONOMICS and path.startswith("/api/v1/"):
             if path[8:] in OUTLOOK:
                 import forward_release

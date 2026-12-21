@@ -241,6 +241,8 @@ The OpenAPI 3.1 document describes the success payloads for all 49 versioned ope
 |GET /outlook/forecast|Same filters as the arrivals-only forecast, plus `status=Conditional`. The conditional rows are outside the accepted dispatch list.|
 |GET /outlook/job|Trace one `key` across the expected schedule with associated material and hold dates.|
 |GET /outlook/runtime, /economics/runtime|Seven saved runs for the chosen scheduler by default. Optional `scene` includes only runs through that cutoff. Each record has separate board and forecast elapsed times, eight stage durations, fallback and verification status.|
+|GET /blocker-review|Use `timeline`, `scene`, its `plan_id` and flat period filters to read original and adjusted scores and the missed-work handoff. The shared log is opened read-only. A fresh hosted tab has no journal.|
+|POST /blocker-review|Read a queue or submit one versioned event. Hosted exercises keep the journal in the body to prevent leaking free text into URLs.|
 |GET /outlook/tracker, /outlook/performance|Intrashift evidence and closed results against firm work, with the same time and organization filters as their respective economics endpoints.|
 |GET /economics/board|The complete verified interactive HTML for the shift, including all rows and controls.|
 |GET /economics/forecast|Pages of up to 50 real SOIs, including blocked reasons. Optional `aircraft`, `q`, `status` (Committed, Forecast, Blocked) and `offset`. Use `focus` (critical, protected, unknown, development) alone or with Committed for the same review filters as the app. Follow `next_offset` while checking both `plan_id` and `forecast_revision`. The `job` key is unique within a cut. Use aircraft, line and SOI together for recurring inspections.|

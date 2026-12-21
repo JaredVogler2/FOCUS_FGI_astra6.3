@@ -36,7 +36,7 @@ USES = {
     "priorities": "Read support priorities with optional team hierarchy and provisional observation time.",
     "miss-impact": "Explain the modeled consequence of missing a selected operation under the demonstration assumptions.",
     "sources": "List the synthetic source-of-truth manifest, revisions and routes.",
-    "blocker-review": "Read the synthetic queue with a current plan ID. Supply version and one event to append. Approvals require a closed miss, group confirmations and an independent decision. Hosted examples use a separate tab journal.",
+    "blocker-review": "Read period scores and reason coverage against the selected plan. This GET accepts filters only. It cannot submit evidence, initialize a journal or return any team notes.",
     "reviews": "Read one shared precedence thread in both engineering queues. Use recipients for routing and owner for the legacy primary desk.",
     "events": "Read appended feedback events after a numeric event cursor.",
     "handoffs": "Read crew acknowledgments and provisional completion reports.",
@@ -58,6 +58,7 @@ for group in ("economics", "outlook"):
         USES[f"{group}/{path}"] = text
 
 WRITE = {
+    "blocker-review": "Read the synthetic queue with a current plan ID. Supply version and one event to append. Approvals require a closed miss, group confirmations and an independent decision. Hosted examples use a separate tab journal.",
     "reviews": "Local journal only. Create an issue with job and kind, or transition a ticket with ticket, version and state. Approval does not update routing.",
     "handoffs": "Local journal only. The actor must be assigned. Start with Acknowledged and version 0, then use the latest version for Completion reported.",
 }
@@ -88,6 +89,7 @@ EXAMPLES = {
     },
 }
 SAMPLES = {
+    "blocker-review": "/api/v1/blocker-review?timeline=outlook&scene=busy&plan_id=<busy plan ID>&period=shift&opening=quiet",
     "jobs/{id}": "/api/v1/jobs/WO-4111?shift=day",
     "calendar": "/api/v1/calendar?at=2031-01-05T22%3A00%3A00-05%3A00",
     "priorities": "/api/v1/priorities?shift=day&view=attention&elapsed=360",

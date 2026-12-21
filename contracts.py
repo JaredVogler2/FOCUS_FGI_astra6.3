@@ -1700,7 +1700,7 @@ def claim_event():
     return event
 
 
-def review_endpoint():
+def review_endpoint(performance_params):
     body = record(
         timeline={"enum": ["outlook", "economics"]}, scene=identifier, plan_id=digest
     )
@@ -1722,7 +1722,26 @@ def review_endpoint():
             "description": "Hosted synthetic tab only. Never send to a local journal.",
         },
     )
+    keys = [
+        {
+            "name": name,
+            "in": "query",
+            "schema": body["properties"][name],
+            "required": True,
+        }
+        for name in ("timeline", "plan_id", "scene")
+    ]
     return {
+        "get": {
+            "summary": "Read closed performance and missed work without submitting any events",
+            "parameters": keys
+            + [p for p in performance_params if p["name"] != "scene"],
+            "responses": {
+                "200": {
+                    "description": "Read-only period comparison without journal entries"
+                }
+            },
+        },
         "post": {
             "summary": "Review a blocker or request a comparison with approved relief",
             "requestBody": {
@@ -1736,7 +1755,7 @@ def review_endpoint():
             "responses": {
                 "200": {"description": "Synthetic review queue or reviewed results"}
             },
-        }
+        },
     }
 
 
@@ -1875,6 +1894,10 @@ def review_reply():
 def describe(paths):
     """Attach typed success and error responses to the documented REST surface."""
     gets = envelopes()
+    assessment = review_reply()
+    assessment["properties"]["appended"] = {"type": "null"}
+    assessment["allOf"] = [assessment.pop("oneOf")[1]]
+    gets["blocker-review"] = assessment
     posts = {
         "blocker-review": review_reply(),
         "ask": record(

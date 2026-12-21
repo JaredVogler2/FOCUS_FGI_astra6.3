@@ -241,6 +241,11 @@ def restart_summary(docs):
 
 
 def evaluate(docs, refresh):
+    return verified_results(docs, refresh)[1]
+
+
+def verified_results(docs, refresh):
+    """Verify the full selection once and return it with its delivery evidence."""
     verdict = decision(docs)
     selected = verdict["selected"]
     check(
@@ -356,7 +361,7 @@ def evaluate(docs, refresh):
     hit = verdict["table"][selected]
     full_average = hit["full_mean"]
     control_average = verdict["table"]["baseline"]["full_mean"]
-    return dict(
+    return verdict, dict(
         selected=selected,
         matched_shifts=len(selected_rows),
         closeout=closeout_summary(docs),

@@ -9,6 +9,7 @@ from collections import Counter, defaultdict
 from contextlib import closing
 from datetime import datetime, timezone
 from functools import lru_cache
+from pathlib import Path
 import json
 import re
 import sqlite3
@@ -756,9 +757,33 @@ def evaluate(model, payload, events, *, hosted):
     )
 
 
-def serve(payload, path=None):
+def scores(params, path=None):
+    """A read-only score request cannot supply events or expose the team log."""
+    from fleet_results import FILTERS
+
+    identity = ("timeline", "scene", "plan_id")
+    require_keys(params, identity, FILTERS)
+    payload = {k: params[k] for k in identity}
+    payload["performance"] = {k: v for k, v in params.items() if k in FILTERS}
+    return serve(payload, path, readonly=True)
+
+
+def read_events(db, timeline, study):
+    events = []
+    for serial, data in db.execute(
+        "SELECT serial,payload FROM blocker_events WHERE timeline=? AND study=? ORDER BY serial",
+        (timeline, study),
+    ):
+        require(serial == len(events) + 1, "Review log is incomplete")
+        events.append(json.loads(data))
+    return events
+
+
+def serve(payload, path=None, *, readonly=False):
     """Use site-local SQLite for a shared exercise, a bounded tab journal online."""
     require(isinstance(payload, dict), "Expected a synthetic review request")
+    if readonly:
+        require_keys(payload, ("timeline", "scene", "plan_id", "performance"))
     timeline = payload.get("timeline")
     require(timeline in ("outlook", "economics"), "Choose a fleet timeline")
     if timeline == "outlook":
@@ -786,19 +811,25 @@ def serve(payload, path=None):
         + "/"
         + model.row(SCENES[0])["plan_id"]
     )
+    if readonly:
+        events = []
+        if str(path) != ":memory:":
+            # Archive already created the file. A GET cannot initialize a
+            # journal, update a version, append a note, or acquire a write lock.
+            uri = Path(path).resolve().as_uri() + "?mode=ro"
+            with closing(sqlite3.connect(uri, uri=True)) as db:
+                if db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='blocker_events'"
+                ).fetchone():
+                    events = read_events(db, timeline, study)
+        return evaluate(model, payload, events, hosted=False)
     with closing(sqlite3.connect(path)) as db, db:
         db.execute("""CREATE TABLE IF NOT EXISTS blocker_events
             (timeline TEXT NOT NULL, study TEXT NOT NULL, serial INTEGER NOT NULL,
             recorded_utc TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(timeline, study, serial))""")
         if "event" in payload:
             db.execute("BEGIN IMMEDIATE")
-        events = []
-        for serial, data in db.execute(
-            "SELECT serial,payload FROM blocker_events WHERE timeline=? AND study=? ORDER BY serial",
-            (timeline, study),
-        ):
-            require(serial == len(events) + 1, "Review log is incomplete")
-            events.append(json.loads(data))
+        events = read_events(db, timeline, study)
         result = evaluate(model, payload, events, hosted=False)
         if result["appended"] is not None:
             db.execute(

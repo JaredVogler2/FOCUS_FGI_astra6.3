@@ -129,6 +129,7 @@ async function api(path, body) {
     "./api/v1/" +
       path +
       (shift === "day" ||
+      path.startsWith("blocker-review") ||
       path.startsWith("economics") ||
       path.startsWith("outlook")
         ? ""
