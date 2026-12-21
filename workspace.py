@@ -87,11 +87,7 @@ ECONOMICS = {
         "unit",
     ],
 }
-OUTLOOK = {
-    k.replace("economics", "outlook", 1): v
-    for k, v in ECONOMICS.items()
-    if k != "economics/study"
-}
+OUTLOOK = {k.replace("economics", "outlook", 1): v for k, v in ECONOMICS.items()}
 OUTLOOK["outlook/parts"] = ["scene", "impact", "offset", "level", "unit"]
 ECONOMICS.update(OUTLOOK)
 BOARDS = ("reference/board", "economics/board", "outlook/board")

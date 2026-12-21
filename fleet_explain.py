@@ -130,6 +130,50 @@ def closed_results(model, scene, question, request):
     )
 
 
+METHOD_REQUEST = re.compile(
+    r"\b(?:why (?:this|that|the chosen|the selected) (?:method|algorithm|scheduler)"
+    r"|(?:which|what) (?:scheduling )?(?:method|algorithm|scheduler)"
+    r"|(?:method|algorithm|scheduler) (?:chosen|selected|comparison|decision)"
+    r"|scheduling study|compare (?:the )?(?:methods|algorithms|schedulers))\b",
+    re.I,
+)
+
+
+def explain_method(view, scene, timeline):
+    """Only explain a global method decision tied to the inspected release."""
+    from fleet_study_view import results
+
+    doc = results(timeline=timeline)
+    case = next(
+        c for c in doc["cases"] if c["suite"] == "heldout" and c["scene"] == scene
+    )
+    if (
+        doc["method"] != view["method"]
+        or doc["timeline"] != timeline
+        or case["selected_subtotal"] != view["subtotal"]
+        or case["plan_id"] != view["plan_id"]
+        or case["revision"] != view["revision"]
+        or case.get("availability_revision") != view.get("availability_revision")
+    ):
+        raise ValueError("Study and inspected cutoff differ")
+    choice = next(m for m in doc["methods"] if m["method"] == doc["method"])
+    costs = choice["full"]
+    rule = (
+        "The frozen baseline stayed in place."
+        if doc["method"] == "baseline"
+        else "Selection required improvements on development and unseen cases, no matched cost increases and verified delivery within the ordinary time limit."
+    )
+    text = (
+        f"{choice['name']} was selected across the study. {choice['approach']} "
+        f"Against the frozen baseline on {costs['cases']} fully priced cutoffs, "
+        f"it had {costs['wins']} wins, {costs['ties']} ties and {costs['losses']} losses. "
+        f"The mean excludes {choice['partial']['cases']} partial cutoffs. "
+        f"{choice['passed']} of {choice['ordinary']} ordinary boards passed. {rule} "
+        "This is the best verified plan found. Optimality is unproved."
+    )
+    return text, doc["revision"]
+
+
 def improvement(view, scene):
     """Report the independently checked bound on this measured cutoff."""
     from fleet_study_view import results
@@ -259,6 +303,7 @@ def query(question, context):
     jobs = []
     asof = view["cutoff"]
     impact = view["impact"]
+    extra = {}
 
     def parts():
         if not impact:
@@ -335,6 +380,10 @@ def query(question, context):
             text += " " + parts()
     elif request := CLOSED_REQUEST.search(question):
         text = closed_results(model, scene, question, request)
+    elif METHOD_REQUEST.search(question):
+        text, extra["study_revision"] = explain_method(
+            view, scene, "outlook" if forward else "control"
+        )
     elif GAP.search(question):
         text = arrivals.bound(view) if forward else improvement(view, scene)
     elif MONITOR.search(question):
@@ -424,6 +473,7 @@ def query(question, context):
         asof=asof,
         plan_id=view["plan_id"],
         forecast_revision=view["forecast_revision"],
+        **extra,
         **(
             dict(availability_revision=view["availability_revision"]) if forward else {}
         ),

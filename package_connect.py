@@ -68,6 +68,7 @@ def allowlist():
     return {
         ".python-version",
         "FLEET_QUALITY.md",
+        "FORWARD_QUALITY.md",
         *(m + ".py" for m in MODULES),
         *("web/" + name for name in WEB),
         *("web/guide/" + name for name in GUIDE),

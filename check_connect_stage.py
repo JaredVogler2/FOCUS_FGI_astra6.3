@@ -140,7 +140,17 @@ def check():
     pages(app)
     timeline(app, "outlook", forward_release.replay(), 50000)
     timeline(app, "economics", fleet_release.replay(), 50000)
-    require(json.loads(fetch(app, "/api/v1/economics/study")), "Missing study evidence")
+    for path, expected, count in (
+        ("economics", "control", 49),
+        ("outlook", "outlook", 19),
+    ):
+        study = json.loads(fetch(app, f"/api/v1/{path}/study"))
+        require(
+            study["timeline"] == expected
+            and len(study["cases"]) == count
+            and len(study["methods"]) == 6,
+            "Missing or mismatched study evidence",
+        )
 
 
 if __name__ == "__main__":

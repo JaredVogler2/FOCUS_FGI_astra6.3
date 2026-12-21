@@ -2,19 +2,40 @@
 
 // All derived figures and paired outcomes come from the checked study API.
 // The study has no update path to the dispatch or forecast.
-function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
+function fleetStudy({
+  namespace,
+  methods,
+  cuts,
+  opts,
+  sign,
+  time,
+  tone,
+  facts,
+  current,
+}) {
   const url = new URL(location.href);
   let cohort = url.searchParams.get("study") || "all",
     against = url.searchParams.get("against") || "baseline",
     filter = "all",
     record = null,
     request = 0;
-  const active = () => url.searchParams.has("study");
-  const back = () => `./?cut=${encodeURIComponent(current())}#economics`;
-  const seconds = (n) => n.toFixed(2) + " s";
+  const active = () => new URLSearchParams(location.search).has("study");
+  const projected = () => namespace() === "outlook";
+  const returnCut = () =>
+    Object.hasOwn(cuts, url.searchParams.get("cut"))
+      ? url.searchParams.get("cut")
+      : current();
+  const back = (view = "planes") => {
+    const params = new URLSearchParams({ cut: returnCut() });
+    if (view !== "planes") params.set("view", view);
+    if (url.searchParams.has("scope"))
+      params.set("scope", url.searchParams.get("scope"));
+    return `./?${esc(params.toString())}#${namespace()}`;
+  };
+  const seconds = (n) => (n == null ? "Not measured" : n.toFixed(2) + " s");
   const ratio = (x) => [x.wins, x.ties, x.losses].join(" / ");
   const href = () =>
-    `economics/study?${new URLSearchParams({ cohort, against })}`;
+    `${namespace()}/study?${new URLSearchParams({ cohort, against })}`;
   const clockNames = {
     full: "Full rebuild",
     delta: "Incremental",
@@ -34,6 +55,20 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
       <button class="icon" aria-label="Study guide" data-action="econ:studyHelp">${ico("help", 21)}</button>`;
   }
   function page() {
+    // On a phone keep the study's return links in this Eastern replay.
+    $("#dock").innerHTML =
+      [
+        ["planes", "Fleet", "plane"],
+        ["work", "Work", "list"],
+        ["tracker", "Tracker", "trend"],
+        ["results", "Results", "bars"],
+      ]
+        .map(
+          ([view, name, icon]) =>
+            `<a href="${back(view)}">${ico(icon, 20)}${name}</a>`,
+        )
+        .join("") +
+      `<button data-action="menu" aria-label="More views">${ico("menu", 20)}More</button>`;
     queueMicrotask(() => load());
     return '<section id="study" class="ev" aria-busy="true"><div class="panel" role="status">Checking paired costs and delivery…</div></section>';
   }
@@ -47,6 +82,7 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
       if (id !== request || !box.isConnected) return;
       if (
         !result.synthetic ||
+        result.timeline !== (projected() ? "outlook" : "control") ||
         result.cohort !== cohort ||
         result.against !== against ||
         !result.methods.some((t) => t.method === result.method)
@@ -57,7 +93,7 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
       if (focus) $("#" + focus)?.focus({ preventScroll: true });
     } catch (e) {
       if (id === request && box.isConnected)
-        box.innerHTML = `<div role="alert" class="panel">Study unavailable. ${esc(e.message)} <a class="btn" href="./?study=all#economics">Reset filters</a></div>`;
+        box.innerHTML = `<div role="alert" class="panel">Study unavailable. ${esc(e.message)} <a class="btn" href="./?study=all#${namespace()}">Reset filters</a></div>`;
     } finally {
       if (id === request) box.removeAttribute("aria-busy");
     }
@@ -91,7 +127,28 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
         o.title + (o.unseen ? " · unseen" : ""),
       ]),
     );
-    return `<div class="evHeading"><div><h1>Scheduling study</h1>
+    const target = new URLSearchParams({
+      study: cohort,
+      against,
+      cut: returnCut(),
+      ...(url.searchParams.has("scope")
+        ? { scope: url.searchParams.get("scope") }
+        : {}),
+    });
+    const paths = [
+      ["outlook", "ECD forecast"],
+      ["economics", "Arrivals only"],
+    ]
+      .map(([key, name]) =>
+        key === namespace()
+          ? `<span aria-current="page">${name}</span>`
+          : `<a href="./?${esc(target.toString())}#${key}">${name}</a>`,
+      )
+      .join("");
+    return `<div class="stContext">
+      <nav aria-label="Study timeline">${paths}</nav>
+      <span>All FGI · ${record.cases.length} paired cutoffs · Synthetic</span></div>
+      <div class="evHeading"><div><h1>Scheduling study</h1>
       <p>${esc(methods[chosen.method])} · ${esc(record.label)}</p></div>
       <div class="stOptions">
       <label>Workloads<select id="studyCohort">${opts(workloads, cohort)}</select></label>
@@ -107,6 +164,14 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
         <strong>${seconds(chosen.board_max)}</strong>
         <p>${chosen.passed} of ${chosen.ordinary} within ${record.limit} s</p></div>
       </div>`;
+  }
+  function rationale(chosen) {
+    return `<details id="studyWhy" class="evPanel evPad"><summary>Why ${esc(chosen.name)}?</summary>
+      <p>${esc(chosen.approach)}</p>
+      <p>The selection uses the full study. Each candidate had to preserve hard rules and comparable coverage. To replace the incumbent it had to reduce fleet cost on development and unseen workloads, with no increases on comparable totals or subtotals. Every ordinary board had to pass within 15 minutes.</p>
+      <h3>What each method tried</h3>
+      <dl class="stProfiles">${record.methods.map((m) => `<div><dt>${esc(m.name)}</dt><dd>${esc(m.approach)}</dd></div>`).join("")}</dl>
+      <p>The result is the best verified plan found. The bounds below show how much improvement could still be possible.</p></details>`;
   }
   function results() {
     const largest = Math.max(...record.methods.map((m) => m.mean), 1);
@@ -190,7 +255,7 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
              `<tr><td>${title(m.method)}</td><td>${seconds(m.board_median)}</td><td>${seconds(m.board_max)}</td><td>${seconds(m.fallback_max)}</td><td>${seconds(m.forecast_max)}</td><td>${m.passed} / ${m.ordinary}</td></tr>`,
          ),
        )}
-       <div class="evHint">Separate maxima for ${esc(methods[chosen.method].toLowerCase())} include the initial board at ${seconds(chosen.initial_max)} and exceptional recovery at ${seconds(chosen.recovery_max)}. Local tests cannot predict production latency.</div>
+       <div class="evHint">${chosen.initial_max == null ? "This selection covers heavy changes and late corrections. Replication A also measures initial, fallback and recovery cycles." : `Separate maxima for ${esc(methods[chosen.method].toLowerCase())} include the initial board at ${seconds(chosen.initial_max)} and exceptional recovery at ${seconds(chosen.recovery_max)}.`} Local tests cannot predict production latency.</div>
        </section>`;
   }
   function diagnostic(chosen) {
@@ -263,6 +328,8 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
             ? t.total_change !== null
             : t.fallback),
     );
+    if (!visible.length)
+      return '<p class="evHint" role="status">No matching cutoffs in this selection. Choose All workloads or Replication A for the fallback run.</p>';
     return visible
       .map((t) => {
         const partial = t.total_change === null;
@@ -291,6 +358,14 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
           <div>${facts([
             ["Missing finishes", t.unknown_finish.join(", ") || "None"],
             ["Unconfirmed prices", t.unknown_price.join(", ") || "None"],
+            ...(projected()
+              ? [
+                  ["Booked / open SOIs", fmt(t.placed) + " / " + fmt(t.open)],
+                  ["Conditional SOIs", fmt(t.conditional)],
+                  ["Capped / past ECD", fmt(t.capped) + " / " + fmt(t.overdue)],
+                  ["Frozen SOIs", fmt(t.frozen)],
+                ]
+              : []),
             ["Protected assignments", fmt(t.protected)],
             [
               "Board / forecast",
@@ -300,7 +375,7 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
           ])}</div></div>
           ${contributors(t)}
           ${proof(t)}
-          ${t.suite === "heldout" ? `<a class="plain" href="./?cut=${encodeURIComponent(t.scene)}#economics">Inspect this shift ${ico("arrow", 14)}</a>` : ""}
+          ${t.suite === "heldout" ? `<a class="plain" href="./?cut=${encodeURIComponent(t.scene)}#${namespace()}">Inspect this shift ${ico("arrow", 14)}</a>` : ""}
         </details>`;
       })
       .join("");
@@ -309,6 +384,7 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
     const chosen = record.methods.find((t) => t.method === record.method);
     $("#study").innerHTML =
       heading(chosen) +
+      rationale(chosen) +
       results() +
       bounds() +
       timings(chosen) +
@@ -369,6 +445,7 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
     openPanel(
       "Study guide",
       `<div class="evDetail">
+       <h3>One timeline at a time</h3><p>The ECD forecast reserves future capacity on supplier estimates. Only the physical release can authorize work. The arrivals-only control waits for cleared restrictions. The two studies can price different aircraft. A comparison always stays inside one study.</p>
        <h3>Read the comparison</h3><p>The selected method must improve fully priced development and unseen cases without a matched loss or timeout. Hard constraints, covered aircraft and protected jobs must be preserved. A local 900-second delivery limit applies to every ordinary shift.</p>
        <h3>Change the reference</h3><p>Choose a workload and compare any method with the reference. A negative change costs fewer synthetic units. Wins, ties and losses refer to individual cutoffs. A worst increase of zero means there was no regression.</p>
        <h3>Keep partial cases separate</h3><p>Use Partial only under Paired cutoffs for missing finishes or prices. Each subtotal covers exactly the same aircraft on each side.</p>

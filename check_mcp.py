@@ -100,6 +100,21 @@ async def check():
         )
         assert study["bounds"]["full"] == 10 and study["bounds"]["partial"] == 4
         assert all(r["quality"]["captured_bp"] is None for r in partial)
+        ecd = await tool(
+            "fleet_study", timeline="outlook", cohort="unseen", against="search"
+        )
+        assert ecd["timeline"] == "outlook" and study["timeline"] == "control"
+        assert ecd["revision"] != study["revision"]
+        assert len(ecd["cases"]) == 4 and ecd["bounds"]["full"] == 2
+        assert all(
+            r["placed"] == r["open"] and not r["unknown_finish"] for r in ecd["cases"]
+        )
+        assert all(
+            r["unknown_price"] == ["A26"] and r["total_change"] is None
+            for r in ecd["cases"]
+            if r["scene"] == "late"
+        )
+        assert all(r["initial_max"] is None for r in ecd["methods"])
         econ = await tool("fleet_economics", scene="busy")
         assert econ["penalty"] is None and econ["priced"] == 28
         pins = await tool("fleet_work", scene="busy", focus="protected")

@@ -140,6 +140,16 @@ def exercise(browser, engine, width, url, full, unpacked, index="/index.html"):
         page.locator('[data-filter="layer"]').select_option("POST")
         expect(page.locator(".record:visible")).to_have_count(3)
         page.locator("#clear").click()
+        page.locator("#find").fill("/outlook/study")
+        expect(page.locator("#get-outlook-study")).to_be_visible()
+        page.locator("#get-outlook-study summary").click()
+        expect(page.locator("#get-outlook-study .inside")).to_contain_text(
+            "availability_revision"
+        )
+        expect(page.locator("#get-outlook-study .inside")).to_contain_text(
+            "cohort=unseen"
+        )
+        fit()
         page.locator("#find").fill("/outlook/runtime")
         expect(page.locator("#get-outlook-runtime")).to_be_visible()
         page.locator("#get-outlook-runtime summary").click()

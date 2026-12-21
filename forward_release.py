@@ -293,6 +293,12 @@ def replay():
 
 
 def get(name, params):
+    if name == "outlook/study":
+        from fleet_study_view import results
+
+        if params.keys() - {"cohort", "against"}:
+            raise ValueError("Unsupported study option")
+        return results(timeline="outlook", **params)
     model = replay()
     if name == "outlook/parts":
         require(

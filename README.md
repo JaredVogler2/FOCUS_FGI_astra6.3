@@ -34,6 +34,8 @@ python fleet_plan.py --scene busy --out results/selected-ecd
 
 The first command reads the published synthetic experiment. For a new solve follow the [local solver setup](FLEET_SEARCH.md#reproduce-the-experiment). See `shift/lead.html`, `shift/dispatch.json`, `shift/forecast.json` and `shift/availability.json`. For a normalized case with as-of history, use `fleet_plan.plan`. All economics and hold-release estimates are synthetic. No live ETRAC access is configured.
 
+Open the [scheduling study](https://focus-fgi.vercel.app/?study=all#outlook) under Insights or select **Evidence → Compare across shifts**. Inspect fully priced wins, unpriced aircraft, assignment stability, crew opportunity counts and the checked limit on further improvement. Switch between the ECD forecast and arrivals-only control to review each experiment separately. Filtering the study leaves the accepted schedule unchanged.
+
 ## Arrivals-only fleet control
 
 The separate control admits only work whose material and hold constraints have already cleared. Some aircraft therefore lack a finish. The following results describe this stricter information set. Avoid comparing its partial subtotals with the complete forward plans.

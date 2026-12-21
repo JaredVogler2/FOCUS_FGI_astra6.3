@@ -117,27 +117,31 @@ def check(app):
             measured["results"]["score"] = 100
             if validator("get", name).is_valid(measured):
                 raise ValueError("Scored an incomplete reporting period")
-    name = "economics/study"
-    d = inspect(
-        "get", name, app.read("/api/v1/" + name, dict(cohort="unseen", against="delay"))
-    )
-    unknown = next(x for x in d["cases"] if x["selected"] is None)
-    unknown["total_change"] = 0
-    if validator("get", name).is_valid(d):
-        raise ValueError("An unknown total acquired a study change")
-    unknown["total_change"] = None
-    unknown["quality"]["captured_bp"] = 10000
-    if validator("get", name).is_valid(d):
-        raise ValueError("A partial forecast acquired a fleet improvement percentage")
-    unknown["quality"]["captured_bp"] = None
-    known = next(x for x in d["cases"] if x["selected"] is not None)
-    known["quality"]["full"] = False
-    if validator("get", name).is_valid(d):
-        raise ValueError("A complete forecast lost its bound coverage")
-    known["quality"]["full"] = True
-    known["partial_change"] = known["total_change"]
-    if validator("get", name).is_valid(d):
-        raise ValueError("A complete case acquired a partial gain")
+    for name in ("economics/study", "outlook/study"):
+        d = inspect(
+            "get",
+            name,
+            app.read("/api/v1/" + name, dict(cohort="unseen", against="delay")),
+        )
+        unknown = next(x for x in d["cases"] if x["selected"] is None)
+        unknown["total_change"] = 0
+        if validator("get", name).is_valid(d):
+            raise ValueError("An unknown total acquired a study change")
+        unknown["total_change"] = None
+        unknown["quality"]["captured_bp"] = 10000
+        if validator("get", name).is_valid(d):
+            raise ValueError(
+                "A partial forecast acquired a fleet improvement percentage"
+            )
+        unknown["quality"]["captured_bp"] = None
+        known = next(x for x in d["cases"] if x["selected"] is not None)
+        known["quality"]["full"] = False
+        if validator("get", name).is_valid(d):
+            raise ValueError("A complete forecast lost its bound coverage")
+        known["quality"]["full"] = True
+        known["partial_change"] = known["total_change"]
+        if validator("get", name).is_valid(d):
+            raise ValueError("A complete case acquired a partial gain")
     for elapsed in (0, 479, 480):
         name = "economics/tracker"
         data = inspect(

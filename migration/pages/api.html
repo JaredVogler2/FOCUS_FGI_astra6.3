@@ -47,6 +47,15 @@ curl -fsS "$ROOT/tracker?$Q&amp;elapsed=120"
 curl -fsS "$ROOT/parts?$Q"</code></pre></div>
 <p>Count confirmed work against the frozen shift. The first response’s <code>total</code> is the number of committed SOIs after filtering. Its <code>scope.next_shift</code> is the complete selection before additional search. With no other filters, both should match <code>planned</code> in the tracker for the same plan ID. Inspection appointments have their own count. Use the complete <code>scope.parts</code> map for linked job counts. Some paths cross other teams.</p>
 <p>Open, blocked and future tasks use the team responsible at cutoff. The approved private hierarchy needs effective and recorded dates, one unambiguous ownership rule and preserved historical memberships. An organizational filter alone does not restrict access. The board, timing, release dates, raw part history and economic penalty remain whole-plan evidence.</p></details>
+<details class="query"><summary>Compare the scheduler across shifts</summary>
+<p>Choose one timeline. The ECD study uses forecasts conditional on estimated arrivals. The control admits only work with cleared restrictions. Each response keeps the selected method fixed. Changing <code>against</code> changes the comparison. The state of the schedule stays intact.</p>
+<div class="example"><div><span>Read paired cutoffs with the same reference</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>ROOT=http://127.0.0.1:3000/api/v1
+curl -fsS "$ROOT/outlook/study?cohort=unseen&amp;against=baseline"
+curl -fsS "$ROOT/economics/study?cohort=unseen&amp;against=baseline"</code></pre></div>
+<p>Compare methods <strong>within each response</strong>. A null <code>total_change</code> signals partial pricing. Read <code>unknown_price</code>, <code>unknown_finish</code> and <code>partial_change</code> together. Never convert a missing value to zero or subtract totals across different coverage. A missing fallback or recovery time means the workload did not exercise that run type. Proof bounds always refer to the frozen baseline. The refresh comparison uses the complete Replication A sequence.</p>
+<p>ECD cases return <code>availability_revision</code> for that cutoff. Compare a Replication A row with the plan and work list by its <code>plan_id</code>, <code>revision</code> and <code>availability_revision</code>. The revision at the top of the study identifies the entire set. Treat each opening as a fresh forecast of much of the same work. Adding the savings would double-count those jobs.</p>
+</details>
 <h2 id="rest">REST endpoints</h2>
 <p>Generated from the application contract. Expand a row for endpoint details. Use the OpenAPI download for required fields, nested types, bounds and alternatives. The examples with angle brackets are templates. Replace them using a matching authorized snapshot before a local test.</p>
 {{operations}}
@@ -58,6 +67,7 @@ curl -fsS "$ROOT/parts?$Q"</code></pre></div>
 <p>The reply includes <code>answer</code>, <code>context</code>, <code>source</code>, <code>revision</code>, <code>asof</code> and <code>links</code>. Keep plan and availability IDs where included. Select a fresh scope for a changed timeline. The demo uses deterministic retrieval and offers no raw SQL or mutation tool.</p>
 <h3>Model Context Protocol</h3>
 <p>Use <code>agent_stdio.py</code> locally with the approved Python MCP SDK. This is a stdio process, separate from the HTTP server. Inspect the advertised schemas and version. Use <code>timeline="outlook"</code> for forward variants of work, job, tracker, performance and timing tools. Annotations describe expected behavior. A private deployment must enforce access controls within the service.</p>
+<p>For the same matched evidence use <code>fleet_study</code> with <code>timeline="outlook"</code>, <code>cohort="unseen"</code> and <code>against="baseline"</code>. The default <code>timeline="control"</code> preserves older arrivals-only requests.</p>
 {{protocol}}
 <h3>Agent Communication Protocol subset</h3>
 <p>The demo supports <code>GET /ping</code>, <code>GET /agents</code>, <code>GET /agents/fgi-guide</code> and <code>POST /runs</code>. The synchronous guide accepts one plain-text part in the last user message. Session IDs, arbitrary tools, async runs and streaming are outside this implementation. This is distinct from the editor Agent Client Protocol.</p>

@@ -158,12 +158,14 @@ function toast(message) {
 }
 const isFleet = (current) => current === "economics" || current === "outlook";
 function chrome() {
+  const study =
+    isFleet(page) && new URLSearchParams(location.search).has("study");
   const group = (s, ids) =>
     `<div class="navgroup">${s}</div>` +
     ids
       .map(
         (k) =>
-          `<a href="#${k}" ${page === k ? 'aria-current="page" class="active"' : ""}>${ico(navs[k][1])}${navs[k][0]}</a>`,
+          `<a href="${study && isFleet(k) ? "./" : ""}#${k}" ${!study && page === k ? 'aria-current="page" class="active"' : ""}>${ico(navs[k][1])}${navs[k][0]}</a>`,
       )
       .join("");
   $("#nav").innerHTML =
@@ -192,7 +194,8 @@ function chrome() {
       "reference",
       "sources",
     ]) +
-    `<a href="./analytics" id="runTimesLink">${ico("clock")}Run times</a>` +
+    `<a href="./?study=all#outlook" id="schedulingStudy" ${study ? 'aria-current="page" class="active"' : ""}>${ico("bars")}Scheduling study</a>
+    <a href="./analytics" id="runTimesLink">${ico("clock")}Run times</a>` +
     `<a href="./guide/index.html" id="integrationGuide">${ico("help")}Integration guide</a>` +
     `<a href="./api-docs/index.html" id="apiDocs">${ico("box")}API reference</a>` +
     `<div class="navfoot">${act("Help & guide", "help", "navbtn", "help")}<div class="profile">${avatar("Morgan Reed")}<div>Morgan Reed<small>Operations lead</small></div></div></div>`;

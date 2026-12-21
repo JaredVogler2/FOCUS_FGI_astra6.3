@@ -45,6 +45,7 @@ def catalog(data):
             "outlook_dependencies": "outlook/job",
             "outlook_provisional": "outlook/tracker",
             "planning_runtime": "outlook/runtime",
+            "forecast_method_evidence": "outlook/study",
             "outlook_closed_results": "outlook/performance",
         },
         "identity": {
@@ -744,6 +745,8 @@ def fleet_contracts():
     choices = record(opportunities=count, before=count, satisfied=count, changed=count)
     study_method = record(
         method=keys["method"],
+        name=identifier,
+        approach=identifier,
         mean=number,
         full=paired,
         partial=paired,
@@ -850,6 +853,7 @@ def fleet_contracts():
     ]
     return {
         "economics/study": record(
+            timeline={"const": "control"},
             synthetic={"const": True},
             method=keys["method"],
             label=identifier,
@@ -1117,12 +1121,29 @@ def forward_contracts():
     schemas = {
         k.replace("economics", "outlook", 1): deepcopy(v)
         for k, v in fleet_contracts().items()
-        if k != "economics/study"
     }
 
     def add(obj, **new):
         obj["required"].extend(new)
         obj["properties"].update(new)
+
+    study = schemas["outlook/study"]["properties"]
+    study["timeline"] = {"const": "outlook"}
+    add(
+        study["cases"]["items"],
+        availability_revision=digest,
+        open=count,
+        placed=count,
+        conditional=count,
+        frozen=count,
+        capped=count,
+        overdue=count,
+    )
+    method = study["methods"]["items"]["properties"]
+    for k in ("fallback_max", "initial_max", "recovery_max"):
+        method[k] = maybe(number) | {
+            "description": "Seconds, or null when this cohort did not include this type of run."
+        }
 
     when = maybe({"anyOf": [day, instant]})
     counts = {"type": "object", "additionalProperties": count}
@@ -1448,6 +1469,9 @@ def describe(paths):
         ),
         "reviews": record(ticket=count, version=count, state=identifier),
         "handoffs": record(version=count, state=identifier),
+    }
+    posts["ask"]["properties"]["study_revision"] = digest | {
+        "description": "Present on method-selection answers. Match revision from the corresponding fleet study before combining evidence."
     }
     for path, item in paths.items():
         key = path.removeprefix("/api/v1/")

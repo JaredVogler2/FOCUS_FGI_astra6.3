@@ -227,6 +227,10 @@ function rememberFilters() {
   const v = management,
     q = target.searchParams;
   for (const k of [...Object.keys(v), "elapsed", "work"]) q.delete(k);
+  if (!isFleet(page)) {
+    q.delete("study");
+    q.delete("against");
+  }
   if (page !== "inspections") {
     q.delete("ci");
     q.delete("ci_view");

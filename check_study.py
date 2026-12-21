@@ -11,7 +11,12 @@ from fleet_study_view import FRESH, METHODS, results
 from workspace import serve
 
 
-def exercise(browser, engine, width, url):
+def exercise(browser, engine, width, url, *, timeline="control"):
+    projected = timeline == "outlook"
+    name = "outlook" if projected else "economics"
+    label = "ECD forecast" if projected else "Arrivals only"
+    missing = "A26" if projected else "A13"
+    prefix = "ecd-" if projected else ""
     mobile = width < 681
     page = browser.new_page(
         viewport=dict(width=width, height=844 if mobile else 1000),
@@ -36,14 +41,15 @@ def exercise(browser, engine, width, url):
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (
             page.url
         )
-        overflow = page.evaluate("""()=>[...document.querySelectorAll('#top,.evPanel,.stMethod,.stHero,.stOptions,.stHero>div,.stCut,.stBody,.stChange,.stContributions,.stContribution,.stBounds,.stCert,.stRange,.stRange>div')]
+        overflow = page.evaluate("""()=>[...document.querySelectorAll('#top,.stContext,.stContext nav,.evPanel,.stMethod,.stHero,.stOptions,.stHero>div,.stCut,.stBody,.stChange,.stContributions,.stContribution,.stBounds,.stCert,.stRange,.stRange>div')]
         .filter(n=>n.clientWidth && n.scrollWidth>n.clientWidth+1)
         .map(n=>[n.className,n.id,n.scrollWidth,n.clientWidth])""")
         assert not overflow, (width, page.url, overflow)
         assert not errors, errors
 
     def verify(cohort, against):
-        raw = results(cohort=cohort, against=against)
+        raw = results(cohort=cohort, against=against, timeline=timeline)
+        expect(loc(".stContext [aria-current]")).to_have_text(label)
         chosen = next(m for m in raw["methods"] if m["method"] == raw["method"])
         expect(loc("#study")).not_to_have_attribute("aria-busy", "true")
         expect(loc("#studyMean")).to_have_text(
@@ -70,15 +76,39 @@ def exercise(browser, engine, width, url):
         return raw
 
     try:
-        page.goto(url + "/?cut=quiet#economics")
+        page.goto(url + "/?cut=quiet#" + name)
         expect(loc("#evCut")).to_have_value("quiet")
-        click(".evStudyLink")
-        verify("all", "baseline")
+        click("#evAsk")
+        click('[data-action="query:Why this method?"]')
+        expect(loc("#conversation")).to_contain_text(
+            "Optimality is unproved", timeout=45000
+        )
+        expect(loc("#conversation a")).to_have_attribute(
+            "href", "./?cut=quiet&study=all#" + name
+        )
+        click('[aria-label="Close panel"]')
+        if projected:
+            click('.evViews [data-action="econ:evidence"]')
+            click(".stCompare")
+        else:
+            click(".evStudyLink")
+        d = verify("all", "baseline")
+        assert len(d["cases"]) == (19 if projected else 49)
+        expect(loc("#studyBack")).to_have_attribute("href", "./?cut=quiet#" + name)
+        expect(loc("#dock a").nth(2)).to_have_attribute(
+            "href", "./?cut=quiet&view=tracker#" + name
+        )
+        click("#studyWhy summary")
+        expect(loc(".stProfiles dt")).to_have_count(6)
+        for method in d["methods"]:
+            expect(loc("#studyWhy")).to_contain_text(method["approach"])
+        fit()
+        click("#studyWhy summary")
         target = os.environ.get("SCREENSHOTS")
         if target and engine == "chromium":
             directory = Path(target)
             directory.mkdir(exist_ok=True, parents=True)
-            page.screenshot(path=directory / f"study-{width}.png")
+            page.screenshot(path=directory / f"{prefix}study-{width}.png")
         loc("#studyCohort").select_option("unseen")
         verify("unseen", "baseline")
         loc("#studyAgainst").select_option("search")
@@ -87,11 +117,15 @@ def exercise(browser, engine, width, url):
         page.reload()
         verify("unseen", "search")
         loc("#studyFilter").select_option("partial")
-        expect(loc(".stCut")).to_have_count(2 * len(FRESH))
+        expect(loc(".stCut")).to_have_count((1 if projected else 2) * len(FRESH))
         click(".stCut summary")
         expect(loc(".stCut[open]")).to_contain_text("Unknown")
         expect(loc(".stCut[open]")).to_contain_text("Subtotal only")
-        expect(loc(".stCut[open]")).to_contain_text("A13")
+        expect(loc(".stCut[open]")).to_contain_text(missing)
+        if projected:
+            expect(loc(".stCut[open]")).to_contain_text("Conditional SOIs")
+            expect(loc(".stCut[open]")).to_contain_text("Booked / open SOIs")
+            expect(loc("#study")).to_contain_text("Not measured")
         item = next(t for t in raw["cases"] if t["total_change"] is None)
         bound = loc(".stCut[open] .stBounds")
         expect(bound).to_contain_text("Priced aircraft only")
@@ -107,7 +141,7 @@ def exercise(browser, engine, width, url):
             expect(figures).to_contain_text("Net subtotal change")
         else:
             expect(figures).to_contain_text("charges are unchanged")
-        expect(figures).not_to_contain_text("A13")
+        expect(figures).not_to_contain_text(missing)
         fit()
         click("#studyRoomCut")
         expect(loc("#studyFilter")).to_have_value("full")
@@ -124,12 +158,16 @@ def exercise(browser, engine, width, url):
         expect(bound).to_contain_text(f"{most['quality']['baseline_total']:,}")
         fit()
         if target and engine == "chromium":
-            bound.screenshot(path=directory / f"study-bound-{width}.png")
+            bound.screenshot(path=directory / f"{prefix}study-bound-{width}.png")
         click("#studyRefresh summary")
         expect(loc("#studyRefresh tr")).to_have_count(4)
         fit()
         loc("#studyFilter").select_option("fallback")
-        expect(loc(".stCut")).to_have_count(len(FRESH))
+        expect(loc(".stCut")).to_have_count(0 if projected else len(FRESH))
+        if projected:
+            expect(loc("#studyRows [role=status]")).to_contain_text(
+                "No matching cutoffs"
+            )
         click('[data-action="econ:studyHelp"]')
         expect(loc("#drawer")).to_contain_text("Study guide")
         page.keyboard.press("Escape")
@@ -138,6 +176,9 @@ def exercise(browser, engine, width, url):
         verify("heldout", "search")
         loc("#studyAgainst").select_option("baseline")
         raw = verify("heldout", "baseline")
+        loc("#studyFilter").select_option("fallback")
+        expect(loc(".stCut")).to_have_count(1)
+        loc("#studyFilter").select_option("all")
         click(".stCut summary")
         first = raw["cases"][0]
         assert first["contributors"]["largest"]
@@ -147,17 +188,20 @@ def exercise(browser, engine, width, url):
         fit()
         if target and engine == "chromium":
             box.scroll_into_view_if_needed()
-            box.screenshot(path=directory / f"study-pair-{width}.png")
+            box.screenshot(path=directory / f"{prefix}study-pair-{width}.png")
         loc("#studyAgainst").select_option("search")
         verify("heldout", "search")
         click(".stCut summary")
         click(".stCut[open] a")
         expect(loc("#evCut")).to_have_value("initial")
+        assert page.url.endswith("#" + name)
+        expect(loc(".evFoot")).to_contain_text(first["plan_id"][:12])
         assert not errors, errors
         print(
             "PASS",
             engine,
             width,
+            name,
             "coverage, clock, partial rows, reference, shift navigation",
             flush=True,
         )
@@ -183,9 +227,38 @@ def check():
                 for width in map(
                     int, os.getenv("WIDTHS", "1440,768,390,320").split(",")
                 ):
-                    exercise(
-                        browser, engine, width, f"http://127.0.0.1:{server.server_port}"
-                    )
+                    url = f"http://127.0.0.1:{server.server_port}"
+                    for timeline in ("control", "outlook"):
+                        exercise(browser, engine, width, url, timeline=timeline)
+                    page = browser.new_page(viewport=dict(width=width, height=860))
+                    try:
+                        page.goto(
+                            url
+                            + "/?cut=busy&study=unseen&against=search&scope=team%3Aqa#outlook"
+                        )
+                        for step, label in enumerate(
+                            ("ECD forecast", "Arrivals only", "ECD forecast")
+                        ):
+                            expect(
+                                page.locator(".stContext [aria-current]")
+                            ).to_have_text(label)
+                            expect(page.locator("#studyCohort")).to_have_value("unseen")
+                            expect(page.locator("#studyAgainst")).to_have_value(
+                                "search"
+                            )
+                            expect(page.locator(".stCut")).to_have_count(
+                                4 if label == "ECD forecast" else 14
+                            )
+                            if step < 2:
+                                page.locator(".stContext a").click()
+                        expect(page.locator("#studyBack")).to_have_attribute(
+                            "href", "./?cut=busy&scope=team%3Aqa#outlook"
+                        )
+                        page.locator("#studyBack").click()
+                        expect(page.locator("#evScope")).to_have_value("team:qa")
+                        expect(page.locator(".evScopeTitle")).to_contain_text("Quality")
+                    finally:
+                        page.close()
                 browser.close()
         finally:
             server.shutdown()

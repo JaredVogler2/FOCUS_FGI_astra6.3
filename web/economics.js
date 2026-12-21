@@ -146,6 +146,7 @@ const fleetView = (() => {
     selection,
   });
   const study = fleetStudy({
+    namespace,
     methods,
     cuts,
     opts,
@@ -158,7 +159,7 @@ const fleetView = (() => {
   const board = () =>
     `<a class="btn primary" id="evBoard" target="_blank" rel="noopener" href="./api/v1/${namespace()}/board?scene=${scene}">${ico("list")} Open lead board ${ico("arrow", 16)}</a>`;
   function top() {
-    if (!ahead() && study.active()) return study.top();
+    if (study.active()) return study.top();
     return `<button class="icon mobile" aria-label="Navigation" data-action="menu">${ico("menu")}</button>
     <div class="evTop">${ico("plane", 20)} Synthetic fleet <span>· ${ahead() ? "Eastern plan" : "Arrivals-only study"}</span></div>
     <div style="flex:1"></div>
@@ -183,7 +184,7 @@ const fleetView = (() => {
       stream = namespace();
     }
     if (!ahead() && view === "parts") view = "planes";
-    if (!ahead() && study.active()) return study.page();
+    if (study.active()) return study.page();
     queueMicrotask(load);
     return '<section class="ev" id="ev"><div class="panel" role="status">Checking fleet decision and cutoff…</div></section>';
   }
@@ -210,6 +211,11 @@ const fleetView = (() => {
         root.innerHTML = `<div class="panel" role="alert">Fleet decision unavailable. ${esc(e.message)} ${button("Retry", "reload")}</div>`;
     }
   }
+  function studyTarget() {
+    const params = new URLSearchParams({ cut: scene, study: "all" });
+    if (unitKey !== "fgi:") params.set("scope", unitKey);
+    return `./?${params}#${namespace()}`;
+  }
   function headline() {
     const d = data,
       unknown = partial(),
@@ -231,7 +237,7 @@ const fleetView = (() => {
       <div class="evCostIntro"><div class="evOver">${unknown ? "Common priced subtotal" : "Modeled fleet penalty"} ${info("Each aircraft is charged on its forecast milestone using its own synthetic curve. A missing finish or unconfirmed rule withholds the fleet total.")}</div>
         <div class="evNumber">${fmt(cost)} <span>units</span></div>
         <div class="evNote"><strong>${compare}</strong> ${unknown ? "for the same " + d.priced + " vs " + methods[reference].toLowerCase() : "vs " + methods[reference].toLowerCase()}</div>
-        <a class="evStudyLink" href="./?cut=${scene}&amp;study=all#economics">${ico("bars", 16)} Compare across shifts ${ico("arrow", 14)}</a>
+        <a class="evStudyLink" href="${esc(studyTarget())}">${ico("bars", 16)} Compare across shifts ${ico("arrow", 14)}</a>
       </div>
       <div class="evBars" aria-label="Modeled cost by method">
         ${d.comparison
@@ -312,6 +318,8 @@ const fleetView = (() => {
     if (view === "planes") url.searchParams.delete("view");
     else url.searchParams.set("view", view);
     history.replaceState(null, "", url);
+    const comparisonLink = $(".evStudyLink");
+    if (comparisonLink) comparisonLink.setAttribute("href", studyTarget());
     const control = $("#evScopePanel");
     control.innerHTML = "";
     if (["planes", "work", "parts", "people"].includes(view)) {
@@ -760,7 +768,9 @@ const fleetView = (() => {
         `<tr><td><strong>${methods[r.method]}</strong>${r.method === d.method ? " · selected" : ""}</td><td>${fmt(r.subtotal)}</td><td>${r.priced} / ${d.eligible}</td><td>${r.board_s.toFixed(2)} s</td><td>${r.forecast_s.toFixed(2)} s</td></tr>`,
     );
     return `<section class="evPanel">
-      <div class="evSection"><div><h2>Matched methods</h2><a class="plain" href="${new URL(".", location.href).pathname}analytics?cut=${scene}&amp;timeline=${namespace()}">Run times by shift ${ico("arrow", 15)}</a><p>All times start at the earlier of first pull and cutoff. Each method delivered a complete desktop and phone board.</p></div></div>
+      <div class="evSection"><div><h2>Matched methods</h2><div class="evActions">
+      <a class="plain stCompare" href="${esc(studyTarget())}">${ico("bars", 16)} Compare across shifts ${ico("arrow", 15)}</a>
+      <a class="plain" href="${new URL(".", location.href).pathname}analytics?cut=${scene}&amp;timeline=${namespace()}">Run times by shift ${ico("arrow", 15)}</a></div><p>All times start at the earlier of first pull and cutoff. Each method delivered a complete desktop and phone board.</p></div></div>
       ${table(["Method", partial() ? "Subtotal only" : "Fleet penalty", "Priced", "Board", "Forecast"], tableRows)}
       <div class="evHint">${d.ordinary ? (d.fallback ? "Ordinary cycle including full fallback." : "Ordinary cycle.") : scene === "initial" ? "Initial build measured separately." : "Exceptional recovery measured separately."}
        The slowest ordinary ${methods[d.method].toLowerCase()} board across the method study took ${d.max_ordinary_s.toFixed(2)} s against a 900 s limit. Local synthetic timing only.</div>
@@ -904,7 +914,7 @@ const fleetView = (() => {
       "Ask FOCUS",
       `<p class="muted">${cuts[scene]} · ${time(data.cutoff)} ET · Synthetic fleet · Answers cover all teams</p>
       <div id="conversation"></div>
-      <div class="suggestions">${[...(ahead() ? ["Which ECD was capped?", "Which jobs depend on the valve?", "Part updates"] : []), "Run times for this shift", "Compare fleet costs", "Missing coverage", "Crew preferences", "Delay exposure", "Which part?", "Tracker at minute 360", "Shift close", "Closed results", "How much better?"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
+      <div class="suggestions">${[...(ahead() ? ["Which ECD was capped?", "Which jobs depend on the valve?", "Part updates"] : []), "Run times for this shift", "Why this method?", "Compare fleet costs", "Missing coverage", "Crew preferences", "Delay exposure", "Which part?", "Tracker at minute 360", "Shift close", "Closed results", "How much better?"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
       <form id="ask"><div class="row"><input name="question" placeholder="How did A02 change?" required aria-label="Ask about work" maxlength="500"><button class="btn primary" aria-label="Send question">${ico("send")}</button></div><p class="error" role="alert"></p></form>`,
     );
     conversation();
@@ -914,6 +924,8 @@ const fleetView = (() => {
     const cut = response.context.split(":")[1];
     if (page !== response.source || scene !== cut)
       return `<a href="./?cut=${encodeURIComponent(cut)}#${response.source === "outlook" ? "outlook" : "economics"}" class="plain">Open measured cutoff ${ico("arrow", 15)}</a>`;
+    if (response.study_revision)
+      return `<a href="${esc(studyTarget())}" class="plain">Open scheduling study ${ico("arrow", 15)}</a>`;
     const jobs = (response.jobs || [])
       .map((k) => follow.link({ job: k }))
       .join("");
@@ -1009,7 +1021,7 @@ const fleetView = (() => {
     focusTab();
   }
   function find() {
-    if (!ahead() && study.active()) return $("#studyCohort")?.focus();
+    if (study.active()) return $("#studyCohort")?.focus();
     if (!data || scene !== data.scene || drawer.open) return;
     reset();
     view = "work";

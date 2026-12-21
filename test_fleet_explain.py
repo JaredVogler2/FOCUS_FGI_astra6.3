@@ -1,8 +1,9 @@
 """No inferred shift credit or savings in read-only agent explanations."""
 
 import unittest
+from unittest.mock import patch
 
-from fleet_explain import query
+from fleet_explain import query, explain_method
 from fleet_release import get
 
 
@@ -53,6 +54,33 @@ class ClosedAndPossible(unittest.TestCase):
             answer = query(q, "economics:recovery")["answer"]
             self.assertNotIn("of 100", answer)
             self.assertIn("Choose one closed period", answer)
+
+    def test_method_answer_requires_the_matching_release(self):
+        from fleet_study_view import results
+        from forward_release import get as read_outlook
+
+        for name, timeline, read in (
+            ("outlook", "outlook", read_outlook),
+            ("economics", "control", get),
+        ):
+            study = results(timeline=timeline)
+            shift = read(name, {"scene": "late"})
+            method = next(m for m in study["methods"] if m["method"] == shift["method"])
+            answer = query("Why this method?", name + ":late")
+            self.assertEqual(answer["study_revision"], study["revision"])
+            self.assertEqual(answer["plan_id"], shift["plan_id"])
+            self.assertIn(method["name"], answer["answer"])
+            self.assertIn(method["approach"], answer["answer"])
+            self.assertIn(f"{method['full']['cases']} fully priced", answer["answer"])
+            self.assertIn(f"{method['partial']['cases']} partial", answer["answer"])
+            self.assertIn("Optimality is unproved", answer["answer"])
+            with patch("fleet_study_view.results", return_value=study):
+                for k in ("plan_id", "revision", "method", "availability_revision"):
+                    with (
+                        self.subTest(timeline=timeline, key=k),
+                        self.assertRaises(ValueError),
+                    ):
+                        explain_method(shift | {k: "unrelated"}, "late", timeline)
 
     def test_proof_is_for_exact_selected_schedule(self):
         data = get("economics/study", {"cohort": "heldout"})

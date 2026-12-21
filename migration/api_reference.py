@@ -10,6 +10,7 @@ USES = {
     "economics": "Read the arrivals-only control with its own pricing, revision and coverage.",
     "economics/study": "Compare measured methods on matched cases. Keep differently priced aircraft sets separate.",
     "outlook": "Read the ECD-based fleet outlook. Keep the forecast and accepted board distinct.",
+    "outlook/study": "Compare six ECD scheduling methods at matched fleet cutoffs. Only fully priced forecasts enter the mean. Partial rows show same-aircraft subtotals. A null timing means the selected workloads did not include that kind of run. The refresh experiment always uses Replication A.",
     "outlook/parts": "Inspect original ECDs, used dates, actual arrivals and projected effects. Supply an impact ID for the affected network. Level and unit filter linked SOIs after tracing dependencies. Availability retains the full material history. An impact without matching SOIs has a null effect.",
     "reference": "Browse the older synthetic reference replay. Optional evidence must be attached for some samples.",
     "reference/board": "Render the reference lead board from the selected evidence bundle.",
@@ -83,6 +84,7 @@ SAMPLES = {
     "rollup": "/api/v1/rollup?period=day&date=2031-03-13&duty=3",
     "labor": "/api/v1/labor?bemsid=<employee>&soi=<job>",
     "economics/study": "/api/v1/economics/study?cohort=all&against=baseline",
+    "outlook/study": "/api/v1/outlook/study?cohort=unseen&against=baseline",
 }
 
 
