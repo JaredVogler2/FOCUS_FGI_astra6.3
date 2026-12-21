@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "approved-metadata": {
+      "command": "REPLACE_WITH_APPROVED_ABSOLUTE_EXECUTABLE",
+      "args": [],
+      "disabled": true,
+      "autoApprove": []
+    }
+  }
+}
