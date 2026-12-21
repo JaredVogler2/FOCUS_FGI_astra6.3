@@ -61,6 +61,15 @@ class HeadlineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "readiness"):
             brief(self.docs, self.verdict, wrong, self.history)
 
+    def test_forward_readme_reproduces(self):
+        from fleet_brief import outlook_brief
+
+        summary = outlook_brief()
+        readme = Path(__file__).with_name("README.md").read_text(encoding="utf-8")
+        self.assertIn(
+            "<!-- ecd-brief -->\n" + summary + "\n<!-- end-ecd-brief -->", readme
+        )
+
     def test_current_readme_reproduces(self):
         docs, verdict, evaluation = study()
         self.assertEqual(set(verdict["table"]), set(NAMES))

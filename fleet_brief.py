@@ -153,5 +153,64 @@ def brief(docs, verdict, summary, root=ROOT):
     )
 
 
+def outlook_brief():
+    """Regenerate the headline for the registered ECD study only."""
+    from fleet_study_view import projected_study, selection_reason
+    from forward_decision import markdown
+
+    docs, result, (proofs, _) = projected_study()
+    archive = next(d for d in docs if d["suite"] == "heldout")
+    check(
+        (ROOT.parent / "FORWARD_DECISION.md").read_text("utf-8")
+        == markdown(result, archive),
+        "Stale forward decision",
+    )
+    coverage = result["coverage"]
+    key = result["selected"]
+    selected = result["table"][key]
+    baseline = result["table"]["baseline"]
+    full = selected["all_cases"]["full"]
+    incomplete = selected["all_cases"]["partial"]
+    limits = summarize(list(proofs.values()))
+    ready = result["chosen_timing"]
+    timing = result["all_timing"]
+    heavy = result["views"]["heldout"]["busy"]
+    check(
+        coverage["open"] == coverage["placed"]
+        and coverage["eligible"] == coverage["finished"]
+        and limits["full"] == full["cases"]
+        and limits["partial"] == incomplete["cases"]
+        and limits["worst_bp"] is not None
+        and full["losses"] == incomplete["losses"] == 0
+        and timing["board"]["high"] <= 900
+        and heavy["selected"] is not None
+        and heavy["total_change"] == heavy["selected"] - heavy["baseline"],
+        "Unverified forward coverage, price or delivery",
+    )
+    return "\n".join(
+        [
+            f"**{NAMES[key]} · {result['label']}.** With the same ECDs and hold estimates for all six methods, the mean fleet penalty across {full['cases']} fully priced synthetic cutoffs fell from {baseline['full_mean']:,.2f} to {selected['full_mean']:,.2f} units ({result['mean_reduction_pct']:.2f}%). "
+            f"The selected plan won {full['wins']} times, tied {full['ties']} times and had no higher totals. The [verified upper bound on the gap](FORWARD_QUALITY.md) was at most {limits['worst_bp'] / 100:.2f}% on these cases. "
+            f"The other {incomplete['cases']} cutoffs have known finishes and unknown fleet costs. Their matched subtotals are reported separately.",
+            "",
+            "**Why this method?** " + selection_reason(docs, result),
+            "",
+            f"**What the lead can use.** The forecast placed all eligible open SOIs at each of {selected['cuts']} cutoffs. On the [heavy shift](https://focus-fgi.vercel.app/?cut=busy#outlook), "
+            f"{heavy['placed']:,} jobs had slots, including {heavy['conditional']:,} that depended on future availability. The frozen board had {heavy['assigned']:,} physical SOI assignments and {heavy['duties']:,} inspection appointments. "
+            f"Compared with the same-input baseline, {heavy['lower']} aircraft cost less and {heavy['higher']} cost more. The net change was {heavy['total_change']:+,} units.",
+            "",
+            f"**Will the board be ready in 15 minutes?** All {timing['cycles']} ordinary synthetic runs passed, including {timing['fallbacks']} forced rebuilds. The slowest board across all methods and refresh paths took {timing['board']['high']:.2f} s. "
+            f"For the selected method, median and slowest board times were {ready['board']['median']:.2f} s and {ready['board']['high']:.2f} s. The slowest verified forecast took {ready['forecast']['high']:.2f} s from the same start. "
+            f"[Run times](https://focus-fgi.vercel.app/analytics) shows collection, solving, verification and display. [The decision table](FORWARD_DECISION.md) separates initial construction and exceptional recovery. Real data sources, authentication and network delivery still need a site trial.",
+        ]
+    )
+
+
 if __name__ == "__main__":
-    print(brief(*study()))
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--outlook", action="store_true", help="Summarize the ECD study"
+    )
+    print(outlook_brief() if parser.parse_args().outlook else brief(*study()))

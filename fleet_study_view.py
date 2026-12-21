@@ -15,6 +15,7 @@ from fleet_decision import change, comparison
 from fleet_evaluation import verified_results
 from fleet_limits import join, summarize
 from fleet_source import FRESH, SCENES, SUITES
+from fleet_views import published_inputs
 from workload import digest, encode
 
 ROOT = Path(__file__).parent / "evidence"
@@ -59,9 +60,17 @@ def describe(s):
     }.get(s, s.replace("_", " ").title())
 
 
-@lru_cache(maxsize=1)
-def study():
-    """Recompute the gate and reconcile refresh receipts before showing results."""
+@lru_cache(maxsize=2)
+def study(*, published=False):
+    """Only the API may reuse an identical, fully audited decision."""
+    if published:
+        data = published_inputs(ROOT, forward=False)
+        if data is not None:
+            return (
+                [json.loads(data[s]) for s in SUITES],
+                json.loads(data["decision"]),
+                json.loads(data["evaluation"]),
+            )
 
     def read(label):
         return json.loads((ROOT / f"fleet-{label}.json").read_bytes())
@@ -110,7 +119,7 @@ def checked_limits(docs, verdict, proofs, published, *, forward=False):
 
 @lru_cache(maxsize=1)
 def published_limits():
-    docs, verdict, _ = study()
+    docs, verdict, _ = study(published=True)
     return checked_limits(
         docs,
         verdict,
@@ -119,17 +128,22 @@ def published_limits():
     )
 
 
-@lru_cache(maxsize=1)
-def projected_study():
+@lru_cache(maxsize=2)
+def projected_study(*, published=False):
     """A forward comparison must have the complete registered study and proofs."""
     from forward_decision import ROOT as home, read, report
 
-    docs, refresh = read(home)
-    verdict = report(docs, refresh)
-    check(
-        verdict == json.loads((home / "decision.json").read_bytes()),
-        "Changed ECD study",
-    )
+    data = published_inputs(home, forward=True) if published else None
+    if data is None:
+        docs, refresh = read(home)
+        verdict = report(docs, refresh)
+        check(
+            verdict == json.loads((home / "decision.json").read_bytes()),
+            "Changed ECD study",
+        )
+    else:
+        docs = [json.loads(data[s]) for s in SUITES]
+        verdict = json.loads(data["decision"])
     quality = checked_limits(
         docs,
         verdict,
@@ -378,7 +392,7 @@ def results(*, cohort="all", against="baseline", timeline="control"):
 def _results_with_evidence(cohort, against, timeline):
     identity = dict(timeline=timeline)
     if timeline == "outlook":
-        docs, verdict, (index, revision) = projected_study()
+        docs, verdict, (index, revision) = projected_study(published=True)
         method = verdict["selected"]
         identity.update(
             scenario="synthetic-arrival-outlook",
@@ -396,7 +410,7 @@ def _results_with_evidence(cohort, against, timeline):
         refresh = verdict["refresh"]
         refresh_choice = verdict["refresh_choice"]
     else:
-        docs, verdict, summary = study()
+        docs, verdict, summary = study(published=True)
         method = verdict["selected"]
         refresh = summary["controlled_refresh"]
         refresh_choice = summary["refresh_choice"]

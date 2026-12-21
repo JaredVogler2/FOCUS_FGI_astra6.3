@@ -25,14 +25,18 @@ def directory(identity):
     return dict(organization_model=ORG_VERSION, units=reporting_units(rows), paths=rows)
 
 
-def select(replay, scene, level, unit):
+def select(replay, scene, level, unit, *, view=None):
     if level is None and unit == "":
         return None, None
     require(isinstance(level, str) and isinstance(unit, str), "Choose one organization")
     org = directory(replay.identity(scene))
     chosen = scope(org["paths"], dict(level=level, unit=unit))
     members = frozenset(r["team"] for r in org["paths"] if chosen(r))
-    keys, report = _group(replay, scene, members)
+    keys, report = (
+        view.groups[members]
+        if view and members in view.groups
+        else _group(replay, scene, members)
+    )
     return keys, deepcopy(report) | dict(
         organization_model=ORG_VERSION, level=level, unit=unit
     )

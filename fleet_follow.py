@@ -314,33 +314,45 @@ def tracker(replay, scene, elapsed=360, team="", *, level="fgi", unit=""):
         type(elapsed) is int and 0 <= elapsed <= CAL.value and isinstance(team, str),
         "Invalid shift query",
     )
-    ctx = context(replay, scene)
+    from fleet_views import read as opening_view
+
+    # Reuse only facts fixed at the opening. Grade, observations, parts and
+    # interventions are recomputed for the requested physical minute below.
+    view = opening_view(replay, scene)
+    if view is None:
+        ctx = context(replay, scene)
+        frozen, blockers = ctx.frozen, ctx.blockers
+        choices = {
+            r["job"]: r["preference"]
+            for r in replay._items(scene)
+            if r["status"] == "Committed"
+        }
+    else:
+        frozen = opening(replay, scene)
+        blockers, choices = view.blockers, view.preferences
+        require(
+            {a.job for a in frozen.assignments} == choices.keys(),
+            "Tracker differs from frozen plan",
+        )
     identity = replay.identity(scene)
-    members, meta = tracker_scope(
-        ctx.frozen, identity, team=team, level=level, unit=unit
-    )
+    members, meta = tracker_scope(frozen, identity, team=team, level=level, unit=unit)
     i = SCENES.index(scene)
     next_scene = SCENES[i + 1] if i + 1 < len(SCENES) else None
     closing = opening(replay, next_scene).source if next_scene else None
-    at = ctx.frozen.source.at + elapsed
+    at = frozen.source.at + elapsed
     parts = replay.materials(at)
     ledger = labor_rows(
-        ctx.frozen,
+        frozen,
         at,
         closing,
         parts,
-        ctx.blockers,
+        blockers,
         team=meta["unit"] if meta["level"] == "team" else "",
         members=members,
         closure=replay.row(next_scene)["closure"]
         if next_scene and elapsed == CAL.value
         else None,
     )
-    choices = {
-        r["job"]: r["preference"]
-        for r in replay._items(scene)
-        if r["status"] == "Committed"
-    }
     for r in ledger["items"]:
         choice = choices[r["job"]]
         r.update(

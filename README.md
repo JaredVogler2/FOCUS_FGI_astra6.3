@@ -1,18 +1,22 @@
 # FOCUS FGI
 
-<!-- open-study -->
-> **Development checkpoint.** The arrivals-only study has passed all 315 physical rechecks. The ECD study and final publication checks are still running. For early interface feedback use the [9,000-job synthetic pilot](https://focus-fgi.vercel.app/) and [team reason walkthrough](SHIFT_REVIEW.md). See the [release checklist](PROGRESS.md#release-checklist).
-<!-- /open-study -->
-
 FOCUS FGI builds a verified next-shift work list and a separate fleet forecast using synthetic aircraft, jobs, crews and events. The scheduler minimizes modeled lateness beyond scheduled 744 among the feasible plans it evaluates. This public exercise contains no operational data, production configuration or live connectors. It confers no dispatch authority.
 
 Open [Run times](http://127.0.0.1:3000/analytics) to compare each shift from collection through crew checks, rendering and publication. Download the timing CSV or select the Board ready tile in Fleet plan. The 15-minute gate applies to a normal pre-shift run, including fallback. The multi-method research study is offline.
 
-### What to check on a phone
+## What to check on a phone
 
 [Follow a missed SOI through the shift](SHIFT_REVIEW.md) or open [Team reasons](https://focus-fgi.vercel.app/?cut=busy&view=blockers#outlook). Mechanics, leads and managers can log observations against the frozen assignment. A missing network link goes to Manufacturing Engineering and Industrial Engineering. A missing part or time spent searching goes to Fulfillment. These reports leave the score unchanged. A partial release stays in the log. Every finish-to-start link still requires the full predecessor SOI.
 
 Try the [training opportunities](https://focus-fgi.vercel.app/?cut=busy&view=training#outlook) and [Quality and customer inspections](https://focus-fgi.vercel.app/?cut=busy&view=inspections#outlook) for the same opening shift. The hosted exercise keeps entries in one tab. Use [the shared local test](SHIFT_REVIEW.md#run-the-shared-test) to verify that teammates can see one another’s reports.
+
+<p>
+  <a href="https://focus-fgi.vercel.app/?cut=busy#outlook"><img src="evidence/mobile-outlook.png" width="30%" alt="50,000-job opening with the original supplier date, three-week cap and 390 frozen SOIs"></a>
+  <a href="https://focus-fgi.vercel.app/?cut=busy&amp;view=tracker&amp;scope=mbu%3AAssembly&amp;at=465&amp;queue=review#outlook"><img src="evidence/mobile-intervention.png" width="30%" alt="Intervention for a protected SOI with assigned mechanic and aircraft delay exposure"></a>
+  <a href="https://focus-fgi.vercel.app/?cut=busy&amp;view=training#outlook"><img src="evidence/mobile-training.png" width="30%" alt="Seven seats with no qualified backup and possible certification opportunities"></a>
+</p>
+
+Select a screen to open the example. The first shows the frozen start, the second a lead’s review queue 15 minutes before close and the third potential training for the next three shifts. [See the mobile study](evidence/mobile-study.png) for the fleet-wide comparison.
 
 ## Integration and transfer
 
@@ -44,12 +48,23 @@ The lead board stays fixed. A conditional forecast can reserve a crew and tools 
 
 ```sh
 python forward_decision.py --markdown
+python fleet_brief.py --outlook
 python fleet_plan.py --scene busy --out results/selected-ecd
 ```
 
-The first command reads the published synthetic experiment. For a new solve follow the [local solver setup](FLEET_SEARCH.md#reproduce-the-experiment). See `shift/lead.html`, `shift/dispatch.json`, `shift/forecast.json` and `shift/availability.json`. For a normalized case with as-of history, use `fleet_plan.plan`. All economics and hold-release estimates are synthetic. No live ETRAC access is configured.
+The first two commands read the saved synthetic experiment. The third runs one shift from fresh inputs and compares its crew, board, forecast, availability and cost with the saved result. For a new solve follow the [local solver setup](FLEET_SEARCH.md#reproduce-the-experiment). See `shift/lead.html`, `shift/dispatch.json`, `shift/forecast.json` and `shift/availability.json`. For a normalized case with as-of history, use `fleet_plan.plan`. All economics and hold-release estimates are synthetic. No live ETRAC access is configured.
 
 Open the [scheduling study](https://focus-fgi.vercel.app/?study=all#outlook) under Insights or select **Evidence → Compare across shifts**. Inspect fully priced wins, unpriced aircraft, assignment stability, crew opportunity counts and the checked limit on further improvement. Switch between the ECD forecast and arrivals-only control to review each experiment separately. Filtering the study leaves the accepted schedule unchanged.
+
+<!-- ecd-brief -->
+**Closeout search · best verified plan found.** With the same ECDs and hold estimates for all six methods, the mean fleet penalty across 12 fully priced synthetic cutoffs fell from 11,246,187.42 to 7,968,243.75 units (29.15%). The selected plan won 12 times, tied 0 times and had no higher totals. The [verified upper bound on the gap](FORWARD_QUALITY.md) was at most 0.83% on these cases. The other 7 cutoffs have known finishes and unknown fleet costs. Their matched subtotals are reported separately.
+
+**Why this method?** Closeout search beat Capacity search in the development case and both unseen cases with known fleet costs. Second start averaged 1,992.50 fewer units across all 12 fully priced cutoffs. Second start tied Closeout search on all 3 fully priced development and unseen cases. A switch requires a win in each group.
+
+**What the lead can use.** The forecast placed all eligible open SOIs at each of 19 cutoffs. On the [heavy shift](https://focus-fgi.vercel.app/?cut=busy#outlook), 50,000 jobs had slots, including 1,673 that depended on future availability. The frozen board had 390 physical SOI assignments and 0 inspection appointments. Compared with the same-input baseline, 18 aircraft cost less and 11 cost more. The net change was -3,381,087 units.
+
+**Will the board be ready in 15 minutes?** All 117 ordinary synthetic runs passed, including 8 forced rebuilds. The slowest board across all methods and refresh paths took 327.12 s. For the selected method, median and slowest board times were 120.34 s and 211.14 s. The slowest verified forecast took 219.09 s from the same start. [Run times](https://focus-fgi.vercel.app/analytics) shows collection, solving, verification and display. [The decision table](FORWARD_DECISION.md) separates initial construction and exceptional recovery. Real data sources, authentication and network delivery still need a site trial.
+<!-- end-ecd-brief -->
 
 ## Arrivals-only fleet control
 

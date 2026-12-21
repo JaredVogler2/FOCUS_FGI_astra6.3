@@ -1,0 +1,3326 @@
+{
+  "all_timing": {
+    "board": {
+      "high": 327.11601,
+      "low": 29.12985,
+      "median": 90.8506
+    },
+    "cycles": 117,
+    "display": {
+      "high": 6.46335,
+      "low": 1.77535,
+      "median": 3.1884
+    },
+    "durations": [
+      {
+        "high": 18.99552,
+        "low": 2.40929,
+        "median": 5.9698,
+        "name": "Pull, validate and reconstruct inputs"
+      },
+      {
+        "high": 267.28068,
+        "low": 7.09134,
+        "median": 49.4879,
+        "name": "Schedule and independently verify candidates"
+      },
+      {
+        "high": 14.44479,
+        "low": 2.03954,
+        "median": 4.6221,
+        "name": "Assign qualified crews and verify preferences"
+      },
+      {
+        "high": 52.08939,
+        "low": 9.09443,
+        "median": 21.4716,
+        "name": "Recheck full schedules at alternative starts"
+      },
+      {
+        "high": 11.45621,
+        "low": 1.72776,
+        "median": 4.1953,
+        "name": "Prepare and verify the frozen board"
+      },
+      {
+        "high": 3.466,
+        "low": 0.81458,
+        "median": 1.7311,
+        "name": "Read all desktop cells"
+      },
+      {
+        "high": 4.27033,
+        "low": 0.87339,
+        "median": 1.5064,
+        "name": "Read all phone cells and publish"
+      },
+      {
+        "high": 11.21659,
+        "low": 1.53345,
+        "median": 3.8131,
+        "name": "Publish and recheck the separate forecast"
+      }
+    ],
+    "fallback": {
+      "high": 159.58626,
+      "low": 35.99544,
+      "median": 140.3373
+    },
+    "fallbacks": 8,
+    "first_incumbent": {
+      "high": 30.52294,
+      "low": 6.06046,
+      "median": 13.264
+    },
+    "forecast": {
+      "high": 338.3326,
+      "low": 31.70282,
+      "median": 94.859
+    },
+    "initial": {
+      "high": 149.65538,
+      "low": 28.06947,
+      "median": 93.1856
+    },
+    "pull": {
+      "high": 18.99552,
+      "low": 2.40929,
+      "median": 5.9698
+    },
+    "recovery": {
+      "high": 148.63845,
+      "low": 33.6305,
+      "median": 93.3646
+    },
+    "slowest": {
+      "plan_id": "941a9b129a4cf35e7d61add0532cfbb550ea80b5dcefa2b65b4813f91f726970",
+      "scene": "busy",
+      "source": "3c0d233b3e17bb9441c82f4558315e4aecd963c7e253687f24d41cc44828840d",
+      "stages": [
+        {
+          "elapsed": 15.72378,
+          "name": "Pull, validate and reconstruct inputs",
+          "seconds": 15.72378
+        },
+        {
+          "elapsed": 283.00446,
+          "name": "Schedule and independently verify candidates",
+          "seconds": 267.28068
+        },
+        {
+          "elapsed": 286.37659,
+          "name": "Assign qualified crews and verify preferences",
+          "seconds": 3.37213
+        },
+        {
+          "elapsed": 316.91513,
+          "name": "Recheck full schedules at alternative starts",
+          "seconds": 30.53854
+        },
+        {
+          "elapsed": 320.65266,
+          "name": "Prepare and verify the frozen board",
+          "seconds": 3.73753
+        },
+        {
+          "elapsed": 322.84568,
+          "name": "Read all desktop cells",
+          "seconds": 2.19302
+        },
+        {
+          "elapsed": 327.11601,
+          "name": "Read all phone cells and publish",
+          "seconds": 4.27033
+        },
+        {
+          "elapsed": 338.3326,
+          "name": "Publish and recheck the separate forecast",
+          "seconds": 11.21659
+        }
+      ]
+    }
+  },
+  "chosen_timing": {
+    "board": {
+      "high": 211.13595,
+      "low": 59.71193,
+      "median": 120.3373
+    },
+    "cycles": 17,
+    "display": {
+      "high": 5.67074,
+      "low": 2.26036,
+      "median": 3.1885
+    },
+    "durations": [
+      {
+        "high": 11.5412,
+        "low": 3.26656,
+        "median": 5.7448,
+        "name": "Pull, validate and reconstruct inputs"
+      },
+      {
+        "high": 134.72355,
+        "low": 37.19828,
+        "median": 82.3707,
+        "name": "Schedule and independently verify candidates"
+      },
+      {
+        "high": 13.22538,
+        "low": 2.03954,
+        "median": 5.1067,
+        "name": "Assign qualified crews and verify preferences"
+      },
+      {
+        "high": 52.08939,
+        "low": 9.09443,
+        "median": 23.4054,
+        "name": "Recheck full schedules at alternative starts"
+      },
+      {
+        "high": 7.42464,
+        "low": 1.82328,
+        "median": 4.3045,
+        "name": "Prepare and verify the frozen board"
+      },
+      {
+        "high": 3.03537,
+        "low": 1.25488,
+        "median": 1.911,
+        "name": "Read all desktop cells"
+      },
+      {
+        "high": 2.63537,
+        "low": 0.9313,
+        "median": 1.4934,
+        "name": "Read all phone cells and publish"
+      },
+      {
+        "high": 7.95509,
+        "low": 1.57478,
+        "median": 4.0066,
+        "name": "Publish and recheck the separate forecast"
+      }
+    ],
+    "fallback": {
+      "high": 148.95644,
+      "low": 148.95644,
+      "median": 148.9564
+    },
+    "fallbacks": 1,
+    "first_incumbent": {
+      "high": 19.61969,
+      "low": 6.68717,
+      "median": 12.306
+    },
+    "forecast": {
+      "high": 219.09104,
+      "low": 62.20939,
+      "median": 124.1788
+    },
+    "initial": {
+      "high": 92.76409,
+      "low": 92.76409,
+      "median": 92.7641
+    },
+    "pull": {
+      "high": 11.5412,
+      "low": 3.26656,
+      "median": 5.7448
+    },
+    "recovery": {
+      "high": 85.09009,
+      "low": 85.09009,
+      "median": 85.0901
+    },
+    "slowest": {
+      "plan_id": "941a9b129a4cf35e7d61add0532cfbb550ea80b5dcefa2b65b4813f91f726970",
+      "scene": "busy",
+      "source": "3c0d233b3e17bb9441c82f4558315e4aecd963c7e253687f24d41cc44828840d",
+      "stages": [
+        {
+          "elapsed": 5.74476,
+          "name": "Pull, validate and reconstruct inputs",
+          "seconds": 5.74476
+        },
+        {
+          "elapsed": 140.46831,
+          "name": "Schedule and independently verify candidates",
+          "seconds": 134.72355
+        },
+        {
+          "elapsed": 153.69369,
+          "name": "Assign qualified crews and verify preferences",
+          "seconds": 13.22538
+        },
+        {
+          "elapsed": 205.78308,
+          "name": "Recheck full schedules at alternative starts",
+          "seconds": 52.08939
+        },
+        {
+          "elapsed": 208.87559,
+          "name": "Prepare and verify the frozen board",
+          "seconds": 3.09251
+        },
+        {
+          "elapsed": 210.13047,
+          "name": "Read all desktop cells",
+          "seconds": 1.25488
+        },
+        {
+          "elapsed": 211.13595,
+          "name": "Read all phone cells and publish",
+          "seconds": 1.00548
+        },
+        {
+          "elapsed": 219.09104,
+          "name": "Publish and recheck the separate forecast",
+          "seconds": 7.95509
+        }
+      ]
+    }
+  },
+  "coverage": {
+    "assigned": 7420,
+    "capped": 7,
+    "conditional": 32199,
+    "conditional_activities": 0,
+    "duties": 36,
+    "eligible": 551,
+    "finished": 551,
+    "open": 922684,
+    "overdue": 7,
+    "placed": 922684,
+    "priced": 544,
+    "protected": 152,
+    "standby": 0
+  },
+  "daily": {
+    "high": 1138.0,
+    "low": 1094.6,
+    "median": 1111.1
+  },
+  "fresh": [
+    "challenge_c",
+    "challenge_d"
+  ],
+  "implementation": "b7bb118b148bd55e622925598b70ef77c0429ea7a7c76246a9fa667dc5ad827d",
+  "label": "best verified plan found",
+  "max_gap_pct": 9.95,
+  "mean_reduction_pct": 29.147,
+  "peak": {
+    "high": 1214,
+    "low": 1176,
+    "median": 1186
+  },
+  "refresh": {
+    "delta": {
+      "board": {
+        "high": 141.80279,
+        "low": 59.10787,
+        "median": 102.4353
+      },
+      "cycles": 5,
+      "display": {
+        "high": 3.74341,
+        "low": 2.99993,
+        "median": 3.5808
+      },
+      "durations": [
+        {
+          "high": 8.11403,
+          "low": 2.88793,
+          "median": 5.4325,
+          "name": "Pull, validate and reconstruct inputs"
+        },
+        {
+          "high": 87.54811,
+          "low": 36.68656,
+          "median": 76.1187,
+          "name": "Schedule and independently verify candidates"
+        },
+        {
+          "high": 6.78508,
+          "low": 2.47028,
+          "median": 2.8964,
+          "name": "Assign qualified crews and verify preferences"
+        },
+        {
+          "high": 35.94326,
+          "low": 11.43366,
+          "median": 11.7124,
+          "name": "Recheck full schedules at alternative starts"
+        },
+        {
+          "high": 10.68343,
+          "low": 2.23468,
+          "median": 2.7535,
+          "name": "Prepare and verify the frozen board"
+        },
+        {
+          "high": 2.10533,
+          "low": 1.65348,
+          "median": 1.7856,
+          "name": "Read all desktop cells"
+        },
+        {
+          "high": 2.0161,
+          "low": 1.06005,
+          "median": 1.7154,
+          "name": "Read all phone cells and publish"
+        },
+        {
+          "high": 8.31715,
+          "low": 1.83156,
+          "median": 3.3153,
+          "name": "Publish and recheck the separate forecast"
+        }
+      ],
+      "fallback": {
+        "high": 141.80279,
+        "low": 141.80279,
+        "median": 141.8028
+      },
+      "fallbacks": 1,
+      "first_incumbent": {
+        "high": 13.35046,
+        "low": 6.45096,
+        "median": 10.2341
+      },
+      "forecast": {
+        "high": 149.58273,
+        "low": 60.93943,
+        "median": 105.7506
+      },
+      "initial": {
+        "high": 104.56948,
+        "low": 104.56948,
+        "median": 104.5695
+      },
+      "pull": {
+        "high": 8.11403,
+        "low": 2.88793,
+        "median": 5.4325
+      },
+      "recovery": {
+        "high": 93.36457,
+        "low": 93.36457,
+        "median": 93.3646
+      },
+      "slowest": {
+        "plan_id": "624553cd0447f3945025de9eee21eb1ba9a824ae2331dc50e4bf090a064a3486",
+        "scene": "fallback",
+        "source": "029e11a3120187e6dd6911a26d9f47d84a2924ea93f5744279b2c0fbeae9855b",
+        "stages": [
+          {
+            "elapsed": 8.11403,
+            "name": "Pull, validate and reconstruct inputs",
+            "seconds": 8.11403
+          },
+          {
+            "elapsed": 95.66214,
+            "name": "Schedule and independently verify candidates",
+            "seconds": 87.54811
+          },
+          {
+            "elapsed": 98.55851,
+            "name": "Assign qualified crews and verify preferences",
+            "seconds": 2.89637
+          },
+          {
+            "elapsed": 129.89606,
+            "name": "Recheck full schedules at alternative starts",
+            "seconds": 31.33755
+          },
+          {
+            "elapsed": 138.05938,
+            "name": "Prepare and verify the frozen board",
+            "seconds": 8.16332
+          },
+          {
+            "elapsed": 139.78669,
+            "name": "Read all desktop cells",
+            "seconds": 1.72731
+          },
+          {
+            "elapsed": 141.80279,
+            "name": "Read all phone cells and publish",
+            "seconds": 2.0161
+          },
+          {
+            "elapsed": 149.58273,
+            "name": "Publish and recheck the separate forecast",
+            "seconds": 7.77994
+          }
+        ]
+      }
+    },
+    "full": {
+      "board": {
+        "high": 236.21517,
+        "low": 79.53496,
+        "median": 140.3373
+      },
+      "cycles": 5,
+      "display": {
+        "high": 4.29629,
+        "low": 2.26067,
+        "median": 3.2504
+      },
+      "durations": [
+        {
+          "high": 10.11483,
+          "low": 4.50376,
+          "median": 6.1115,
+          "name": "Pull, validate and reconstruct inputs"
+        },
+        {
+          "high": 182.07609,
+          "low": 54.04203,
+          "median": 90.2669,
+          "name": "Schedule and independently verify candidates"
+        },
+        {
+          "high": 14.44479,
+          "low": 2.66975,
+          "median": 6.4125,
+          "name": "Assign qualified crews and verify preferences"
+        },
+        {
+          "high": 45.06423,
+          "low": 12.00693,
+          "median": 25.9323,
+          "name": "Recheck full schedules at alternative starts"
+        },
+        {
+          "high": 6.52069,
+          "low": 2.44412,
+          "median": 5.17,
+          "name": "Prepare and verify the frozen board"
+        },
+        {
+          "high": 2.40855,
+          "low": 1.02141,
+          "median": 1.8399,
+          "name": "Read all desktop cells"
+        },
+        {
+          "high": 1.88774,
+          "low": 1.23926,
+          "median": 1.4963,
+          "name": "Read all phone cells and publish"
+        },
+        {
+          "high": 5.39148,
+          "low": 1.74495,
+          "median": 3.1552,
+          "name": "Publish and recheck the separate forecast"
+        }
+      ],
+      "fallback": {
+        "high": 140.33725,
+        "low": 140.33725,
+        "median": 140.3373
+      },
+      "fallbacks": 0,
+      "first_incumbent": {
+        "high": 24.82378,
+        "low": 8.65006,
+        "median": 14.243
+      },
+      "forecast": {
+        "high": 241.60665,
+        "low": 81.4756,
+        "median": 143.4925
+      },
+      "initial": {
+        "high": 149.65538,
+        "low": 149.65538,
+        "median": 149.6554
+      },
+      "pull": {
+        "high": 10.11483,
+        "low": 4.50376,
+        "median": 6.1115
+      },
+      "recovery": {
+        "high": 132.31956,
+        "low": 132.31956,
+        "median": 132.3196
+      },
+      "slowest": {
+        "plan_id": "393d1cab9d7e47e1f9cb515502c95f5df52fbb40bafe28df17f786189ddd1c33",
+        "scene": "removal",
+        "source": "a6e1328ab93a7acf3ca2ae7d36435846f0eb8cbd18daef4b2dafd77a41250c2f",
+        "stages": [
+          {
+            "elapsed": 10.11483,
+            "name": "Pull, validate and reconstruct inputs",
+            "seconds": 10.11483
+          },
+          {
+            "elapsed": 192.19092,
+            "name": "Schedule and independently verify candidates",
+            "seconds": 182.07609
+          },
+          {
+            "elapsed": 199.90833,
+            "name": "Assign qualified crews and verify preferences",
+            "seconds": 7.71741
+          },
+          {
+            "elapsed": 225.84059,
+            "name": "Recheck full schedules at alternative starts",
+            "seconds": 25.93226
+          },
+          {
+            "elapsed": 232.08157,
+            "name": "Prepare and verify the frozen board",
+            "seconds": 6.24098
+          },
+          {
+            "elapsed": 234.41271,
+            "name": "Read all desktop cells",
+            "seconds": 2.33114
+          },
+          {
+            "elapsed": 236.21517,
+            "name": "Read all phone cells and publish",
+            "seconds": 1.80246
+          },
+          {
+            "elapsed": 241.60665,
+            "name": "Publish and recheck the separate forecast",
+            "seconds": 5.39148
+          }
+        ]
+      }
+    },
+    "reuse": {
+      "board": {
+        "high": 159.58626,
+        "low": 72.89592,
+        "median": 129.9682
+      },
+      "cycles": 5,
+      "display": {
+        "high": 5.29217,
+        "low": 2.90588,
+        "median": 3.0719
+      },
+      "durations": [
+        {
+          "high": 13.59178,
+          "low": 2.67269,
+          "median": 3.3692,
+          "name": "Pull, validate and reconstruct inputs"
+        },
+        {
+          "high": 104.23955,
+          "low": 41.13977,
+          "median": 91.1735,
+          "name": "Schedule and independently verify candidates"
+        },
+        {
+          "high": 10.2491,
+          "low": 2.42854,
+          "median": 5.7147,
+          "name": "Assign qualified crews and verify preferences"
+        },
+        {
+          "high": 35.83509,
+          "low": 10.62099,
+          "median": 23.3187,
+          "name": "Recheck full schedules at alternative starts"
+        },
+        {
+          "high": 7.46535,
+          "low": 2.3936,
+          "median": 4.1431,
+          "name": "Prepare and verify the frozen board"
+        },
+        {
+          "high": 2.32892,
+          "low": 1.31405,
+          "median": 1.6276,
+          "name": "Read all desktop cells"
+        },
+        {
+          "high": 2.96325,
+          "low": 1.44132,
+          "median": 1.6748,
+          "name": "Read all phone cells and publish"
+        },
+        {
+          "high": 8.69265,
+          "low": 3.44401,
+          "median": 4.1983,
+          "name": "Publish and recheck the separate forecast"
+        }
+      ],
+      "fallback": {
+        "high": 159.58626,
+        "low": 159.58626,
+        "median": 159.5863
+      },
+      "fallbacks": 1,
+      "first_incumbent": {
+        "high": 24.13288,
+        "low": 6.49298,
+        "median": 12.6417
+      },
+      "forecast": {
+        "high": 164.87053,
+        "low": 77.09422,
+        "median": 138.6609
+      },
+      "initial": {
+        "high": 100.65693,
+        "low": 100.65693,
+        "median": 100.6569
+      },
+      "pull": {
+        "high": 13.59178,
+        "low": 2.67269,
+        "median": 3.3692
+      },
+      "recovery": {
+        "high": 96.25059,
+        "low": 96.25059,
+        "median": 96.2506
+      },
+      "slowest": {
+        "plan_id": "624553cd0447f3945025de9eee21eb1ba9a824ae2331dc50e4bf090a064a3486",
+        "scene": "fallback",
+        "source": "029e11a3120187e6dd6911a26d9f47d84a2924ea93f5744279b2c0fbeae9855b",
+        "stages": [
+          {
+            "elapsed": 13.59178,
+            "name": "Pull, validate and reconstruct inputs",
+            "seconds": 13.59178
+          },
+          {
+            "elapsed": 117.83133,
+            "name": "Schedule and independently verify candidates",
+            "seconds": 104.23955
+          },
+          {
+            "elapsed": 122.13587,
+            "name": "Assign qualified crews and verify preferences",
+            "seconds": 4.30454
+          },
+          {
+            "elapsed": 149.04899,
+            "name": "Recheck full schedules at alternative starts",
+            "seconds": 26.91312
+          },
+          {
+            "elapsed": 156.51434,
+            "name": "Prepare and verify the frozen board",
+            "seconds": 7.46535
+          },
+          {
+            "elapsed": 158.14192,
+            "name": "Read all desktop cells",
+            "seconds": 1.62758
+          },
+          {
+            "elapsed": 159.58626,
+            "name": "Read all phone cells and publish",
+            "seconds": 1.44434
+          },
+          {
+            "elapsed": 164.87053,
+            "name": "Publish and recheck the separate forecast",
+            "seconds": 5.28427
+          }
+        ]
+      }
+    }
+  },
+  "refresh_choice": "delta",
+  "refresh_id": "39b553919c7372c092f649709e14b5d8c1860725e954656f5ca0dfa2203a4778",
+  "reports": {
+    "challenge_a": "74744499d932005ef4ec2ed4f9ee44a30fb56e769c181207ade2beb379661c5f",
+    "challenge_b": "9e54a0b6d0df601bb46b4dc6d4cf9b2095457d88f43cd7e7829f17e730188664",
+    "challenge_c": "290eaf3bfc260d0111832fd66ab5279dec098c88781ae3db0c19ba7f56046a7a",
+    "challenge_d": "183dfc95b4ef861f2bfc6e073b4bd0e429d6735bcdc0805363f6afd28ac16d4a",
+    "development": "fc4ce8544b48f13c4b81360d8f5ffa8e6e1f455a298d3da31ddce2ef1843133c",
+    "heldout": "2a2e0e746b4708d0de749a4d63b53f8ea9d685b1a8c265196f75bdad11035fd9",
+    "stress": "4e049395fe33cb5825129a9336d4b7014c591761ba20c9e7dff027247516eefd"
+  },
+  "runtime": {
+    "arch": "x86_64",
+    "chromium": "156.0.8078.79",
+    "cpu_quota": "4",
+    "memory_gib": "16",
+    "numpy": "2.3.5",
+    "os": "Linux",
+    "playwright": "1.62.0",
+    "python": "3.12.14",
+    "scipy": "1.17.0"
+  },
+  "selected": "closeout",
+  "skipped": {
+    "missing approved assessment": 344,
+    "no distinct assessed alternative": 18,
+    "outside configured roles": 255,
+    "protected": 152,
+    "required lead or mentor": 42
+  },
+  "source_revision": "3e32406b4e1898da8e78a06752fca612b6cc459e",
+  "synthetic": true,
+  "table": {
+    "baseline": {
+      "all_cases": {
+        "full": {
+          "cases": 12,
+          "losses": 0,
+          "mean_delta": 0.0,
+          "ties": 12,
+          "wins": 0,
+          "worst_delta": 0,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 7,
+          "losses": 0,
+          "mean_delta": 0.0,
+          "ties": 7,
+          "wins": 0,
+          "worst_delta": 0,
+          "worst_regression": 0
+        }
+      },
+      "churn": {
+        "added": 4519,
+        "changed": 86,
+        "kept": 99,
+        "removed": 4468
+      },
+      "comparisons": {
+        "challenge_a": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 1,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 1,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          }
+        },
+        "challenge_b": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 1,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 1,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          }
+        },
+        "challenge_c": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 1,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 1,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          }
+        },
+        "challenge_d": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 1,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 1,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          }
+        },
+        "development": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 1,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 1,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          }
+        },
+        "heldout": {
+          "full": {
+            "cases": 6,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 6,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 1,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          }
+        },
+        "stress": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 1,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 1,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          }
+        }
+      },
+      "crew": {
+        "critical": {
+          "before": 1283,
+          "changed": 5168,
+          "opportunities": 6544,
+          "satisfied": 5973
+        },
+        "development": {
+          "before": 80,
+          "changed": 173,
+          "opportunities": 275,
+          "satisfied": 192
+        }
+      },
+      "cuts": 19,
+      "eligible_aircraft": 551,
+      "fallback_s": 35.99544,
+      "full_mean": 11246187.42,
+      "held_out": {
+        "full": {
+          "cases": 2,
+          "losses": 0,
+          "mean_delta": 0.0,
+          "ties": 2,
+          "wins": 0,
+          "worst_delta": 0,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 2,
+          "losses": 0,
+          "mean_delta": 0.0,
+          "ties": 2,
+          "wins": 0,
+          "worst_delta": 0,
+          "worst_regression": 0
+        }
+      },
+      "initial_s": 47.64298,
+      "max_board_s": 102.97386,
+      "max_forecast_s": 112.15009,
+      "median_board_s": 59.4974,
+      "paired_churn": {
+        "kept": 7427
+      },
+      "priced_aircraft": 544,
+      "recovery_s": 61.96184,
+      "selected": {
+        "baseline": 19
+      },
+      "timed_out": 0,
+      "verified": 19
+    },
+    "capacity": {
+      "all_cases": {
+        "full": {
+          "cases": 12,
+          "losses": 0,
+          "mean_delta": -3267686.08,
+          "ties": 0,
+          "wins": 12,
+          "worst_delta": -2704338,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 7,
+          "losses": 0,
+          "mean_delta": -2796545.14,
+          "ties": 0,
+          "wins": 7,
+          "worst_delta": -2300388,
+          "worst_regression": 0
+        }
+      },
+      "challenge": {
+        "all_cases": {
+          "full": {
+            "cases": 12,
+            "losses": 0,
+            "mean_delta": -330932.33,
+            "ties": 0,
+            "wins": 12,
+            "worst_delta": -12249,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 7,
+            "losses": 0,
+            "mean_delta": -144379.43,
+            "ties": 0,
+            "wins": 7,
+            "worst_delta": -4725,
+            "worst_regression": 0
+          }
+        },
+        "held_out": {
+          "full": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -138800.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -26905,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -8233.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -4725,
+            "worst_regression": 0
+          }
+        },
+        "incumbent": "search",
+        "upgrade": true
+      },
+      "churn": {
+        "added": 4520,
+        "changed": 88,
+        "kept": 97,
+        "removed": 3921
+      },
+      "comparisons": {
+        "challenge_a": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2704338.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2704338,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2300388.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2300388,
+            "worst_regression": 0
+          }
+        },
+        "challenge_b": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3113805.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3113805,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2494577.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2494577,
+            "worst_regression": 0
+          }
+        },
+        "challenge_c": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -4195538.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -4195538,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3509494.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3509494,
+            "worst_regression": 0
+          }
+        },
+        "challenge_d": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2987213.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2987213,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2312842.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2312842,
+            "worst_regression": 0
+          }
+        },
+        "development": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3343160.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3343160,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2725214.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2725214,
+            "worst_regression": 0
+          }
+        },
+        "heldout": {
+          "full": {
+            "cases": 6,
+            "losses": 0,
+            "mean_delta": -3250865.17,
+            "ties": 0,
+            "wins": 6,
+            "worst_delta": -3033484,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2904435.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2904435,
+            "worst_regression": 0
+          }
+        },
+        "stress": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3362988.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3362988,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3328866.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3328866,
+            "worst_regression": 0
+          }
+        }
+      },
+      "crew": {
+        "critical": {
+          "before": 1329,
+          "changed": 5126,
+          "opportunities": 6518,
+          "satisfied": 5744
+        },
+        "development": {
+          "before": 62,
+          "changed": 167,
+          "opportunities": 265,
+          "satisfied": 172
+        }
+      },
+      "cuts": 19,
+      "eligible_aircraft": 551,
+      "fallback_s": 110.44094,
+      "full_mean": 7978501.33,
+      "held_out": {
+        "full": {
+          "cases": 2,
+          "losses": 0,
+          "mean_delta": -3591375.5,
+          "ties": 0,
+          "wins": 2,
+          "worst_delta": -2987213,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 2,
+          "losses": 0,
+          "mean_delta": -2911168.0,
+          "ties": 0,
+          "wins": 2,
+          "worst_delta": -2312842,
+          "worst_regression": 0
+        }
+      },
+      "initial_s": 93.18562,
+      "max_board_s": 161.57889,
+      "max_forecast_s": 165.97939,
+      "median_board_s": 103.1007,
+      "paired_churn": {
+        "added": 6004,
+        "changed": 1126,
+        "kept": 290,
+        "removed": 6011
+      },
+      "priced_aircraft": 544,
+      "recovery_s": 125.46061,
+      "selected": {
+        "capacity-0": 5,
+        "capacity-0-roster": 4,
+        "capacity-2": 3,
+        "capacity-2-roster": 7
+      },
+      "timed_out": 0,
+      "verified": 19
+    },
+    "closeout": {
+      "all_cases": {
+        "full": {
+          "cases": 12,
+          "losses": 0,
+          "mean_delta": -3277943.67,
+          "ties": 0,
+          "wins": 12,
+          "worst_delta": -2704563,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 7,
+          "losses": 0,
+          "mean_delta": -2806433.71,
+          "ties": 0,
+          "wins": 7,
+          "worst_delta": -2302263,
+          "worst_regression": 0
+        }
+      },
+      "challenge": {
+        "all_cases": {
+          "full": {
+            "cases": 12,
+            "losses": 0,
+            "mean_delta": -10257.58,
+            "ties": 0,
+            "wins": 12,
+            "worst_delta": -225,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 7,
+            "losses": 0,
+            "mean_delta": -9888.57,
+            "ties": 0,
+            "wins": 7,
+            "worst_delta": -1875,
+            "worst_regression": 0
+          }
+        },
+        "held_out": {
+          "full": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -7672.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -3150,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -5790.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -4440,
+            "worst_regression": 0
+          }
+        },
+        "incumbent": "capacity",
+        "upgrade": true
+      },
+      "churn": {
+        "added": 4520,
+        "changed": 88,
+        "kept": 97,
+        "removed": 3921
+      },
+      "comparisons": {
+        "challenge_a": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2704563.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2704563,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2302263.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2302263,
+            "worst_regression": 0
+          }
+        },
+        "challenge_b": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3115081.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3115081,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2497547.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2497547,
+            "worst_regression": 0
+          }
+        },
+        "challenge_c": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -4198688.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -4198688,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3516634.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3516634,
+            "worst_regression": 0
+          }
+        },
+        "challenge_d": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2999408.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2999408,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2317282.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2317282,
+            "worst_regression": 0
+          }
+        },
+        "development": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3372560.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3372560,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2757054.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2757054,
+            "worst_regression": 0
+          }
+        },
+        "heldout": {
+          "full": {
+            "cases": 6,
+            "losses": 0,
+            "mean_delta": -3263232.67,
+            "ties": 0,
+            "wins": 6,
+            "worst_delta": -3041404,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2923470.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2923470,
+            "worst_regression": 0
+          }
+        },
+        "stress": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3365628.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3365628,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3330786.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3330786,
+            "worst_regression": 0
+          }
+        }
+      },
+      "crew": {
+        "critical": {
+          "before": 1329,
+          "changed": 5126,
+          "opportunities": 6517,
+          "satisfied": 5745
+        },
+        "development": {
+          "before": 62,
+          "changed": 167,
+          "opportunities": 265,
+          "satisfied": 172
+        }
+      },
+      "cuts": 19,
+      "eligible_aircraft": 551,
+      "fallback_s": 148.95644,
+      "full_mean": 7968243.75,
+      "held_out": {
+        "full": {
+          "cases": 2,
+          "losses": 0,
+          "mean_delta": -3599048.0,
+          "ties": 0,
+          "wins": 2,
+          "worst_delta": -2999408,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 2,
+          "losses": 0,
+          "mean_delta": -2916958.0,
+          "ties": 0,
+          "wins": 2,
+          "worst_delta": -2317282,
+          "worst_regression": 0
+        }
+      },
+      "initial_s": 92.76409,
+      "max_board_s": 211.13595,
+      "max_forecast_s": 219.09104,
+      "median_board_s": 120.3373,
+      "paired_churn": {
+        "added": 6004,
+        "changed": 1125,
+        "kept": 291,
+        "removed": 6011
+      },
+      "priced_aircraft": 544,
+      "recovery_s": 85.09009,
+      "selected": {
+        "closeout": 19
+      },
+      "timed_out": 0,
+      "verified": 19
+    },
+    "delay": {
+      "all_cases": {
+        "full": {
+          "cases": 12,
+          "losses": 0,
+          "mean_delta": -2456503.58,
+          "ties": 0,
+          "wins": 12,
+          "worst_delta": -1463012,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 7,
+          "losses": 0,
+          "mean_delta": -2163732.29,
+          "ties": 0,
+          "wins": 7,
+          "worst_delta": -1565806,
+          "worst_regression": 0
+        }
+      },
+      "challenge": {
+        "all_cases": {
+          "full": {
+            "cases": 12,
+            "losses": 0,
+            "mean_delta": -2456503.58,
+            "ties": 0,
+            "wins": 12,
+            "worst_delta": -1463012,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 7,
+            "losses": 0,
+            "mean_delta": -2163732.29,
+            "ties": 0,
+            "wins": 7,
+            "worst_delta": -1565806,
+            "worst_regression": 0
+          }
+        },
+        "held_out": {
+          "full": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2886926.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2115490,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2364276.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -1712189,
+            "worst_regression": 0
+          }
+        },
+        "incumbent": "baseline",
+        "upgrade": true
+      },
+      "churn": {
+        "added": 4518,
+        "changed": 81,
+        "kept": 99,
+        "removed": 3830
+      },
+      "comparisons": {
+        "challenge_a": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -1463012.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -1463012,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -1565806.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -1565806,
+            "worst_regression": 0
+          }
+        },
+        "challenge_b": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2063831.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2063831,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -1735650.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -1735650,
+            "worst_regression": 0
+          }
+        },
+        "challenge_c": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3658362.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3658362,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3016363.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3016363,
+            "worst_regression": 0
+          }
+        },
+        "challenge_d": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2115490.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2115490,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -1712189.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -1712189,
+            "worst_regression": 0
+          }
+        },
+        "development": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2962805.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2962805,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2055798.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2055798,
+            "worst_regression": 0
+          }
+        },
+        "heldout": {
+          "full": {
+            "cases": 6,
+            "losses": 0,
+            "mean_delta": -2448519.33,
+            "ties": 0,
+            "wins": 6,
+            "worst_delta": -2289145,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2183824.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2183824,
+            "worst_regression": 0
+          }
+        },
+        "stress": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2523427.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2523427,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2876496.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2876496,
+            "worst_regression": 0
+          }
+        }
+      },
+      "crew": {
+        "critical": {
+          "before": 1316,
+          "changed": 5030,
+          "opportunities": 6534,
+          "satisfied": 5575
+        },
+        "development": {
+          "before": 71,
+          "changed": 156,
+          "opportunities": 262,
+          "satisfied": 167
+        }
+      },
+      "cuts": 19,
+      "eligible_aircraft": 551,
+      "fallback_s": 40.50651,
+      "full_mean": 8789683.83,
+      "held_out": {
+        "full": {
+          "cases": 2,
+          "losses": 0,
+          "mean_delta": -2886926.0,
+          "ties": 0,
+          "wins": 2,
+          "worst_delta": -2115490,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 2,
+          "losses": 0,
+          "mean_delta": -2364276.0,
+          "ties": 0,
+          "wins": 2,
+          "worst_delta": -1712189,
+          "worst_regression": 0
+        }
+      },
+      "initial_s": 28.06947,
+      "max_board_s": 122.90099,
+      "max_forecast_s": 129.61679,
+      "median_board_s": 55.2141,
+      "paired_churn": {
+        "added": 6328,
+        "changed": 817,
+        "kept": 267,
+        "removed": 6343
+      },
+      "priced_aircraft": 544,
+      "recovery_s": 33.6305,
+      "selected": {
+        "delay": 19
+      },
+      "timed_out": 0,
+      "verified": 19
+    },
+    "restart": {
+      "all_cases": {
+        "full": {
+          "cases": 12,
+          "losses": 0,
+          "mean_delta": -3279936.17,
+          "ties": 0,
+          "wins": 12,
+          "worst_delta": -2704563,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 7,
+          "losses": 0,
+          "mean_delta": -2806978.0,
+          "ties": 0,
+          "wins": 7,
+          "worst_delta": -2302263,
+          "worst_regression": 0
+        }
+      },
+      "challenge": {
+        "all_cases": {
+          "full": {
+            "cases": 12,
+            "losses": 0,
+            "mean_delta": -1992.5,
+            "ties": 6,
+            "wins": 6,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 7,
+            "losses": 0,
+            "mean_delta": -544.29,
+            "ties": 5,
+            "wins": 2,
+            "worst_delta": 0,
+            "worst_regression": 0
+          }
+        },
+        "held_out": {
+          "full": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 2,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -1650.0,
+            "ties": 1,
+            "wins": 1,
+            "worst_delta": 0,
+            "worst_regression": 0
+          }
+        },
+        "incumbent": "closeout",
+        "upgrade": false
+      },
+      "churn": {
+        "added": 4500,
+        "changed": 109,
+        "kept": 97,
+        "removed": 4172
+      },
+      "comparisons": {
+        "challenge_a": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2704563.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2704563,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2302263.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2302263,
+            "worst_regression": 0
+          }
+        },
+        "challenge_b": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3115081.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3115081,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2498057.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2498057,
+            "worst_regression": 0
+          }
+        },
+        "challenge_c": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -4198688.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -4198688,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3516634.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3516634,
+            "worst_regression": 0
+          }
+        },
+        "challenge_d": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2999408.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2999408,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2320582.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2320582,
+            "worst_regression": 0
+          }
+        },
+        "development": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3372560.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3372560,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2757054.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2757054,
+            "worst_regression": 0
+          }
+        },
+        "heldout": {
+          "full": {
+            "cases": 6,
+            "losses": 0,
+            "mean_delta": -3267040.17,
+            "ties": 0,
+            "wins": 6,
+            "worst_delta": -3042289,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2923470.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2923470,
+            "worst_regression": 0
+          }
+        },
+        "stress": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3366693.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3366693,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3330786.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3330786,
+            "worst_regression": 0
+          }
+        }
+      },
+      "crew": {
+        "critical": {
+          "before": 1302,
+          "changed": 5156,
+          "opportunities": 6505,
+          "satisfied": 5729
+        },
+        "development": {
+          "before": 62,
+          "changed": 166,
+          "opportunities": 264,
+          "satisfied": 171
+        }
+      },
+      "cuts": 19,
+      "eligible_aircraft": 551,
+      "fallback_s": 153.30129,
+      "full_mean": 7966251.25,
+      "held_out": {
+        "full": {
+          "cases": 2,
+          "losses": 0,
+          "mean_delta": -3599048.0,
+          "ties": 0,
+          "wins": 2,
+          "worst_delta": -2999408,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 2,
+          "losses": 0,
+          "mean_delta": -2918608.0,
+          "ties": 0,
+          "wins": 2,
+          "worst_delta": -2320582,
+          "worst_regression": 0
+        }
+      },
+      "initial_s": 123.89233,
+      "max_board_s": 327.11601,
+      "max_forecast_s": 338.3326,
+      "median_board_s": 131.3935,
+      "paired_churn": {
+        "added": 6002,
+        "changed": 1136,
+        "kept": 283,
+        "removed": 6008
+      },
+      "priced_aircraft": 544,
+      "recovery_s": 148.63845,
+      "selected": {
+        "closeout": 11,
+        "restart": 8
+      },
+      "timed_out": 0,
+      "verified": 19
+    },
+    "search": {
+      "all_cases": {
+        "full": {
+          "cases": 12,
+          "losses": 0,
+          "mean_delta": -2936753.75,
+          "ties": 0,
+          "wins": 12,
+          "worst_delta": -2298209,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 7,
+          "losses": 0,
+          "mean_delta": -2652165.71,
+          "ties": 0,
+          "wins": 7,
+          "worst_delta": -2024224,
+          "worst_regression": 0
+        }
+      },
+      "challenge": {
+        "all_cases": {
+          "full": {
+            "cases": 12,
+            "losses": 0,
+            "mean_delta": -480250.17,
+            "ties": 0,
+            "wins": 12,
+            "worst_delta": -284319,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 7,
+            "losses": 0,
+            "mean_delta": -488433.43,
+            "ties": 0,
+            "wins": 7,
+            "worst_delta": -393550,
+            "worst_regression": 0
+          }
+        },
+        "held_out": {
+          "full": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -565649.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -510271,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -538658.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -488406,
+            "worst_regression": 0
+          }
+        },
+        "incumbent": "delay",
+        "upgrade": true
+      },
+      "churn": {
+        "added": 4547,
+        "changed": 60,
+        "kept": 96,
+        "removed": 3965
+      },
+      "comparisons": {
+        "challenge_a": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2298209.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2298209,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2024224.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2024224,
+            "worst_regression": 0
+          }
+        },
+        "challenge_b": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2781523.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2781523,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2152406.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2152406,
+            "worst_regression": 0
+          }
+        },
+        "challenge_c": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -4168633.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -4168633,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3504769.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3504769,
+            "worst_regression": 0
+          }
+        },
+        "challenge_d": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2736517.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2736517,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2301100.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2301100,
+            "worst_regression": 0
+          }
+        },
+        "development": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3247124.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3247124,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2694400.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2694400,
+            "worst_regression": 0
+          }
+        },
+        "heldout": {
+          "full": {
+            "cases": 6,
+            "losses": 0,
+            "mean_delta": -2776383.33,
+            "ties": 0,
+            "wins": 6,
+            "worst_delta": -2612370,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -2577374.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -2577374,
+            "worst_regression": 0
+          }
+        },
+        "stress": {
+          "full": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3350739.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3350739,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 1,
+            "losses": 0,
+            "mean_delta": -3310887.0,
+            "ties": 0,
+            "wins": 1,
+            "worst_delta": -3310887,
+            "worst_regression": 0
+          }
+        }
+      },
+      "crew": {
+        "critical": {
+          "before": 1306,
+          "changed": 5118,
+          "opportunities": 6492,
+          "satisfied": 5706
+        },
+        "development": {
+          "before": 71,
+          "changed": 167,
+          "opportunities": 268,
+          "satisfied": 182
+        }
+      },
+      "cuts": 19,
+      "eligible_aircraft": 551,
+      "fallback_s": 75.88458,
+      "full_mean": 8309433.67,
+      "held_out": {
+        "full": {
+          "cases": 2,
+          "losses": 0,
+          "mean_delta": -3452575.0,
+          "ties": 0,
+          "wins": 2,
+          "worst_delta": -2736517,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 2,
+          "losses": 0,
+          "mean_delta": -2902934.5,
+          "ties": 0,
+          "wins": 2,
+          "worst_delta": -2301100,
+          "worst_regression": 0
+        }
+      },
+      "initial_s": 53.52255,
+      "max_board_s": 113.89902,
+      "max_forecast_s": 115.46346,
+      "median_board_s": 73.5288,
+      "paired_churn": {
+        "added": 6022,
+        "changed": 1110,
+        "kept": 287,
+        "removed": 6030
+      },
+      "priced_aircraft": 544,
+      "recovery_s": 82.52073,
+      "selected": {
+        "scarce": 10,
+        "scarce-roster": 9
+      },
+      "timed_out": 0,
+      "verified": 19
+    }
+  },
+  "timed_paths": 135,
+  "unmet": {
+    "competing assignments or activation limit": 859,
+    "preferred crew unavailable, fixed or duty limited": 6
+  },
+  "views": {
+    "challenge_a": {
+      "busy": {
+        "assigned": 388,
+        "baseline": 11470354,
+        "baseline_priced": 11470354,
+        "board_s": 121.16175,
+        "bound_gap_pct": 5.988,
+        "capped": 1,
+        "churn": null,
+        "compared_with_control": {
+          "added": 357,
+          "changed": 19,
+          "kept": 12,
+          "removed": 357
+        },
+        "conditional": 1674,
+        "conditional_activities": 0,
+        "covered_change": -2704563,
+        "decreases": -3840657,
+        "duties": 0,
+        "eligible": 30,
+        "finished": 30,
+        "forecast_s": 125.16699,
+        "higher": 14,
+        "increases": 1136094,
+        "lower": 15,
+        "no_finish": [],
+        "no_price": [],
+        "open": 50000,
+        "overdue": 0,
+        "peak": 1186,
+        "placed": 50000,
+        "previous": null,
+        "priced": 30,
+        "projected": 383,
+        "protected": 8,
+        "same": 1,
+        "selected": 8765791,
+        "selected_priced": 8765791,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": -2704563
+      },
+      "late": {
+        "assigned": 387,
+        "baseline": null,
+        "baseline_priced": 9834499,
+        "board_s": 60.2242,
+        "bound_gap_pct": 6.165,
+        "capped": 0,
+        "churn": {
+          "added": 373,
+          "changed": 6,
+          "kept": 8,
+          "removed": 369
+        },
+        "compared_with_control": {
+          "added": 356,
+          "changed": 16,
+          "kept": 15,
+          "removed": 357
+        },
+        "conditional": 2927,
+        "conditional_activities": 0,
+        "covered_change": -2302263,
+        "decreases": -3193121,
+        "duties": 0,
+        "eligible": 28,
+        "finished": 28,
+        "forecast_s": 65.09619,
+        "higher": 10,
+        "increases": 890858,
+        "lower": 16,
+        "no_finish": [],
+        "no_price": [
+          "A26"
+        ],
+        "open": 47067,
+        "overdue": 1,
+        "peak": 1176,
+        "placed": 47067,
+        "previous": {
+          "earned": 8,
+          "plan_id": "99b179a86fe3cdacef6a703a9d9237e4ecaa9a741c247ed09717edf6fd56ba60",
+          "planned": 388,
+          "score": 2.0,
+          "still_open": 380,
+          "unresolved": 0
+        },
+        "priced": 27,
+        "projected": 381,
+        "protected": 8,
+        "same": 1,
+        "selected": null,
+        "selected_priced": 7532236,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": null
+      }
+    },
+    "challenge_b": {
+      "busy": {
+        "assigned": 387,
+        "baseline": 11802402,
+        "baseline_priced": 11802402,
+        "board_s": 163.32952,
+        "bound_gap_pct": 8.998,
+        "capped": 1,
+        "churn": null,
+        "compared_with_control": {
+          "added": 355,
+          "changed": 22,
+          "kept": 10,
+          "removed": 356
+        },
+        "conditional": 1671,
+        "conditional_activities": 0,
+        "covered_change": -3115081,
+        "decreases": -4402387,
+        "duties": 0,
+        "eligible": 30,
+        "finished": 30,
+        "forecast_s": 168.93691,
+        "higher": 13,
+        "increases": 1287306,
+        "lower": 16,
+        "no_finish": [],
+        "no_price": [],
+        "open": 50000,
+        "overdue": 0,
+        "peak": 1187,
+        "placed": 50000,
+        "previous": null,
+        "priced": 30,
+        "projected": 386,
+        "protected": 8,
+        "same": 1,
+        "selected": 8687321,
+        "selected_priced": 8687321,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": -3115081
+      },
+      "late": {
+        "assigned": 387,
+        "baseline": null,
+        "baseline_priced": 9872450,
+        "board_s": 130.31742,
+        "bound_gap_pct": 8.559,
+        "capped": 0,
+        "churn": {
+          "added": 374,
+          "changed": 5,
+          "kept": 8,
+          "removed": 373
+        },
+        "compared_with_control": {
+          "added": 355,
+          "changed": 20,
+          "kept": 12,
+          "removed": 356
+        },
+        "conditional": 2924,
+        "conditional_activities": 0,
+        "covered_change": -2497547,
+        "decreases": -3804536,
+        "duties": 0,
+        "eligible": 28,
+        "finished": 28,
+        "forecast_s": 131.8922,
+        "higher": 13,
+        "increases": 1306989,
+        "lower": 13,
+        "no_finish": [],
+        "no_price": [
+          "A26"
+        ],
+        "open": 47067,
+        "overdue": 1,
+        "peak": 1187,
+        "placed": 47067,
+        "previous": {
+          "earned": 8,
+          "plan_id": "3eafb66552253c01c1e8907db3e85e0e1a11efbd2b188f680b2f3e767ba10da6",
+          "planned": 387,
+          "score": 2.0,
+          "still_open": 379,
+          "unresolved": 0
+        },
+        "priced": 27,
+        "projected": 383,
+        "protected": 8,
+        "same": 1,
+        "selected": null,
+        "selected_priced": 7374903,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": null
+      }
+    },
+    "challenge_c": {
+      "busy": {
+        "assigned": 388,
+        "baseline": 13427612,
+        "baseline_priced": 13427612,
+        "board_s": 114.24246,
+        "bound_gap_pct": 4.634,
+        "capped": 1,
+        "churn": null,
+        "compared_with_control": {
+          "added": 359,
+          "changed": 19,
+          "kept": 10,
+          "removed": 358
+        },
+        "conditional": 1674,
+        "conditional_activities": 0,
+        "covered_change": -4198688,
+        "decreases": -5925464,
+        "duties": 0,
+        "eligible": 30,
+        "finished": 30,
+        "forecast_s": 120.30685,
+        "higher": 13,
+        "increases": 1726776,
+        "lower": 16,
+        "no_finish": [],
+        "no_price": [],
+        "open": 50000,
+        "overdue": 0,
+        "peak": 1185,
+        "placed": 50000,
+        "previous": null,
+        "priced": 30,
+        "projected": 384,
+        "protected": 8,
+        "same": 1,
+        "selected": 9228924,
+        "selected_priced": 9228924,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": -4198688
+      },
+      "late": {
+        "assigned": 388,
+        "baseline": null,
+        "baseline_priced": 11407413,
+        "board_s": 164.58166,
+        "bound_gap_pct": 4.684,
+        "capped": 0,
+        "churn": {
+          "added": 367,
+          "changed": 13,
+          "kept": 8,
+          "removed": 363
+        },
+        "compared_with_control": {
+          "added": 105,
+          "changed": 253,
+          "kept": 30,
+          "removed": 104
+        },
+        "conditional": 2927,
+        "conditional_activities": 0,
+        "covered_change": -3516634,
+        "decreases": -4872811,
+        "duties": 0,
+        "eligible": 28,
+        "finished": 28,
+        "forecast_s": 168.58823,
+        "higher": 11,
+        "increases": 1356177,
+        "lower": 15,
+        "no_finish": [],
+        "no_price": [
+          "A26"
+        ],
+        "open": 47067,
+        "overdue": 1,
+        "peak": 1185,
+        "placed": 47067,
+        "previous": {
+          "earned": 8,
+          "plan_id": "eca86dd38b45febe7f19bc9b47e1de23bb78976a57dfc4bf9e1583a78054d22b",
+          "planned": 388,
+          "score": 2.0,
+          "still_open": 380,
+          "unresolved": 0
+        },
+        "priced": 27,
+        "projected": 381,
+        "protected": 8,
+        "same": 1,
+        "selected": null,
+        "selected_priced": 7890779,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": null
+      }
+    },
+    "challenge_d": {
+      "busy": {
+        "assigned": 385,
+        "baseline": 11831516,
+        "baseline_priced": 11831516,
+        "board_s": 106.91896,
+        "bound_gap_pct": 9.947,
+        "capped": 1,
+        "churn": null,
+        "compared_with_control": {
+          "added": 358,
+          "changed": 16,
+          "kept": 11,
+          "removed": 361
+        },
+        "conditional": 1674,
+        "conditional_activities": 0,
+        "covered_change": -2999408,
+        "decreases": -4952941,
+        "duties": 0,
+        "eligible": 30,
+        "finished": 30,
+        "forecast_s": 109.29125,
+        "higher": 14,
+        "increases": 1953533,
+        "lower": 14,
+        "no_finish": [],
+        "no_price": [],
+        "open": 50000,
+        "overdue": 0,
+        "peak": 1184,
+        "placed": 50000,
+        "previous": null,
+        "priced": 30,
+        "projected": 382,
+        "protected": 8,
+        "same": 2,
+        "selected": 8832108,
+        "selected_priced": 8832108,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": -2999408
+      },
+      "late": {
+        "assigned": 385,
+        "baseline": null,
+        "baseline_priced": 9155308,
+        "board_s": 132.7834,
+        "bound_gap_pct": 9.848,
+        "capped": 0,
+        "churn": {
+          "added": 363,
+          "changed": 14,
+          "kept": 8,
+          "removed": 360
+        },
+        "compared_with_control": {
+          "added": 104,
+          "changed": 248,
+          "kept": 33,
+          "removed": 105
+        },
+        "conditional": 2927,
+        "conditional_activities": 0,
+        "covered_change": -2317282,
+        "decreases": -3794482,
+        "duties": 0,
+        "eligible": 28,
+        "finished": 28,
+        "forecast_s": 137.31972,
+        "higher": 13,
+        "increases": 1477200,
+        "lower": 13,
+        "no_finish": [],
+        "no_price": [
+          "A26"
+        ],
+        "open": 47067,
+        "overdue": 1,
+        "peak": 1185,
+        "placed": 47067,
+        "previous": {
+          "earned": 8,
+          "plan_id": "1dda1a179a7a582365fc9bfba09e1df973e018f7506696ae15173049c1360557",
+          "planned": 385,
+          "score": 2.0,
+          "still_open": 377,
+          "unresolved": 0
+        },
+        "priced": 27,
+        "projected": 382,
+        "protected": 8,
+        "same": 1,
+        "selected": null,
+        "selected_priced": 6838026,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": null
+      }
+    },
+    "development": {
+      "busy": {
+        "assigned": 379,
+        "baseline": 10289106,
+        "baseline_priced": 10289106,
+        "board_s": 211.13595,
+        "bound_gap_pct": 6.544,
+        "capped": 1,
+        "churn": null,
+        "compared_with_control": {
+          "added": 350,
+          "changed": 19,
+          "kept": 10,
+          "removed": 351
+        },
+        "conditional": 1674,
+        "conditional_activities": 0,
+        "covered_change": -3372560,
+        "decreases": -4669038,
+        "duties": 9,
+        "eligible": 30,
+        "finished": 30,
+        "forecast_s": 219.09104,
+        "higher": 14,
+        "increases": 1296478,
+        "lower": 15,
+        "no_finish": [],
+        "no_price": [],
+        "open": 50000,
+        "overdue": 0,
+        "peak": 1188,
+        "placed": 50000,
+        "previous": null,
+        "priced": 30,
+        "projected": 376,
+        "protected": 8,
+        "same": 1,
+        "selected": 6916546,
+        "selected_priced": 6916546,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": -3372560
+      },
+      "late": {
+        "assigned": 379,
+        "baseline": null,
+        "baseline_priced": 8365755,
+        "board_s": 120.3373,
+        "bound_gap_pct": 6.035,
+        "capped": 0,
+        "churn": {
+          "added": 369,
+          "changed": 2,
+          "kept": 8,
+          "removed": 366
+        },
+        "compared_with_control": {
+          "added": 23,
+          "changed": 318,
+          "kept": 38,
+          "removed": 23
+        },
+        "conditional": 2927,
+        "conditional_activities": 0,
+        "covered_change": -2757054,
+        "decreases": -3828023,
+        "duties": 9,
+        "eligible": 28,
+        "finished": 28,
+        "forecast_s": 124.17879,
+        "higher": 12,
+        "increases": 1070969,
+        "lower": 14,
+        "no_finish": [],
+        "no_price": [
+          "A26"
+        ],
+        "open": 47067,
+        "overdue": 1,
+        "peak": 1187,
+        "placed": 47067,
+        "previous": {
+          "earned": 8,
+          "plan_id": "941a9b129a4cf35e7d61add0532cfbb550ea80b5dcefa2b65b4813f91f726970",
+          "planned": 379,
+          "score": 2.1,
+          "still_open": 371,
+          "unresolved": 0
+        },
+        "priced": 27,
+        "projected": 373,
+        "protected": 8,
+        "same": 1,
+        "selected": null,
+        "selected_priced": 5608701,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": null
+      }
+    },
+    "heldout": {
+      "busy": {
+        "assigned": 390,
+        "baseline": 11364423,
+        "baseline_priced": 11364423,
+        "board_s": 107.09464,
+        "bound_gap_pct": 8.543,
+        "capped": 1,
+        "churn": {
+          "added": 381,
+          "changed": 1,
+          "kept": 8,
+          "removed": 122
+        },
+        "compared_with_control": {
+          "added": 358,
+          "changed": 18,
+          "kept": 14,
+          "removed": 357
+        },
+        "conditional": 1673,
+        "conditional_activities": 0,
+        "covered_change": -3381087,
+        "decreases": -4799528,
+        "duties": 0,
+        "eligible": 30,
+        "finished": 30,
+        "forecast_s": 108.90083,
+        "higher": 11,
+        "increases": 1418441,
+        "lower": 18,
+        "no_finish": [],
+        "no_price": [],
+        "open": 50000,
+        "overdue": 0,
+        "peak": 1180,
+        "placed": 50000,
+        "previous": {
+          "earned": 19,
+          "plan_id": "5bfee717ea40fa4c56fb26b3df36bf820025476f7015aee12d8fe0d888318391",
+          "planned": 401,
+          "score": 4.8,
+          "still_open": 382,
+          "unresolved": 0
+        },
+        "priced": 30,
+        "projected": 382,
+        "protected": 8,
+        "same": 1,
+        "selected": 7983336,
+        "selected_priced": 7983336,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": -3381087
+      },
+      "fallback": {
+        "assigned": 389,
+        "baseline": 11901243,
+        "baseline_priced": 11901243,
+        "board_s": 148.95644,
+        "bound_gap_pct": 8.115,
+        "capped": 0,
+        "churn": {
+          "added": 381,
+          "changed": 0,
+          "kept": 8,
+          "removed": 396
+        },
+        "compared_with_control": {
+          "added": 357,
+          "changed": 22,
+          "kept": 10,
+          "removed": 357
+        },
+        "conditional": 0,
+        "conditional_activities": 0,
+        "covered_change": -3360183,
+        "decreases": -4651376,
+        "duties": 0,
+        "eligible": 30,
+        "finished": 30,
+        "forecast_s": 153.20964,
+        "higher": 12,
+        "increases": 1291193,
+        "lower": 17,
+        "no_finish": [],
+        "no_price": [],
+        "open": 49964,
+        "overdue": 0,
+        "peak": 1186,
+        "placed": 49964,
+        "previous": {
+          "earned": 8,
+          "plan_id": "393d1cab9d7e47e1f9cb515502c95f5df52fbb40bafe28df17f786189ddd1c33",
+          "planned": 411,
+          "score": 2.0,
+          "still_open": 403,
+          "unresolved": 0
+        },
+        "priced": 30,
+        "projected": 384,
+        "protected": 8,
+        "same": 1,
+        "selected": 8541060,
+        "selected_priced": 8541060,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": -3360183
+      },
+      "initial": {
+        "assigned": 401,
+        "baseline": 9597204,
+        "baseline_priced": 9597204,
+        "board_s": 92.76409,
+        "bound_gap_pct": 9.646,
+        "capped": 0,
+        "churn": null,
+        "compared_with_control": {
+          "added": 367,
+          "changed": 21,
+          "kept": 13,
+          "removed": 370
+        },
+        "conditional": 0,
+        "conditional_activities": 0,
+        "covered_change": -3041404,
+        "decreases": -4244843,
+        "duties": 9,
+        "eligible": 28,
+        "finished": 28,
+        "forecast_s": 95.35791,
+        "higher": 10,
+        "increases": 1203439,
+        "lower": 17,
+        "no_finish": [],
+        "no_price": [],
+        "open": 46668,
+        "overdue": 0,
+        "peak": 1176,
+        "placed": 46668,
+        "previous": null,
+        "priced": 28,
+        "projected": 131,
+        "protected": 8,
+        "same": 1,
+        "selected": 6555800,
+        "selected_priced": 6555800,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": -3041404
+      },
+      "late": {
+        "assigned": 390,
+        "baseline": null,
+        "baseline_priced": 9471292,
+        "board_s": 100.32399,
+        "bound_gap_pct": 7.781,
+        "capped": 0,
+        "churn": {
+          "added": 372,
+          "changed": 9,
+          "kept": 9,
+          "removed": 364
+        },
+        "compared_with_control": {
+          "added": 357,
+          "changed": 21,
+          "kept": 12,
+          "removed": 356
+        },
+        "conditional": 2926,
+        "conditional_activities": 0,
+        "covered_change": -2923470,
+        "decreases": -4023488,
+        "duties": 0,
+        "eligible": 28,
+        "finished": 28,
+        "forecast_s": 103.41441,
+        "higher": 10,
+        "increases": 1100018,
+        "lower": 16,
+        "no_finish": [],
+        "no_price": [
+          "A26"
+        ],
+        "open": 47067,
+        "overdue": 1,
+        "peak": 1186,
+        "placed": 47067,
+        "previous": {
+          "earned": 8,
+          "plan_id": "d5854b053b2c7f11318550b6c067f295ca6b7cb83aef8b8752f465373587603b",
+          "planned": 390,
+          "score": 2.0,
+          "still_open": 382,
+          "unresolved": 0
+        },
+        "priced": 27,
+        "projected": 379,
+        "protected": 8,
+        "same": 1,
+        "selected": null,
+        "selected_priced": 6547822,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": null
+      },
+      "quiet": {
+        "assigned": 401,
+        "baseline": 9752799,
+        "baseline_priced": 9752799,
+        "board_s": 102.26221,
+        "bound_gap_pct": 9.119,
+        "capped": 0,
+        "churn": {
+          "added": 393,
+          "changed": 0,
+          "kept": 8,
+          "removed": 123
+        },
+        "compared_with_control": {
+          "added": 367,
+          "changed": 21,
+          "kept": 13,
+          "removed": 370
+        },
+        "conditional": 0,
+        "conditional_activities": 0,
+        "covered_change": -3043099,
+        "decreases": -4264703,
+        "duties": 9,
+        "eligible": 28,
+        "finished": 28,
+        "forecast_s": 106.32565,
+        "higher": 9,
+        "increases": 1221604,
+        "lower": 18,
+        "no_finish": [],
+        "no_price": [],
+        "open": 46660,
+        "overdue": 0,
+        "peak": 1186,
+        "placed": 46660,
+        "previous": {
+          "earned": 8,
+          "plan_id": "3db66c7a20319ae44c89af5620ccb9ea980dec6e7547d6e3432c9f7eb635ffe7",
+          "planned": 401,
+          "score": 2.0,
+          "still_open": 393,
+          "unresolved": 0
+        },
+        "priced": 28,
+        "projected": 131,
+        "protected": 8,
+        "same": 1,
+        "selected": 6709700,
+        "selected_priced": 6709700,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": -3043099
+      },
+      "recovery": {
+        "assigned": 411,
+        "baseline": 12009920,
+        "baseline_priced": 12009920,
+        "board_s": 85.09009,
+        "bound_gap_pct": 7.553,
+        "capped": 0,
+        "churn": {
+          "added": 388,
+          "changed": 15,
+          "kept": 8,
+          "removed": 361
+        },
+        "compared_with_control": {
+          "added": 386,
+          "changed": 16,
+          "kept": 9,
+          "removed": 384
+        },
+        "conditional": 0,
+        "conditional_activities": 0,
+        "covered_change": -3377615,
+        "decreases": -4675129,
+        "duties": 0,
+        "eligible": 29,
+        "finished": 29,
+        "forecast_s": 86.79599,
+        "higher": 11,
+        "increases": 1297514,
+        "lower": 18,
+        "no_finish": [],
+        "no_price": [],
+        "open": 49944,
+        "overdue": 0,
+        "peak": 1199,
+        "placed": 49944,
+        "previous": {
+          "earned": 20,
+          "plan_id": "624553cd0447f3945025de9eee21eb1ba9a824ae2331dc50e4bf090a064a3486",
+          "planned": 389,
+          "score": 5.4,
+          "still_open": 369,
+          "unresolved": 0
+        },
+        "priced": 29,
+        "projected": 405,
+        "protected": 8,
+        "same": 0,
+        "selected": 8632305,
+        "selected_priced": 8632305,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": -3377615
+      },
+      "removal": {
+        "assigned": 411,
+        "baseline": 11723133,
+        "baseline_priced": 11723133,
+        "board_s": 127.29468,
+        "bound_gap_pct": 8.147,
+        "capped": 0,
+        "churn": {
+          "added": 392,
+          "changed": 11,
+          "kept": 8,
+          "removed": 360
+        },
+        "compared_with_control": {
+          "added": 376,
+          "changed": 24,
+          "kept": 11,
+          "removed": 373
+        },
+        "conditional": 0,
+        "conditional_activities": 0,
+        "covered_change": -3376008,
+        "decreases": -4761569,
+        "duties": 0,
+        "eligible": 30,
+        "finished": 30,
+        "forecast_s": 129.55144,
+        "higher": 11,
+        "increases": 1385561,
+        "lower": 18,
+        "no_finish": [],
+        "no_price": [],
+        "open": 49979,
+        "overdue": 0,
+        "peak": 1214,
+        "placed": 49979,
+        "previous": {
+          "earned": 8,
+          "plan_id": "e3264b50a4d6eae308c061c4d107195c6dc691b2249a7dfd4956b81902295154",
+          "planned": 390,
+          "score": 2.0,
+          "still_open": 382,
+          "unresolved": 0
+        },
+        "priced": 30,
+        "projected": 404,
+        "protected": 8,
+        "same": 1,
+        "selected": 8347125,
+        "selected_priced": 8347125,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": -3376008
+      }
+    },
+    "stress": {
+      "busy": {
+        "assigned": 387,
+        "baseline": 9784537,
+        "baseline_priced": 9784537,
+        "board_s": 78.00861,
+        "bound_gap_pct": 8.419,
+        "capped": 1,
+        "churn": null,
+        "compared_with_control": {
+          "added": 358,
+          "changed": 15,
+          "kept": 14,
+          "removed": 359
+        },
+        "conditional": 1674,
+        "conditional_activities": 0,
+        "covered_change": -3365628,
+        "decreases": -4739263,
+        "duties": 0,
+        "eligible": 30,
+        "finished": 30,
+        "forecast_s": 83.97088,
+        "higher": 15,
+        "increases": 1373635,
+        "lower": 14,
+        "no_finish": [],
+        "no_price": [],
+        "open": 50000,
+        "overdue": 0,
+        "peak": 1185,
+        "placed": 50000,
+        "previous": null,
+        "priced": 30,
+        "projected": 384,
+        "protected": 8,
+        "same": 1,
+        "selected": 6418909,
+        "selected_priced": 6418909,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": -3365628
+      },
+      "late": {
+        "assigned": 387,
+        "baseline": null,
+        "baseline_priced": 8798942,
+        "board_s": 59.71193,
+        "bound_gap_pct": 8.291,
+        "capped": 0,
+        "churn": {
+          "added": 367,
+          "changed": 12,
+          "kept": 8,
+          "removed": 364
+        },
+        "compared_with_control": {
+          "added": 356,
+          "changed": 17,
+          "kept": 14,
+          "removed": 357
+        },
+        "conditional": 2927,
+        "conditional_activities": 0,
+        "covered_change": -3330786,
+        "decreases": -4517962,
+        "duties": 0,
+        "eligible": 28,
+        "finished": 28,
+        "forecast_s": 62.20939,
+        "higher": 12,
+        "increases": 1187176,
+        "lower": 14,
+        "no_finish": [],
+        "no_price": [
+          "A26"
+        ],
+        "open": 47067,
+        "overdue": 1,
+        "peak": 1185,
+        "placed": 47067,
+        "previous": {
+          "earned": 8,
+          "plan_id": "665d8fa53a0e26932c1c3dc3386b974ab11244c2bb8f19d949e4839d325e579d",
+          "planned": 387,
+          "score": 2.0,
+          "still_open": 379,
+          "unresolved": 0
+        },
+        "priced": 27,
+        "projected": 381,
+        "protected": 8,
+        "same": 1,
+        "selected": null,
+        "selected_priced": 5468156,
+        "standby": 0,
+        "status": "VERIFIED",
+        "total_change": null
+      }
+    }
+  },
+  "witnesses": 265
+}

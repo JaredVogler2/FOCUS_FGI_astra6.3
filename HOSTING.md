@@ -65,6 +65,23 @@ python -S check_network.py
 
 The first command regenerates the source and checks every job and related fact against each snapshot. The second compares every job trace, in both timelines, with fresh reconstructions of the selected plans. Use `python -S build_network.py --build results/new-job-network` to prepare a new set in an empty location.
 
+## First load of a team or part
+
+The offline worker builds 14 compressed projections, one for each timeline and cutoff. Each contains the complete ordered SOI list for filtering and paging, team membership at opening, group totals and crew statistics. The tracker reads frozen assignments, predecessor links and opening crew preferences from that plan, then computes progress and material availability at the selected minute. ECD projections also include the initial linked SOIs for each part and their network details. A person can switch from a shift to a team or inspect an ECD without waiting for a second reconstruction of every job. Filters still select over the complete SOI population. Penalties, board contents, completion evidence and reporting rules come from their original sources.
+
+`fleet_views.py` checks the pinned inventory, the complete decompressed projection, the exact selected result row, the underlying archive and the original network file. Missing or rejected data takes the original checked route. A failed reconstruction leaves the result unavailable. The index contains no action, role, credential, user note, adjusted score or material clearance authority. In a private deployment generate projections **after** verification, associate them with an immutable plan and source version, and enforce access rules before selecting or exporting records. Keep the team journal separate.
+
+```sh
+python -B -S build_openings.py --verify
+python -B -S -m unittest -q test_fleet_views test_fleet_organization test_package_connect
+```
+
+The first command reruns both complete scheduling decisions, then regenerates every read projection from original artifacts. For each cutoff it compares all job rows, membership, part paths, traces and group totals. The reported read times exclude the network and browser. The separate pre-shift benchmark always uses complete desktop and phone readback.
+
+On first opening a published shift, the reader compares the complete source reports, decision files, registered benchmark implementation and decision checks with the two offline study fingerprints in `STUDIES`. Any difference requires a fresh decision audit. The browser, Ask FOCUS and the protocol readers can reuse the same verified decision on that exact match. They still check the price certificates against the complete reports, join each plan to its evidence and recompute the requested comparisons. The scheduling commands, archive checks and command-line decision tables always run the original audits. The reason log uses the frozen direct links only to suggest possible delays at close. Each report requiring graph evidence still checks the underlying network. To reproduce the decision fingerprints alone use `python -B -S build_openings.py --decisions`.
+
+For a new synthetic study run `python -B -S build_openings.py --build results/new-openings` with a new destination. Review the decisions and independent file replays before copying the output to `evidence/shift-views/`. After a successful review update `STUDIES` and `INVENTORY` in `fleet_views.py` from the verified fingerprints. Rerun the verification and browser tests from the new commit.
+
 ## Kiro transfer and Posit Connect rehearsal
 
 The integration guide starts at `/guide/index.html`. The standalone HTTP, MCP and ACP reference is `/api-docs/index.html`. `python -S build_guide.py` renders the shared templates and data dictionary from the declared records, SQLite DDL, checked-in constraints and OpenAPI schema. Use `--check` to detect stale exports or unexpected public files. The build process reads only repository-owned synthetic contracts.

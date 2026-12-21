@@ -10,6 +10,7 @@ from etrac import materialize, minute, stamp
 from fleet_intake import require
 from fleet_release import ARCHIVE, Replay, serve, verified_read
 from fleet_source import CAL, SCENES, SUITES, ZONE, supplements
+from fleet_views import published_choice, read as opening_view
 from forward_archive import load_index
 from forward_decision import ROOT, summary
 from forward_delivery import evidence
@@ -40,7 +41,8 @@ class ForwardReplay(Replay):
     forecast_statuses = Replay.forecast_statuses + ("Conditional",)
 
     def __init__(self, home=ROOT):
-        verdict, doc = summary(home)
+        checked = published_choice(home, forward=True) if home == ROOT else None
+        verdict, doc = checked if checked is not None else summary(home)
         self.home = home / ARCHIVE
         import run_times
 
@@ -169,16 +171,20 @@ class ForwardReplay(Replay):
             zone=ZONE,
             policy=row["inputs"]["arrival_policy"].copy(),
         )
-        selected, scope = select(self, scene, level, unit)
+        view = opening_view(self, scene) if impact or level else None
+        selected, scope = select(self, scene, level, unit, view=view)
         effect = None
         if impact:
             require(
                 any(p["impact"] == impact for p in info["parts"]),
                 "Unknown part impact at this cutoff",
             )
-            effect = affected(
-                context(self, scene), info, impact, offset, selected=selected
-            )
+            if view and not offset and selected in view.effects:
+                effect = deepcopy(view.effects[selected][impact])
+            else:
+                effect = affected(
+                    context(self, scene), info, impact, offset, selected=selected
+                )
         return self.identity(scene) | dict(
             availability=info, effect=effect, scope=scope
         )

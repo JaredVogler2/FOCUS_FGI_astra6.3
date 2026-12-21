@@ -32,6 +32,16 @@ class Inventory(unittest.TestCase):
             )
         self.assertEqual(len([f for f in selected if "fleet-artifacts/" in f]), 14)
         self.assertEqual(len([f for f in selected if f.endswith(".jsonl.gz")]), 7)
+        self.assertIn("fleet_views.py", selected)
+        self.assertIn("evidence/shift-views/inventory.json", selected)
+        self.assertEqual(
+            {f for f in selected if f.endswith(".json.gz")},
+            {
+                f"evidence/shift-views/{timeline}-{scene}.json.gz"
+                for scene in transfer.SCENES
+                for timeline in ("economics", "outlook")
+            },
+        )
         self.assertFalse(
             any(
                 name.startswith((".git", "results/", "/", "migration/"))

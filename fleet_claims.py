@@ -20,6 +20,7 @@ from fleet_intake import require
 from fleet_results import UNITS, organization, pair, reporting_units, summarize
 from fleet_source import SCENES
 from management import aggregate, scope
+from model import Edge
 from shift_cycle import compare
 from worklog import Conflict, RECIPIENTS
 
@@ -466,6 +467,34 @@ class Review:
         ), member
 
 
+def opening_parents(model, scene, duties):
+    """Only immutable direct links for identifying possible delays at close.
+
+    An explicit submission still checks the source graph, including upstream
+    ownership, transitive relationships, eligibility and cycle detection.
+    """
+    from fleet_views import read
+
+    view = read(model, scene)
+    if view is None:
+        jobs = context(model, scene).case.jobs
+        return {key: jobs[key].parents for key in duties}
+    require(duties.keys() == view.preferences.keys(), "Different frozen roster")
+    parents = {}
+    for key in duties:
+        trace = view.links[key]
+        require(
+            trace["plan_id"] == model.row(scene)["plan_id"]
+            and trace["node"]["job"] == key,
+            "Different opening link",
+        )
+        parents[key] = tuple(
+            Edge(link["job"], link["relation"], link["lag_minutes"])
+            for link in trace["predecessors"]
+        )
+    return parents
+
+
 def roster(model, at, scene, member, relief, cases):
     """Capture every miss and look for prerequisites open at the planned start.
 
@@ -476,8 +505,8 @@ def roster(model, at, scene, member, relief, cases):
     state = closure(model, scene)[0] if closed else {}
     # Only an observed miss needs the as-of graph here. An open shift uses
     # the frozen assignments and any submitted reports, never future signals.
-    ctx = context(model, scene) if closed else None
     duties = assignment_index(model, scene)
+    parents = opening_parents(model, scene, duties) if closed else {}
     reported = defaultdict(list)
     for c in cases:
         if c["opening"] == scene:
@@ -489,7 +518,7 @@ def roster(model, at, scene, member, relief, cases):
         status = state.get(a.job, "Shift open")
         candidates = []
         if closed and status == "Still open":
-            for edge in ctx.case.jobs[a.job].parents:
+            for edge in parents[a.job]:
                 target = duties.get(edge.parent)
                 if (
                     target

@@ -18,6 +18,7 @@ from fleet_decision import decision
 from fleet_evaluation import stages
 from fleet_intake import require
 from fleet_organization import directory, select as select_org
+from fleet_views import published_choice, read as opening_view
 from fleet_source import (
     CAL,
     IMPACT,
@@ -283,9 +284,11 @@ class Replay:
     """Seven immutable cutoffs. Every response identifies its own planning evidence."""
 
     def __init__(self, home=ROOT):
-        if home == ROOT:
-            # The immutable workspace and Ask FOCUS use the same checked
-            # publication. Do not re-run the complete decision per reader.
+        checked = published_choice(home, forward=False) if home == ROOT else None
+        if checked is not None:
+            verdict, doc = checked
+        elif home == ROOT:
+            # A fresh selection is always required for different evidence.
             # Keep this instance's mutable objects out of the study cache.
             from fleet_study_view import study
 
@@ -601,11 +604,13 @@ class Replay:
             and aircraft not in row["finishes"]
         ):
             raise ValueError("Invalid forecast filter")
-        selected, scope = select_org(self, scene, level, unit)
+        view = opening_view(self, scene)
+        selected, scope = select_org(self, scene, level, unit, view=view)
+        records = self._items(scene) if view is None else view.items
         needle = q.casefold().strip()
         items = [
             x
-            for x in self._items(scene)
+            for x in records
             if (selected is None or x["job"] in selected)
             and (not aircraft or x["aircraft"] == aircraft)
             and (
@@ -707,8 +712,12 @@ def serve(model, namespace, name, params, default):
     if name == namespace + "/job":
         from fleet_follow import job
 
-        require(bool(options.get("key")), "Provide a measured job key")
-        return job(model, scene, options["key"])
+        key = options.get("key")
+        require(isinstance(key, str) and key, "Provide a measured job key")
+        view = opening_view(model, scene)
+        if view and key in view.links:
+            return deepcopy(view.links[key])
+        return job(model, scene, key)
     raise KeyError(name)
 
 

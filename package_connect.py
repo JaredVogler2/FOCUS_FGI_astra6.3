@@ -29,7 +29,7 @@ fleet_decision fleet_dispatch fleet_evaluation fleet_exchange fleet_explain flee
 fleet_global fleet_intake fleet_limits fleet_neighborhood fleet_oracle fleet_order_check
 fleet_organization fleet_price_lp fleet_quality fleet_ranks fleet_release fleet_results
 fleet_search fleet_slack fleet_source fleet_study_view fleet_suffix forward_archive
-fleet_training training_risk fleet_inspection
+fleet_training training_risk fleet_inspection fleet_views
 forward_audit forward_benchmark forward_decision forward_delivery forward_explain
 forward_impact forward_projection forward_quality forward_release forward_risk
 forward_solver forward_source forward_supply forward_verify hosted inspection_catalog
@@ -91,6 +91,12 @@ def allowlist():
             )
         ),
         *("evidence/job-network/" + s + ".jsonl.gz" for s in SCENES),
+        "evidence/shift-views/inventory.json",
+        *(
+            f"evidence/shift-views/{policy}-{scene}.json.gz"
+            for policy in ("economics", "outlook")
+            for scene in SCENES
+        ),
         *(
             f"evidence/{prefix}fleet-artifacts/{s}.zip"
             for prefix in ("", "forward/")
