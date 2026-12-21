@@ -994,3 +994,9 @@ This entry fixes the study before generating the new validation or challenge inp
 - FAILED on the hosted pilot at Firefox desktop width. The report button moved by 19.95 px on delayed tracker arrival. A separate delayed job request could overwrite a draft. Both reproduced on loopback. Waiting for the new role heading alone did not fix the issue.
 - Carried the response ownership and layout changes from `e7b184a6dc8636f19f1ca591c510c577060f6b0a`. PASS `ENGINES=firefox,chromium,webkit WIDTHS=1440,390 python check_hosted.py` in this review checkout. The protected dispatch, acknowledged handoff, visible mechanic report and independently viewed and reset engineering response all passed. Development checks `ENGINES=firefox,webkit,chromium WIDTHS=1440,320,390,768 python check_role_changes.py` also passed in all twelve layouts, including zero movement on delayed observation delivery.
 - Next publish the updated interface and recheck the public routes. This remains the synthetic 9,000-job pilot while full measurement proceeds.
+
+## Static Connect handoff following edbc535e2360b0e5cecfa2f6b248bfb49e928393
+
+- Applied the guide and packaging changes from `027e3b809bb251f63609b4bcec1e5d1e51cd1b35`. PASS `python -S build_guide.py --check` and `python -S -m unittest -q test_connect_review test_guide test_migration test_package_connect` (27). The updated bundle passed `ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_guide.py --bundle` on the matching guide revision.
+- This branch supports the standalone guide and API pages. The full transfer script intentionally needs the complete FGI release and fails on partial study evidence. It does not publish or access Connect.
+- Next validate the hosted pilot readback, then replace the pilot with the independently audited full timeline after its release checks.

@@ -72,3 +72,24 @@ python -S connect_review.py --prefix /content/demo-fgi --port 3081
 Open `http://127.0.0.1:3081/content/demo-fgi/` for the rehearsal. The tests use the actual WSGI callable, a temporary loopback mount and the measured synthetic plan. The bundle test extracts the kit into a temporary folder, serves it on loopback and rejects external browser requests.
 
 Keep the live application and source adapters in a private project. Connect needs its own authorization, a durable shared store, a separately controlled planning worker, real source watermark checks and actual end-to-end measurement. A browser-tab demonstration cannot authorize work or coordinate users. Posit advises against SQLite on network-mounted content home directories. Use the direct content URL since the review denies framing. See `web/guide/connect.html` for the implementation and approval checklist.
+
+## Offline Posit Connect transfer
+
+Use CPython 3.12 with time zone data and a reviewed full Git release. Use a new destination. The staging script reads a fixed list of committed files from `HEAD`. It refuses to substitute a smaller pilot, local results or an uncommitted file. It imports the staged application with `-I -S -B`, runs WSGI read checks, verifies fourteen board hashes across both studies, checks the heavy shift and compares every staged byte to the selected commit. No publishing client is needed for this step.
+
+```sh
+python -S -m unittest -q test_package_connect test_connect_review
+python -S package_connect.py --stage results/posit
+python -S package_connect.py --check results/posit
+```
+
+For a local Python manifest, use a separate approved client environment. The following POSIX example uses Posit CLI 0.3.0 with rsconnect-python 1.34.1.
+
+```sh
+posit connect write-manifest api --entrypoint connect_review:app --python "$(command -v python)" results/posit/fgi-review
+python -S package_connect.py --check results/posit
+```
+
+Recheck from the same trusted commit after transfer. The inventory records the release commit and file digests. An optional CLI manifest is verified separately. Keep the inventory outside the site. Only `fgi-review/` is an application. The independent `fgi-guide/` and `fgi-api-docs/` directories are static HTML. Run local experiments outside these staged directories. Changing the publishing client may require reviewing manifest format changes.
+
+See the [step-by-step Connect guide](https://focus-fgi.vercel.app/guide/connect.html#stage) for the administrator handoff. No Connect server, account, database or production identity is required for local checks.
