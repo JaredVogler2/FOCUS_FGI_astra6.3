@@ -300,6 +300,7 @@ class Claims(unittest.TestCase):
             dict(opening="late"),
             dict(minutes=120),
             dict(note=""),
+            dict(note=" " * 240 + "a"),
             dict(source={"team": "other"}),
         ]:
             with self.assertRaises(ValueError):
@@ -458,6 +459,132 @@ class Claims(unittest.TestCase):
         self.post(self.report())
         with self.assertRaises(ValueError):
             self.post(event("confirm", ME) | dict(release="withheld"))
+
+    def test_independent_miss_audit_rejects_dropped_signals_and_invented_earnings(self):
+        from check_reason_evidence import expected, check_ledger
+
+        self.model = Shifts(unresolved=True)
+        truth = expected(
+            self.model.plans["quiet"].payload(),
+            self.model.plans["busy"].payload(),
+            self.model.graph.jobs,
+        )
+        cutoff = self.model.row("busy")["cutoff"]
+        report = self.read()
+        counts = check_ledger(report, truth, cutoff)
+        self.assertEqual(counts["unresolved"], 1)
+        self.assertIsNone(report["score"]["raw"]["P"])
+        report["score"]["raw"]["P"] = 20
+        with self.assertRaisesRegex(ValueError, "production"):
+            check_ledger(report, truth, cutoff)
+
+        self.model = Shifts()
+        truth = expected(
+            self.model.plans["quiet"].payload(),
+            self.model.plans["busy"].payload(),
+            self.model.graph.jobs,
+        )
+        report = self.read()
+        self.assertEqual(check_ledger(report, truth, cutoff)["signals"], 1)
+        j = next(x for x in report["duties"] if x["job"] == "J")
+        j["delayed"].clear()
+        with self.assertRaisesRegex(ValueError, "prerequisite"):
+            check_ledger(report, truth, cutoff)
+        report = self.read()
+        next(x for x in report["duties"] if x["job"] == "J")["capture"]["at"] = "wrong"
+        with self.assertRaisesRegex(ValueError, "automatic closing"):
+            check_ledger(report, truth, cutoff)
+
+    def test_multiple_observations_keep_one_report_and_one_miss(self):
+        first = self.post(
+            self.report(cause="delay", reference="P", person="SIM-b"), "quiet"
+        )
+        self.assertEqual(
+            first["cases"][0]["observations"],
+            [dict(serial=1, history_index=0, observed_at=None)],
+        )
+        self.post(event("confirm", ME) | dict(release="withheld"), "quiet")
+        update = event("observe", "Assigned mechanic") | dict(
+            person="SIM-w", observed_minute=150, release="partial"
+        )
+        second = self.post(update, "quiet")
+        self.assertEqual(second["cases"][0]["bemsids"], ["SIM-w", "SIM-b"])
+        with self.assertRaisesRegex(ValueError, "already in the team log"):
+            self.post(update, "quiet")
+        self.post(event("observe", "Shift lead") | dict(observed_minute=479))
+        closed = self.post(event("confirm", IE) | dict(release="withheld"))
+        (case,) = closed["cases"]
+        self.assertEqual(case["history"][2]["person"], "SIM-w")
+        note = case["observations"][1]
+        self.assertEqual(note["history_index"], 2)
+        self.assertEqual(note["serial"], 3)
+        self.assertEqual(
+            note["observed_at"], review.stamp(self.model.plans["quiet"].source.at + 150)
+        )
+        self.assertEqual(case["status"], "No relief")
+        self.assertEqual(case["release"], "unknown")
+        self.assertIn("partial", case["reason"])
+        self.assertEqual(
+            next(d["reports"] for d in closed["duties"] if d["job"] == "J"), [1]
+        )
+        self.assertEqual(closed["miss_census"]["both"], 1)
+        self.assertEqual(len(self.read("quiet")["cases"][0]["observations"]), 2)
+        self.assertEqual(closed["score"]["raw"], closed["score"]["adjusted"])
+        with self.assertRaisesRegex(ValueError, "partial"):
+            self.post(event("approve", review.INDEPENDENT))
+
+    def test_observation_cannot_retarget_or_approve(self):
+        self.post(self.report(cause="material"))
+        for fields in (
+            dict(by=ME),
+            dict(id=True),
+            dict(id=9),
+            dict(by="Manager", person="SIM-w"),
+            dict(person="SIM-q"),
+            dict(observed_minute=-1),
+            dict(observed_minute=True),
+            dict(observed_minute=480),
+            dict(release="partial"),
+            dict(cause="tool"),
+            dict(job="F"),
+            dict(reference="other"),
+            dict(minutes=80),
+            dict(at="quiet"),
+        ):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                self.post(event("observe", "Assigned mechanic") | fields)
+        updated = self.post(event("observe", "Manager"))
+        self.assertEqual(updated["version"], 2)
+        self.assertEqual(updated["cases"][0]["pending"], ["Fulfillment"])
+        self.assertEqual(updated["cases"][0]["relieved"], 0)
+
+    def test_late_conflict_routes_back_without_automatic_score_change(self):
+        approved = self.approve()
+        self.post(event("observe", "Manager") | dict(release="partial"), "late")
+        original = self.read("busy", opening="quiet")
+        self.assertFalse(original["cases"][0]["recheck"])
+        later = self.read("late", opening="quiet")
+        self.assertTrue(later["cases"][0]["recheck"])
+        self.assertEqual(later["score"], approved["score"])
+
+        def count(at="late", **options):
+            return self.read(
+                at, performance=dict(period="shift", opening="quiet") | options
+            )["rechecks"]
+
+        self.assertEqual(count("busy"), 0)
+        self.assertEqual(count(), 1)
+        self.assertEqual(count(level="team", unit="work"), 1)
+        self.assertEqual(count(level="team", unit="qa"), 0)
+        self.assertEqual(count(opening="busy"), 0)
+        self.post(event("reverse", review.INDEPENDENT), "late")
+        self.assertEqual(count(), 0)
+        self.assertEqual(
+            self.read("late", opening="quiet")["score"]["adjusted"]["E"], 0
+        )
+        self.assertEqual(
+            self.read("busy", opening="quiet")["score"]["adjusted"]["E"], 80
+        )
 
     def test_tab_and_local_journals_are_distinct_and_conflicts_cannot_write(self):
         with TemporaryDirectory() as tmp:

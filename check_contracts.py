@@ -266,6 +266,31 @@ def check(app):
     )
     if logged["cases"][0]["relieved"] or logged["cases"][0]["source"]:
         raise ValueError("Unresolved feedback changed the score or assigned an owner")
+    observed = inspect(
+        "post",
+        "blocker-review",
+        app.write(
+            "/api/v1/blocker-review",
+            packet
+            | dict(
+                version=logged["version"],
+                event=dict(
+                    action="observe",
+                    id=logged["cases"][0]["id"],
+                    by="Manager",
+                    note="Earlier step observed",
+                    observed_minute=225,
+                    release="partial",
+                ),
+            ),
+        ),
+    )
+    (entry,) = observed["cases"]
+    if len(entry["observations"]) != 2 or entry["relieved"] or entry["recheck"]:
+        raise ValueError("Follow-up changed feedback or duplicated the report")
+    del entry["observations"][1]["serial"]
+    if validator("post", "blocker-review").is_valid(observed):
+        raise ValueError("Missing team observation serial")
     broken = next(x for x in logged["duties"] if x["job"] == missed["job"])
     del broken["capture"]
     if validator("post", "blocker-review").is_valid(logged):

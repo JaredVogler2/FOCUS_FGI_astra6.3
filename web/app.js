@@ -147,7 +147,10 @@ async function api(path, body) {
   if (!r.ok && !r.headers.get("content-type")?.includes("application/json"))
     throw Error("Service unavailable. Please try again.");
   const x = await r.json();
-  if (!r.ok) throw Error(x.error || "Request failed");
+  if (!r.ok)
+    throw Object.assign(Error(x.error || "Request failed"), {
+      status: r.status,
+    });
   return x;
 }
 function toast(message) {

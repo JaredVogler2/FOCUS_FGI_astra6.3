@@ -72,7 +72,8 @@ def require_keys(obj, required, optional=()):
 def short(value, size=240):
     require(
         isinstance(value, str)
-        and 0 < len(value.strip()) <= size
+        and len(value) <= size
+        and value.strip()
         and value.isprintable(),
         "Use a short, single-line synthetic reference or note",
     )
@@ -187,6 +188,36 @@ class Review:
         self.reports = set()
         self.approved = {}
 
+    def observation(self, number, event, scene, a, cause, position):
+        """Attach evidence to an opening. Keep observation time separate from log order."""
+        require(event["by"] in REPORTERS, "Choose a reporting role")
+        minute = event.get("observed_minute")
+        require(
+            "observed_minute" not in event
+            or (type(minute) is int and 0 <= minute < 480),
+            "Use an observation time within the shift",
+        )
+        person = event.get("person")
+        require(
+            "person" not in event
+            or (event["by"] == REPORTERS[0] and person in a.bemsids),
+            "Only an assigned mechanic can be named on this SOI",
+        )
+        release = event.get("release", "unknown")
+        require(
+            isinstance(release, str)
+            and release in RELEASE_CHECK
+            and (cause in ("delay", "missing") or "release" not in event),
+            "Invalid partial release observation",
+        )
+        return dict(
+            serial=number,
+            history_index=position,
+            observed_at=None
+            if minute is None
+            else stamp(opening(self.model, scene).source.at + minute),
+        )
+
     def report(self, number, event):
         require_keys(
             event,
@@ -208,31 +239,12 @@ class Review:
         require(
             event["plan"] == self.model.row(scene)["plan_id"], "Opening plan changed"
         )
-        require(event["by"] in REPORTERS, "Choose a reporting role")
         cause = short(event["cause"], 20)
         require(cause in ROUTES, "Choose a supported blocker")
         job = short(event["job"], 80)
         a = assignment_index(self.model, scene).get(job)
         require(a, "Report against an SOI from the frozen dispatch list")
-        minute = event.get("observed_minute")
-        require(
-            "observed_minute" not in event
-            or (type(minute) is int and 0 <= minute < 480),
-            "Use an observation time within the shift",
-        )
-        person = event.get("person")
-        require(
-            "person" not in event
-            or (event["by"] == REPORTERS[0] and person in a.bemsids),
-            "Only an assigned mechanic can be named on this SOI",
-        )
-        release = event.get("release", "unknown")
-        require(
-            isinstance(release, str)
-            and release in RELEASE_CHECK
-            and (cause in ("delay", "missing") or "release" not in event),
-            "Invalid partial release observation",
-        )
+        note = self.observation(number, event, scene, a, cause, 0)
         ref = event["reference"]
         if ref != "" or cause not in FEEDBACK_ONLY:
             ref = short(ref, 80)
@@ -245,7 +257,7 @@ class Review:
             job,
             cause,
             ref.casefold(),
-            person if cause in FEEDBACK_ONLY else None,
+            event.get("person") if cause in FEEDBACK_ONLY else None,
         )
         require(unique not in self.reports, "Already reported. Use the existing review")
         desk, lag, problem = prerequisite(self.model, scene, a, cause, ref)
@@ -257,12 +269,12 @@ class Review:
             job=job,
             soi=a.source_soi or job,
             line=a.line_number,
-            observed_at=None
-            if minute is None
-            else stamp(opening(self.model, scene).source.at + minute),
+            bemsids=list(a.bemsids),
+            observed_at=note["observed_at"],
+            observations=[note],
             credit_date=self.model.identity(scene)["credit_date"],
             shift_number=self.model.identity(scene)["shift_number"],
-            release=release,
+            release=event.get("release", "unknown"),
             checks={},
             affected=owner(self.model, scene, a.job, a.team, a.aircraft),
             minutes=a.effort,
@@ -282,6 +294,7 @@ class Review:
         scene, job = case["opening"], case["job"]
         closed = TIME[scene] < TIME[at]
         outcome = closure(self.model, scene)[0][job] if closed else "Shift open"
+        recheck = False
         problem = case["issue"]
         if closed and not problem and case["source"]:
             a = assignment_index(self.model, scene)[job]
@@ -305,8 +318,13 @@ class Review:
         if case["cause"] in FEEDBACK_ONLY:
             problem = FEEDBACK_ONLY[case["cause"]] + (" " + problem if problem else "")
         elif case["cause"] == "delay":
-            if "partial" in (case["release"], *case["checks"].values()):
+            if any(event.get("release") == "partial" for event in case["history"]):
                 problem = "A partial release was reported. Incomplete SOI status cannot prove a block."
+                # A new note cannot silently rewrite a prior independent approval.
+                # Flag the conflict for the independent desk until a reversal.
+                recheck = case["resolution"] == "approve"
+                if recheck:
+                    problem += " Recheck the prior approval. Only an independent reversal restores the target."
             elif not problem:
                 a = assignment_index(self.model, scene)[job]
                 complete = closure(self.model, scene)[2].get(case["reference"])
@@ -339,6 +357,7 @@ class Review:
             outcome=outcome,
             reason=problem,
             pending=remaining,
+            recheck=recheck,
             relieved=case["minutes"] if state == "Approved" else 0,
         )
 
@@ -349,10 +368,29 @@ class Review:
         action = short(event.get("action"), 24)
         if action == "report":
             return self.report(number, event)
-        require_keys(event, ("at", "action", "by", "id", "note"), ("release",))
+        require_keys(
+            event,
+            ("at", "action", "by", "id", "note"),
+            ("release", "person", "observed_minute")
+            if action == "observe"
+            else ("release",),
+        )
         key = event["id"]
         require(type(key) is int and key in self.cases, "Unknown review")
         case = self.cases[key]
+        if action == "observe":
+            scene = case["opening"]
+            a = assignment_index(self.model, scene)[case["job"]]
+            note = self.observation(
+                number, event, scene, a, case["cause"], len(case["history"])
+            )
+            require(
+                event not in case["history"],
+                "This observation is already in the team log",
+            )
+            case["observations"].append(note)
+            case["history"].append(event)
+            return
         by = short(event["by"], 64)
         live = self.state(case, event["at"])
         if "release" in event:
@@ -592,7 +630,17 @@ def evaluate(model, payload, events, *, hosted):
         )
         raw = summarize(model, at, {}, query)["results"]
         adjusted = summarize(model, at, relief, query)["results"]
-        return result | dict(raw=raw, adjusted=adjusted)
+        rechecks = 0
+        if raw:
+            selected = {r["scene"] for r in raw["trend"] if r["selected"]}
+            for key in review.approved.values():
+                case = review.cases[key]
+                if case["opening"] in selected and (
+                    raw["level"] == "fgi"
+                    or case["affected"][raw["level"]] == raw["unit"]
+                ):
+                    rechecks += int(review.state(case, at)["recheck"])
+        return result | dict(raw=raw, adjusted=adjusted, rechecks=rechecks)
     default_opening = SCENES[max(0, now - 1)]
     if appended is not None:
         default_opening = (

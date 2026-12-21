@@ -802,7 +802,7 @@
 <tr><th scope="row"><code>study</code><small>TEXT PK</small></th><td>Policy version, frozen scheduler, method and synthetic source binding for the journal.</td></tr>
 <tr><th scope="row"><code>serial</code><small>INTEGER PK</small></th><td>One-based event sequence within the experiment.</td></tr>
 <tr><th scope="row"><code>recorded_utc</code><small>TEXT required</small></th><td>Physical journal insertion time in UTC. The cutoff under review is in the payload.</td></tr>
-<tr><th scope="row"><code>payload</code><small>TEXT required</small></th><td>Canonical JSON for one reported cause, acknowledgment, technical review, decision or reversal.</td></tr>
+<tr><th scope="row"><code>payload</code><small>TEXT required</small></th><td>Canonical JSON for a reported cause, follow-up observation, acknowledgment, technical review, decision or reversal.</td></tr>
 </tbody></table></div>
 </details>
 <details class="record" id="blocker-event" data-domain="Engineering feedback" data-layer="Derived">
@@ -813,7 +813,7 @@
 <dl class="info"><dt>One row</dt><dd>One event per simulated author and decision at a chosen review horizon.</dd><dt>How to link</dt><dd>Bind report plan and job to an opening assignment. Action responses identify one report by serial. Validate the adjacent closing snapshot independently.</dd>
 <dt>Validate</dt><dd>Record a real authenticated principal and independent entitlement in private adapters. Never accept a client-provided owner, score, field correction or number of excused minutes.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>at</code><small>string</small></th><td>Evidence horizon of this event. The service stamps it. Earlier views cannot see future actions.</td></tr>
-<tr><th scope="row"><code>action</code><small>string</small></th><td>Report, acknowledge, confirm, decline, approve, deny or reverse. An acknowledgment does not certify causality.</td></tr>
+<tr><th scope="row"><code>action</code><small>string</small></th><td>Report, observe, acknowledge, confirm, decline, approve, deny or reverse. An observation adds evidence to a report. An acknowledgment does not certify causality.</td></tr>
 <tr><th scope="row"><code>by</code><small>string</small></th><td>Synthetic desk or role. In private use resolve the actor from authenticated identity.</td></tr>
 <tr><th scope="row"><code>note</code><small>string</small></th><td>One short synthetic observation or review rationale. Keep private references inside authorized systems.</td></tr>
 <tr><th scope="row"><code>opening</code><small>string?</small></th><td>Opening scene on the initial report, linked to the accepted shift.</td></tr>
@@ -821,10 +821,10 @@
 <tr><th scope="row"><code>job</code><small>string?</small></th><td>Impacted job instance. Its team and standard effort are derived from the opening roster.</td></tr>
 <tr><th scope="row"><code>cause</code><small>string?</small></th><td>Missing precedence goes to both engineering groups. Missing parts and search time go to Fulfillment. These cases and other feedback cannot excuse work.</td></tr>
 <tr><th scope="row"><code>reference</code><small>string?</small></th><td>Exact predecessor job key or evidence ID. Feedback can have a blank reference. Keep an unresolved task for engineering review.</td></tr>
-<tr><th scope="row"><code>person</code><small>string?</small></th><td>Synthetic BEMSID of an assigned mechanic on a report. It must match the original assignment. Authenticate separately.</td></tr>
+<tr><th scope="row"><code>person</code><small>string?</small></th><td>Synthetic BEMSID of an assigned mechanic on a report or observation. It must match the original assignment. Authenticate separately.</td></tr>
 <tr><th scope="row"><code>observed_minute</code><small>integer?</small></th><td>Physical minute of the opening shift when disruption was seen, 0 through 479 here. Keep actual recorded time separately.</td></tr>
 <tr><th scope="row"><code>release</code><small>string?</small></th><td>Unknown, partial or withheld for a predecessor. Partial release stays in this log only. Scheduling keeps the full SOI finish requirement.</td></tr>
-<tr><th scope="row"><code>id</code><small>integer?</small></th><td>Report serial for each subsequent response in the same study.</td></tr>
+<tr><th scope="row"><code>id</code><small>integer?</small></th><td>Report serial for each later observation or response in the same study. Count the report once.</td></tr>
 </tbody></table></div>
 </details>
 <details class="record" id="handoffs" data-domain="Shift operations" data-layer="SQLite">

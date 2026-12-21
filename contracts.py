@@ -1599,11 +1599,16 @@ def claim_event():
         ]
     }
     report, response = event["oneOf"]
-    report["properties"].update(
-        person=identifier,
-        observed_minute=count | {"maximum": 479},
-        release=release_check,
+    observation = record(
+        **evidence, action={"const": "observe"}, id={"type": "integer", "minimum": 1}
     )
+    event["oneOf"].append(observation)
+    for entry in (report, observation):
+        entry["properties"].update(
+            person=identifier,
+            observed_minute=count | {"maximum": 479},
+            release=release_check,
+        )
     response["properties"]["release"] = release_check
     return event
 
@@ -1673,6 +1678,16 @@ def review_reply():
         reference=text,
         release=release_check,
         checks={"type": "object", "additionalProperties": release_check},
+        bemsids=names,
+        observations=array(
+            record(
+                serial={"type": "integer", "minimum": 1},
+                history_index=count,
+                observed_at=maybe(instant),
+            )
+        )
+        | {"minItems": 1},
+        recheck=boolean,
         observed_at=maybe(instant),
         **credit,
         routed_to=names,
@@ -1744,7 +1759,7 @@ def review_reply():
                 reporters=names,
                 openings=array(record(scene=identifier, **credit)),
             ),
-            record(raw=period, adjusted=period),
+            record(raw=period, adjusted=period, rechecks=count),
         ]
     }
 

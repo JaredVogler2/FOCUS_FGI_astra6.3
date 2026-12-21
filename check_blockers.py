@@ -209,20 +209,60 @@ def exercise(browser, engine, width, url, duty, prior, signal):
         with page.expect_download() as pending:
             tap("#brDownload")
         data = json.loads(pending.value.path().read_bytes())
+        assert data["synthetic"] and data["cutoff"] and data["revision"]
+        assert data["score"]["adjusted"]["E"] == signal["minutes"]
+        assert data["score"]["raw"]["P"] == data["score"]["adjusted"]["P"]
         delay, gap = data["cases"]
         assert delay["relieved"] == signal["minutes"]
         assert gap["source"]["team"] == prior["team"] and gap["relieved"] == 0
         assert gap["observed_at"].endswith("T03:37+00:00")
         assert len(data["misses"]) == data["automatically_captured"]["missed"]
         assert all(x["capture"] for x in data["misses"])
+        # A second observer saw an operation release after midnight. Keep the
+        # original review and require an explicit reversal for prior relief.
+        tap('#brCases [data-case="5"]')
+        tap(".brUpdate summary")
+        loc("#brBy").select_option("Shift lead")
+        loc("#brRelease").select_option("partial")
+        loc("#brWhen").fill("06:00")
+        loc("#brNote").fill("+Step released before midnight")
+        tap("#brObserve button")
+        expect(loc("#brObserve .error")).to_contain_text("during shift 3")
+        expect(loc("#brWindow")).to_contain_text("Jan 1 22:00 to Jan 2 06:00 ET")
+        loc("#brWhen").fill("00:30")
+        expect(loc("#brObserve .error")).to_be_empty()
+        loc("#brNote").fill("+Step released after midnight")
+        inspect("observation")
+        tap("#brObserve button")
+        expect(loc(".brThread")).to_contain_text("Added observation", timeout=25000)
+        expect(loc(".brRoute")).to_contain_text("Recheck")
+        close()
+        expect(loc("#brTeam .brIssue")).to_have_count(3)
+        loc("#brFind").fill("released after")
+        expect(loc("#brTeam .brIssue")).to_have_count(1)
+        expect(loc("#brTeam")).to_contain_text("Shift lead")
+        expect(loc("#brTeam")).to_contain_text("Review #5")
+        loc("#brFind").fill("")
+        loc("#brDesk").select_option(fleet_claims.INDEPENDENT)
+        loc("#brQueueMode").select_option("waiting")
+        expect(loc("#brCases")).to_contain_text("Recheck approval")
+        (conflict,) = report_csv()
+        assert conflict["Team observations"] == "2"
+        assert conflict["Latest observed UTC"].endswith("T05:30+00:00")
+        assert conflict["Latest note"] == "'+Step released after midnight"
+        assert conflict["Approval needs recheck"] == "Yes"
+        assert conflict["Verified relief minutes"] == str(signal["minutes"])
+        loc("#brDesk").select_option("")
+        loc("#brQueueMode").select_option("all")
         loc("#brScope").select_option("team:" + prior["team"])
         expect(loc('#brCases [data-case="1"]')).to_have_count(0)
         loc("#brScope").select_option("fgi:")
-        expect(loc("#brCases")).to_contain_text("Approved")
+        expect(loc("#brCases")).to_contain_text("Recheck approval")
         tap('[data-action="econ:results"]:visible')
         expect(loc(".brCompare")).to_contain_text(
             str(signal["minutes"]) + " min", timeout=25000
         )
+        expect(loc(".brCompare")).to_contain_text("Recheck approved relief")
         inspect("result")
         tap(".brCompare button")
         tap('#brCases [data-case="5"]')
@@ -351,12 +391,16 @@ def shared(browser, engine, parent):
         )
         lead.locator("#brNew button").click()
         expect(lead.locator("#brNew .error")).to_contain_text("Refresh", timeout=25000)
-        lead.locator('#drawer [aria-label="Close panel"]').click()
-        lead.locator("#brRefresh").click()
+        lead.locator("#brNew .brRetry").click()
+        expect(lead.locator("#brNew .brRetry")).to_contain_text("Nothing was sent")
+        expect(lead.locator("#brNote")).to_have_value(
+            "Synthetic observation by Shift lead"
+        )
+        expect(lead.locator("#brCause")).to_have_value("search")
         expect(lead.locator("#brTeam")).to_contain_text(
             "Synthetic observation by Assigned mechanic"
         )
-        draft(lead, "Shift lead", "search")
+        expect(lead.locator("#brTeam .brIssue")).to_have_count(1)
         lead.locator("#brNew button").click()
         expect(lead.locator(".brThread")).to_contain_text("Shift lead", timeout=25000)
         manager.locator("#brRefresh").click()
@@ -374,10 +418,51 @@ def shared(browser, engine, parent):
             expect(mechanic.locator("#brTeam")).to_contain_text(
                 "Synthetic observation by " + role
             )
+        mechanic.locator("#brTeam .brIssue").first.click()
+        mechanic.locator(".brUpdate summary").click()
+        mechanic.locator("#brPerson").select_option(index=1)
+        mechanic.locator("#brWhen").fill("01:18")
+        mechanic.locator("#brRelease").select_option("partial")
+        mechanic.locator("#brNote").fill("Another observation from the crew")
+        reporter = mechanic.locator("#brPerson").input_value()
+        manager.locator(".brUpdate summary").click()
+        manager.locator("#brBy").select_option("Manager")
+        manager.locator("#brNote").fill("Manager saw another step")
+        manager.locator("#brObserve button").click()
+        expect(manager.locator(".brEvent").last).to_contain_text(
+            "Manager saw another step"
+        )
+        mechanic.locator("#brObserve button").click()
+        expect(mechanic.locator("#brObserve .error")).to_contain_text("Refresh")
+        mechanic.locator("#brObserve .brRetry").click()
+        expect(mechanic.locator("#brObserve .brRetry")).to_contain_text(
+            "Nothing was sent"
+        )
+        expect(mechanic.locator(".brEvent").last).to_contain_text(
+            "Manager saw another step"
+        )
+        expect(mechanic.locator("#brPerson")).to_have_value(reporter)
+        expect(mechanic.locator("#brWhen")).to_have_value("01:18")
+        expect(mechanic.locator("#brRelease")).to_have_value("partial")
+        expect(mechanic.locator("#brNote")).to_have_value(
+            "Another observation from the crew"
+        )
+        mechanic.locator("#brObserve button").click()
+        expect(mechanic.locator(".brEvent").last).to_contain_text(
+            "Another observation", timeout=25000
+        )
+        for reader in (lead, manager):
+            reader.locator('#drawer [aria-label="Close panel"]').click()
+            reader.locator("#brRefresh").click()
+            expect(reader.locator("#brTeam .brIssue")).to_have_count(5, timeout=25000)
+            expect(reader.locator("#brTeam .brIssue").first).to_contain_text(
+                "Another observation"
+            )
+            expect(reader.locator("#brCases .brIssue")).to_have_count(3)
         mechanic.goto(url)
         mechanic.locator("#evMoment").select_option("480")
         mechanic.locator('[data-action="econ:close-reasons"]').click(timeout=25000)
-        expect(mechanic.locator("#brTeam .brIssue")).to_have_count(3, timeout=25000)
+        expect(mechanic.locator("#brTeam .brIssue")).to_have_count(5, timeout=25000)
         expect(mechanic.locator("#brOpening")).to_have_value("quiet")
         expect(mechanic.locator("#evCut")).to_have_value("busy")
         expect(mechanic.locator("#brLedger")).to_contain_text("without a report")

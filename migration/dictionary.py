@@ -984,7 +984,7 @@ define(
     study|Policy version, frozen scheduler, method and synthetic source binding for the journal.
     serial|One-based event sequence within the experiment.
     recorded_utc|Physical journal insertion time in UTC. The cutoff under review is in the payload.
-    payload|Canonical JSON for one reported cause, acknowledgment, technical review, decision or reversal.
+    payload|Canonical JSON for a reported cause, follow-up observation, acknowledgment, technical review, decision or reversal.
     """,
     source="fleet_claims.py · serve",
 )
@@ -998,7 +998,7 @@ define(
     "Record a real authenticated principal and independent entitlement in private adapters. Never accept a client-provided owner, score, field correction or number of excused minutes.",
     """
     at string|Evidence horizon of this event. The service stamps it. Earlier views cannot see future actions.
-    action string|Report, acknowledge, confirm, decline, approve, deny or reverse. An acknowledgment does not certify causality.
+    action string|Report, observe, acknowledge, confirm, decline, approve, deny or reverse. An observation adds evidence to a report. An acknowledgment does not certify causality.
     by string|Synthetic desk or role. In private use resolve the actor from authenticated identity.
     note string|One short synthetic observation or review rationale. Keep private references inside authorized systems.
     opening string?|Opening scene on the initial report, linked to the accepted shift.
@@ -1006,10 +1006,10 @@ define(
     job string?|Impacted job instance. Its team and standard effort are derived from the opening roster.
     cause string?|Missing precedence goes to both engineering groups. Missing parts and search time go to Fulfillment. These cases and other feedback cannot excuse work.
     reference string?|Exact predecessor job key or evidence ID. Feedback can have a blank reference. Keep an unresolved task for engineering review.
-    person string?|Synthetic BEMSID of an assigned mechanic on a report. It must match the original assignment. Authenticate separately.
+    person string?|Synthetic BEMSID of an assigned mechanic on a report or observation. It must match the original assignment. Authenticate separately.
     observed_minute integer?|Physical minute of the opening shift when disruption was seen, 0 through 479 here. Keep actual recorded time separately.
     release string?|Unknown, partial or withheld for a predecessor. Partial release stays in this log only. Scheduling keeps the full SOI finish requirement.
-    id integer?|Report serial for each subsequent response in the same study.
+    id integer?|Report serial for each later observation or response in the same study. Count the report once.
     """,
     source="fleet_claims.py · Review",
 )

@@ -468,3 +468,33 @@
     padding: 9px 10px;
   }
 }
+
+.brUpdate {
+  background: #f5f8fc;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding-inline: 12px;
+  min-width: 0;
+}
+.brUpdate summary {
+  font-size: 0.9375rem;
+  padding-block: 14px;
+  color: #174f90;
+  font-weight: 700;
+  cursor: pointer;
+}
+.brThread .brCaution,
+.brCompare .brCaution {
+  background: #fff5dd;
+  border-inline-start: 3px solid #bf6600;
+  padding: 10px 12px;
+  line-height: 1.5;
+  color: #713708;
+}
+#brWindow {
+  font-weight: 400;
+  font-size: 0.8125rem;
+}
+#brPersonChoice:empty {
+  display: none;
+}
