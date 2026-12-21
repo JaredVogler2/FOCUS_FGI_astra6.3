@@ -3,7 +3,7 @@
 <!-- release-checklist -->
 ## Release checklist
 
-Updated 2026-12-21 at 23:00 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
+Updated 2026-12-21 at 23:29 UTC. [Recent shift read benchmark](HOSTING.md#switching-between-saved-plans) · **629 ms** median local p95 after warmup. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
 
 **Phone examples** · [Opening plan](evidence/mobile-outlook.png) · [Lead intervention](evidence/mobile-intervention.png) · [Training needs](evidence/mobile-training.png) · [Scheduling study](evidence/mobile-study.png)
 
@@ -1336,3 +1336,18 @@ PY
 - FAIL on the original caches with the new regression `python -B -S -m unittest test_fleet_views.OpeningViewTests.test_history_reuses_verified_openings_and_evicts_across_timelines`. Visiting all seven outlook cuts twice raised the miss counts from 7 to 14 in all three caches. The previous matched read study across seven cuts had a median p95 of 9,063.22 ms. In a separate experiment keeping those seven openings available, it was 896.54 ms. Both sets of three trials used eight readers and 84 requests per trial. These numbers are local service times.
 - PASS the same test after replacing the previous capacities of two, three and four with one shared size equal to the number of saved cutoffs. The second pass had no new misses. Crossing into the control timeline evicted an older entry, and reading it again recovered the correct ECD plan. PASS `python -B -S build_openings.py --decisions` with both published decision fingerprints unchanged.
 - Next run the [reproducible history check](HOSTING.md#switching-between-saved-plans) on staged releases, verify isolation, source changes and fallback, then publish the synthetic release and compare all saved responses against the live alias.
+
+## Seven-cutoff read verification at a9fe3ad7c447f7dacb34b270613f17d98a16c5de
+
+- PASS `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=5712 python -B -m unittest -v test_fleet_views test_fleet_organization test_fleet_release test_forward_release test_fleet_follow test_fleet_results test_fleet_claims test_fleet_inspection test_hosted test_connect_review test_package_connect`. All 95 tests passed, covering wrong or corrupted inputs, verified fallback, timeline isolation, per-minute observations, scope, prices, notes, customer inspections, hosted requests and package integrity.
+- PASS `python -B -S package_connect.py --stage results/history-review` and `python -B -S package_connect.py --check results/history-review`. All 244 staged files matched. Both timelines passed all seven board checks and the offline Posit CLI manifest rehearsal. No Posit server was involved.
+- PASS the [local history measurement](HOSTING.md#switching-between-saved-plans). The command `python -I -S -B "$script"` ran once in the staged `fgi-review` folder from `e4a8b8ac6602ad944a700986f8811645b43f7113`, then three times in fresh workers from `a9fe3ad7c447f7dacb34b270613f17d98a16c5de`. Set `script` to the absolute path of `experiments/history_reads.py` at the latter commit for both checkouts. All 21 warmup responses in each run matched the original release fingerprint. All 336 timed responses across both versions matched byte for byte.
+
+| Revision | Timed requests | Warmup s | p50 ms | p95 ms | Max ms | Peak worker MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| e4a8b8a | 84 | 6.0014 | 3,630.46 | 10,165.28 | 20,583.96 | 688.63 |
+| a9fe3ad trial 1 | 84 | 8.0988 | 92.70 | 620.99 | 701.18 | 531.32 |
+| a9fe3ad trial 2 | 84 | 9.2598 | 87.95 | 628.81 | 715.78 | 531.39 |
+| a9fe3ad trial 3 | 84 | 9.2223 | 83.97 | 967.26 | 1,039.30 | 530.98 |
+
+The median warm p95 was 628.81 ms. One run exceeded 900 ms. The synthetic study uses eight simultaneous local readers on one process, without a network or browser. First reads, eviction and new serverless workers can take longer. The pre-shift 900-second gate and the through-completion forecast are independent of this display measurement. The release changes no scheduler, stored board, tariff or workflow. Next verify the published revision, board bytes, data responses, mobile and desktop views and the pinned source transfer.
