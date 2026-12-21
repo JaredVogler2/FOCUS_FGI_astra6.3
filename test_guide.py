@@ -139,7 +139,7 @@ class Guide(unittest.TestCase):
                     )
                     self.assertEqual(
                         {n for n in z.namelist() if n.endswith(".py")},
-                        {"prove_history.py", "match_catalog.py"},
+                        {"prove_history.py", "match_catalog.py", "check_mapping.py"},
                     )
 
     def test_rehearse_kit(self):
@@ -176,6 +176,24 @@ class Guide(unittest.TestCase):
                 )
             )
             self.assertTrue(all(r["decision"] == "UNREVIEWED" for r in ranked))
+            check = subprocess.run(
+                [
+                    sys.executable,
+                    "-S",
+                    "check_mapping.py",
+                    "mapping.csv",
+                    "--contract",
+                    "etrac_impact",
+                ],
+                text=True,
+                cwd=d,
+                capture_output=True,
+            )
+            self.assertEqual(check.returncode, 1)
+            packet = json.loads(check.stdout)
+            self.assertEqual(packet["checked_fields"], 11)
+            self.assertEqual(packet["documented_fields"], 0)
+            self.assertEqual(packet["reason_counts"], {"needs decision": 11})
 
     def test_empty_approval_workbook(self):
         mapping = list(
