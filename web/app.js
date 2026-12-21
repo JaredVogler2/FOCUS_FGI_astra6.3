@@ -122,6 +122,8 @@ const helpBlocked =
 const choose = (name, values, current, all = "") =>
   `<select aria-label="${esc(name)}" data-select="${esc(name)}">${all ? `<option value="">${esc(all)}</option>` : ""}${values.map((v) => `<option ${current === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>`;
 async function api(path, body) {
+  if (reviewTab.handles(path, body))
+    return reviewTab.request(path, body, shift);
   const r = await fetch(
     "/api/v1/" +
       path +
@@ -140,6 +142,9 @@ async function api(path, body) {
         }
       : {},
   );
+  if (r.headers.get("X-FGI-Workspace") === "synthetic-tab") reviewTab.enable();
+  if (!r.ok && !r.headers.get("content-type")?.includes("application/json"))
+    throw Error("Service unavailable. Please try again.");
   const x = await r.json();
   if (!r.ok) throw Error(x.error || "Request failed");
   return x;
@@ -783,6 +788,7 @@ function openPanel(name, body, subtitle = "") {
   stopClock();
   if (finder.open) finder.close();
   drawer.innerHTML = `<div class="between dhead"><h2>${name}</h2><button data-action="close" class="icon" aria-label="Close panel">${ico("close", 22)}</button></div><div class="dbody">${subtitle ? `<p class="muted">${subtitle}</p>` : ""}${body}</div>`;
+  reviewTab.notice(drawer);
   if (!drawer.open) drawer.showModal();
   drawer.scrollTop = 0;
   drawer.querySelector("button").focus();
@@ -1507,7 +1513,8 @@ for (const ev of ["mouseout", "focusout", "scroll"])
 window.addEventListener("hashchange", () => {
   if (D && location.pathname !== "/customer") {
     route();
-    refreshLog().catch(() => toast("Journal unavailable"));
+    if (!reviewTab.enabled)
+      refreshLog().catch(() => toast("Journal unavailable"));
   }
 });
 async function init() {
@@ -1521,14 +1528,15 @@ async function init() {
     labelTables();
     return;
   }
-  [D, reviews, handoffs] = await Promise.all([
-    api("snapshot"),
-    api("reviews"),
-    api("handoffs"),
-  ]);
+  D = await api("snapshot");
+  if (reviewTab.enabled && !location.hash && !location.search) {
+    history.replaceState(null, "", "/?cut=busy#outlook");
+  }
+  [reviews, handoffs] = await Promise.all([api("reviews"), api("handoffs")]);
   person = next()[0]?.crew[0] || "";
   initializeSelection();
   route();
+  if (reviewTab.enabled) return;
   setInterval(() => {
     if (!document.hidden && !drawer.open && !finder.open)
       refreshLog().catch(() =>

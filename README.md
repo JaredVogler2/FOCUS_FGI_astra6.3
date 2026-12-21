@@ -4,6 +4,8 @@ FOCUS FGI builds a verified next-shift work list and a separate fleet forecast u
 
 ## Fleet plan
 
+See the [hosted review guide](HOSTING.md) for sample routes, tab-only feedback and deployment checks. The hosted landing page opens Fleet plan. Local operation also supports the append-only review journal.
+
 Start `python workspace.py` with Python 3.12 and open [Fleet plan → Parts](http://127.0.0.1:3000/?cut=busy&view=parts#outlook). Choose a shift or trace a job by its shop order identifier (SOI).
 
 **FGI uses part ECDs to plan future work.** When a supplier date is more than three site weeks away, the scheduler uses the 21-day limit. The part card shows both dates, the first booked slot and any gap to the supplier date. In the example, a Feb 12 ECD becomes Jan 23 at 06:00 for a Jan 2 cutoff. Visit the [next shift](http://127.0.0.1:3000/?cut=late&view=parts#outlook) to see the corrected ECD and the [following shift](http://127.0.0.1:3000/?cut=removal&view=parts#outlook) to see the actual arrival.

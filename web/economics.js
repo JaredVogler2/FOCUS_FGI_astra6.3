@@ -143,6 +143,10 @@ const fleetView = (() => {
         reference = "baseline";
         view = "planes";
         scene = ahead() ? "busy" : "removal";
+      } else {
+        // The hosted landing page selects a timeline once its snapshot arrives.
+        const cut = new URLSearchParams(location.search).get("cut");
+        scene = Object.hasOwn(cuts, cut) ? cut : ahead() ? "busy" : "removal";
       }
       data = null;
       stream = namespace();

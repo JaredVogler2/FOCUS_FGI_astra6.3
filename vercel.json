@@ -1,0 +1,50 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "web",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 180,
+      "excludeFiles": "{test_*.py,experiments/**,results/**,.git/**,**/__pycache__/**,evidence/*.png}"
+    }
+  },
+  "rewrites": [
+    { "source": "/customer", "destination": "/index.html" },
+    {
+      "source": "/api/v1/:path*",
+      "destination": "/api/index?__fgi_path=api/v1/:path*"
+    },
+    {
+      "source": "/openapi.json",
+      "destination": "/api/index?__fgi_path=openapi.json"
+    },
+    { "source": "/ping", "destination": "/api/index?__fgi_path=ping" },
+    { "source": "/agents", "destination": "/api/index?__fgi_path=agents" },
+    {
+      "source": "/agents/fgi-guide",
+      "destination": "/api/index?__fgi_path=agents/fgi-guide"
+    },
+    { "source": "/runs", "destination": "/api/index?__fgi_path=runs" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    },
+    {
+      "source": "/:page(index.html|customer)?",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; object-src 'none'; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        },
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    }
+  ]
+}

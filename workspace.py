@@ -584,6 +584,9 @@ def query_fields(query):
 
 
 class Handler(BaseHTTPRequestHandler):
+    def application(self):
+        return self.server.app
+
     def send(self, value, status=200, ctype="application/json"):
         buf = (
             value
@@ -624,7 +627,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(data, dict):
                     raise ValueError("Expected object")
                 shift = query_fields(url.query).get("shift", "day")
-                return self.send(self.server.app.view(shift).write(path, data))
+                return self.send(self.application().view(shift).write(path, data))
             if path == "/favicon.ico":
                 return self.send(b"", 204, "image/x-icon")
             if path == "/customer":
@@ -632,6 +635,7 @@ class Handler(BaseHTTPRequestHandler):
             if path in (
                 "/",
                 "/app.js",
+                "/preview.js",
                 "/style.css",
                 "/icons.js",
                 "/management.js",
@@ -655,7 +659,7 @@ class Handler(BaseHTTPRequestHandler):
                         ".js": "text/javascript",
                     }[f.suffix],
                 )
-            result = self.server.app.read(path, query_fields(url.query))
+            result = self.application().read(path, query_fields(url.query))
             return self.send(
                 result,
                 ctype="text/html" if path[8:] in BOARDS else "application/json",
