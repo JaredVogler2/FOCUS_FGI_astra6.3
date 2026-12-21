@@ -3,17 +3,17 @@
 <!-- release-checklist -->
 ## Release checklist
 
-Updated 2026-12-21 at 20:28 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
+Updated 2026-12-21 at 20:38 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
 
 - [x] Test the scope, exact small cases, full SOI finish rule, team reports, engineering and Fulfillment queues, training, Quality, phone and desktop navigation.
 - [x] Measure the arrivals-only control. 315 of 315 paths recorded.
-- [ ] Reopen the control files and validate each shift group. 52 of 56 reconstructed in the fresh full audit.
-- [ ] Measure projected arrivals and the 21-day cap. 121 of 135 paths recorded.
+- [x] Reopen the control files and validate each shift group. 56 of 56 reconstructed in the fresh full audit.
+- [ ] Measure projected arrivals and the 21-day cap. 126 of 135 paths recorded.
 - [ ] Rebuild all forward inputs and recheck every saved plan. Starts after measurement.
 - [ ] Verify the release archive, browsers, APIs, Kiro source import and Posit Connect packages.
 - [ ] Publish main and validate the synthetic Vercel site.
 
-The registered method test retained closeout search on the ECD forecast. The three refresh modes are under measurement. Final release requires complete physical checks, contract tests and source verification.
+All eight control groups passed the fresh full file audit. Forward measurements include the registered closeout search and three identical-input refresh modes. Keep the two studies separate.
 <!-- /release-checklist -->
 
 Each entry pins the tested revision before the log update. Run from the checkout with Python 3.12 and system tzdata.
@@ -1203,3 +1203,10 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH=.
 - PASS `python -B -S check_finish_links.py results/forward-study/{challenge_c,challenge_d}` in Bash. Reconstructed 1,027,788 forecast and 5,485 frozen dispatch finish links on the remaining 24 method paths. No early release. The refresh set remains to check.
 - Added `selection_reason` to each method evidence response, rendered by the study and included in the plan-specific Ask FOCUS explanation. It uses actual paired full-fleet costs from development and the unseen cases against the method being replaced. Changing filters cannot change this explanation.
 - PASS `python -B -S build_guide.py`, `python -B -S build_guide.py --check` and `python -B -S -m unittest -q test_contracts test_guide test_migration test_package_connect test_hosted test_fleet_study_view test_forward_study_view.ForwardPairs` (46). Reproduce the candidate comparison using `python -B -S -c 'from fleet_study_view import selection_reason,SUITES;from forward_decision import decision;import json;d=[json.load(open("results/forward-study/"+s+"/report.json")) for s in SUITES];print(selection_reason(d,decision(d)))'`. Next verify the full study including the new evidence fields, Ask, browser views and all three refresh modes.
+
+## Arrivals-only study approved for the synthetic release at 90bcdf21df0a94b698da92ab5a6120a40644b33b
+
+- PASS `PYTHONPATH=. OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -Bu "$TOOLS/experiments/recheck_study.py" "$RESULTS/window-study" --workers 2` in the original clean checkout `379db7b9a2a15094b7723d1b1e09b052be0324e1`. All 315 saved plans across 56 groups were reconstructed from their original history with staffing witnesses. This complete second audit took 4,882.91 seconds offline. No new performance timings came from this audit.
+- PASS `cmp results/window-study/FLEET_DECISION.md FLEET_DECISION.md`, `cmp results/window-study/fleet-decision.json evidence/fleet-decision.json`, `cmp results/window-study/fleet-evaluation.json evidence/fleet-evaluation.json` and `for k in development heldout stress challenge_a challenge_b challenge_c challenge_d refresh; do cmp "results/window-study/$k/report.json" "evidence/fleet-$k.json" || exit 1; done`. The independent finish checks covered 13,413,087 forecast and 69,379 frozen links including 1,227 inspection appointments. The original implementation hashes still match.
+- Selected **restart** for arrivals only. Mean modeled cost fell from 11,013,834.51 to 7,902,971.71 across 35 fully priced cutoffs (28.25%). The 14 partial subtotals stayed separate. No increases, no lost coverage, no timeouts. The independent upper bound on the gap above the modeled optimum is 0.85% across fully priced cases. All 225 ordinary boards passed including 44 verified fallbacks. Maximum ordinary board 223.88 s, verified forecast 225.28 s. The three-mode control comparison favored full by median, 132.13 s versus 132.57 s for reuse. That small difference on five ordinary shifts does not predict a real database.
+- Next run `python fleet_release.py --verify` and `python fleet_quality.py | cmp - FLEET_QUALITY.md` in a clean clone, finish the ECD policy experiment, and require independent agreement on its output archive.
