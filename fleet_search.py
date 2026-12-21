@@ -36,7 +36,8 @@ class SearchPolicy:
     capacity_nodes: int = 30000
     capacity_offsets: tuple[int, ...] = (0, 2)
     close_cells: int = 512
-    close_width: int = 22
+    close_width: int = 30
+    close_passes: int = 3
     close_group: int = 2
     close_after: int = 1
     close_radius: int = 1
@@ -56,6 +57,7 @@ class SearchPolicy:
                 type(k) is not int or not (1 <= k <= cap)
                 for k, cap in (
                     (self.close_width, 64),
+                    (self.close_passes, 6),
                     (self.close_group, 30),
                     (self.close_radius, 63),
                     (self.close_nodes, 100000),
@@ -150,6 +152,88 @@ def exchange_order(n, plan, round_number):
             order[i], order[j] = order[j], order[i]
             changed.update((i, j))
     return tuple(order)
+
+
+def displacement(c, old, new):
+    prior = {b.key: b for b in old.work}
+    edited = {b.key: b for b in new.work if b != prior.get(b.key)}
+    moved = sum(k in prior and prior[k].start != b.start for k, b in edited.items())
+    return edited, dict(
+        moved=moved,
+        same_time_reassigned=len(edited) - moved,
+        dispatch=changes(lead(c, old), lead(c, new)),
+    )
+
+
+def refine(c, base, policy, deadline):
+    """Reprice each pass against the preceding verified physical schedule.
+
+    Return one proposal for the entire batch. Intermediate plans are evidence
+    only. Store the booking differences needed to reconstruct them from the
+    capacity plan. A fault or a time limit discards all intermediate gains.
+    """
+    turns = len(c.slots)
+    compact = 0 < turns <= 64 and 0 < turns * len(base.work) <= policy.close_cells
+    count = 1 if compact else policy.close_passes
+    details = dict(compact=compact, slices=[])
+    stages, touched = [], set()
+    repeated = 0
+    previous = base
+    for i in range(count):
+        remaining(deadline)
+        offset = i % policy.close_group
+        result = improve(
+            c,
+            previous,
+            width=turns if compact else policy.close_width,
+            group=turns if compact else policy.close_group,
+            after=turns - 1 if compact else policy.close_after,
+            radius=turns if compact else policy.close_radius,
+            offset=offset,
+            nodes=policy.close_nodes,
+            seconds=policy.close_seconds,
+            deadline=deadline,
+        )
+        details["status"] = result.status
+        details["slices"].extend(asdict(s) for s in result.slices)
+        if result.status != "COMPLETE":
+            return base, details
+        proposal = result.plan
+        if count > 1:
+            edits, movement = displacement(c, previous, proposal)
+            repeated += len(touched.intersection(edits))
+            touched.update(edits)
+            stage = dict(
+                offset=offset,
+                count=len(result.slices),
+                subtotal=known_subtotal(proposal),
+                total=proposal.total,
+                **movement,
+            )
+            if i + 1 < count:
+                if proposal is not previous:
+                    verify(c, proposal)
+                    change = compare(previous, proposal)
+                    if not (
+                        change.comparable
+                        and not change.newly_blocked
+                        and change.covered_change < 0
+                        and change.covered_change
+                        == -sum(s.improvement for s in result.slices)
+                    ):
+                        raise ValueError("Unverified intermediate improvement")
+                stage["edits"] = [
+                    [k, b.start, *b.crew] for k, b in sorted(edits.items())
+                ]
+            stages.append(stage)
+        previous = proposal
+    net, summary = displacement(c, base, previous)
+    if count > 1:
+        details.update(
+            passes=stages, revisits=repeated, restored=len(touched) - len(net)
+        )
+    details.update(summary)
+    return previous, details
 
 
 def optimize(
@@ -398,24 +482,8 @@ def optimize(
             name = "closeout"
             t0 = perf_counter()
             remaining(deadline)
-            # For a small time-indexed model permit every slot. The other
-            # restrictions still apply. This cannot certify an optimum.
-            turns = len(case.slots)
-            compact = (
-                0 < turns <= 64 and 0 < turns * len(best.work) <= policy.close_cells
-            )
             try:
-                refined_plan = improve(
-                    case,
-                    best,
-                    width=turns if compact else policy.close_width,
-                    group=turns if compact else policy.close_group,
-                    after=turns - 1 if compact else policy.close_after,
-                    radius=turns if compact else policy.close_radius,
-                    nodes=policy.close_nodes,
-                    seconds=policy.close_seconds,
-                    deadline=deadline,
-                )
+                candidate, details = refine(case, best, policy, deadline)
             except ImportError as exc:
                 status = "LIMIT"
                 snapshot(name, t0, "solver unavailable", dependency=exc.name)
@@ -428,13 +496,8 @@ def optimize(
                     name, t0, "solver failure", kind=type(exc).__name__, error=str(exc)
                 )
                 return result()
-            details = dict(
-                status=refined_plan.status,
-                compact=compact,
-                slices=[asdict(s) for s in refined_plan.slices],
-            )
-            if refined_plan.status != "COMPLETE":
-                status = refined_plan.status
+            if details["status"] != "COMPLETE":
+                status = details["status"]
                 snapshot(
                     name,
                     t0,
@@ -445,27 +508,13 @@ def optimize(
                 )
                 return result()
             remaining(deadline)
-            candidate = refined_plan.plan
             if (
                 bound is not None
                 and candidate.total is not None
                 and candidate.total < bound
             ):
                 raise ValueError("Physical closeout conflicts with the bound")
-            old = {b.key: b for b in best.work}
-            moved = sum(
-                old[b.key].start != b.start for b in candidate.work if b.key in old
-            )
-            retained = sum(b == old.get(b.key) for b in candidate.work)
-            consider(
-                name,
-                t0,
-                candidate,
-                **details,
-                moved=moved,
-                same_time_reassigned=len(old) - retained - moved,
-                dispatch=changes(lead(case, best), lead(case, candidate)),
-            )
+            consider(name, t0, candidate, **details)
         if len(network.jobs) <= policy.exact_jobs:
             name = "enumeration"
             t0 = perf_counter()

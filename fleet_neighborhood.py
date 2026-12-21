@@ -310,20 +310,26 @@ class Neighborhood:
         eligible = self.rosters[group]
         return eligible if len(eligible) >= len(j.roles) else ()
 
-    def windows(self, width, group, after=1):
+    def windows(self, width, group, after=1, offset=0):
         """End slices near actual priced aircraft releases. All intervals disjoint."""
         ends = sorted({self.ends[a] for a in self.due})
         left = 0
-        for i in range(0, len(ends), group):
-            finish = ends[min(i + group, len(ends)) - 1]
+        # A shorter opening group shifts the remaining boundaries. Later
+        # passes can reconsider pairs previously split between two windows.
+        for i in range(offset or group, len(ends) + group, group):
+            if not ends:
+                return
+            finish = ends[min(i, len(ends)) - 1]
             hi = min(
                 finish + 1 + after,
-                ends[i + group] if i + group < len(ends) else len(self.c.slots),
+                ends[i] if i < len(ends) else len(self.c.slots),
             )
             lo = max(left, hi - width)
             if lo < hi and lo <= finish:
                 yield lo, hi
             left = hi
+            if i >= len(ends):
+                break
 
     def families(self, lo, hi, radius):
         """Only aggregate identical, disconnected, ordered copies of a DAG.
@@ -598,6 +604,7 @@ def improve(
     width=16,
     group=1,
     after=1,
+    offset=0,
     radius=1,
     nodes=5000,
     seconds=10,
@@ -607,6 +614,8 @@ def improve(
     """Propose the union of independent neighborhoods. Validate it as one plan."""
     if (
         any(type(k) is not int or k < 1 for k in (width, group, radius, nodes))
+        or type(offset) is not int
+        or not 0 <= offset < group
         or type(after) is not int
         or not 0 <= after < width
         or type(seconds) not in (int, float)
@@ -623,7 +632,7 @@ def improve(
     info = []
     status = "COMPLETE"
     try:
-        for lo, hi in n.windows(width, group, after):
+        for lo, hi in n.windows(width, group, after, offset):
             remaining(deadline)
             updates, receipt = n.solve(
                 lo, hi, radius, deadline=deadline, nodes=nodes, seconds=seconds

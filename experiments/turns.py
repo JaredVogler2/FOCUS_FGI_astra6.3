@@ -83,7 +83,7 @@ def evaluate(seed, *, local=False):
     c = draw(seed)
     if len(c.jobs) <= SearchPolicy().exact_jobs or len(c.rows) <= 5:
         raise ValueError("This comparison must bypass both enumeration shortcuts")
-    policy = SearchPolicy(close_cells=0) if local else SearchPolicy()
+    policy = SearchPolicy(close_cells=0, close_passes=1) if local else SearchPolicy()
     if local:
         policy = replace(
             policy, close_width=22, close_group=2, close_after=1, close_radius=1

@@ -825,6 +825,22 @@ def files(home, source, rows, history, labels, policy, *, suite, witnesses=False
     print("Reconstructed full inputs, artifacts and staffing", scene, flush=True)
 
 
+def search_path(row):
+    """The full economic path without runtime-dependent trial or window clocks."""
+    steps = []
+    for trial in row["trials"]:
+        step = {k: v for k, v in trial.items() if k != "seconds"}
+        if "slices" in step["details"]:
+            step["details"] = step["details"] | {
+                "slices": [
+                    {k: v for k, v in s.items() if k != "seconds"}
+                    for s in step["details"]["slices"]
+                ]
+            }
+        steps.append(step)
+    return steps
+
+
 def audit(doc, home=None, *, witnesses=False):
     assert_baseline()
     size, suite = doc["size"], doc["suite"]
@@ -916,7 +932,8 @@ def audit(doc, home=None, *, witnesses=False):
                             "closure",
                             "churn",
                         )
-                    ),
+                    )
+                    and search_path(ref) == search_path(r),
                     "refresh paths disagree",
                 )
         if doc["matrix"] == "methods":

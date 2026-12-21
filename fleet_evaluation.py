@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from statistics import median
 
-from audit_fleet import MODES, audit, check
+from audit_fleet import MODES, audit, check, search_path
 from fleet_cycle import POLICY
 from fleet_decision import decision, markdown
 from fleet_source import SCENES, SUITES
@@ -128,6 +128,37 @@ def tradeoffs(group, method):
     )
 
 
+def pass_effects(rows):
+    """Separate time-window passes and partial coverage. No sums over cutoffs."""
+    effects = {}
+    for row in rows:
+        trial = next((t for t in row["trials"] if t["name"] == "closeout"), None)
+        if not trial or trial["decision"] not in ("accepted", "tie"):
+            continue
+        details = trial["details"]
+        subtotal = trial["subtotal"] - trial["delta"]["covered_change"]
+        for index, stage in enumerate(details.get("passes", [trial]), start=1):
+            category = "full" if row["penalty"] is not None else "partial"
+            values = effects.setdefault(index, dict(full=[], partial=[]))
+            gain = subtotal - stage["subtotal"]
+            check(gain >= 0, "Pass increased fleet cost")
+            values[category].append(gain)
+            subtotal = stage["subtotal"]
+    return [
+        dict(
+            step=step,
+            scope=name,
+            cases=len(gains),
+            lower=sum(v > 0 for v in gains),
+            mean_decrease=round(sum(gains) / len(gains), 2),
+            max_decrease=max(gains),
+        )
+        for step, group in sorted(effects.items())
+        for name, gains in group.items()
+        if gains
+    ]
+
+
 def closeout_summary(docs):
     """Report all attempted closeouts. Give no credit for an unfinished batch."""
     rows = [r for d in docs for r in d["rows"] if r["method"] == "closeout"]
@@ -149,6 +180,7 @@ def closeout_summary(docs):
         decisions=dict(Counter(t["decision"] for t in attempts)),
         batch_s=distribution(t["seconds"] for t in attempts) if attempts else None,
         board_increment=distribution(extra),
+        passes=pass_effects(rows),
         slots=len(ranges),
         price_vectors=sum(s["profiles"] for s in ranges),
         impossible=sum(s["excluded"] for s in ranges),
@@ -221,6 +253,7 @@ def evaluate(docs, refresh):
                     "bound",
                 )
             )
+            and search_path(row) == search_path(ref)
             and row["inputs"]["normalized"] == ref["inputs"]["normalized"],
             "Refresh changed verified results",
         )
@@ -399,7 +432,16 @@ def tables(docs, verdict, summary):
         "",
         f"The fifth method completed {close['completed']} of {close['attempts']} batches and accepted {close['changes']}. It starts from the fourth method’s verified schedule. A change that leaves the total or matched subtotal unchanged is discarded. The paired difference in ordinary board time versus capacity search was {close['board_increment']['median']:+.2f} seconds at the median and {close['board_increment']['high']:+.2f} at the maximum, including board delivery.",
         "",
-        f"The solver considered {close['slots']:,} disjoint windows. A restricted optimum covers only the allowed moves within one window. No better vector means the solver excluded every strict cost decrease under the restrictions. In some windows the minimum possible release times already cost as much as the incumbent. A limit discards the entire batch. Where there were few possible release prices, the solver considered {close['price_vectors']:,} cheaper joint price vectors. Precedence and interval capacity alone ruled out {close['impossible']:,} of these.",
+        f"The solver considered {close['slots']:,} windows. The groups were disjoint within each pass. Changing the grouping between passes allows adjacent releases to exchange slots. A restricted optimum covers only the allowed moves within one window. No better vector means the solver excluded every strict cost decrease under the restrictions. In some windows the minimum possible release times already cost as much as the incumbent. A limit discards the entire batch. Where there were few possible release prices, the solver considered {close['price_vectors']:,} cheaper joint price vectors. Precedence and interval capacity alone ruled out {close['impossible']:,} of these.",
+        "",
+        "Each decrease below measures the incremental effect of one pass versus the preceding verified plan. Complete totals and matched partial subtotals stay separate. Only completed batches are included.",
+        "",
+        "|Pass|Price coverage|Lower / compared|Mean decrease|Largest decrease|",
+        "|---:|---|---:|---:|---:|",
+        *[
+            f"|{p['step']}|{p['scope']}|{p['lower']}/{p['cases']}|{p['mean_decrease']:,.2f}|{p['max_decrease']:,}|"
+            for p in close["passes"]
+        ],
         "",
         "|Window result|Count|",
         "|---|---:|",
