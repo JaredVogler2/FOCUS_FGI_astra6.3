@@ -20,14 +20,14 @@ METHODS = ("baseline", "delay", "search")
 class SearchPolicy:
     # Fixed synthetic development budget. A hard wall clock can end a run sooner.
     rank_window: int = 9
-    perturbations: int = 2
+    perturbations: int = 0
     exact_jobs: int = 7
     exact_nodes: int = 50000
     exchange: bool = True
     flow: bool = False
     guides: tuple[str, ...] = ("scarce",)
     control_order: bool = False
-    beams: tuple[str, ...] = ("load", "duration")
+    beams: tuple[str, ...] = ()
     beam_width: int = 96
 
     def __post_init__(self):

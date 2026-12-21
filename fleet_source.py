@@ -146,6 +146,9 @@ def supplements(seed):
         scarce=[rng.randrange(12, 80), rng.randint(13, 28)],
         tool_count=rng.randint(5, 10),
         family_offset=rng.randrange(12),
+        # Synthetic station variants use different approved specialist tasks.
+        specialist_tasks={a: rng.randrange(12) for a in FLEET},
+        pattern=seed,
         inspection_events=inspection_events(),
     )
 
@@ -197,14 +200,17 @@ def capture(root, size, suite):
         for n in range(baseline + rework):
             k = f"{a}-{n:04}"
             linked = i != 27 and n % 10 != 0 and n != 129
+            variant = SUITES[suite] if suite != "development" else 0
+            if variant and (n + variant + i) % 23 == 0:
+                linked = False
             raw[a][0].append(
                 [
                     k,
                     n >= baseline,
                     n % 20 == 19,
                     linked,
-                    n % 37 == 3,
-                    n % 61 == 2,
+                    (n + variant) % 37 == 3,
+                    (n + variant) % 61 == 2,
                     n % 97 == 4,
                 ]
             )

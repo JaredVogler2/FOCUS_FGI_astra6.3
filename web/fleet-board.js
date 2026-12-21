@@ -107,6 +107,27 @@
     for (const k of ["search", "scope", "aircraft"]) $(k).value = "";
     render();
   };
+  $("clock").onclick = () => {
+    const site = $("clock").getAttribute("aria-pressed") !== "true";
+    $("clock").setAttribute("aria-pressed", String(site));
+    $("clock").textContent = site ? "Show UTC times" : "Show site times";
+    document.querySelectorAll("thead th").forEach((cell, i) => {
+      if (i < 2)
+        cell.textContent = site ? ["Site start", "Site end"][i] : head[i];
+    });
+    rows.forEach((row, i) => {
+      for (const index of [0, 1]) {
+        const cell = row.cells[index];
+        cell.textContent = site
+          ? index === 0
+            ? meta[i].starts
+            : meta[i].ends
+          : cache[i].cells[index];
+        cell.dataset.label =
+          (index === 0 ? "Start " : "End ") + (site ? "local" : "UTC");
+      }
+    });
+  };
   $("save").onclick = () => {
     const body = [head.concat(["BEMSID", "Site time", "Frozen plan"])];
     rows.forEach((r, i) => {

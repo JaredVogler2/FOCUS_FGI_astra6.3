@@ -224,7 +224,10 @@ def enrich(c, supplement, i):
         jobs[key] = replace(
             j, roles=roles, requirements=req, team=team, parents=edges, parts=parts
         )
-        families[key] = f"task-{(n + supplement['family_offset']) % 12}"
+        family = (n + supplement["family_offset"]) % 12
+        if "specialist" in roles:
+            family = supplement["specialist_tasks"][j.aircraft]
+        families[key] = f"task-{family}"
     c = replace(c, jobs=jobs, slots=slots, rules=rules, receipts=frozenset(receipts))
     c = inspections(c, supplement["inspection_events"])
     admit(c)

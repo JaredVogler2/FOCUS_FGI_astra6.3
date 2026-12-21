@@ -18,6 +18,7 @@ def render(c, p, frozen):
     table = (
         "<table>" + original.split("<table>", 1)[1].split("</table>", 1)[0] + "</table>"
     )
+    table = table.replace("<th>Operation", "<th>SOI")
     window = "".join(x for x in original.splitlines() if x.startswith("<p>"))
     local = ZoneInfo(c.zone)
     opening = datetime.fromtimestamp(c.cutoff * 60, local)
@@ -43,8 +44,8 @@ def render(c, p, frozen):
                 parents=[
                     edge.parent for edge in j.parents if c.is_operation(edge.parent)
                 ],
-                starts=local_start.strftime("%H:%M"),
-                ends=local_end.strftime("%H:%M"),
+                starts=local_start.strftime("%b %d · %H:%M %Z"),
+                ends=local_end.strftime("%b %d · %H:%M %Z"),
             )
         )
     if len(assignments) != len(frozen.assignments) + len(frozen.appointments):
@@ -72,7 +73,7 @@ def render(c, p, frozen):
 <div class="stats">
 <div><strong>{len(frozen.assignments):,}</strong> Assigned SOIs</div>
 <div><strong>{len(frozen.appointments):,}</strong> Inspection duties</div>
-<div><strong>{protected:,}</strong> Protected jobs</div>
+<div><strong>{protected:,}</strong> Protected {"job" if protected == 1 else "jobs"}</div>
 </div>
 <div class="context">{window}
 <p>Research exercise only. This board has no dispatch authority.</p></div>
@@ -82,9 +83,10 @@ def render(c, p, frozen):
 <label>Show<select id="scope"><option value="">All assignments</option><option>Protected</option><option>Inspection duties</option><option>Rework</option></select></label>
 <button id="reset">Clear</button><button class="save" id="save">Export CSV</button>
 </div>
-<div class="count" aria-live="polite" id="count"></div>
+<div class="summary"><div class="count" aria-live="polite" id="count"></div>
+<button id="clock" aria-pressed="false">Show site times</button></div>
 <div class="sheet">{table}</div>
-<p class="end">Times in the table use UTC. Select an assignment for site time. The through-completion forecast is separate.</p>
+<p class="end">CSV exports include UTC and site time. The through-completion forecast is separate.</p>
 </main>
 <dialog id="details" aria-labelledby="title"><form method="dialog"><button aria-label="Close details">Close</button></form>
 <h2 id="title"></h2><dl id="facts"></dl></dialog>

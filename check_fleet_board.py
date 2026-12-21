@@ -86,6 +86,9 @@ def exercise(browser, name, width, path, frozen, expected):
     page.locator("#aircraft").select_option(a)
     assert page.locator("tbody tr:visible").count() == sum(x[2] == a for x in expected)
     page.locator("#reset").click()
+    page.locator("#clock").click()
+    assert "EST" in page.locator("tbody tr").first.locator("td").first.inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     with page.expect_download() as download:
         page.locator("#save").click()
     with open(download.value.path(), newline="") as src:
