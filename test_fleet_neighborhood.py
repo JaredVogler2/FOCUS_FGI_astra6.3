@@ -14,7 +14,8 @@ from fleet_cost import compare
 from fleet_neighborhood import Model, Neighborhood, Outside, assign, improve, unions
 from fleet_oracle import exact
 from planner import decode
-from test_fleet_suffix import scattered
+from model import Edge, Rule
+from test_fleet_suffix import scattered, witnessed
 from verify import verify
 
 
@@ -64,6 +65,9 @@ class MatchingTests(unittest.TestCase):
             {"radius": True},
             {"nodes": -2},
             {"seconds": 0},
+            {"after": 16},
+            {"seconds": float("nan")},
+            {"deadline": float("inf")},
         ):
             with self.assertRaises(ValueError):
                 improve(c, base, **setting)
@@ -88,6 +92,19 @@ class MatchingTests(unittest.TestCase):
         self.assertFalse(base.blocked)
         self.assertEqual(Neighborhood(case, base).fixed, set("ABCDEF"))
 
+    def test_mandatory_single_seat_mentor_stays_fixed(self):
+        c = reversal()
+        people = {n: replace(p, pool="mentor") for n, p in c.slots[0].roster.items()}
+        c = replace(
+            c,
+            jobs={k: replace(j, roles=("mentor",)) for k, j in c.jobs.items()},
+            slots=tuple(replace(s, roster=people) for s in c.slots),
+        )
+        p = decode(c, "AB")
+        self.assertTrue(verify(c, p))
+        self.assertEqual(Neighborhood(c, p).fixed, {"A", "B"})
+        self.assertIs(improve(c, p, group=2).plan, p)
+
 
 @unittest.skipUnless(find_spec("scipy"), "Optional offline MILP screen needs SciPy")
 class WindowTests(unittest.TestCase):
@@ -109,6 +126,42 @@ class WindowTests(unittest.TestCase):
             self.assertTrue(verify(locked, fixed.plan))
             self.assertIn(old.work[0], fixed.plan.work)
             self.assertEqual(fixed.plan.total, exact(locked).plan.total)
+
+    def test_integer_copies_preserve_named_paths_and_fixed_boundaries(self):
+        tasks = []
+        for a, offset in [("A", 0), ("B", 2)]:
+            for i in range(2):
+                k = a + str(i)
+                tasks.extend(
+                    (
+                        (k, offset, [f"W{i}"], 60, ()),
+                        (k + "end", offset + 1, [f"W{i}"], 60, (Edge(k),)),
+                    )
+                )
+        c, p = witnessed(
+            {"A": Rule(((0, 1),), "release"), "B": Rule(((0, 10),), "release")},
+            tasks,
+            turns=4,
+        )
+        model = Neighborhood(c, p)
+        groups, domains = model.families(0, 4, 3)
+        self.assertEqual(len(domains), 8)
+        self.assertEqual(len(groups), 4)
+        self.assertTrue(all(len(group) == 2 for group in groups.values()))
+        result = improve(c, p, group=2, width=4, radius=3)
+        self.assertEqual(result.status, "COMPLETE")
+        self.assertTrue(verify(c, result.plan))
+        self.assertEqual(p.total - result.plan.total, 1350)
+        self.assertEqual({b.key for b in result.plan.work}, set(c.jobs))
+        # Different legal positions require a separate copy, despite the
+        # same durations, demands, credentials and incumbent slots.
+        altered = replace(
+            c, jobs={**c.jobs, "B1": replace(c.jobs["B1"], earliest=c.slots[2].start)}
+        )
+        self.assertTrue(verify(altered, p))
+        groups, _ = Neighborhood(altered, p).families(0, 4, 3)
+        self.assertEqual(len(groups), 6)
+        self.assertIs(improve(altered, p, group=2, width=4, radius=3).plan, p)
 
     def test_joint_demand_with_unchanged_foreign_coverage(self):
         for seed in range(18):

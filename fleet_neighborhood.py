@@ -8,6 +8,7 @@ No constraint or interpretation from this model authorizes release.
 
 from collections import Counter, defaultdict, deque
 from dataclasses import dataclass
+from math import isfinite
 from time import perf_counter
 
 from fleet_cost import better, compare, known_subtotal
@@ -96,13 +97,17 @@ def assign(seats, keep=()):
 class Model:
     def __init__(self):
         self.obj = []
+        self.bounds = []
+        self.cohorts = {}
+        self.flexible = set()
         self.rows = []
         self.columns = []
         self.values = []
         self.lb = []
         self.ub = []
 
-    def var(self, cost=0):
+    def var(self, cost=0, bound=1):
+        self.bounds.append(bound)
         self.obj.append(cost)
         return len(self.obj) - 1
 
@@ -135,7 +140,7 @@ class Model:
             solved = milp(
                 self.obj,
                 integrality=1,
-                bounds=Bounds(0, 1),
+                bounds=Bounds(0, self.bounds),
                 constraints=LinearConstraint(matrix, self.lb, self.ub),
                 options=dict(
                     presolve=True,
@@ -148,17 +153,21 @@ class Model:
         count = int(solved.mip_node_count or 0)
         if solved.status == 1:
             return None, count
+        if solved.status == 2:
+            # No strictly better solution exists inside this slice.
+            return False, count
         if not solved.success or solved.status != 0:
-            raise ValueError(
-                "Feasible incumbent missing in restricted solve: " + solved.message
-            )
+            raise ValueError("Restricted solve failed: " + solved.message)
         result = np.rint(solved.x).astype(int)
         actual = matrix @ result
         if (
-            not np.all((result == 0) | (result == 1))
+            not np.all((result >= 0) & (result <= self.bounds))
             or not np.all(actual <= self.ub)
             or not np.all(actual >= self.lb)
+            or not isfinite(solved.fun)
             or abs(self.obj @ result - solved.fun) > 1e-3
+            or not isfinite(solved.mip_dual_bound)
+            or abs(solved.fun - solved.mip_dual_bound) >= 0.5
         ):
             raise ValueError("Non-integral restricted assignment")
         return result, count
@@ -247,6 +256,7 @@ class Neighborhood:
             if (
                 j.aircraft not in self.due
                 or len(set(j.roles)) != 1
+                or any(role.lower() in ("mentor", "lead") for role in j.roles)
                 or any(n not in self.flex[c.slots[i].shift] for n in b.crew)
             ):
                 fixed.add(k)
@@ -293,14 +303,14 @@ class Neighborhood:
         eligible = self.rosters[group]
         return eligible if len(eligible) >= len(j.roles) else ()
 
-    def windows(self, width, group):
+    def windows(self, width, group, after=1):
         """End slices near actual priced aircraft releases. All intervals disjoint."""
         ends = sorted({self.ends[a] for a in self.due})
         left = 0
         for i in range(0, len(ends), group):
             finish = ends[min(i + group, len(ends)) - 1]
             hi = min(
-                finish + 2,
+                finish + 1 + after,
                 ends[i + group] if i + group < len(ends) else len(self.c.slots),
             )
             lo = max(left, hi - width)
@@ -308,29 +318,114 @@ class Neighborhood:
                 yield lo, hi
             left = hi
 
+    def families(self, lo, hi, radius):
+        """Only aggregate identical, disconnected, ordered copies of a DAG.
+
+        Corresponding tasks have the same resource and release effects, the
+        same incumbent slot and exactly the same legal positions after
+        accounting for fixed parents and children. Other precedence lies
+        within the group. This permits an integral chronological unpacking.
+        """
+        c = self.c
+        members = {
+            k for i in range(lo, hi) for k in self.by_slot[i] if k not in self.fixed
+        }
+        domains = {}
+        parents = {}
+        for k in sorted(members):
+            j = c.jobs[k]
+            lower = j.earliest
+            upper = j.latest
+            related = []
+            for edge in j.parents:
+                p = edge.parent
+                if p in members:
+                    related.append(p)
+                else:
+                    finish = (
+                        self.booked[p].start + c.jobs[p].minutes
+                        if p in self.booked
+                        else c.completed[p][1]
+                    )
+                    lower = max(lower, finish)
+            parents[k] = related
+            for child in self.followers[k]:
+                if child not in members:
+                    stop = self.booked[child].start
+                    upper = stop if upper is None else min(upper, stop)
+            here = self.at[k]
+            domain = tuple(
+                t
+                for t in range(max(lo, here - radius), min(hi, here + radius + 1))
+                if c.slots[t].start >= lower
+                and (upper is None or c.slots[t].start + j.minutes <= upper)
+                and self.options(k, t)
+            )
+            if here not in domain:
+                raise ValueError("Incumbent missing a legal slot")
+            domains[k] = domain
+
+        def pattern(k, position):
+            j = c.jobs[k]
+            return (
+                j.aircraft,
+                j.roles,
+                j.minutes,
+                j.requirements,
+                j.team,
+                j.tool,
+                self.at[k],
+                domains[k],
+                tuple(sorted(position[p] for p in parents[k])),
+            )
+
+        grouped = defaultdict(list)
+        seen = set()
+        for root in sorted(members):
+            if root in seen:
+                continue
+            part = []
+            queue = [root]
+            while queue:
+                k = queue.pop()
+                if k in members and k not in seen:
+                    seen.add(k)
+                    part.append(k)
+                    queue.extend(parents[k])
+                    queue.extend(self.followers[k])
+            part.sort(key=lambda k: (self.at[k], k))
+            position = {k: i for i, k in enumerate(part)}
+            grouped[tuple(pattern(k, position) for k in part)].append(part)
+        return (
+            {
+                row[0]: row
+                for copies in grouped.values()
+                for row in zip(*copies, strict=True)
+            },
+            domains,
+        )
+
     def positions(self, lo, hi, radius, m):
         c = self.c
         x = {}
         resources = defaultdict(lambda: defaultdict(list))
         tools = defaultdict(list)
-        for i in range(lo, hi):
-            for k in self.by_slot[i]:
-                if k in self.fixed:
-                    continue
-                j = c.jobs[k]
-                choices = x[k] = {}
-                for t in range(max(lo, i - radius), min(hi, i + radius + 1)):
-                    names = self.options(k, t)
-                    if names:
-                        col = choices[t] = m.var()
-                        resources[t, j.roles[0], j.team][frozenset(names)].append(
-                            (col, len(j.roles))
-                        )
-                        if j.tool:
-                            tools[t, j.tool].append((col, 1))
-                if i not in choices:
-                    raise ValueError("Incumbent missing a legal slot")
-                m.constrain(((col, 1) for col in choices.values()), 1, 1)
+        cohorts, domains = self.families(lo, hi, radius)
+        m.cohorts = cohorts
+        m.flexible = set(domains)
+        for k, members in cohorts.items():
+            j = c.jobs[k]
+            choices = x[k] = {}
+            size = len(members)
+            for t in domains[k]:
+                names = self.options(k, t)
+                col = choices[t] = m.var(bound=size)
+                resources[t, j.roles[0], j.team][frozenset(names)].append(
+                    (col, len(j.roles))
+                )
+                if j.tool:
+                    tools[t, j.tool].append((col, 1))
+            m.constrain(((col, 1) for col in choices.values()), size, size)
         for groups in resources.values():
             for pool in unions(groups):
                 m.constrain(
@@ -355,27 +450,6 @@ class Neighborhood:
                             terms = [(v, 1) for z, v in options.items() if z <= t]
                             terms.extend((v, -1) for z, v in x[p].items() if z < t)
                             m.constrain(terms, 0)
-                else:
-                    finish = (
-                        self.booked[p].start + c.jobs[p].minutes
-                        if p in self.booked
-                        else c.completed[p][1]
-                    )
-                    bad = [
-                        (v, 1) for t, v in options.items() if c.slots[t].start < finish
-                    ]
-                    if bad:
-                        m.constrain(bad, 0)
-            for child in self.followers[k]:
-                if child not in x:
-                    stop = self.booked[child].start
-                    bad = [
-                        (v, 1)
-                        for t, v in options.items()
-                        if c.slots[t].start + j.minutes > stop
-                    ]
-                    if bad:
-                        m.constrain(bad, 0)
         return x
 
     def objective(self, lo, hi, x, m):
@@ -396,7 +470,7 @@ class Neighborhood:
                     }
                     movable.append(possible)
                     earliest = max(earliest, min(possible))
-                else:
+                elif k not in m.flexible:
                     earliest = max(earliest, self.booked[k].start + c.jobs[k].minutes)
             ends = sorted({t for item in movable for t in item if t > earliest})
             base = price(rule, earliest + rule.lag - due)
@@ -410,18 +484,21 @@ class Neighborhood:
                     for item in movable:
                         if max(item) >= end:
                             m.constrain(
-                                [(col, -1)]
+                                [(col, -m.bounds[next(iter(item.values()))])]
                                 + [(v, 1) for t, v in item.items() if t >= end],
                                 0,
                             )
                 base = cost
         return current - unavoidable
 
-    def bookings(self, x, chosen):
+    def bookings(self, x, chosen, cohorts):
         slots = defaultdict(list)
         for k, positions in x.items():
-            (i,) = [p for p, col in positions.items() if chosen[col]]
-            slots[i].append(k)
+            # Earliest parent copy i precedes child copy i by the
+            # cumulative inequalities. Restore the original named SOIs.
+            times = (t for t, col in positions.items() for _ in range(chosen[col]))
+            for job, t in zip(cohorts[k], times, strict=True):
+                slots[t].append(job)
         updates = {}
         for i, keys in slots.items():
             if all(self.at[k] == i for k in keys):
@@ -471,7 +548,8 @@ class Neighborhood:
             return value("NO_IMPROVEMENT_POSSIBLE")
         # Integer penalties dominate every possible move count in this
         # slice. A time change costs one in the final tie-break only.
-        scale = len(x) + 1
+        m.constrain(((i, v) for i, v in enumerate(m.obj) if v), delta - 1)
+        scale = len(m.flexible) + 1
         m.obj = [cost * scale for cost in m.obj]
         for k, choices in x.items():
             for slot, col in choices.items():
@@ -485,24 +563,41 @@ class Neighborhood:
         chosen, visits = m.solve(nodes=nodes, seconds=budget)
         if chosen is None:
             return value("LIMIT", visits=visits)
+        if chosen is False:
+            return value("NO_BETTER_VECTOR", visits=visits)
         gain = delta - int(m.obj @ chosen) // scale
-        if gain < 0:
-            raise ValueError("Lost incumbent inside a time slice")
+        if gain <= 0:
+            raise ValueError("Strict change missing inside a time slice")
         return value(
             "RESTRICTED_OPTIMUM",
-            self.bookings(x, chosen) if gain else None,
+            self.bookings(x, chosen, m.cohorts),
             gain,
             visits,
         )
 
 
 def improve(
-    c, base, *, width=16, group=1, radius=1, nodes=5000, seconds=10, deadline=None
+    c,
+    base,
+    *,
+    width=16,
+    group=1,
+    after=1,
+    radius=1,
+    nodes=5000,
+    seconds=10,
+    deadline=None,
 ):
     """Propose the union of independent neighborhoods. Validate it as one plan."""
     if (
         any(type(k) is not int or k < 1 for k in (width, group, radius, nodes))
+        or type(after) is not int
+        or not 0 <= after < width
+        or type(seconds) not in (int, float)
+        or not isfinite(seconds)
         or seconds <= 0
+        or deadline is not None
+        and not isfinite(deadline)
     ):
         raise ValueError("Invalid neighborhood budget")
     tick = perf_counter()
@@ -512,7 +607,7 @@ def improve(
     info = []
     status = "COMPLETE"
     try:
-        for lo, hi in n.windows(width, group):
+        for lo, hi in n.windows(width, group, after):
             remaining(deadline)
             updates, receipt = n.solve(
                 lo, hi, radius, deadline=deadline, nodes=nodes, seconds=seconds

@@ -39,6 +39,7 @@ if __name__ == "__main__":
     parser.add_argument("--width", type=int, default=16)
     parser.add_argument("--radius", type=int, default=1)
     parser.add_argument("--group", type=int, default=1)
+    parser.add_argument("--after", type=int, default=1)
     parser.add_argument("--seconds", type=float, default=10)
     parser.add_argument("--nodes", type=int, default=5000)
     args = vars(parser.parse_args())
