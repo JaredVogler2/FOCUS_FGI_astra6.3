@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from time import perf_counter
 
 from fleet_baseline import baseline
+from fleet_beam import beam
 from fleet_cost import Comparison, compare, known_subtotal, priced
 from fleet_dispatch import MissedLock, Network, SearchLimit, remaining
 from fleet_exchange import exchange
@@ -23,9 +24,11 @@ class SearchPolicy:
     exact_jobs: int = 7
     exact_nodes: int = 50000
     exchange: bool = True
-    flow: bool = True
-    guides: tuple[str, ...] = ("scarce", "reverse", "overlap")
-    control_order: bool = True
+    flow: bool = False
+    guides: tuple[str, ...] = ("scarce",)
+    control_order: bool = False
+    beams: tuple[str, ...] = ("load", "duration")
+    beam_width: int = 96
 
     def __post_init__(self):
         if (
@@ -33,6 +36,9 @@ class SearchPolicy:
             or self.perturbations not in range(9)
             or self.exact_jobs not in range(11)
             or self.exact_nodes < 1
+            or not 1 <= self.beam_width <= 2048
+            or not set(self.beams) <= {"load", "duration"}
+            or not set(self.guides) <= {"scarce", "reverse", "overlap"}
         ):
             raise ValueError("Invalid bounded search settings")
 
@@ -258,6 +264,21 @@ def optimize(
         for mode in policy.guides:
             generate(mode, refined, mode=mode, conserve=True)
             generate(mode + "-roster", refined, mode=mode, conserve=False)
+        if len(refined) <= 50 and all(
+            best.finish[a] is not None for a in set(refined) - network.uncertain
+        ):
+            for method_name in policy.beams:
+                name = "beam-" + method_name
+                t0 = perf_counter()
+                sequence = beam(
+                    network,
+                    refined,
+                    width=policy.beam_width,
+                    method=method_name,
+                    deadline=deadline,
+                )
+                generate(name, sequence, mode="scarce", begin=t0)
+                generate(name + "-reserve", sequence, mode="scarce", conserve=True)
         for i in range(policy.perturbations):
             generate(
                 f"bottleneck-{i + 1}",
