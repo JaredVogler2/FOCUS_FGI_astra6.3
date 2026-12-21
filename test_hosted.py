@@ -125,6 +125,29 @@ class HostedApp(TestCase):
         self.assertEqual(journal, before)
         self.assertEqual(self.app.log.events(), [])
 
+    def test_startup_restores_both_lists_from_one_checked_journal(self):
+        self.assertEqual(self.simulate("state")["value"], dict(reviews=[], handoffs=[]))
+        journal = [
+            self.simulate("reviews", body=self.note)["event"],
+            self.simulate("handoffs", body=self.shift)["event"],
+        ]
+        for cut in ("day", "second"):
+            expected = {
+                table: self.simulate(table, journal, cut)["value"]
+                for table in ("reviews", "handoffs")
+            }
+            self.assertEqual(self.simulate("state", journal, cut)["value"], expected)
+        stale = deepcopy(journal)
+        stale[0]["body"]["revision"] = "other snapshot"
+        with self.assertRaises((Conflict, ValueError)):
+            self.simulate("state", stale)
+        with self.assertRaises(ValueError):
+            self.simulate("state?job=WO-4103", journal)
+        with self.assertRaises(ValueError):
+            self.simulate("state", journal, body=self.note)
+        self.assertEqual(self.app.log.tickets(), [])
+        self.assertEqual(self.app.log.handoffs(), [])
+
     def test_no_untrusted_history_can_target_the_real_application(self):
         event = self.simulate("reviews", body=self.note)["event"]
         for invalid in (

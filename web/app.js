@@ -1528,11 +1528,16 @@ async function init() {
     labelTables();
     return;
   }
-  D = await api("snapshot");
+  const snapshot = await api("snapshot");
   if (reviewTab.enabled && !location.hash && !location.search) {
     history.replaceState(null, "", "/?cut=busy#outlook");
   }
-  [reviews, handoffs] = await Promise.all([api("reviews"), api("handoffs")]);
+  const state = reviewTab.enabled
+    ? await reviewTab.restore($("#main"), shift)
+    : await Promise.all([api("reviews"), api("handoffs")]);
+  if (!state) return;
+  D = snapshot;
+  [reviews, handoffs] = state;
   person = next()[0]?.crew[0] || "";
   initializeSelection();
   route();

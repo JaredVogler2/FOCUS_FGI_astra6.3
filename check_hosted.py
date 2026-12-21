@@ -36,6 +36,7 @@ def exercise(browser, engine, width, url, count, hosted):
     mobile = width < 681
     sizes = []
     errors = []
+    routes = []
 
     def fresh():
         page = browser.new_page(
@@ -49,6 +50,7 @@ def exercise(browser, engine, width, url, count, hosted):
 
         def observe(r):
             path = urlsplit(r.url).path
+            routes.append(path)
             if r.status >= 400 and path != "/favicon.ico":
                 errors.append((r.status, path))
             sizes.append(int(r.headers.get("content-length", "0")))
@@ -73,6 +75,10 @@ def exercise(browser, engine, width, url, count, hosted):
         expect(loc("#fpSignal")).to_contain_text("2031-02-12")
         expect(loc("#fpSignal")).to_contain_text("Jan 23, 06:00 ET")
         assert page.url.endswith("/?cut=busy#outlook"), page.url
+        # An empty tab should not need to fetch two known empty lists.
+        assert not set(routes).intersection(
+            {"/api/v1/reviews", "/api/v1/handoffs", "/api/v1/demo-journal"}
+        ), routes
         fit()
         click("#fpSignal button")
         click('[data-impact="SIM-LONG"] .fpRelated')
@@ -120,8 +126,11 @@ def exercise(browser, engine, width, url, count, hosted):
         expect(loc(".entry p")).to_have_text("Review synthetic predecessor <example>")
         click('[aria-label="Close panel"]')
         page.goto(url + "/#engineering")
+        expect(loc('[data-action="ticket:1"]')).to_be_visible()
+        before = routes.count("/api/v1/demo-journal")
         page.reload()
         click('[data-action="ticket:1"]')
+        assert routes.count("/api/v1/demo-journal") == before + 1
         loc("#reply [name=state]").select_option("In review")
         loc("#reply textarea").fill("Checking synthetic network")
         click("#reply button")
@@ -145,6 +154,25 @@ def exercise(browser, engine, width, url, count, hosted):
             page.request.get(url + "/api/v1/outlook?scene=busy").json()["plan_id"]
             == plan_id
         )
+        if not hosted:
+            # A bad entry after an interrupted save must not lock the user
+            # out or erase their trial without an explicit choice.
+            key = "focus.fgi.review.v1"
+            page.evaluate("key => sessionStorage.setItem(key, '{')", key)
+            page.reload()
+            expect(loc("#trialProblem")).to_contain_text("saved trial")
+            page.once("dialog", lambda d: d.dismiss())
+            click("#resetTrial")
+            assert page.evaluate("key => sessionStorage.getItem(key)", key) == "{"
+            with page.expect_navigation():
+                click("#retryTrial")
+            expect(loc("#trialProblem")).to_be_visible()
+            fit()
+            page.once("dialog", lambda d: d.accept())
+            with page.expect_navigation():
+                click("#resetTrial")
+            expect(loc("h1")).to_contain_text("Engineering")
+            assert page.evaluate("key => sessionStorage.getItem(key)", key) is None
         assert max(sizes) < 4_500_000
         fit()
         print(

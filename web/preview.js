@@ -7,15 +7,54 @@ const reviewTab = (() => {
   let enabled = false;
   let journal = [];
   let saving = false;
+  let invalid = false;
   function enable() {
     if (enabled) return;
     enabled = true;
+    let raw;
     try {
-      const saved = JSON.parse(sessionStorage.getItem(key) || "[]");
-      if (Array.isArray(saved) && saved.length <= 32) journal = saved;
+      raw = sessionStorage.getItem(key);
     } catch {
-      // With blocked storage the trial is still usable until a page reload.
-      journal = [];
+      // Blocked storage still permits a trial up to the next page reload.
+      return;
+    }
+    if (raw === null) return;
+    try {
+      if (raw.length > 16384) throw Error();
+      const saved = JSON.parse(raw);
+      if (!Array.isArray(saved) || saved.length > 32) throw Error();
+      journal = saved;
+    } catch {
+      invalid = true;
+    }
+  }
+  function reset() {
+    if (saving || !confirm("Clear this tab’s demo feedback and handoffs?"))
+      return;
+    save([]);
+    location.reload();
+  }
+  async function restore(panel, shift) {
+    if (!invalid && !journal.length) return [[], []];
+    try {
+      if (invalid) throw Error();
+      const state = await request("state", undefined, shift);
+      if (!Array.isArray(state.reviews) || !Array.isArray(state.handoffs))
+        throw Error();
+      return [state.reviews, state.handoffs];
+    } catch {
+      // Keep the original bytes until the visitor confirms a reset. Never
+      // display a partial ledger or interpret an unreachable trial as empty.
+      panel.innerHTML = `<section class="card empty" id="trialProblem" role="alert">
+        <h2>We couldn’t restore your saved trial</h2>
+        <p>Your feedback and handoffs are still in this tab. Retry to keep them, or reset this trial to start over.</p>
+        <button type="button" class="btn primary" id="retryTrial">Retry</button>
+        <button type="button" class="btn" id="resetTrial">Reset trial</button>
+      </section>`;
+      panel.querySelector("#retryTrial").onclick = () => location.reload();
+      panel.querySelector("#resetTrial").onclick = reset;
+      panel.querySelector("#retryTrial").focus();
+      return null;
     }
   }
   function save(list) {
@@ -68,25 +107,18 @@ const reviewTab = (() => {
         ? "Synthetic demo. Use example jobs and parts only."
         : "Demo only · Feedback and handoffs stay in this tab. Use synthetic examples.";
     if (journal.length && form.id !== "ask") {
-      const reset = document.createElement("button");
-      reset.className = "plain";
-      reset.type = "button";
-      reset.textContent = "Reset trial";
-      reset.onclick = () => {
-        if (
-          !saving &&
-          confirm("Clear this tab’s demo feedback and handoffs?")
-        ) {
-          save([]);
-          location.reload();
-        }
-      };
-      note.append(reset);
+      const clear = document.createElement("button");
+      clear.className = "plain";
+      clear.type = "button";
+      clear.textContent = "Reset trial";
+      clear.onclick = reset;
+      note.append(clear);
     }
     form.before(note);
   }
   return {
     enable,
+    restore,
     handles,
     request,
     notice,

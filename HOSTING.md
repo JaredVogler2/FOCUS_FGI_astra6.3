@@ -23,6 +23,8 @@ Only use synthetic examples. Do not enter personal, proprietary or production in
 
 Each tab keeps its validated handoffs and review proposals in `sessionStorage`. The host replays those submissions against a fresh temporary log for each interaction and discards that log after the response. Other visitors cannot read a shared event store. The hosted API rejects direct writes to `/reviews` and `/handoffs`. The demo UI uses a bounded simulation endpoint. Changing an assignment or a price is never an available action. Choose **Reset trial** from a feedback or handoff panel to clear the tab. Browser storage restrictions can limit retention to the current page. The local workspace still uses its original append-only journal.
 
+An empty hosted tab starts without downloading two blank logs. A returning tab requests both lists in one validated read. If a saved trial is out of date, corrupt or temporarily unavailable, use **Retry** to preserve it. **Reset trial** requires confirmation. Canceling leaves the original contents in the tab. A failed load cannot display a partially restored list.
+
 ## Build and verify
 
 `vercel.json` serves `web/` and rewrites the versioned API, schema and agent requests to `api/index.py`. The single Python function uses the standard library and reads the committed synthetic evidence. The Linux runtime needs IANA time zones. The external scheduling and browser benchmark dependencies in `requirements-fleet.txt` are only needed to regenerate the study and execute browser and JSON Schema checks. A status of ready on the host is a different measurement from the scheduler’s 15-minute gate.

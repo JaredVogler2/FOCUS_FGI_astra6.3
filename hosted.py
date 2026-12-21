@@ -19,7 +19,7 @@ from worklog import Log
 
 SIMULATION = "/api/v1/demo-journal"
 MUTATIONS = {"reviews", "handoffs"}
-READS = MUTATIONS | {"tracker", "events", "priorities"}
+READS = MUTATIONS | {"tracker", "events", "priorities", "state"}
 PREFIX = "/api/v1/"
 LOCK = Lock()
 _WORKER = None
@@ -105,7 +105,16 @@ def trial(workspace, request):
             return dict(value=result, event=event)
         args = query_fields(params)
         require(not (args.keys() & {"shift"}))
-        return dict(value=current(shift).read(PREFIX + name, args))
+        view = current(shift)
+        if name == "state":
+            require(not params)
+            return dict(
+                value={
+                    table: view.read(PREFIX + table, {})
+                    for table in ("reviews", "handoffs")
+                }
+            )
+        return dict(value=view.read(PREFIX + name, args))
 
 
 class Review:
