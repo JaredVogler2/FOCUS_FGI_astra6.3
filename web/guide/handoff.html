@@ -19,7 +19,7 @@
 <p class="rail-note">Synthetic examples only. This guide runs offline and has no database connection.</p><button type="button" class="print" data-print>Print this page</button></nav>
 <details class="mobile"><summary>Contents <span>Chapter 02 / 09</span></summary><nav aria-label="Mobile chapters"><a href="index.html"><span>01</span>Start here</a><a href="handoff.html" aria-current="page"><span>02</span>Codex to Kiro</a><a href="catalog.html"><span>03</span>Data dictionary</a><a href="discovery.html"><span>04</span>Database discovery</a><a href="integration.html"><span>05</span>Replace the replay</a><a href="ask-focus.html"><span>06</span>Ask FOCUS</a><a href="connect.html"><span>07</span>Posit Connect</a><a href="cutover.html"><span>08</span>Acceptance tests</a><a href="api.html"><span>09</span>API reference</a></nav></details>
 <main id="main"><div class="eyebrow">Chapter 02 / 09</div><h1>What to finish and where</h1><p class="lede">Keep repeatable engineering work local. Use the approved Kiro environment for decisions that depend on internal data, permissions or installed systems.</p>
-<div class="pills"><a href="#before">Before transfer</a><a href="#roles">Tool choices</a><a href="#sessions">First three sessions</a><a href="#cost">Limit usage</a></div>
+<div class="pills"><a href="#before">Before transfer</a><a href="#import">One-way import</a><a href="#roles">Tool choices</a><a href="#sessions">First three sessions</a><a href="#cost">Limit usage</a></div>
 <div class="decision">
 <h3>Recommended boundary</h3>
 <p>Hand off a pinned synthetic release, its failing and passing tests and a blank mapping worksheet. Complete live discovery and private adapters inside your authorized environment. Use conventional scripts for repeatable pulls and schedule runs once integration is approved. A Kiro conversation should never be a pre-shift dependency.</p>
@@ -41,6 +41,27 @@ python -S build_guide.py --check
 python -S -m unittest test_migration test_guide test_mapping_review test_fgi_scope test_credit test_shift_cycle test_fleet_examples test_forward_supply test_forward_projection test_run_times
 python -S migration/kit/prove_history.py</code></pre></div>
 <p>Inspect any dirty status. Use the separate full verification commands in the release’s README and PROGRESS.md before relying on the evidence. Include the smoke commands in the private repository’s onboarding notes. Transfer the application separately from the guide kit. The ZIP contains documentation and discovery utilities only.</p>
+<h2 id="import">Make the one-way transfer</h2>
+<p>Use the full FGI source ZIP for the pinned commit. The smaller guide, API and kit downloads contain reference material for different audiences. They omit the scheduler. The full source includes <code>web/guide/index.html</code>, <code>web/guide/kiro-kit.zip</code>, the API site, tests and synthetic reference evidence.</p>
+<ol>
+<li><strong>Before export.</strong> Save the 40-character reviewed revision, the checker's SHA-256 and the separate source fingerprint in a trusted transfer record. Confirm the release checks against this exact revision. An approved sender with the FGI checkout can reproduce both digests using the commands below.</li>
+<li><strong>At the private boundary.</strong> Use an approved transfer channel and a fresh, empty extraction directory outside all other repositories. Open a terminal in the extracted source root. Compare the checker digest to your trusted record before running the checker. Keep the ZIP, transfer record and any worksheet updates outside this directory. Editors, Python caches, line-ending conversion and Git initialization can change the result.</li>
+<li><strong>On a mismatch.</strong> Stop. Check the selected commit and extract again without modifying the downloaded contents. Avoid using a digest obtained from the suspect copy as the expected value. These checks detect changes relative to the trusted record. They cannot authenticate the sender.</li>
+<li><strong>After a match.</strong> Test the synthetic package below before connecting anything. Import it as the first commit of an approved private repository. Record that commit alongside the original source SHA. Keep public remotes absent. Review <code>git remote -v</code>, repository hooks, access controls and Kiro tool permissions before writing source mappings. Connect staging later uses the local Git commit.</li>
+</ol>
+<div class="example"><div><span>Sender · replace REVIEWED_COMMIT with the exact approved Git SHA</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>python -I -S -B -c "import hashlib,pathlib; print(hashlib.sha256(pathlib.Path('check_handoff.py').read_bytes()).hexdigest())"
+python -I -S -B check_handoff.py --commit REVIEWED_COMMIT</code></pre></div>
+<div class="example"><div><span>Receiver · run only this line first and compare the result</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>python -I -S -B -c "import hashlib,pathlib; print(hashlib.sha256(pathlib.Path('check_handoff.py').read_bytes()).hexdigest())"</code></pre></div>
+<div class="example"><div><span>Receiver · replace EXPECTED_DIGEST with the trusted source fingerprint</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>python -I -S -B check_handoff.py --expect EXPECTED_DIGEST</code></pre></div>
+<div class="example"><div><span>After the source check · run offline from the full tree, Python 3.12</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>python -X utf8 -B -S build_guide.py --check
+python -X utf8 -B -S migration/kit/prove_history.py
+python -X utf8 -B -S -m migration.replay_slice
+python -X utf8 -B -S -m unittest -q test_handoff test_replay_slice test_fgi_scope test_credit test_forward_projection test_fleet_examples</code></pre></div>
+<p>Use an environment with SQLite window functions and IANA time zones, including <code>America/New_York</code>. If your host relies on an organization-supplied <code>tzdata</code> package, run the last two commands in that approved environment without <code>-S</code>. Keep the physical site zone. Confirm <a href="integration.html#slice">the expected dispatch sequence</a> and save the results with the transfer record. A complete source check does not replace live connector or identity testing.</p>
 <h2 id="roles">Which tool should handle each task?</h2>
 <table><thead><tr><th>Tool</th><th>Use it for</th><th>Limit the work</th></tr></thead><tbody>
 <tr><th>Codex</th><td>Finish general architecture, fixture generation, field definitions, solver improvements, UI polish and adversarial tests using fictitious data.</td><td>When a private problem exposes a generic bug, recreate the behavior with new synthetic facts. Share only the safe reproduction.</td></tr>

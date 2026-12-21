@@ -18,8 +18,11 @@ The [static site](https://focus-fgi.vercel.app/guide/guide-site.zip) and [API-on
 python -S build_guide.py --check
 python -S -m unittest test_migration test_guide test_connect_review
 python -S migration/kit/prove_history.py
+python -S -m migration.replay_slice
 python -S connect_review.py --prefix /content/demo-fgi --port 3081
 ```
+
+For a one-way transfer, use the [private import checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). Transfer the full source archive at the reviewed commit. Preserve the trusted checker hash and source fingerprint separately. Before making any local edits compare the checker and run `python -I -S -B check_handoff.py --expect EXPECTED_DIGEST`. The [SQLite rehearsal](migration/replay_slice.py) exercises three consecutive shifts, an overnight gate, a late clearance, repeated SOIs, the three-week cap and an actual arrival learned after cutoff. [Expected results and limits](https://focus-fgi.vercel.app/guide/integration.html#slice).
 
 ## Fleet plan
 

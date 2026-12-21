@@ -20,3 +20,7 @@ The last command should exit with code 1. The blank worksheet has no approvals. 
 - OpenAPI covers the synthetic service, separate from the ACP and MCP interfaces.
 
 No production configuration, drivers, work credentials or actual mappings are supplied. The application source is a separate transfer. Do not upload real records, metadata exports, query results or a populated worksheet to public services.
+
+## Full source rehearsal
+
+The kit is a documentation and discovery package. For the database-to-dispatch rehearsal, use the separately approved full source ZIP for the exact reviewed commit. Follow handoff.html#import to verify the copy. From that verified source root, run `python -X utf8 -B -S -m migration.replay_slice` with Python 3.12 and IANA time zones. Compare the three synthetic shifts with integration.html#slice before private mapping begins.

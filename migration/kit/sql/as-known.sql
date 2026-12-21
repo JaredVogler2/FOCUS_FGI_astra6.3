@@ -12,7 +12,7 @@ WITH visible AS (
     WHERE recorded_at <= :cut AND observed_at <= :cut
 )
 SELECT source_id, event_id, entity_key, kind, event_value,
-       effective_at, recorded_at, sequence_id
+       effective_at, recorded_at, sequence_id, version
 FROM visible
 WHERE revision_rank = 1
   AND revision_action <> 'retract'

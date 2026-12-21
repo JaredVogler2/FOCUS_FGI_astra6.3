@@ -237,7 +237,7 @@ def build(check=False, target=TARGET):
     files = render()
     for folder in ("guide", "api-docs"):
         other = {
-            str(p.relative_to(target))
+            p.relative_to(target).as_posix()
             for p in (target / folder).rglob("*")
             if p.is_file()
         } - files.keys()

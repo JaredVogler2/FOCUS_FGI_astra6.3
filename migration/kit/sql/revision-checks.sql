@@ -11,6 +11,10 @@ FROM staged_events
 WHERE source_id IS NULL OR event_id IS NULL OR version IS NULL
    OR entity_key IS NULL OR kind IS NULL OR sequence_id IS NULL
    OR effective_at IS NULL OR recorded_at IS NULL OR observed_at IS NULL
+   OR TRIM(source_id) = '' OR TRIM(event_id) = '' OR TRIM(entity_key) = '' OR TRIM(kind) = ''
+   OR TYPEOF(version) <> 'integer' OR TYPEOF(sequence_id) <> 'integer'
+   OR TYPEOF(effective_at) <> 'integer' OR TYPEOF(recorded_at) <> 'integer'
+   OR TYPEOF(observed_at) <> 'integer'
    OR revision_action IS NULL OR revision_action NOT IN ('upsert','supersede','retract')
 UNION ALL
 SELECT 'duplicate_version', COUNT(*) FROM (

@@ -17,6 +17,22 @@
 </tbody></table>
 <aside class="alert"><h3>Make the mode explicit</h3>
 <p>Require the private service to name its provider and expected source revision at startup. A missing secret, inaccessible view or failed schema check should leave the release unavailable. Never fall back to synthetic rows in the live environment.</p></aside>
+<h2 id="slice">Run one database-to-dispatch rehearsal</h2>
+<p>After the <a href="handoff.html#import">source check</a>, run <code>python -X utf8 -B -S -m migration.replay_slice</code> from the full FGI source. It opens an in-memory SQLite database, loads generic records, runs the kit’s three staging queries, builds a typed case, calls the baseline through the forward scheduler and independently checks both schedules. No live account, database or MCP connection is used. The separate kit download contains the SQL exercises alone.</p>
+<table><thead><tr><th>Physical cutoff in Eastern time</th><th>Verified shift dispatch</th><th>Through-completion forecast</th><th>Evidence</th></tr></thead><tbody>
+<tr><th>Jan. 1, 22:00</th><td>A-01</td><td>A-01 · 30 units</td><td>Third shift credits Jan. 2. B has an early actual unload and a Jan. 2 goal. B stays outside. Its late clearance is still unknown.</td></tr>
+<tr><th>Jan. 2, 06:00</th><td>Empty</td><td>B-01 → B-02 · 91,515 units</td><td>A completed. B enters with its clearance visible. The March 5 ECD becomes Jan. 23 at 06:00. Neither conditional job is dispatched.</td></tr>
+<tr><th>Jan. 2, 14:00</th><td>B-01 → B-02</td><td>B-01 → B-02 · 2,235 units</td><td>The actual arrival at 05:00 was first observed at 06:10. It can release the afternoon plan. The morning plan stays fixed.</td></tr>
+</tbody></table>
+<p>Each row is a different information set. Price changes here do not measure solver savings. The original 744 date starts the synthetic clock at midnight the following day. Rates are one unit per late minute then three after 480 minutes until release. C is outside FGI with a completed predecessor and a reserved mechanic. D has an unknown goal at all three cuts.</p>
+<details class="query"><summary>Where to start your private adapter</summary>
+<p>Read <code>migration/replay_slice.py</code> and <code>test_replay_slice.py</code> together. Start with equivalent owner-verified fields for the four example relations. Reuse the checks on staged copies. Preserve an independent source manifest, field-level lineage and original labels.</p>
+<ul>
+<li><code>staged_events</code> stores source, event and revision identities, an aircraft, event type and value, three clocks, action and ordering. All clocks in the staging queries are integer UTC epoch minutes. Preserve higher source precision privately and reject lossy rounding until a rule is approved.</li>
+<li><code>staged_jobs</code> maps a site-scoped line and raw SOI to a globally unique job key, aircraft and duration. FIT occurs on several lines. Bind the exact line and SOI as strings before passing the unique key to the planner. <code>links</code> connects predecessor and successor SOIs. Partial-operation notes stay in the reason log.</li>
+<li><code>part_payload</code> joins the selected source, event and version to line, SOI, part, original ECD and actual arrival. The as-known material view becomes <code>staged_impacts</code>. Check for duplicate, ambiguous and missing joins before aggregation. Keep the original ECD visible beside its planning value.</li>
+<li>Use <code>read</code> to study normalization and <code>replay</code> to study the solver boundary. Only <code>dispatch</code> filters the firm schedule to the next shift. This example has fixed jobs and links, complete start and finish pairs, a finite winter roster and a single active material impact. It rejects in-progress or reopened tasks. Add authorized remaining-work, link revision, release, inspection and roster evidence privately. Never use the demonstration roster or prices as fallback inputs.</li>
+</ul></details>
 <h2 id="time">2. Preserve time and identity</h2>
 <h3>Use three clocks</h3>
 <ul>
