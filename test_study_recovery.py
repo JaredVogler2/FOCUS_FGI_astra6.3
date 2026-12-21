@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
+from audit_fleet import TIMES, search_path
 from experiments.continue_forward import prefix
 from experiments.recheck_study import fingerprint, recheck
 from workload import encode
@@ -91,3 +92,47 @@ class RecoveryTests(TestCase):
             with self.assertRaisesRegex(ValueError, "Study changed during audit"):
                 recheck((self.folder, False, self.revision, fingerprint(self.folder)))
             read.assert_called_once_with(self.folder, "development", verify_files=True)
+
+
+class RepeatedMeasurements(TestCase):
+    """The 22 excluded rows must agree with their independent repeat on all outcomes."""
+
+    def compare_repeat(self, fresh):
+        suite = fresh["suite"]
+        home = Path(__file__).with_name("evidence")
+        if suite == "development":
+            original = json.loads(
+                (home / "forward-rejected-development.json").read_bytes()
+            )
+            before = original.pop("rows")
+            self.assertEqual(len(before), 12)
+            self.assertNotEqual(original.pop("git"), fresh["git"])
+        else:
+            self.assertEqual(suite, "challenge_b")
+            excluded = json.loads((home / "forward-interrupted.json").read_bytes())
+            self.assertIs(excluded["excluded"], True)
+            original = excluded["settings"]
+            before = excluded["cycles"]
+            self.assertEqual(len(before), 10)
+            self.assertEqual(original.pop("git"), fresh["git"])
+        self.assertEqual(
+            original, {k: v for k, v in fresh.items() if k not in ("git", "rows")}
+        )
+        index = {(r["scene"], r["method"]): r for r in fresh["rows"]}
+        self.assertEqual(len(fresh["rows"]), 12)
+        self.assertEqual(len(index), 12)
+        self.assertEqual(len({(r["scene"], r["method"]) for r in before}), len(before))
+        for row in before:
+            with self.subTest(suite=suite, scene=row["scene"], method=row["method"]):
+                repeated = index[row["scene"], row["method"]]
+                self.assertEqual(search_path(row), search_path(repeated))
+                # Interrupted paths have no cross-method pairing until a whole
+                # scene has been timed. Individual outcomes must all be equal.
+                self.assertEqual(row.keys() | {"paired"}, repeated.keys())
+                for key in row.keys() - set(TIMES) - {"trials"}:
+                    self.assertEqual(row[key], repeated[key], key)
+
+    def test_repeat_matches_all_excluded_scheduling_and_pricing_decisions(self):
+        home = Path(__file__).with_name("evidence") / "forward"
+        for key in ("development", "challenge_b"):
+            self.compare_repeat(json.loads((home / f"{key}.json").read_bytes()))
