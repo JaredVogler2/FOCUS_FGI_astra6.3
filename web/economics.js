@@ -58,6 +58,21 @@ const fleetView = (() => {
     air = "",
     state = "",
     start = 0;
+  let unitKey = request.get("scope") || "fgi:",
+    groupPage = null;
+  const org = () => groupPage?.scope || null;
+  const member = (a) => !org() || Object.hasOwn(org().aircraft, a.aircraft);
+  function rememberOrganization(value) {
+    if (value === unitKey) return;
+    unitKey = value;
+    groupPage = null;
+    reset();
+    const url = new URL(location.href);
+    if (value === "fgi:") url.searchParams.delete("scope");
+    else url.searchParams.set("scope", value);
+    history.replaceState(null, "", url);
+  }
+  const selection = { unit: () => unitKey, remember: rememberOrganization };
   let sequence = 0,
     visibleWork = [];
   const local = new Intl.DateTimeFormat("en-US", {
@@ -92,7 +107,9 @@ const fleetView = (() => {
     };
   }
   const active = () =>
-    data.aircraft.filter((a) => a.status === "in_scope").map(compared);
+    data.aircraft
+      .filter((a) => a.status === "in_scope" && member(a))
+      .map(compared);
   const partial = () => data.penalty == null;
   const button = (label, cmd, classes = "btn", icon = "") =>
     act(label, "econ:" + cmd, classes, icon);
@@ -103,9 +120,16 @@ const fleetView = (() => {
           `<option value="${esc(k)}" ${value === k ? "selected" : ""}>${esc(label)}</option>`,
       )
       .join("");
-  const outlook = arrivalView({ current: () => data, button, time, facts });
+  const outlook = arrivalView({
+    current: () => data,
+    button,
+    time,
+    facts,
+    org,
+  });
   const follow = fleetFollow({
     namespace,
+    selection,
     outlook,
     current: () => data,
     button,
@@ -114,7 +138,13 @@ const fleetView = (() => {
     facts,
     partDetail,
   });
-  const results = fleetResults({ current: () => data, time, opts, namespace });
+  const results = fleetResults({
+    current: () => data,
+    time,
+    opts,
+    namespace,
+    selection,
+  });
   const study = fleetStudy({
     methods,
     cuts,
@@ -139,6 +169,7 @@ const fleetView = (() => {
     if (stream !== namespace()) {
       sequence++;
       if (stream) {
+        rememberOrganization("fgi:");
         reset();
         reference = "baseline";
         view = "planes";
@@ -170,6 +201,7 @@ const fleetView = (() => {
       )
         throw Error("Mismatched decision evidence.");
       data = answer;
+      groupPage = null;
       if (reference === data.method)
         reference = data.method === "baseline" ? "delay" : "baseline";
       paint();
@@ -255,7 +287,7 @@ const fleetView = (() => {
           `<button data-action="econ:${key}" aria-pressed="${view === key}">${text}</button>`,
       )
       .join("")}</div>
-    <div id="evBody"></div>
+    <div id="evScopePanel"></div><div id="evBody"></div>
     <footer class="evFoot"><span>${esc(d.label)} · Synthetic research only</span><span>Plan ${esc(d.plan_id.slice(0, 12))}</span></footer>`;
     body(false);
   }
@@ -269,15 +301,33 @@ const fleetView = (() => {
     if (ahead()) outlook.dock(view);
     const url = new URL(location.href);
     if (view !== "tracker")
-      for (const k of ["at", "scope", "queue"]) url.searchParams.delete(k);
+      for (const k of ["at", "queue"]) url.searchParams.delete(k);
+    if (unitKey === "fgi:") url.searchParams.delete("scope");
+    else url.searchParams.set("scope", unitKey);
+    url.searchParams.set("cut", scene);
     if (ahead()) {
-      url.searchParams.set("cut", scene);
       url.searchParams.delete("study");
       url.searchParams.delete("against");
     }
     if (view === "planes") url.searchParams.delete("view");
     else url.searchParams.set("view", view);
     history.replaceState(null, "", url);
+    const control = $("#evScopePanel");
+    control.innerHTML = "";
+    if (["planes", "work", "parts", "people"].includes(view)) {
+      const choices = fleetScopeOptions(data.reporting.units);
+      const allowed = Object.hasOwn(choices, unitKey);
+      control.innerHTML = scopePicker(choices, allowed);
+      if (!allowed) {
+        box.innerHTML =
+          '<p class="evPanel evHint" role="status">That organization is unavailable at this cutoff. Select another organization or a different shift.</p>';
+        return;
+      }
+      if (unitKey !== "fgi:" && !org()) {
+        loadGroup(box, sequence, scroll);
+        return;
+      }
+    }
     box.innerHTML = {
       planes,
       work,
@@ -290,6 +340,93 @@ const fleetView = (() => {
     labelTables();
     if (scroll) $(".evViews").scrollIntoView({ block: "nearest" });
   }
+  function scopePicker(choices, allowed) {
+    const s = org(),
+      paths = data.reporting.paths;
+    const active = s ? paths.filter((p) => p[s.level] === s.unit) : [];
+    const first = active[0];
+    const title = !s
+      ? ""
+      : s.level === "superintendent"
+        ? s.unit + " · Both MBUs"
+        : first.mbu +
+          " › " +
+          first.superintendent +
+          " › " +
+          fleetUnitName(first.team);
+    const label = !allowed
+      ? "<option selected disabled>Outside this shift</option>"
+      : "";
+    const countLink = (text, n, key) =>
+      button(`<strong>${fmt(n)}</strong> ${text}`, key, "plain evScopeLink");
+    const guidance =
+      "Synthetic roster at cutoff. Position " +
+      data.shift_number +
+      " covers both MBUs on this shift. Work belongs to the task team, including jobs scheduled later. Filters leave all aircraft penalties, the top summary and the full board unchanged.";
+    return `<section class="evScope" aria-label="Opening organization">
+      <div class="evScopeChoice"><label for="evScope">Organization</label>${info(guidance)}
+      <select id="evScope" aria-label="Opening organization">${label}${opts(choices, unitKey)}</select></div>
+      ${
+        s
+          ? `<div class="evScopeData"><span class="evScopeTitle">${esc(title)}</span>
+        <div>${countLink("open", s.open, "reset")}${countLink("frozen", s.next_shift, "committed")}${ahead() ? countLink("conditional", s.conditional_sois, "pending") : countLink("blocked", all(s.blocked), "blocked")}</div></div>
+        <p>Summary, penalty and board cover all FGI.</p>`
+          : ""
+      }
+      ${unitKey !== "fgi:" ? button("All FGI", "all-org", "plain evScopeReset") : ""}
+    </section>`;
+  }
+  // A lead may switch tabs while a cold projection is still building.
+  // Reuse only an in-flight read for the same plan and opening filter.
+  let pendingGroup;
+  async function readGroup(d, level, unit) {
+    const path =
+      namespace() + "/forecast?" + new URLSearchParams({ scene, level, unit });
+    if (pendingGroup?.data === d && pendingGroup.path === path)
+      return pendingGroup.response;
+    const current = { data: d, path, response: api(path) };
+    pendingGroup = current;
+    try {
+      return await current.response;
+    } finally {
+      if (pendingGroup === current) pendingGroup = null;
+    }
+  }
+  async function loadGroup(box, id, scroll) {
+    const d = data,
+      [level, unit] = unitKey.split(":");
+    box.innerHTML =
+      '<p role="status" class="evPanel evHint">Checking open SOIs, crew and linked blockers…</p>';
+    try {
+      const result = await readGroup(d, level, unit);
+      if (id !== sequence || !box.isConnected || currentScopeChanged()) return;
+      const s = result.scope;
+      if (
+        !follow.matches(result, d) ||
+        !s ||
+        s.level !== level ||
+        s.unit !== unit ||
+        s.organization_model !== d.reporting.organization_model ||
+        result.total !== s.open ||
+        s.open !== all(s.aircraft) ||
+        s.open !== s.baseline + s.rework ||
+        s.open > d.open ||
+        s.next_shift > d.next_shift ||
+        s.conditional_sois !== all(s.conditional_by_aircraft)
+      )
+        throw Error("The organization totals do not match this plan.");
+      groupPage = result;
+      const refocus = document.activeElement === $("#evScope");
+      body(scroll);
+      if (refocus) $("#evScope")?.focus({ preventScroll: true });
+    } catch (e) {
+      if (id === sequence && box.isConnected && !currentScopeChanged())
+        box.innerHTML = `<p role="alert" class="evPanel evHint">Organization unavailable. ${esc(e.message)} ${button("Retry", "retry-org")}</p>`;
+    }
+    function currentScopeChanged() {
+      return d !== data || unitKey !== level + ":" + unit;
+    }
+  }
   function planes() {
     const d = data;
     const filters = {
@@ -300,7 +437,8 @@ const fleetView = (() => {
       unknown: "Missing prices",
       outside: "Outside scope",
     };
-    const aircraft = d.aircraft.map(compared);
+    if (org()) delete filters.outside;
+    const aircraft = d.aircraft.filter(member).map(compared);
     const visible = aircraft.filter((a) => {
       if (planeFilter === "exposure") return a.status === "in_scope";
       if (planeFilter === "higher") return a.change > 0;
@@ -341,7 +479,7 @@ const fleetView = (() => {
               : "Unchanged";
       return `<button class="evPlane" data-action="econ:inspect-${a.aircraft}" aria-label="Inspect ${a.aircraft} · ${risk && value(a) != null ? sign(value(a)) + " units for eight hours" : label}">
         <span class="evName"><strong>${a.aircraft}</strong><small>${"744 · " + (a.scheduled ? date(a.scheduled) : "Missing")}</small></span>
-        <span class="evFinish">${outside ? "Outside scope" : time(a.finish)}<small>${outside ? "" : a.lag ? "Handoff" : "Release"}</small></span>
+        <span class="evFinish">${outside ? "Outside scope" : time(a.finish)}<small>${outside ? "" : a.lag ? "Handoff" : "Release"}${org() ? " · " + fmt(org().aircraft[a.aircraft]) + " SOIs" : ""}</small></span>
         <span class="evUnits">${outside ? "—" : fmt(a.penalty)}<small>${outside ? "" : a.before == null ? "Unpriced" : "from " + fmt(a.before)}</small></span>
         <span class="evDelta ${tone(value(a))}">${value(a) == null ? label : sign(value(a))}
           ${value(a) != null ? `<i aria-hidden="true"><i style="width:${(Math.abs(value(a)) / largest) * 100}%"></i></i>` : ""}</span>
@@ -461,21 +599,28 @@ const fleetView = (() => {
   function work() {
     queueMicrotask(list);
     return `<section class="evPanel">
-      <div class="evSection"><div><h2>Open work</h2><p>${fmt(data.baseline)} baseline · ${fmt(data.rework)} rework · ${fmt(data.conditional)} estimates kept separate</p></div></div>
+      <div class="evSection evWorkHeading"><div><h2>Open work</h2><p>${fmt((org() || data).baseline)} baseline · ${fmt((org() || data).rework)} rework · ${fmt(data.conditional)} ${org() ? "fleet " : ""}estimates kept separate</p></div>${button("Show jobs", "show-jobs", "plain evSkip")}</div>
       <form id="fleetFilter" class="evFilters">
         <label>Find a job<input type="search" name="q" autocomplete="off" maxlength="150" value="${esc(queryText)}" placeholder="SOI, part, line or BEMSID"></label>
         <label>Aircraft<select name="air">${opts({ "": "All aircraft", ...Object.fromEntries(active().map((a) => [a.aircraft, a.aircraft])) }, air)}</select></label>
         <label>Work status<select name="status">${opts({ "": "All statuses", Committed: "Committed", Forecast: "Forecast", ...(ahead() ? { Conditional: "Conditional forecast" } : { Blocked: "Blocked" }), ...focuses }, state)}</select></label>
         <button class="btn primary" type="submit">Search</button><button class="btn" type="button" data-action="econ:reset">Clear</button>
       </form>
-      <div id="evList" aria-live="polite"></div></section>`;
+      <div id="evList" tabindex="-1" aria-live="polite"></div></section>`;
   }
-  function filter(p) {
+  function jumpToWork() {
+    const list = $("#evList");
+    if (!list) return;
+    list.focus({ preventScroll: true });
+    list.scrollIntoView({ block: "start" });
+  }
+  function filter(p, jump = true) {
     queryText = p.q.trim();
     air = p.air;
     state = p.status;
     start = 0;
     list();
+    if (jump && innerWidth <= 700) jumpToWork();
   }
   async function list() {
     const id = ++sequence,
@@ -484,16 +629,25 @@ const fleetView = (() => {
     box.innerHTML =
       '<p role="status" class="evHint">Checking the frozen plan against the forecast…</p>';
     const q = new URLSearchParams({ scene, offset: start });
+    if (org()) {
+      q.set("level", org().level);
+      q.set("unit", org().unit);
+    }
     if (queryText) q.set("q", queryText);
     if (air) q.set("aircraft", air);
     if (state) q.set(Object.hasOwn(focuses, state) ? "focus" : "status", state);
     try {
-      const results = await api(namespace() + "/forecast?" + q);
+      const results =
+        groupPage && !start && !queryText && !air && !state
+          ? groupPage
+          : await api(namespace() + "/forecast?" + q);
       if (id !== sequence || !box.isConnected) return;
       if (
-        data.plan_id !== results.plan_id ||
-        data.forecast_revision !== results.forecast_revision ||
-        data.availability_revision !== results.availability_revision
+        !follow.matches(results, data) ||
+        (results.scope
+          ? results.scope.level + ":" + results.scope.unit
+          : "fgi:") !== unitKey ||
+        results.scope?.open !== org()?.open
       )
         throw Error("The plan changed during this read.");
       visibleWork = results.items;
@@ -580,7 +734,7 @@ const fleetView = (() => {
     );
   }
   function people() {
-    const c = data.crew;
+    const c = (org() || data).crew;
     function targets(label, r, desc) {
       return `<div class="evPanel evPad"><h2>${label}</h2><p>${desc}</p><div class="evTarget">${r.satisfied} <em>/ ${r.opportunities} targets met</em></div>
         <div class="evRail"><i style="width:${r.opportunities ? (r.satisfied * 100) / r.opportunities : 0}%"></i></div>
@@ -737,6 +891,7 @@ const fleetView = (() => {
       <h3>Compare two plans</h3><p>On Aircraft, change Compare with to see which releases moved and how their penalties changed. The board and selected cost stay fixed. Capacity search tests orders for the shared workforce. Closeout search tests nearby slots and qualified crew around aircraft release times. Both methods verify the full schedule before accepting a change.</p>
       <h3>Check delay exposure</h3><p>Choose 8h delay exposure under Aircraft to price a slip in one release or handoff. Each row is a separate scenario. To review current work, open an aircraft and choose Limited slack. Use the Work list to check Protected and Unknown slack separately.</p>
       <h3>Find an assignment</h3><p>Open the verified lead board to see the frozen SOIs, appointments, assigned crews and protections. In the work list, future bookings are provisional. Use the slash key to search.</p>
+      <h3>Choose an organization</h3><p>Task teams own work at the opening cutoff. Each synthetic shift shares one superintendent position across both MBUs. Select an MBU, position or team to narrow aircraft, SOIs, crew and part impacts. Related work may belong to another team. The board and total penalty always cover the full fleet. The Results view uses the roster at the time each shift opened.</p>
       <h3>Follow a shift</h3><p>Open Tracker to review the frozen list by team, BEMSID or SOI. Choose an observation time to see only reports available then. At Close, compare the same commitments to the next snapshot. Standard confirmations arrive together in this fixture.</p>
       <h3>Read closed results</h3><p>Results compares each earlier frozen list against its next available snapshot. Group shifts by credited day, position, team or MBU. A partial period has no final score. Choose a shift to inspect the original tracker or board. These sparse synthetic postings cannot measure actual team productivity.</p>
       <h3>Trace a dependency</h3><p>Choose an SOI in Work list or Tracker. Each linked predecessor or successor shows the relation, required crew, tool and parts at the planning cutoff.</p>
@@ -747,7 +902,7 @@ const fleetView = (() => {
   function ask() {
     openPanel(
       "Ask FOCUS",
-      `<p class="muted">${cuts[scene]} · ${time(data.cutoff)} ET · Synthetic fleet</p>
+      `<p class="muted">${cuts[scene]} · ${time(data.cutoff)} ET · Synthetic fleet · Answers cover all teams</p>
       <div id="conversation"></div>
       <div class="suggestions">${[...(ahead() ? ["Which ECD was capped?", "Which jobs depend on the valve?", "Part updates"] : []), "Run times for this shift", "Compare fleet costs", "Missing coverage", "Crew preferences", "Delay exposure", "Which part?", "Tracker at minute 360", "Shift close", "Closed results", "How much better?"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
       <form id="ask"><div class="row"><input name="question" placeholder="How did A02 change?" required aria-label="Ask about work" maxlength="500"><button class="btn primary" aria-label="Send question">${ico("send")}</button></div><p class="error" role="alert"></p></form>`,
@@ -796,6 +951,13 @@ const fleetView = (() => {
     if (key === "reload") return load();
     if (!data || scene !== data.scene) return;
     if (key === "ask") return ask();
+    if (key === "all-org") {
+      rememberOrganization("fgi:");
+      body(false);
+      return;
+    }
+    if (key === "retry-org") return body(false);
+    if (key === "show-jobs") return jumpToWork();
     if (key === "timing")
       return location.assign(
         "./analytics?cut=" + scene + "&timeline=" + namespace(),
@@ -852,9 +1014,14 @@ const fleetView = (() => {
     reset();
     view = "work";
     body(false);
-    $("#fleetFilter input").focus();
+    $("#fleetFilter input")?.focus();
   }
   document.addEventListener("change", (e) => {
+    if (e.target.id === "evScope") {
+      rememberOrganization(e.target.value);
+      body(false);
+      $("#evScope")?.focus({ preventScroll: true });
+    }
     if (e.target.id === "evCut") {
       scene = e.target.value;
       reference = "baseline";
@@ -879,7 +1046,7 @@ const fleetView = (() => {
       $("#evAircraftFilter").focus({ preventScroll: true });
     }
     if (e.target.matches("#fleetFilter select"))
-      filter(Object.fromEntries(new FormData(e.target.form)));
+      filter(Object.fromEntries(new FormData(e.target.form)), false);
   });
   return {
     page: pageHtml,

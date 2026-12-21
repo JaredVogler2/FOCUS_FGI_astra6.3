@@ -278,6 +278,10 @@ def exercise(browser, engine, width, url):
         page.reload()
         verify("late")
         fit()
+        from check_fleet_filters import verify_hierarchy
+
+        verify_hierarchy(page, width, engine, model, url, "economics")
+        fit()
         print(
             f"PASS {engine} {width} economic shifts, costs, search, CSP lead board and evidence",
             flush=True,

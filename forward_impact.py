@@ -74,7 +74,7 @@ def page_number(value):
     return value
 
 
-def affected(ctx, info, impact, offset=0):
+def affected(ctx, info, impact, offset=0, *, selected=None):
     """Describe structural links and outstanding assumptions without repricing."""
     offset = page_number(offset)
     matches = [p for p in info["parts"] if p["impact"] == impact]
@@ -99,6 +99,13 @@ def affected(ctx, info, impact, offset=0):
         and all(k in ctx.bookings for k in jobs),
         "Impact census differs from verified forecast",
     )
+    if selected is not None:
+        # Retain paths through jobs outside the filter. Only the returned job
+        # census is scoped. An empty intersection has no first or last date.
+        jobs = [k for k in jobs if k in selected]
+        if not jobs:
+            return None
+        contingent = sum(k in ctx.conditional for k in jobs)
     jobs.sort(key=lambda k: (k != root, ctx.bookings[k].start, paths[k][0], k))
 
     def row(key):

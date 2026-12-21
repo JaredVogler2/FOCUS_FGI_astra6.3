@@ -176,6 +176,10 @@ def exercise(browser, engine, width, url, count, hosted):
         assert fetch(page, url + "/openapi.json").ok
         assert fetch(page, url + "/agents").ok
         assert fetch(page, url + "/ping").ok
+        from check_fleet_filters import verify_hierarchy
+
+        verify_hierarchy(page, width, engine, forward_release.replay(), url)
+        fit()
         page.goto(url + "/customer")
         expect(loc("h1")).to_have_text("Customer lookahead")
         assert "u/h" not in loc("body").inner_text()

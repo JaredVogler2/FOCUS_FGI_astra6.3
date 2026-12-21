@@ -101,8 +101,9 @@ class ForwardReplay(Replay):
             r["aircraft"] = r["job"][:3]
         return rows
 
-    def parts(self, scene, *, impact="", offset=0):
+    def parts(self, scene, *, impact="", offset=0, level=None, unit=""):
         from fleet_follow import context
+        from fleet_organization import select
 
         offset = page_number(offset)
         require(
@@ -168,14 +169,19 @@ class ForwardReplay(Replay):
             zone=ZONE,
             policy=row["inputs"]["arrival_policy"].copy(),
         )
+        selected, scope = select(self, scene, level, unit)
         effect = None
         if impact:
             require(
                 any(p["impact"] == impact for p in info["parts"]),
                 "Unknown part impact at this cutoff",
             )
-            effect = affected(context(self, scene), info, impact, offset)
-        return self.identity(scene) | dict(availability=info, effect=effect)
+            effect = affected(
+                context(self, scene), info, impact, offset, selected=selected
+            )
+        return self.identity(scene) | dict(
+            availability=info, effect=effect, scope=scope
+        )
 
     def summary(self, scene):
         data = super().summary(scene)
@@ -290,12 +296,14 @@ def get(name, params):
     model = replay()
     if name == "outlook/parts":
         require(
-            not (params.keys() - {"scene", "impact", "offset"}),
+            not (params.keys() - {"scene", "impact", "offset", "level", "unit"}),
             "Unsupported material option",
         )
         return model.parts(
             params.get("scene", "busy"),
             impact=params.get("impact", ""),
             offset=params.get("offset", 0),
+            level=params.get("level"),
+            unit=params.get("unit", ""),
         )
     return serve(model, "outlook", name, params, "busy")

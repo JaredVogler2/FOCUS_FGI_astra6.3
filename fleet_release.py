@@ -17,6 +17,7 @@ from audit_fleet import audit, METHODS
 from fleet_decision import decision
 from fleet_evaluation import stages
 from fleet_intake import require
+from fleet_organization import directory, select as select_org
 from fleet_source import (
     CAL,
     IMPACT,
@@ -421,6 +422,7 @@ class Replay:
                 label=r["label"],
                 suite="heldout",
                 ordinary=r["ordinary"],
+                reporting=directory(self.identity(scene)),
                 eligible=len(r["finishes"]),
                 finished=len(r["known_finished"]),
                 priced=len(r["known_priced"]),
@@ -535,7 +537,18 @@ class Replay:
         )
         return tuple(items)
 
-    def page(self, scene, *, q="", aircraft="", offset=0, status="", focus=""):
+    def page(
+        self,
+        scene,
+        *,
+        q="",
+        aircraft="",
+        offset=0,
+        status="",
+        focus="",
+        level=None,
+        unit="",
+    ):
         row = self.row(scene)
         if isinstance(offset, str) and offset.isascii() and offset.isdecimal():
             offset = int(offset)
@@ -554,11 +567,13 @@ class Replay:
             and aircraft not in row["finishes"]
         ):
             raise ValueError("Invalid forecast filter")
+        selected, scope = select_org(self, scene, level, unit)
         needle = q.casefold().strip()
         items = [
             x
             for x in self._items(scene)
-            if (not aircraft or x["aircraft"] == aircraft)
+            if (selected is None or x["job"] in selected)
+            and (not aircraft or x["aircraft"] == aircraft)
             and (
                 not status
                 or x["status"] == status
@@ -582,6 +597,7 @@ class Replay:
             )
         ]
         return self.identity(scene) | dict(
+            scope=scope,
             total=len(items),
             offset=offset,
             items=deepcopy(items[offset : offset + 50]),
@@ -618,7 +634,15 @@ def serve(model, namespace, name, params, default):
 
         return performance(model, scene, **options)
     allowed = {
-        namespace + "/forecast": {"aircraft", "q", "offset", "status", "focus"},
+        namespace + "/forecast": {
+            "aircraft",
+            "q",
+            "offset",
+            "status",
+            "focus",
+            "level",
+            "unit",
+        },
         namespace + "/tracker": {"elapsed", "team", "level", "unit"},
         namespace + "/job": {"key"},
     }

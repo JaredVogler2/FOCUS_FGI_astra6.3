@@ -39,6 +39,7 @@ def contract_check():
     from jsonschema import Draft202012Validator, FormatChecker
     from workspace import schema
     from test_forward_release import ArrivalOutlook
+    from test_fleet_organization import FleetOrganizations
 
     api = schema()
     suite = TestSuite(
@@ -51,6 +52,7 @@ def contract_check():
             "linked_work_is_scoped_to_the_correct_plan_and_part",
         )
     )
+    suite.addTest(FleetOrganizations("test_arrival_reporting"))
     result = TextTestRunner(verbosity=2).run(suite)
     assert result.wasSuccessful()
     for key in (
@@ -80,6 +82,8 @@ def contract_check():
                 params["key"] = "A29-0141"
             if key == "/parts" and scene in ("busy", "late", "removal"):
                 params["impact"] = "SIM-LONG"
+            if key in ("/forecast", "/parts") and scene in ("busy", "late", "removal"):
+                params.update(level="team", unit="work" if scene != "late" else "qa")
             body = forward_release.get(name, params)
             err = next(validator.iter_errors(json.loads(json.dumps(body))), None)
             assert not err, (

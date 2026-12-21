@@ -10,14 +10,15 @@ const fleetGroups = {
 const fleetUnitName = (key) => ({ work: "Work", qa: "Quality" })[key] || key;
 function fleetScopeOptions(units) {
   const scopes = { "fgi:": "All FGI" };
-  for (const [k, label] of Object.entries(fleetGroups)) {
+  for (const k of ["mbu", "superintendent", "team"]) {
+    const label = fleetGroups[k];
     for (const unit of units[k])
       scopes[k + ":" + unit] =
         (k === "superintendent" ? "" : label + " · ") + fleetUnitName(unit);
   }
   return scopes;
 }
-function fleetResults({ current, time, opts, namespace }) {
+function fleetResults({ current, time, opts, namespace, selection }) {
   const groups = fleetGroups,
     name = fleetUnitName;
   const shiftName = (t) => date(t.credit_date) + " · Shift " + t.shift_number;
@@ -31,6 +32,7 @@ function fleetResults({ current, time, opts, namespace }) {
       filters = { period: "shift", group: "team", level: "fgi", unit: "" };
       selected = d.plan_id;
     }
+    [filters.level, filters.unit] = selection.unit().split(":");
     queueMicrotask(() => refresh());
     return '<section id="evResults" aria-label="Closed shift results" class="fr"></section>';
   }
@@ -90,8 +92,10 @@ function fleetResults({ current, time, opts, namespace }) {
     e.stopPropagation();
     const key = e.target.name;
     const value = e.target.value;
-    if (key === "scope") [filters.level, filters.unit] = value.split(":");
-    else if (key === "period") {
+    if (key === "scope") {
+      [filters.level, filters.unit] = value.split(":");
+      selection.remember(value);
+    } else if (key === "period") {
       const { level, unit, group } = filters;
       filters = { period: value, level, unit, group };
       if (value === "range")
@@ -234,6 +238,22 @@ function fleetResults({ current, time, opts, namespace }) {
       box.innerHTML =
         '<p class="evHint" role="status">Reconciling each frozen list to its next snapshot…</p>';
     try {
+      if (d.scene !== "initial" && filters.level === "superintendent") {
+        const before = await api(namespace() + "/performance?scene=" + d.scene);
+        if (id !== sequence || !box.isConnected) return;
+        if (before.plan_id !== d.plan_id || before.revision !== d.revision)
+          throw Error("Different closing snapshot.");
+        if (!before.units.superintendent.includes(filters.unit)) {
+          box.innerHTML = `<div class="evPanel frEmpty"><h2>No closed shift for ${esc(filters.unit)}</h2><p>Choose a later cutoff to see this position, or review earlier shifts across FGI.</p><button class="btn">All FGI</button></div>`;
+          box.querySelector("button").onclick = () => {
+            selection.remember("fgi:");
+            filters.level = "fgi";
+            filters.unit = "";
+            refresh();
+          };
+          return;
+        }
+      }
       const data = await api(namespace() + "/performance?" + query);
       if (id !== sequence || !box.isConnected) return;
       const r = data.results;
@@ -276,6 +296,7 @@ function fleetResults({ current, time, opts, namespace }) {
       box.innerHTML = `<div class="evPanel frEmpty" role="alert">Results unavailable. ${esc(e.message)} <button class="btn" type="button">Reset filters</button></div>`;
       box.querySelector("button").onclick = () => {
         filters = { period: "shift", group: "team", level: "fgi", unit: "" };
+        selection.remember("fgi:");
         refresh();
       };
     } finally {

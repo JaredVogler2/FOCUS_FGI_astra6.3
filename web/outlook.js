@@ -2,7 +2,7 @@
 
 // The outlook uses physical Eastern time. A supplier estimate can book work in
 // the forecast. Only an actual arrival or withdrawal can clear that impact.
-function arrivalView({ current, button, time, facts }) {
+function arrivalView({ current, button, time, facts, org }) {
   const now = () => current().availability;
   const original = (value) =>
     !value ? "Unknown" : value.length === 10 ? value : time(value) + " ET";
@@ -19,7 +19,9 @@ function arrivalView({ current, button, time, facts }) {
     "Every planning cutoff sets a new limit three calendar weeks later at the same local time. The original ECD stays in the source. The earlier planning date never proves that a part arrived.";
   const dependency =
     "These are booked SOIs that still need a part or formal hold clearance. Successor counts can overlap. Firm dispatch excludes them.";
-  const sum = (p) => (p.restricted ? p.contingent + 1 : 0);
+  const linkedCount = (p) => (org() ? org().parts[p.impact] : p.successors + 1);
+  const sum = (p) =>
+    p.restricted ? (org() ? linkedCount(p) : p.contingent + 1) : 0;
   const trace = (p) =>
     button(esc(p.soi), "trace-" + encodeURIComponent(p.soi), "plain");
   function summary(reference, methods) {
@@ -143,9 +145,9 @@ function arrivalView({ current, button, time, facts }) {
         ${milestone("SOI start", due(p.scheduled), "Forecast booking")}
       </dl>
       <p>${esc(explanation(p))}</p>${supplyGap(p)}
-      <div class="fpImpactCount"><span>${fmt(p.successors)} downstream SOIs ${info("Direct and indirect successors of this SOI. Counts can overlap with other material and hold impacts.")}</span>
+      <div class="fpImpactCount"><span>${fmt(p.successors)} downstream SOIs${org() ? " across FGI" : ""} ${info("Direct and indirect successors of this SOI. Counts can overlap with other material and hold impacts.")}</span>
         <span>${fmt(sum(p))} dependent on this part</span>
-        ${button("View " + fmt(p.successors + 1) + " linked SOIs", "linked-" + encodeURIComponent(p.impact), "plain fpRelated", "list")}</div>
+        ${button("View " + fmt(linkedCount(p)) + " linked SOIs", "linked-" + encodeURIComponent(p.impact), "plain fpRelated", "list")}</div>
       ${timeline(p)}
       <footer>${button("Trace SOI", "trace-" + encodeURIComponent(p.soi), "btn", "network")}
       ${button("Aircraft " + esc(p.aircraft), "inspect-" + p.aircraft, "plain", "plane")}</footer>
@@ -176,8 +178,8 @@ function arrivalView({ current, button, time, facts }) {
         <p>Original ECD ${esc(original(p.ecd))}</p>
         <strong>${p.actual_arrival ? "Arrived " + esc(original(p.actual_arrival)) : p.restricted ? "Used for scheduling " + esc(due(p.used_at)) : "Impact removed"}</strong>
       </div>
-      <p>${x.active ? "The first SOI needs this part. Its linked jobs can also depend on other parts or holds." : "This part has cleared. Check each job for any remaining restrictions."}</p>
-      <div class="fpLinkedIntro">${fmt(x.total)} linked SOIs · ${fmt(Object.keys(x.by_aircraft).length)} aircraft ${info("The direct job comes first, followed by linked SOIs in booking order. Each appears once. A link can be a predecessor, a simultaneous duty or an inspection. Conditional jobs stay out of dispatch.")}</div>
+      <p>${x.active ? (org() ? "These SOIs depend on the part. The direct job and intermediate dependencies can belong to other teams." : "The first SOI needs this part. Its linked jobs can also depend on other parts or holds.") : "This part has cleared. Check each job for any remaining restrictions."}</p>
+      <div class="fpLinkedIntro">${fmt(x.total)} linked SOIs · ${fmt(Object.keys(x.by_aircraft).length)} aircraft ${info("When included, the direct job comes first, followed by linked SOIs in booking order. Each appears once. A link can be a predecessor, a simultaneous duty or an inspection. Conditional jobs stay out of dispatch.")}</div>
       <ul>${x.items.map(item).join("")}</ul>
       ${
         x.offset || x.next_offset != null
@@ -200,7 +202,12 @@ function arrivalView({ current, button, time, facts }) {
     try {
       const res = await api(
         "outlook/parts?" +
-          new URLSearchParams({ scene: d.scene, impact, offset }),
+          new URLSearchParams({
+            scene: d.scene,
+            impact,
+            offset,
+            ...(org() ? { level: org().level, unit: org().unit } : {}),
+          }),
       );
       if (!anchor.isConnected || !drawer.open || current() !== d) return;
       if (
@@ -208,13 +215,18 @@ function arrivalView({ current, button, time, facts }) {
         res.effect?.root !== p.soi ||
         res.effect?.impact !== impact ||
         res.effect.offset !== offset ||
-        res.effect.total !== p.successors + 1
+        res.effect.total !== linkedCount(p) ||
+        res.scope?.level !== org()?.level ||
+        res.scope?.unit !== org()?.unit
       )
         throw Error("These jobs belong to a different snapshot.");
       openPanel(
         "Linked work",
         effectBody(res.effect, p),
-        "Opening plan · " + time(d.cutoff) + " ET",
+        "Opening plan · " +
+          time(d.cutoff) +
+          " ET" +
+          (org() ? " · " + fleetUnitName(org().unit) : ""),
       );
       const back = () => linked(impact, follow, offset);
       for (const b of drawer.querySelectorAll('[data-action^="econ:trace-"]')) {
@@ -239,8 +251,24 @@ function arrivalView({ current, button, time, facts }) {
     }
   }
   function parts() {
-    const a = now(),
-      d = current();
+    const s = org();
+    const a = s
+      ? {
+          ...now(),
+          parts: now().parts.filter((p) => s.parts[p.impact]),
+          holds: now()
+            .holds.filter((h) => s.holds[h.aircraft])
+            .map((h) => ({ ...h, affected: s.holds[h.aircraft] })),
+          conditional_sois: s.conditional_sois,
+        }
+      : now();
+    const d = s
+      ? {
+          ...current(),
+          open: s.open,
+          placed: s.open - Object.values(s.blocked).reduce((n, x) => n + x, 0),
+        }
+      : current();
     const sorted = a.parts
       .slice()
       .sort(
@@ -255,7 +283,7 @@ function arrivalView({ current, button, time, facts }) {
       ${a.conditional_sois ? button("See " + fmt(a.conditional_sois) + " conditional SOIs", "pending", "btn", "list") : ""}</div>
       <div class="fpGuide">${ico("clock", 18)}<span><b>3-week limit · ${time(a.cap_at)} ET</b> ${info(note)}<br>Later ECDs use this limit. Date-only ECDs start at Eastern midnight.</span></div>
       <div class="fpGrid">${sorted.map(card).join("")}</div>
-      ${!sorted.length ? `<div class="evPanel fpEmpty">No part impacts were known at this cutoff. <a class="plain" href="./?cut=busy&amp;view=parts#outlook">Review heavy changes ${ico("arrow", 15)}</a></div>` : ""}
+      ${!sorted.length ? (s ? '<div class="evPanel fpEmpty">No part impacts touch this organization at this cutoff.</div>' : `<div class="evPanel fpEmpty">No part impacts were known at this cutoff. <a class="plain" href="./?cut=busy&amp;view=parts#outlook">Review heavy changes ${ico("arrow", 15)}</a></div>`) : ""}
       ${
         a.holds.length
           ? `<section class="fpHolds evPanel"><h3>Hold release estimates ${info("These synthetic estimates are separate from ECDs. The three-week cap applies only to parts. Only explicit clearance releases firm work.")}</h3>
