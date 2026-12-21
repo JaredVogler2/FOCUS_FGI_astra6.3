@@ -27,6 +27,8 @@ def verify(c, plan):
         and all(plan.blocked.values()),
         "census",
     )
+    for parent, observer in c.required_pairs:
+        check((parent in by_key) == (observer in by_key), "incomplete paired work")
     if c.inspections is not None:
         verify_inspections(c, by_key)
     for k, reason in plan.blocked.items():

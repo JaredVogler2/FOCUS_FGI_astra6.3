@@ -28,6 +28,9 @@ class IntakeTests(unittest.TestCase):
 
     def test_calendar_carryover_cache_and_fallback(self):
         store = Store(CAL, zone=ZONE)
+        path = Path(__file__).with_name("evidence") / "fleet-capacity-smoke.json"
+        prior = json.loads(path.read_bytes())
+        self.assertEqual(prior["source"], self.checksum)
         for i, scene in enumerate(SCENES):
             if i == 5:
                 store.seals["A26"] = "stale"
@@ -36,6 +39,8 @@ class IntakeTests(unittest.TestCase):
             data = read(self.root, store, scene, self.checksum)
             c = data.case
             report = data.report
+            previous = [r["inputs"] for r in prior["rows"] if r["scene"] == scene]
+            self.assertEqual(previous, [report] * 4)
             active = {r.aircraft for r in c.rows if r.status == "in_scope"}
             self.assertEqual(len(active), [28, 28, 30, 28, 30, 30, 29][i])
             self.assertEqual(active, expected(i))

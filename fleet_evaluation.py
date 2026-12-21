@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from statistics import median
 
-from audit_fleet import MODES, audit, check
+from audit_fleet import MODES, audit, check, search_path
 from fleet_cycle import POLICY
 from fleet_decision import decision, markdown
 from fleet_source import SCENES, SUITES
@@ -128,6 +128,118 @@ def tradeoffs(group, method):
     )
 
 
+def pass_effects(rows):
+    """Separate time-window passes and partial coverage. No sums over cutoffs."""
+    effects = {}
+    for row in rows:
+        trial = next((t for t in row["trials"] if t["name"] == "closeout"), None)
+        if not trial or trial["decision"] not in ("accepted", "tie"):
+            continue
+        details = trial["details"]
+        subtotal = trial["subtotal"] - trial["delta"]["covered_change"]
+        for index, stage in enumerate(details.get("passes", [trial]), start=1):
+            category = "full" if row["penalty"] is not None else "partial"
+            values = effects.setdefault(index, dict(full=[], partial=[]))
+            gain = subtotal - stage["subtotal"]
+            check(gain >= 0, "Pass increased fleet cost")
+            values[category].append(gain)
+            subtotal = stage["subtotal"]
+    return [
+        dict(
+            step=step,
+            scope=name,
+            cases=len(gains),
+            lower=sum(v > 0 for v in gains),
+            mean_decrease=round(sum(gains) / len(gains), 2),
+            max_decrease=max(gains),
+        )
+        for step, group in sorted(effects.items())
+        for name, gains in group.items()
+        if gains
+    ]
+
+
+def closeout_summary(docs):
+    """Report all attempted closeouts. Give no credit for an unfinished batch."""
+    rows = [r for d in docs for r in d["rows"] if r["method"] == "closeout"]
+    attempts = [t for r in rows for t in r["trials"] if t["name"] == "closeout"]
+    finished = [t["details"] for t in attempts if t["decision"] in ("accepted", "tie")]
+    ranges = [s for t in attempts for s in t["details"].get("slices", [])]
+    controls = [r for d in docs for r in d["rows"] if r["method"] == "capacity"]
+    base = {(r["scene"], r["inputs"]["normalized"]): r for r in controls}
+    extra = []
+    for row in rows:
+        if not row["ordinary"]:
+            continue
+        key = row["scene"], row["inputs"]["normalized"]
+        extra.append(round(row["board_s"] - base[key]["board_s"], 5))
+    return dict(
+        attempts=len(rows),
+        completed=len(finished),
+        changes=sum(t["decision"] == "accepted" for t in attempts),
+        decisions=dict(Counter(t["decision"] for t in attempts)),
+        batch_s=distribution(t["seconds"] for t in attempts) if attempts else None,
+        board_increment=distribution(extra),
+        passes=pass_effects(rows),
+        slots=len(ranges),
+        price_vectors=sum(s["profiles"] for s in ranges),
+        impossible=sum(s["excluded"] for s in ranges),
+        dispositions=dict(Counter(s["status"] for s in ranges)),
+        peak_nodes=max((s["nodes"] for s in ranges), default=None),
+        window_s=distribution(s["seconds"] for s in ranges) if ranges else None,
+        moved=sum(t["moved"] for t in finished),
+        reassigned=sum(t["same_time_reassigned"] for t in finished),
+        dispatch=counts(t["dispatch"] for t in finished),
+    )
+
+
+def restart_summary(docs):
+    """Separate the cost of a second search from its effect on the final fleet."""
+    comparisons = []
+    for d in docs:
+        for scene in SCENES:
+            group = {r["method"]: r for r in d["rows"] if r["scene"] == scene}
+            old, new = group["closeout"], group["restart"]
+            trial = next((t for t in new["trials"] if t["name"] == "restart"), None)
+            decision = trial["decision"] if trial else "not reached"
+            finished = decision in ("accepted", "tie", "more expensive")
+            origin = next(
+                (t for t in new["trials"] if t["name"] == "capacity-0-roster"), None
+            )
+            comparisons.append(
+                dict(
+                    suite=d["suite"],
+                    scene=scene,
+                    ordinary=new["ordinary"],
+                    decision=decision,
+                    full=new["penalty"] is not None,
+                    common=len(new["known_priced"]),
+                    initial_difference=origin["subtotal"]
+                    - group["capacity"]["subtotal"]
+                    if finished
+                    else None,
+                    proposed_difference=trial["subtotal"] - old["subtotal"]
+                    if finished
+                    else None,
+                    accepted_difference=new["subtotal"] - old["subtotal"],
+                    board_increment=round(new["board_s"] - old["board_s"], 5),
+                    trial_s=trial["seconds"] if trial else None,
+                    windows=len(trial["details"].get("slices", ())) if trial else 0,
+                )
+            )
+    accepted = [r for r in comparisons if r["decision"] == "accepted"]
+    return dict(
+        attempts=len(comparisons),
+        decisions=dict(Counter(r["decision"] for r in comparisons)),
+        costlier_winners=sum(r["initial_difference"] > 0 for r in accepted),
+        slots=sum(r["windows"] for r in comparisons),
+        board_increment=distribution(
+            r["board_increment"] for r in comparisons if r["ordinary"]
+        ),
+        pairs=comparisons,
+    )
+
+
 def evaluate(docs, refresh):
     verdict = decision(docs)
     selected = verdict["selected"]
@@ -151,6 +263,8 @@ def evaluate(docs, refresh):
                 "budget",
                 "preference",
                 "implementation",
+                "runtime",
+                "git",
                 "source",
                 "policy",
                 "display",
@@ -181,10 +295,12 @@ def evaluate(docs, refresh):
                     "blocked_keys",
                     "churn",
                     "closure",
+                    "observations",
                     "crew",
                     "bound",
                 )
             )
+            and search_path(row) == search_path(ref)
             and row["inputs"]["normalized"] == ref["inputs"]["normalized"],
             "Refresh changed verified results",
         )
@@ -243,6 +359,26 @@ def evaluate(docs, refresh):
     return dict(
         selected=selected,
         matched_shifts=len(selected_rows),
+        closeout=closeout_summary(docs),
+        restart=restart_summary(docs),
+        joint_duties={
+            "witnessed": dict(
+                Counter(
+                    x["mode"]
+                    for d in docs
+                    for r in d["rows"]
+                    for x in r["observations"].values()
+                )
+            ),
+            "restricted_runs": sum(
+                r["inputs"].get("restricted_slots", 0) > 0
+                for d in docs
+                for r in d["rows"]
+            ),
+            "mixed_runs": sum(
+                r["inputs"].get("mixed", 0) > 0 for d in docs for r in d["rows"]
+            ),
+        },
         coverage=coverage,
         paired_fully_priced=len(fully),
         full_change_pct=round(100 * (full_average / control_average - 1), 3),
@@ -301,8 +437,14 @@ def tables(docs, verdict, summary):
     share = summary["coverage"]
     cost = result["all_cases"]["full"]
     partial = result["all_cases"]["partial"]
+    close = summary["closeout"]
+    retry = summary["restart"]
+    decisions = retry["decisions"]
+    env = docs[0]["runtime"]
     evidence = [
         "## Promotion decision",
+        "",
+        f"Matched environment for the timed paths — {env['os']} {env['arch']}, Python {env['python']}, NumPy {env['numpy']}, SciPy {env['scipy']}, Playwright {env['playwright']} and Chromium {env['chromium']}. Reported CPU quota {env['cpu_quota']} cores and memory ceiling {env['memory_gib']} GiB. HiGHS used one worker. The timing includes local delivery to both screen sizes. It does not measure upstream factory systems or remote phones.",
         "",
         "A challenger needs a full-cost win on development and on unseen work, no full or comparable partial regression, identical coverage, no timeout, independently verified constraints and a complete ordinary display in 900 seconds. The two unseen workloads each have five fully priced and two partial cutoffs.",
         "",
@@ -339,6 +481,41 @@ def tables(docs, verdict, summary):
         "",
         "The rank step solves small ordering problems on estimated service times. Both scarce variants use those ranks and plan backward for constrained resources. The first preserves multi-qualified workers for restricted jobs. The second tries the ordinary roster order. The assignment step exactly rematches compatible reservation bundles. Its small-case benefits did not translate into an improvement on the published large runs.",
         "",
+        "## Closeout search",
+        "",
+        f"The fifth method completed {close['completed']} of {close['attempts']} batches and accepted {close['changes']}. It starts from the fourth method’s verified schedule. A change that leaves the total or matched subtotal unchanged is discarded. The paired difference in ordinary board time versus capacity search was {close['board_increment']['median']:+.2f} seconds at the median and {close['board_increment']['high']:+.2f} at the maximum, including board delivery.",
+        "",
+        f"The solver considered {close['slots']:,} windows. The groups were disjoint within each pass. Changing the grouping between passes allows adjacent releases to exchange slots. A restricted optimum covers only the allowed moves within one window. No better vector means the solver excluded every strict cost decrease under the restrictions. In some windows the minimum possible release times already cost as much as the incumbent. A limit discards the entire batch. Where there were few possible release prices, the solver considered {close['price_vectors']:,} cheaper joint price vectors. Precedence and interval capacity alone ruled out {close['impossible']:,} of these.",
+        "",
+        "Each decrease below measures the incremental effect of one pass versus the preceding verified plan. Complete totals and matched partial subtotals stay separate. Only completed batches are included.",
+        "",
+        "|Pass|Price coverage|Lower / compared|Mean decrease|Largest decrease|",
+        "|---:|---|---:|---:|---:|",
+        *[
+            f"|{p['step']}|{p['scope']}|{p['lower']}/{p['cases']}|{p['mean_decrease']:,.2f}|{p['max_decrease']:,}|"
+            for p in close["passes"]
+        ],
+        "",
+        "|Window result|Count|",
+        "|---|---:|",
+        *[f"|{k}|{v:,}|" for k, v in sorted(close["dispositions"].items())],
+        "",
+        f"Across completed batches, {close['moved']:,} bookings moved in time and {close['reassigned']:,} changed crew at the same time. Before applying experience tie-breaks, the closeout step retained {close['dispatch'].get('kept', 0):,} next-shift SOIs, changed {close['dispatch'].get('changed', 0):,}, removed {close['dispatch'].get('removed', 0):,} and added {close['dispatch'].get('added', 0):,} compared with capacity search. The final dispatch comparison below includes staffing.",
+        "",
+        "## Second starting order",
+        "",
+        f"The sixth method keeps the verified closeout plan while trying the unbuffered fleet order with the ordinary roster. It attempted {retry['attempts']} comparisons across {retry['slots']:,} additional windows. It accepted {decisions.get('accepted', 0)}, including {retry['costlier_winners']} from initially costlier schedules. It discarded {decisions.get('tie', 0)} ties and {decisions.get('more expensive', 0)} higher prices, skipped {decisions.get('duplicate', 0)} duplicate or unavailable starts and reached {decisions.get('search cutoff', 0) + decisions.get('not reached', 0)} limits. Its ordinary board time changed by {retry['board_increment']['median']:+.2f} seconds at the median and {retry['board_increment']['high']:+.2f} at the maximum against the first closeout method. Each path includes its own pull and display.",
+        "",
+        "The table lists every accepted second start. Start change compares the original proposal to the capacity winner. Final change compares the refined proposal to the fully verified first closeout plan. A partial row compares the same priced identities only. All proposals including losses and ties are in the paired evidence.",
+        "",
+        "|Source|Shift|Coverage|Start change|Final change|Second search s|Board change s|",
+        "|---|---|---|---:|---:|---:|---:|",
+        *(
+            f"|{p['suite']}|{p['scene']}|{'Full' if p['full'] else 'Partial'} ({p['common']})|{p['initial_difference']:+,}|{p['accepted_difference']:+,}|{p['trial_s']:.2f}|{p['board_increment']:+.2f}|"
+            for p in retry["pairs"]
+            if p["decision"] == "accepted"
+        ),
+        "",
         "## Selection and limits",
         "",
         f"The selected policy changed mean modeled cost by {summary['full_change_pct']:+.2f}% versus baseline on {cost['cases']} fully priced cuts. The original resource relaxation put the maximum full gap at about {summary['max_gap_pct']:.2f}%. See the [separate integer certificates](FLEET_QUALITY.md) for tighter limits on the published results. Optimality at scale remains unproved.",
@@ -346,6 +523,8 @@ def tables(docs, verdict, summary):
         f"Across the {summary['matched_shifts']} cuts there were {share['eligible']} eligible aircraft observations, {share['finished']} known finishes and {share['priced']} prices. The other {partial['cases']} cuts have no fleet total. A hold and an open part impact withhold two finishes on busy cuts. A later stop removes a third finish on correction cuts and a separate price clock is unconfirmed.",
         "",
         f"Of {share['assigned']:,} frozen SOI assignments, {share['protected']:,} were protected. There were {share['duties']:,} additional unscored inspection duties. Across plans, scheduled real SOIs per active credited day averaged between {summary['per_active_day']['low']:,.1f} and {summary['per_active_day']['high']:,.1f}, counting partial days. Peak daily placements ranged from {summary['peak_credited_jobs']['low']:,} to {summary['peak_credited_jobs']['high']:,} SOIs. The 600–1,200 reference band does not restrict the solver.",
+        "",
+        f"Across all six methods the two new sources exercised {summary['joint_duties']['witnessed']['SAME']} required same starts and {summary['joint_duties']['witnessed']['OVERLAP']} required overlaps. The joint staffing variant contributed {summary['joint_duties']['mixed_runs']} runs with mixed mechanic and specialist demands. Its station calendar restricted {summary['joint_duties']['restricted_runs']} of those runs. Each observation needs both tasks staffed. The available start grid puts both at the same time even for overlap.",
         "",
         "## Paired economic changes",
         "",
@@ -394,7 +573,7 @@ def tables(docs, verdict, summary):
         "",
         "## Refresh and verified delivery",
         "",
-        "The held-out refresh replay matched the same selected method run on all seven source snapshots. Frozen plan, display, assignments, separate forecast, source identity, coverage, prices, crew outcomes and adjacent performance all matched. Times are elapsed seconds. In the failure scene the full mode performed its regular full pull. The incremental modes paid for the failed lookup, full rebuild and additional reconstruction.",
+        "The refresh replay on replication A matched the same selected method run on all seven source snapshots. Frozen plan, display, assignments, separate forecast, source identity, coverage, prices, crew outcomes and adjacent performance all matched. Times are elapsed seconds. In the failure scene the full mode performed its regular full pull. The incremental modes paid for the failed lookup, full rebuild and additional reconstruction.",
         "",
         "|Input mode|Median pull|Ordinary board median / max|Max forecast|Failure scene board|Initial board|Recovery board|",
         "|---|---:|---:|---:|---:|---:|---:|",
@@ -406,7 +585,7 @@ def tables(docs, verdict, summary):
     delivered = summary["delivery_summary"]
     evidence += [
         "",
-        f"Use **{summary['refresh_choice']}** for this local workload. It had the lowest median time to a complete ordinary board among paths that reproduced all dispatch and forecast artifacts. The comparison above covers the selected method on replication A only. All four economic methods in the earlier comparison used the same verified reuse pipeline.",
+        f"Use **{summary['refresh_choice']}** for this local workload. It had the lowest median time to a complete ordinary board among paths that reproduced all dispatch and forecast artifacts. The comparison above covers the selected method on replication A only. All six economic methods in the comparison used the same verified reuse pipeline.",
         "",
         f"In total, {delivered['ordinary']} ordinary paths out of {delivered['paths']} measured paths included {delivered['fallbacks']} forced in-cycle recoveries. The slowest ordinary board took {delivered['max_ordinary_s']:.2f} s and the slowest ordinary forecast took {delivered['max_forecast_s']:.2f} s. The remaining paths were cold starts and separate recovery cycles. Local timing gives no guarantee for live service or physical-device latency.",
         "",
@@ -414,7 +593,7 @@ def tables(docs, verdict, summary):
         "",
         "## Ordinary cycle timing",
         "",
-        "Stage durations in seconds include the failed read and verified rebuild whenever the fallback was triggered. The final two columns follow a single slowest ordinary selected board in the five method experiments. Durations from different rows of the median or maximum column are not additive.",
+        "Stage durations in seconds include the failed read and verified rebuild whenever the fallback was triggered. The final two columns follow a single slowest ordinary selected board across the seven workloads. Durations from different rows of the median or maximum column are not additive.",
         "",
         "|Stage|Median|Maximum|Slowest board cycle duration|Cumulative from first pull or cutoff|",
         "|---|---:|---:|---:|---:|",

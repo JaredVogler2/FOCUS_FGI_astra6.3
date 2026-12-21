@@ -1,0 +1,877 @@
+[
+  {
+    "case": "six",
+    "status": "OPTIMAL",
+    "optimum": 2925,
+    "leaves": 720,
+    "covered_optimum": 2925,
+    "selected": "delay",
+    "results": {
+      "baseline": {
+        "total": 3600,
+        "subtotal": 3600,
+        "gap": 675
+      },
+      "delay_raw": {
+        "total": 2925,
+        "subtotal": 2925,
+        "gap": 0
+      },
+      "assignment": {
+        "total": 2925,
+        "subtotal": 2925,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 2925,
+        "subtotal": 2925,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 2925,
+        "subtotal": 2925,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "forward",
+    "status": "OPTIMAL",
+    "optimum": 375,
+    "leaves": 2,
+    "covered_optimum": 375,
+    "selected": "baseline",
+    "results": {
+      "baseline": {
+        "total": 375,
+        "subtotal": 375,
+        "gap": 0
+      },
+      "delay_raw": {
+        "total": 375,
+        "subtotal": 375,
+        "gap": 0
+      },
+      "assignment": {
+        "total": 375,
+        "subtotal": 375,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 375,
+        "subtotal": 375,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 375,
+        "subtotal": 375,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "reversed",
+    "status": "OPTIMAL",
+    "optimum": 375,
+    "leaves": 2,
+    "covered_optimum": 375,
+    "selected": "baseline",
+    "results": {
+      "baseline": {
+        "total": 375,
+        "subtotal": 375,
+        "gap": 0
+      },
+      "delay_raw": {
+        "total": 375,
+        "subtotal": 375,
+        "gap": 0
+      },
+      "assignment": {
+        "total": 375,
+        "subtotal": 375,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 375,
+        "subtotal": 375,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 375,
+        "subtotal": 375,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "coupled",
+    "status": "OPTIMAL",
+    "optimum": 2385,
+    "leaves": 2,
+    "covered_optimum": 2385,
+    "selected": "baseline",
+    "results": {
+      "baseline": {
+        "total": 2385,
+        "subtotal": 2385,
+        "gap": 0
+      },
+      "delay_raw": {
+        "total": 2385,
+        "subtotal": 2385,
+        "gap": 0
+      },
+      "assignment": {
+        "total": 2385,
+        "subtotal": 2385,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 2385,
+        "subtotal": 2385,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 2385,
+        "subtotal": 2385,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "unknown",
+    "status": "EXHAUSTED_WITH_UNKNOWNS",
+    "optimum": null,
+    "leaves": 2,
+    "covered_optimum": 2385,
+    "selected": "baseline",
+    "results": {
+      "baseline": {
+        "total": null,
+        "subtotal": 2385,
+        "gap": null
+      },
+      "delay_raw": {
+        "total": null,
+        "subtotal": 2385,
+        "gap": null
+      },
+      "assignment": {
+        "total": null,
+        "subtotal": 2385,
+        "gap": null
+      },
+      "bounded_without_oracle": {
+        "total": null,
+        "subtotal": 2385,
+        "gap": null
+      },
+      "capacity_without_oracle": {
+        "total": null,
+        "subtotal": 2385,
+        "gap": null
+      }
+    }
+  },
+  {
+    "case": "tiered-210",
+    "status": "OPTIMAL",
+    "optimum": 7875,
+    "leaves": 720,
+    "covered_optimum": 7875,
+    "selected": "delay",
+    "results": {
+      "baseline": {
+        "total": 8250,
+        "subtotal": 8250,
+        "gap": 375
+      },
+      "delay_raw": {
+        "total": 7875,
+        "subtotal": 7875,
+        "gap": 0
+      },
+      "assignment": {
+        "total": 7875,
+        "subtotal": 7875,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 7875,
+        "subtotal": 7875,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 7875,
+        "subtotal": 7875,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-211",
+    "status": "OPTIMAL",
+    "optimum": 9975,
+    "leaves": 720,
+    "covered_optimum": 9975,
+    "selected": "delay",
+    "results": {
+      "baseline": {
+        "total": 11100,
+        "subtotal": 11100,
+        "gap": 1125
+      },
+      "delay_raw": {
+        "total": 9975,
+        "subtotal": 9975,
+        "gap": 0
+      },
+      "assignment": {
+        "total": 9975,
+        "subtotal": 9975,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 9975,
+        "subtotal": 9975,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 9975,
+        "subtotal": 9975,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-212",
+    "status": "OPTIMAL",
+    "optimum": 4890,
+    "leaves": 720,
+    "covered_optimum": 4890,
+    "selected": "rank-dp",
+    "results": {
+      "baseline": {
+        "total": 6480,
+        "subtotal": 6480,
+        "gap": 1590
+      },
+      "delay_raw": {
+        "total": 5415,
+        "subtotal": 5415,
+        "gap": 525
+      },
+      "assignment": {
+        "total": 4890,
+        "subtotal": 4890,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 4890,
+        "subtotal": 4890,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 4890,
+        "subtotal": 4890,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-213",
+    "status": "OPTIMAL",
+    "optimum": 8625,
+    "leaves": 720,
+    "covered_optimum": 8625,
+    "selected": "delay",
+    "results": {
+      "baseline": {
+        "total": 9810,
+        "subtotal": 9810,
+        "gap": 1185
+      },
+      "delay_raw": {
+        "total": 8625,
+        "subtotal": 8625,
+        "gap": 0
+      },
+      "assignment": {
+        "total": 8625,
+        "subtotal": 8625,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 8625,
+        "subtotal": 8625,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 8625,
+        "subtotal": 8625,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-214",
+    "status": "OPTIMAL",
+    "optimum": 10320,
+    "leaves": 720,
+    "covered_optimum": 10320,
+    "selected": "rank-dp",
+    "results": {
+      "baseline": {
+        "total": 12510,
+        "subtotal": 12510,
+        "gap": 2190
+      },
+      "delay_raw": {
+        "total": 10380,
+        "subtotal": 10380,
+        "gap": 60
+      },
+      "assignment": {
+        "total": 10320,
+        "subtotal": 10320,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 10320,
+        "subtotal": 10320,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 10320,
+        "subtotal": 10320,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-215",
+    "status": "OPTIMAL",
+    "optimum": 7275,
+    "leaves": 720,
+    "covered_optimum": 7275,
+    "selected": "rank-dp",
+    "results": {
+      "baseline": {
+        "total": 9225,
+        "subtotal": 9225,
+        "gap": 1950
+      },
+      "delay_raw": {
+        "total": 7620,
+        "subtotal": 7620,
+        "gap": 345
+      },
+      "assignment": {
+        "total": 7275,
+        "subtotal": 7275,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 7275,
+        "subtotal": 7275,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 7275,
+        "subtotal": 7275,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-216",
+    "status": "OPTIMAL",
+    "optimum": 7620,
+    "leaves": 720,
+    "covered_optimum": 7620,
+    "selected": "rank-dp",
+    "results": {
+      "baseline": {
+        "total": 9300,
+        "subtotal": 9300,
+        "gap": 1680
+      },
+      "delay_raw": {
+        "total": 9090,
+        "subtotal": 9090,
+        "gap": 1470
+      },
+      "assignment": {
+        "total": 7620,
+        "subtotal": 7620,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 7620,
+        "subtotal": 7620,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 7620,
+        "subtotal": 7620,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-217",
+    "status": "OPTIMAL",
+    "optimum": 8640,
+    "leaves": 720,
+    "covered_optimum": 8640,
+    "selected": "delay",
+    "results": {
+      "baseline": {
+        "total": 9990,
+        "subtotal": 9990,
+        "gap": 1350
+      },
+      "delay_raw": {
+        "total": 8640,
+        "subtotal": 8640,
+        "gap": 0
+      },
+      "assignment": {
+        "total": 8640,
+        "subtotal": 8640,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 8640,
+        "subtotal": 8640,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 8640,
+        "subtotal": 8640,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-218",
+    "status": "OPTIMAL",
+    "optimum": 11355,
+    "leaves": 720,
+    "covered_optimum": 11355,
+    "selected": "rank-dp",
+    "results": {
+      "baseline": {
+        "total": 12075,
+        "subtotal": 12075,
+        "gap": 720
+      },
+      "delay_raw": {
+        "total": 11400,
+        "subtotal": 11400,
+        "gap": 45
+      },
+      "assignment": {
+        "total": 11355,
+        "subtotal": 11355,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 11355,
+        "subtotal": 11355,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 11355,
+        "subtotal": 11355,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-219",
+    "status": "OPTIMAL",
+    "optimum": 8640,
+    "leaves": 720,
+    "covered_optimum": 8640,
+    "selected": "delay",
+    "results": {
+      "baseline": {
+        "total": 10785,
+        "subtotal": 10785,
+        "gap": 2145
+      },
+      "delay_raw": {
+        "total": 8640,
+        "subtotal": 8640,
+        "gap": 0
+      },
+      "assignment": {
+        "total": 8640,
+        "subtotal": 8640,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 8640,
+        "subtotal": 8640,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 8640,
+        "subtotal": 8640,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-220",
+    "status": "OPTIMAL",
+    "optimum": 8745,
+    "leaves": 720,
+    "covered_optimum": 8745,
+    "selected": "rank-dp",
+    "results": {
+      "baseline": {
+        "total": 10695,
+        "subtotal": 10695,
+        "gap": 1950
+      },
+      "delay_raw": {
+        "total": 9180,
+        "subtotal": 9180,
+        "gap": 435
+      },
+      "assignment": {
+        "total": 8745,
+        "subtotal": 8745,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 8745,
+        "subtotal": 8745,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 8745,
+        "subtotal": 8745,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-221",
+    "status": "OPTIMAL",
+    "optimum": 8295,
+    "leaves": 720,
+    "covered_optimum": 8295,
+    "selected": "rank-dp",
+    "results": {
+      "baseline": {
+        "total": 9720,
+        "subtotal": 9720,
+        "gap": 1425
+      },
+      "delay_raw": {
+        "total": 9270,
+        "subtotal": 9270,
+        "gap": 975
+      },
+      "assignment": {
+        "total": 8295,
+        "subtotal": 8295,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 8295,
+        "subtotal": 8295,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 8295,
+        "subtotal": 8295,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-222",
+    "status": "OPTIMAL",
+    "optimum": 8610,
+    "leaves": 720,
+    "covered_optimum": 8610,
+    "selected": "rank-dp",
+    "results": {
+      "baseline": {
+        "total": 9930,
+        "subtotal": 9930,
+        "gap": 1320
+      },
+      "delay_raw": {
+        "total": 9045,
+        "subtotal": 9045,
+        "gap": 435
+      },
+      "assignment": {
+        "total": 8610,
+        "subtotal": 8610,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 8610,
+        "subtotal": 8610,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 8610,
+        "subtotal": 8610,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-223",
+    "status": "OPTIMAL",
+    "optimum": 7020,
+    "leaves": 720,
+    "covered_optimum": 7020,
+    "selected": "delay",
+    "results": {
+      "baseline": {
+        "total": 7095,
+        "subtotal": 7095,
+        "gap": 75
+      },
+      "delay_raw": {
+        "total": 7020,
+        "subtotal": 7020,
+        "gap": 0
+      },
+      "assignment": {
+        "total": 7020,
+        "subtotal": 7020,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 7020,
+        "subtotal": 7020,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 7020,
+        "subtotal": 7020,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-224",
+    "status": "OPTIMAL",
+    "optimum": 8805,
+    "leaves": 720,
+    "covered_optimum": 8805,
+    "selected": "rank-dp",
+    "results": {
+      "baseline": {
+        "total": 11355,
+        "subtotal": 11355,
+        "gap": 2550
+      },
+      "delay_raw": {
+        "total": 8940,
+        "subtotal": 8940,
+        "gap": 135
+      },
+      "assignment": {
+        "total": 8805,
+        "subtotal": 8805,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 8805,
+        "subtotal": 8805,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 8805,
+        "subtotal": 8805,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-225",
+    "status": "OPTIMAL",
+    "optimum": 9450,
+    "leaves": 720,
+    "covered_optimum": 9450,
+    "selected": "rank-dp",
+    "results": {
+      "baseline": {
+        "total": 10800,
+        "subtotal": 10800,
+        "gap": 1350
+      },
+      "delay_raw": {
+        "total": 9525,
+        "subtotal": 9525,
+        "gap": 75
+      },
+      "assignment": {
+        "total": 9450,
+        "subtotal": 9450,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 9450,
+        "subtotal": 9450,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 9450,
+        "subtotal": 9450,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-226",
+    "status": "OPTIMAL",
+    "optimum": 7755,
+    "leaves": 720,
+    "covered_optimum": 7755,
+    "selected": "rank-dp",
+    "results": {
+      "baseline": {
+        "total": 8760,
+        "subtotal": 8760,
+        "gap": 1005
+      },
+      "delay_raw": {
+        "total": 8280,
+        "subtotal": 8280,
+        "gap": 525
+      },
+      "assignment": {
+        "total": 7755,
+        "subtotal": 7755,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 7755,
+        "subtotal": 7755,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 7755,
+        "subtotal": 7755,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-227",
+    "status": "OPTIMAL",
+    "optimum": 10425,
+    "leaves": 720,
+    "covered_optimum": 10425,
+    "selected": "rank-dp",
+    "results": {
+      "baseline": {
+        "total": 11430,
+        "subtotal": 11430,
+        "gap": 1005
+      },
+      "delay_raw": {
+        "total": 11100,
+        "subtotal": 11100,
+        "gap": 675
+      },
+      "assignment": {
+        "total": 10425,
+        "subtotal": 10425,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 10425,
+        "subtotal": 10425,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 10425,
+        "subtotal": 10425,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-228",
+    "status": "OPTIMAL",
+    "optimum": 12750,
+    "leaves": 720,
+    "covered_optimum": 12750,
+    "selected": "delay",
+    "results": {
+      "baseline": {
+        "total": 13650,
+        "subtotal": 13650,
+        "gap": 900
+      },
+      "delay_raw": {
+        "total": 12750,
+        "subtotal": 12750,
+        "gap": 0
+      },
+      "assignment": {
+        "total": 12750,
+        "subtotal": 12750,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 12750,
+        "subtotal": 12750,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 12750,
+        "subtotal": 12750,
+        "gap": 0
+      }
+    }
+  },
+  {
+    "case": "tiered-229",
+    "status": "OPTIMAL",
+    "optimum": 8850,
+    "leaves": 720,
+    "covered_optimum": 8850,
+    "selected": "delay",
+    "results": {
+      "baseline": {
+        "total": 8925,
+        "subtotal": 8925,
+        "gap": 75
+      },
+      "delay_raw": {
+        "total": 8850,
+        "subtotal": 8850,
+        "gap": 0
+      },
+      "assignment": {
+        "total": 8850,
+        "subtotal": 8850,
+        "gap": 0
+      },
+      "bounded_without_oracle": {
+        "total": 8850,
+        "subtotal": 8850,
+        "gap": 0
+      },
+      "capacity_without_oracle": {
+        "total": 8850,
+        "subtotal": 8850,
+        "gap": 0
+      }
+    }
+  }
+]

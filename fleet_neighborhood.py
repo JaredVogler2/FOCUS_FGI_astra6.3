@@ -12,6 +12,7 @@ from math import isfinite
 from time import perf_counter
 
 from fleet_cost import better, compare, known_subtotal
+from fleet_deadlines import restrict
 from fleet_dispatch import remaining, SearchLimit
 from fleet_oracle import candidate, qualified
 from model import Booking, goal
@@ -34,6 +35,8 @@ class Slice:
     constraints: int
     nodes: int
     seconds: float
+    profiles: int = 0
+    excluded: int = 0
 
 
 @dataclass
@@ -99,6 +102,9 @@ class Model:
         self.obj = []
         self.bounds = []
         self.cohorts = {}
+        self.pool = {}
+        self.profiles = 0
+        self.excluded = 0
         self.flexible = set()
         self.rows = []
         self.columns = []
@@ -221,7 +227,8 @@ def mobile(c, booked, slots):
 
 
 class Neighborhood:
-    def __init__(self, c, base):
+    def __init__(self, c, base, *, profiles=True):
+        self.profiles = profiles
         self.c = c
         self.base = base
         self.slots = {s.start: s for s in c.slots}
@@ -303,20 +310,30 @@ class Neighborhood:
         eligible = self.rosters[group]
         return eligible if len(eligible) >= len(j.roles) else ()
 
-    def windows(self, width, group, after=1):
+    def windows(self, width, group, after=1, offset=0):
         """End slices near actual priced aircraft releases. All intervals disjoint."""
         ends = sorted({self.ends[a] for a in self.due})
         left = 0
-        for i in range(0, len(ends), group):
-            finish = ends[min(i + group, len(ends)) - 1]
+        # A shorter opening group shifts the remaining boundaries. Later
+        # passes can reconsider pairs previously split between two windows.
+        for i in range(offset or group, len(ends) + group, group):
+            if not ends:
+                return
+            finish = ends[min(i, len(ends)) - 1]
             hi = min(
                 finish + 1 + after,
-                ends[i + group] if i + group < len(ends) else len(self.c.slots),
+                ends[i] if i < len(ends) else len(self.c.slots),
             )
             lo = max(left, hi - width)
             if lo < hi and lo <= finish:
                 yield lo, hi
             left = hi
+            if i >= len(ends):
+                break
+
+    def bounds(self, key, radius):
+        """Inclusive candidate range. Calendar and physical limits still apply."""
+        return self.at[key] - radius, self.at[key] + radius
 
     def families(self, lo, hi, radius):
         """Only aggregate identical, disconnected, ordered copies of a DAG.
@@ -354,9 +371,10 @@ class Neighborhood:
                     stop = self.booked[child].start
                     upper = stop if upper is None else min(upper, stop)
             here = self.at[k]
+            left, right = self.bounds(k, radius)
             domain = tuple(
                 t
-                for t in range(max(lo, here - radius), min(hi, here + radius + 1))
+                for t in range(max(lo, left), min(hi, right + 1))
                 if c.slots[t].start >= lower
                 and (upper is None or c.slots[t].start + j.minutes <= upper)
                 and self.options(k, t)
@@ -426,8 +444,10 @@ class Neighborhood:
                 if j.tool:
                     tools[t, j.tool].append((col, 1))
             m.constrain(((col, 1) for col in choices.values()), size, size)
-        for groups in resources.values():
-            for pool in unions(groups):
+        for group, groups in resources.items():
+            pools = unions(groups)
+            m.pool[group] = len(pools[-1])
+            for pool in pools:
                 m.constrain(
                     (
                         term
@@ -537,15 +557,21 @@ class Neighborhood:
                 len(m.ub),
                 visits,
                 round(perf_counter() - tick, 5),
+                m.profiles,
+                m.excluded,
             )
 
         try:
             x = self.positions(lo, hi, radius, m)
         except Outside:
             return value("UNSUPPORTED_CREDENTIAL_GROUPS")
-        delta = self.objective(lo, hi, x, m)
+        delta = restrict(self, lo, hi, x, m) if self.profiles else None
+        if delta is None:
+            delta = self.objective(lo, hi, x, m)
         if not delta:
-            return value("NO_IMPROVEMENT_POSSIBLE")
+            return value(
+                "NO_BETTER_VECTOR" if m.excluded else "NO_IMPROVEMENT_POSSIBLE"
+            )
         # Integer penalties dominate every possible move count in this
         # slice. A time change costs one in the final tie-break only.
         m.constrain(((i, v) for i, v in enumerate(m.obj) if v), delta - 1)
@@ -583,14 +609,18 @@ def improve(
     width=16,
     group=1,
     after=1,
+    offset=0,
     radius=1,
     nodes=5000,
     seconds=10,
     deadline=None,
+    profiles=True,
 ):
     """Propose the union of independent neighborhoods. Validate it as one plan."""
     if (
         any(type(k) is not int or k < 1 for k in (width, group, radius, nodes))
+        or type(offset) is not int
+        or not 0 <= offset < group
         or type(after) is not int
         or not 0 <= after < width
         or type(seconds) not in (int, float)
@@ -602,19 +632,24 @@ def improve(
         raise ValueError("Invalid neighborhood budget")
     tick = perf_counter()
     verify(c, base)
-    n = Neighborhood(c, base)
+    n = Neighborhood(c, base, profiles=profiles)
     work = dict(n.booked)
     info = []
     status = "COMPLETE"
     try:
-        for lo, hi in n.windows(width, group, after):
+        for lo, hi in n.windows(width, group, after, offset):
             remaining(deadline)
             updates, receipt = n.solve(
                 lo, hi, radius, deadline=deadline, nodes=nodes, seconds=seconds
             )
             info.append(receipt)
-            if receipt.status == "LIMIT":
-                status = "LIMIT"
+            if receipt.status not in (
+                "RESTRICTED_OPTIMUM",
+                "NO_BETTER_VECTOR",
+                "NO_IMPROVEMENT_POSSIBLE",
+            ):
+                # Never return a mixture of solved and unsupported slices.
+                status = "LIMIT" if receipt.status == "LIMIT" else "UNSUPPORTED"
                 break
             work.update(updates)
         remaining(deadline)

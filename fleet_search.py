@@ -1,20 +1,25 @@
 """Bounded fleet search with a verified incumbent and comparable-coverage gate."""
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from math import isfinite
 from time import perf_counter
 
+from benchmark import changes, lead
 from fleet_baseline import baseline
 from fleet_beam import beam
 from fleet_cost import Comparison, compare, known_subtotal, priced
 from fleet_dispatch import MissedLock, Network, SearchLimit, remaining
 from fleet_exchange import exchange
 from fleet_global import compress, guide
+from fleet_neighborhood import improve
 from fleet_oracle import exact
 from model import Plan
 from planner import price
 from verify import verify
+from workload import digest, encode
 
-METHODS = ("baseline", "delay", "search", "capacity")
+METHODS = ("baseline", "delay", "search", "capacity", "closeout", "restart")
+RESTART_ORDER = "capacity-0-roster"
 
 
 @dataclass(frozen=True)
@@ -32,6 +37,14 @@ class SearchPolicy:
     beam_width: int = 96
     capacity_nodes: int = 30000
     capacity_offsets: tuple[int, ...] = (0, 2)
+    close_cells: int = 512
+    close_width: int = 30
+    close_passes: int = 3
+    close_group: int = 2
+    close_after: int = 1
+    close_radius: int = 1
+    close_nodes: int = 5000
+    close_seconds: float = 20
 
     def __post_init__(self):
         if (
@@ -42,6 +55,23 @@ class SearchPolicy:
             or not 1 <= self.beam_width <= 2048
             or type(self.capacity_nodes) is not int
             or not 1 <= self.capacity_nodes <= 100000
+            or any(
+                type(k) is not int or not (1 <= k <= cap)
+                for k, cap in (
+                    (self.close_width, 64),
+                    (self.close_passes, 6),
+                    (self.close_group, 30),
+                    (self.close_radius, 63),
+                    (self.close_nodes, 100000),
+                )
+            )
+            or type(self.close_cells) is not int
+            or not 0 <= self.close_cells <= 4096
+            or type(self.close_after) is not int
+            or not 0 <= self.close_after < self.close_width
+            or type(self.close_seconds) not in (float, int)
+            or not isfinite(self.close_seconds)
+            or not 0 < self.close_seconds <= 60
             or not self.capacity_offsets
             or self.capacity_offsets[0] != 0
             or any(type(i) is not int or not 0 <= i < 10 for i in self.capacity_offsets)
@@ -126,6 +156,95 @@ def exchange_order(n, plan, round_number):
     return tuple(order)
 
 
+def displacement(c, old, new):
+    prior = {b.key: b for b in old.work}
+    edited = {b.key: b for b in new.work if b != prior.get(b.key)}
+    moved = sum(k in prior and prior[k].start != b.start for k, b in edited.items())
+    return edited, dict(
+        moved=moved,
+        same_time_reassigned=len(edited) - moved,
+        dispatch=changes(lead(c, old), lead(c, new)),
+    )
+
+
+def edits_for(e):
+    return [[k, b.start, *b.crew] for k, b in sorted(e.items())]
+
+
+def refine(c, base, policy, deadline, *, witness_last=False):
+    """Reprice each pass against the preceding verified physical schedule.
+
+    Return one proposal for the entire batch. Intermediate plans are evidence
+    only. Store the booking differences needed to reconstruct them from the
+    starting plan. A fault or a time limit discards all intermediate gains.
+    The second start also needs a witness for its final proposal, even if
+    it loses the fleet comparison and never becomes an accepted plan.
+    """
+    turns = len(c.slots)
+    compact = 0 < turns <= 64 and 0 < turns * len(base.work) <= policy.close_cells
+    count = 1 if compact else policy.close_passes
+    details = dict(compact=compact, slices=[])
+    stages, touched = [], set()
+    repeated = 0
+    previous = base
+    for i in range(count):
+        remaining(deadline)
+        offset = i % policy.close_group
+        result = improve(
+            c,
+            previous,
+            width=turns if compact else policy.close_width,
+            group=turns if compact else policy.close_group,
+            after=turns - 1 if compact else policy.close_after,
+            radius=turns if compact else policy.close_radius,
+            offset=offset,
+            nodes=policy.close_nodes,
+            seconds=policy.close_seconds,
+            deadline=deadline,
+        )
+        details["status"] = result.status
+        details["slices"].extend(asdict(s) for s in result.slices)
+        if result.status != "COMPLETE":
+            return base, details
+        proposal = result.plan
+        if count > 1 or witness_last:
+            edits, movement = displacement(c, previous, proposal)
+            if witness_last and i + 1 == count:
+                details["last_edits"] = edits_for(edits)
+        if count > 1:
+            repeated += len(touched.intersection(edits))
+            touched.update(edits)
+            stage = dict(
+                offset=offset,
+                count=len(result.slices),
+                subtotal=known_subtotal(proposal),
+                total=proposal.total,
+                **movement,
+            )
+            if i + 1 < count:
+                if proposal is not previous:
+                    verify(c, proposal)
+                    change = compare(previous, proposal)
+                    if not (
+                        change.comparable
+                        and not change.newly_blocked
+                        and change.covered_change < 0
+                        and change.covered_change
+                        == -sum(s.improvement for s in result.slices)
+                    ):
+                        raise ValueError("Unverified intermediate improvement")
+                stage["edits"] = edits_for(edits)
+            stages.append(stage)
+        previous = proposal
+    net, summary = displacement(c, base, previous)
+    if count > 1:
+        details.update(
+            passes=stages, revisits=repeated, restored=len(touched) - len(net)
+        )
+    details.update(summary)
+    return previous, details
+
+
 def optimize(
     case, method="search", *, policy=SearchPolicy(), deadline=None, on_verified=None
 ):
@@ -144,6 +263,7 @@ def optimize(
     status = "VERIFIED"
     selected = "baseline"
     bound = None
+    alternate = None
 
     def snapshot(name, t0, decision, plan=None, delta=None, **details):
         trials.append(
@@ -239,7 +359,7 @@ def optimize(
         tried = set()
 
         def generate(label, sequence, mode="critical", conserve=False, begin=None):
-            nonlocal name, t0
+            nonlocal name, t0, alternate
             name = label
             t0 = begin if begin is not None else perf_counter()
             remaining(deadline)
@@ -256,6 +376,12 @@ def optimize(
                 snapshot(name, t0, "missed commitment", order=sequence)
                 return
             consider(name, t0, p, order=sequence, mode=mode, conserve=conserve)
+            if (
+                method == "restart"
+                and name == RESTART_ORDER
+                and trials[-1].decision in ("accepted", "tie", "more expensive")
+            ):
+                alternate = p
 
         generate("delay", order, begin=t0)
         if method == "delay":
@@ -308,7 +434,7 @@ def optimize(
                 changed=r.changed,
                 conditional_cost=r.conditional_cost,
             )
-        if method == "capacity":
+        if method in ("capacity", "closeout", "restart"):
             # Preserve the full bounded-search incumbent, including the
             # reservation exchange. No relaxed solution can be published.
             name = "capacity-model"
@@ -366,6 +492,86 @@ def optimize(
                     generate(f"capacity-{offset}-roster", sequence, mode="scarce")
                 if bound is not None and best.total < bound:
                     raise ValueError("Physical improvement conflicts with the bound")
+        # Every method has the complete path of its predecessor. Never use a
+        # surrogate objective, an unverified seed or an intermediate solution
+        # as an incumbent. The optional second start must beat the best result
+        # from the entire first path, including all of its closeout passes.
+        primary = best
+        for stage_name in METHODS[4 : METHODS.index(method) + 1]:
+            name = stage_name
+            t0 = perf_counter()
+            remaining(deadline)
+            restarting = name == "restart"
+            starting = primary
+            origin = {}
+            if restarting:
+                if alternate is None or alternate is primary:
+                    snapshot(
+                        name,
+                        t0,
+                        "duplicate",
+                        starting=RESTART_ORDER,
+                        reason="already selected"
+                        if alternate is primary
+                        else "unavailable",
+                    )
+                    continue
+                change = compare(primary, alternate)
+                if (
+                    not change.comparable
+                    or primary.blocked.keys() != alternate.blocked.keys()
+                ):
+                    snapshot(name, t0, "coverage differs", starting=RESTART_ORDER)
+                    continue
+                starting = alternate
+                origin = dict(
+                    starting=RESTART_ORDER,
+                    source_id=digest(
+                        encode(sorted((b.key, b.start, b.crew) for b in starting.work))
+                    ),
+                )
+            try:
+                candidate, details = refine(
+                    case, starting, policy, deadline, witness_last=restarting
+                )
+            except ImportError as exc:
+                status = "LIMIT"
+                snapshot(name, t0, "solver unavailable", dependency=exc.name, **origin)
+                return result()
+            except (ValueError, RuntimeError, ArithmeticError) as exc:
+                status = "FAILED"
+                snapshot(
+                    name,
+                    t0,
+                    "solver failure",
+                    kind=type(exc).__name__,
+                    error=str(exc),
+                    **origin,
+                )
+                return result()
+            details.update(origin)
+            if details["status"] != "COMPLETE":
+                status = details["status"]
+                snapshot(
+                    name,
+                    t0,
+                    "search cutoff"
+                    if status == "LIMIT"
+                    else "unsupported neighborhood",
+                    **details,
+                )
+                return result()
+            remaining(deadline)
+            if (
+                bound is not None
+                and candidate.total is not None
+                and candidate.total < bound
+            ):
+                raise ValueError("Physical closeout conflicts with the bound")
+            consider(name, t0, candidate, **details)
+            if trials[-1].decision == "verification failed":
+                status = "FAILED"
+                return result()
         if len(network.jobs) <= policy.exact_jobs:
             name = "enumeration"
             t0 = perf_counter()

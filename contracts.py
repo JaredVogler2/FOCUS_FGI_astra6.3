@@ -464,6 +464,26 @@ def shapes():
     }
 
 
+# Keep the schema independent of the scheduler. An exact method census avoids
+# accepting a duplicate in place of a slower or more expensive comparator.
+FLEET_METHODS = ["baseline", "delay", "search", "capacity", "closeout", "restart"]
+
+
+def method_array(item):
+    return array(item) | {
+        "minItems": len(FLEET_METHODS),
+        "maxItems": len(FLEET_METHODS),
+        "allOf": [
+            {
+                "contains": record(method={"const": m}),
+                "minContains": 1,
+                "maxContains": 1,
+            }
+            for m in FLEET_METHODS
+        ],
+    }
+
+
 def fleet_contracts():
     """Independent Eastern replay. Keep its identity distinct from the UTC demo."""
     keys = dict(
@@ -473,7 +493,7 @@ def fleet_contracts():
         synthetic={"const": True},
         plan_id=digest,
         forecast_revision=digest,
-        method={"enum": ["baseline", "delay", "search", "capacity"]},
+        method={"enum": list(FLEET_METHODS)},
         scene={
             "enum": [
                 "initial",
@@ -557,7 +577,7 @@ def fleet_contracts():
         alternatives=record(
             **{
                 k: record(penalty=maybe(count), finish=maybe(instant))
-                for k in ("baseline", "delay", "search", "capacity")
+                for k in FLEET_METHODS
             }
         ),
         penalty=maybe(count),
@@ -760,7 +780,7 @@ def fleet_contracts():
             against=keys["method"],
             cohort=identifier,
             cases=array(study_pair),
-            methods=array(study_method),
+            methods=method_array(study_method),
             refresh_suite=identifier,
             refresh_choice=identifier,
             refresh=array(
@@ -880,7 +900,7 @@ def fleet_contracts():
             first_incumbent_s=number,
             terms_revision=digest,
             aircraft=array(plane),
-            comparison=array(peer) | {"minItems": 4, "maxItems": 4},
+            comparison=method_array(peer),
         )
         | {
             "if": {"properties": {"penalty": {"type": "null"}}},

@@ -105,6 +105,9 @@ class Case:
     completed: dict[str, tuple[int, int]] = field(default_factory=dict)
     locks: tuple[Booking, ...] = ()
     inspections: "InspectionGraph | None" = None
+    # Additional all-or-none contract for open observation pairs. Timing stays
+    # on the directed edge. Ordinary precedence does not imply this commitment.
+    required_pairs: tuple[tuple[str, str], ...] = ()
 
     def is_operation(self, key):
         return self.inspections is None or key not in self.inspections.activities
@@ -205,6 +208,21 @@ def admit(c):
                 and (len(e.kind) == 2 or not e.lag),
                 "edge",
             )
+    require(
+        len(set(c.required_pairs)) == len(c.required_pairs), "duplicate paired work"
+    )
+    for parent, observer in c.required_pairs:
+        require(
+            parent in seen
+            and observer in seen
+            and parent != observer
+            and sum(
+                e.parent == parent and e.kind in {"SAME", "OVERLAP"}
+                for e in c.jobs[observer].parents
+            )
+            == 1,
+            "invalid paired work",
+        )
     for rule in c.rules.values():
         clock = rule.clock
         require(

@@ -2,6 +2,7 @@
 
 import argparse
 from dataclasses import asdict
+from importlib.metadata import version
 import json
 from pathlib import Path
 import platform
@@ -37,6 +38,8 @@ COMPONENTS = (
     "fleet_intake",
     "fleet_search",
     "fleet_global",
+    "fleet_neighborhood",
+    "fleet_deadlines",
     "fleet_certificate",
     "fleet_baseline",
     "fleet_oracle",
@@ -75,9 +78,27 @@ def revision():
         return "unversioned"
 
 
-def metadata(suite, size, matrix, offset, source, refresh_method):
+def resource_limits(root=Path("/sys/fs/cgroup")):
+    """Record only quantitative ceilings when exposed by Linux cgroup v2."""
+    limits = {"cpu_quota": "unreported", "memory_gib": "unreported"}
+    try:
+        quota, period = (root / "cpu.max").read_text().split()
+        if quota.isdecimal() and period.isdecimal() and int(period):
+            limits["cpu_quota"] = f"{int(quota) / int(period):.4g}"
+    except (OSError, ValueError):
+        pass
+    try:
+        memory = (root / "memory.max").read_text().strip()
+        if memory.isdecimal():
+            limits["memory_gib"] = f"{int(memory) / 2**30:.4g}"
+    except (OSError, ValueError):
+        pass
+    return limits
+
+
+def metadata(suite, size, matrix, offset, source, refresh_method, *, chromium):
     return dict(
-        version=2,
+        version=3,
         refresh_method=refresh_method if matrix == "refresh" else None,
         scenario="synthetic-economic-fleet",
         suite=suite,
@@ -91,6 +112,11 @@ def metadata(suite, size, matrix, offset, source, refresh_method):
             python=platform.python_version(),
             os=platform.system(),
             arch=platform.machine(),
+            numpy=version("numpy"),
+            scipy=version("scipy"),
+            playwright=version("playwright"),
+            chromium=chromium,
+            **resource_limits(),
         ),
         budget=asdict(CYCLE_BUDGET),
         policy=asdict(POLICY),
@@ -112,7 +138,7 @@ def run(
     suite="development",
     matrix="methods",
     offset=0,
-    refresh_method="capacity",
+    refresh_method="restart",
 ):
     from check_readiness import browser_probe
 
@@ -128,10 +154,18 @@ def run(
     sha = capture(source, size, suite)
     stores = {key: Store(CAL, zone=ZONE) for key in labels}
     past = {key: None for key in labels}
-    header = metadata(suite, size, matrix, offset, sha, refresh_method)
-    (home / "settings.json").write_bytes(encode(header))
     rows = []
     with browser_probe() as probe:
+        header = metadata(
+            suite,
+            size,
+            matrix,
+            offset,
+            sha,
+            refresh_method,
+            chromium=probe.chromium_version,
+        )
+        (home / "settings.json").write_bytes(encode(header))
         for i, scene in enumerate(SCENES):
             results = {}
             for j in range(len(labels)):
@@ -221,7 +255,7 @@ if __name__ == "__main__":
     cli.add_argument("--matrix", choices=("methods", "refresh"), default="methods")
     cli.add_argument("--jobs", type=int, choices=SIZES, default=50000)
     cli.add_argument("--offset", type=int, choices=range(len(METHODS)), default=0)
-    cli.add_argument("--refresh-method", choices=METHODS, default="capacity")
+    cli.add_argument("--refresh-method", choices=METHODS, default="restart")
     cli.add_argument("--out", type=Path, required=True)
     args = cli.parse_args()
     doc = run(

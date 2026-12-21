@@ -15,16 +15,18 @@ from etrac import stamp
 from workload import SCENES, digest, encode, protected
 
 ZONE = "America/New_York"
-# The first study used the first three sources. Only the final two were
-# unseen when the additional capacity-guided approach was registered.
+# The first two studies used the first five sources. Only C and D are
+# set aside for the six-method comparison. Do not use them for tuning.
 SUITES = {
     "development": 107,
     "heldout": 2713,
     "stress": 8617,
     "challenge_a": 31847,
     "challenge_b": 90713,
+    "challenge_c": 143837,
+    "challenge_d": 235831,
 }
-FRESH = ("challenge_a", "challenge_b")
+FRESH = ("challenge_c", "challenge_d")
 SIZES = (9000, 18000, 50000)
 FLEET = tuple(f"A{i:02}" for i in range(30))
 IMPACT = "A13-0141"
@@ -96,6 +98,18 @@ def economics(rng):
     return rules
 
 
+def structure(*, restricted):
+    """Extra synthetic simultaneous duties and a different staffing mix."""
+    return dict(
+        observations=[
+            ["A07-0181", "A07-0182", "SAME"],
+            ["A16-0181", "A16-0182", "OVERLAP"],
+        ],
+        joint_interval=100 if restricted else 0,
+        stationed_from={"A15": CAL.cutoff(3)} if restricted else {},
+    )
+
+
 def supplements(seed):
     rng = Random(seed)
     terms = economics(rng)
@@ -159,6 +173,11 @@ def supplements(seed):
         specialist_tasks={a: rng.randrange(12) for a in FLEET},
         pattern=seed,
         inspection_events=inspection_events(),
+        **(
+            {"structure": structure(restricted=seed == SUITES["challenge_d"])}
+            if seed in (SUITES["challenge_c"], SUITES["challenge_d"])
+            else {}
+        ),
     )
 
 
@@ -182,7 +201,9 @@ def capture(root, size, suite):
     if size not in SIZES or suite not in SUITES:
         raise ValueError("Choose a defined workload")
     root.mkdir(parents=True, exist_ok=False)
-    supplement = encode(supplements(SUITES[suite]))
+    data = supplements(SUITES[suite])
+    observations = {k for _, k, _ in data.get("structure", {}).get("observations", ())}
+    supplement = encode(data)
     (root / "assumptions.json").write_bytes(supplement)
     groups = shape(size)
     raw = {a: [[], []] for a in FLEET}
@@ -218,7 +239,7 @@ def capture(root, size, suite):
                     n >= baseline,
                     n % 20 == 19,
                     linked,
-                    (n + variant) % 37 == 3,
+                    k not in observations and (n + variant) % 37 == 3,
                     (n + variant) % 61 == 2,
                     n % 97 == 4,
                 ]

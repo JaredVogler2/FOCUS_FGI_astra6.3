@@ -15,6 +15,8 @@ NAMES = {
     "delay": "Delay dispatch",
     "search": "Bounded search",
     "capacity": "Capacity search",
+    "closeout": "Closeout search",
+    "restart": "Second start",
 }
 REFRESH = {
     "full": "Full rebuild",

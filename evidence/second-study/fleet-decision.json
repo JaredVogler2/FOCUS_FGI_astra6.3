@@ -1,0 +1,893 @@
+{
+  "fresh": [
+    "challenge_a",
+    "challenge_b"
+  ],
+  "implementation": "1b8d158a830c626ff28f260e22fac670123d8585d6af7b3984313efedd917caf",
+  "label": "best verified plan found",
+  "reports": {
+    "challenge_a": "9efaa57326a7c2f20f75bf99b4202151a08e285800c4e2d8463d64b4f31a5c0e",
+    "challenge_b": "13e19dfaf05483d1153743c61e90a7677b679dc6346d8eb8118445db70590fd8",
+    "development": "1d76da7da7204da7b959fb544e0906a4871624ca1b592d7e8f3c645f2a0cdfbb",
+    "heldout": "e3e3dd2cdeaa0596e2ca3c9c33eaefcb9d2a07b7ecb9e9f98ce9de7ccccce216",
+    "stress": "78ccd44e4dc44b2b876f8d2f794c8149ab7ec81313d37bd4000a6a9445838d0b"
+  },
+  "selected": "capacity",
+  "synthetic": true,
+  "table": {
+    "baseline": {
+      "all_cases": {
+        "full": {
+          "cases": 25,
+          "losses": 0,
+          "mean_delta": 0.0,
+          "ties": 25,
+          "wins": 0,
+          "worst_delta": 0,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 10,
+          "losses": 0,
+          "mean_delta": 0.0,
+          "ties": 10,
+          "wins": 0,
+          "worst_delta": 0,
+          "worst_regression": 0
+        }
+      },
+      "churn": {
+        "added": 11375,
+        "changed": 197,
+        "kept": 245,
+        "removed": 11243
+      },
+      "comparisons": {
+        "challenge_a": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 5,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 2,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          }
+        },
+        "challenge_b": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 5,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 2,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          }
+        },
+        "development": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 5,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 2,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          }
+        },
+        "heldout": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 5,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 2,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          }
+        },
+        "stress": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 5,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 2,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          }
+        }
+      },
+      "crew": {
+        "critical": {
+          "before": 2393,
+          "changed": 9374,
+          "opportunities": 11924,
+          "satisfied": 10739
+        },
+        "development": {
+          "before": 151,
+          "changed": 286,
+          "opportunities": 488,
+          "satisfied": 320
+        }
+      },
+      "cuts": 35,
+      "eligible_aircraft": 1015,
+      "fallback_s": 44.72849,
+      "full_mean": 10527598.16,
+      "held_out": {
+        "full": {
+          "cases": 10,
+          "losses": 0,
+          "mean_delta": 0.0,
+          "ties": 10,
+          "wins": 0,
+          "worst_delta": 0,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 4,
+          "losses": 0,
+          "mean_delta": 0.0,
+          "ties": 4,
+          "wins": 0,
+          "worst_delta": 0,
+          "worst_regression": 0
+        }
+      },
+      "initial_s": 34.87613,
+      "max_board_s": 44.72849,
+      "max_forecast_s": 46.16969,
+      "median_board_s": 37.1596,
+      "paired_churn": {
+        "kept": 13818
+      },
+      "priced_aircraft": 985,
+      "recovery_s": 44.93265,
+      "selected": {
+        "baseline": 35
+      },
+      "timed_out": 0,
+      "verified": 35
+    },
+    "capacity": {
+      "all_cases": {
+        "full": {
+          "cases": 25,
+          "losses": 0,
+          "mean_delta": -2976752.72,
+          "ties": 0,
+          "wins": 25,
+          "worst_delta": -2291166,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 10,
+          "losses": 0,
+          "mean_delta": -2670717.4,
+          "ties": 0,
+          "wins": 10,
+          "worst_delta": -1966071,
+          "worst_regression": 0
+        }
+      },
+      "challenge": {
+        "all_cases": {
+          "full": {
+            "cases": 25,
+            "losses": 0,
+            "mean_delta": -194927.68,
+            "ties": 1,
+            "wins": 24,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 10,
+            "losses": 0,
+            "mean_delta": -172460.4,
+            "ties": 0,
+            "wins": 10,
+            "worst_delta": -2769,
+            "worst_regression": 0
+          }
+        },
+        "held_out": {
+          "full": {
+            "cases": 10,
+            "losses": 0,
+            "mean_delta": -224152.0,
+            "ties": 0,
+            "wins": 10,
+            "worst_delta": -75705,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 4,
+            "losses": 0,
+            "mean_delta": -160578.25,
+            "ties": 0,
+            "wins": 4,
+            "worst_delta": -36815,
+            "worst_regression": 0
+          }
+        },
+        "incumbent": "search",
+        "upgrade": true
+      },
+      "churn": {
+        "added": 11372,
+        "changed": 158,
+        "kept": 240,
+        "removed": 10503
+      },
+      "comparisons": {
+        "challenge_a": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -2536133.0,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2291166,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2444461.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2241935,
+            "worst_regression": 0
+          }
+        },
+        "challenge_b": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -2807453.4,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2455687,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2316447.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2006252,
+            "worst_regression": 0
+          }
+        },
+        "development": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -3060308.6,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2849601,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2247561.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -1966071,
+            "worst_regression": 0
+          }
+        },
+        "heldout": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -3228036.8,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -3033484,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2973309.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2625006,
+            "worst_regression": 0
+          }
+        },
+        "stress": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -3251831.8,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -3103311,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -3371808.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -3255333,
+            "worst_regression": 0
+          }
+        }
+      },
+      "crew": {
+        "critical": {
+          "before": 2333,
+          "changed": 9379,
+          "opportunities": 11910,
+          "satisfied": 10294
+        },
+        "development": {
+          "before": 135,
+          "changed": 286,
+          "opportunities": 494,
+          "satisfied": 321
+        }
+      },
+      "cuts": 35,
+      "eligible_aircraft": 1015,
+      "fallback_s": 102.06844,
+      "full_mean": 7550845.44,
+      "held_out": {
+        "full": {
+          "cases": 10,
+          "losses": 0,
+          "mean_delta": -2671793.2,
+          "ties": 0,
+          "wins": 10,
+          "worst_delta": -2291166,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 4,
+          "losses": 0,
+          "mean_delta": -2380454.5,
+          "ties": 0,
+          "wins": 4,
+          "worst_delta": -2006252,
+          "worst_regression": 0
+        }
+      },
+      "initial_s": 65.21891,
+      "max_board_s": 102.06844,
+      "max_forecast_s": 103.55465,
+      "median_board_s": 69.1286,
+      "paired_churn": {
+        "added": 12329,
+        "changed": 982,
+        "kept": 446,
+        "removed": 12390
+      },
+      "priced_aircraft": 985,
+      "recovery_s": 70.62834,
+      "selected": {
+        "capacity-0": 7,
+        "capacity-0-roster": 11,
+        "capacity-2": 6,
+        "capacity-2-roster": 10,
+        "scarce": 1
+      },
+      "timed_out": 0,
+      "verified": 35
+    },
+    "delay": {
+      "all_cases": {
+        "full": {
+          "cases": 25,
+          "losses": 0,
+          "mean_delta": -2216942.84,
+          "ties": 0,
+          "wins": 25,
+          "worst_delta": -1219381,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 10,
+          "losses": 0,
+          "mean_delta": -2002265.0,
+          "ties": 0,
+          "wins": 10,
+          "worst_delta": -1205381,
+          "worst_regression": 0
+        }
+      },
+      "challenge": {
+        "all_cases": {
+          "full": {
+            "cases": 25,
+            "losses": 0,
+            "mean_delta": -2216942.84,
+            "ties": 0,
+            "wins": 25,
+            "worst_delta": -1219381,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 10,
+            "losses": 0,
+            "mean_delta": -2002265.0,
+            "ties": 0,
+            "wins": 10,
+            "worst_delta": -1205381,
+            "worst_regression": 0
+          }
+        },
+        "held_out": {
+          "full": {
+            "cases": 10,
+            "losses": 0,
+            "mean_delta": -1664040.1,
+            "ties": 0,
+            "wins": 10,
+            "worst_delta": -1219381,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 4,
+            "losses": 0,
+            "mean_delta": -1571357.25,
+            "ties": 0,
+            "wins": 4,
+            "worst_delta": -1205381,
+            "worst_regression": 0
+          }
+        },
+        "incumbent": "baseline",
+        "upgrade": true
+      },
+      "churn": {
+        "added": 11323,
+        "changed": 230,
+        "kept": 241,
+        "removed": 10577
+      },
+      "comparisons": {
+        "challenge_a": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -1622042.8,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -1289151,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -1685616.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -1590946,
+            "worst_regression": 0
+          }
+        },
+        "challenge_b": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -1706037.4,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -1219381,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -1457098.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -1205381,
+            "worst_regression": 0
+          }
+        },
+        "development": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -2616377.2,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2234917,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -1888451.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -1482323,
+            "worst_regression": 0
+          }
+        },
+        "heldout": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -2436652.4,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2289145,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2269460.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2032207,
+            "worst_regression": 0
+          }
+        },
+        "stress": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -2703604.4,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2441794,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2710699.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2705317,
+            "worst_regression": 0
+          }
+        }
+      },
+      "crew": {
+        "critical": {
+          "before": 2424,
+          "changed": 9079,
+          "opportunities": 11871,
+          "satisfied": 9989
+        },
+        "development": {
+          "before": 152,
+          "changed": 272,
+          "opportunities": 495,
+          "satisfied": 321
+        }
+      },
+      "cuts": 35,
+      "eligible_aircraft": 1015,
+      "fallback_s": 50.60018,
+      "full_mean": 8310655.32,
+      "held_out": {
+        "full": {
+          "cases": 10,
+          "losses": 0,
+          "mean_delta": -1664040.1,
+          "ties": 0,
+          "wins": 10,
+          "worst_delta": -1219381,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 4,
+          "losses": 0,
+          "mean_delta": -1571357.25,
+          "ties": 0,
+          "wins": 4,
+          "worst_delta": -1205381,
+          "worst_regression": 0
+        }
+      },
+      "initial_s": 41.39712,
+      "max_board_s": 50.60018,
+      "max_forecast_s": 51.90097,
+      "median_board_s": 41.5793,
+      "paired_churn": {
+        "added": 12722,
+        "changed": 658,
+        "kept": 411,
+        "removed": 12749
+      },
+      "priced_aircraft": 985,
+      "recovery_s": 46.1691,
+      "selected": {
+        "delay": 35
+      },
+      "timed_out": 0,
+      "verified": 35
+    },
+    "search": {
+      "all_cases": {
+        "full": {
+          "cases": 25,
+          "losses": 0,
+          "mean_delta": -2781825.04,
+          "ties": 0,
+          "wins": 25,
+          "worst_delta": -2127062,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 10,
+          "losses": 0,
+          "mean_delta": -2498257.0,
+          "ties": 0,
+          "wins": 10,
+          "worst_delta": -1764847,
+          "worst_regression": 0
+        }
+      },
+      "challenge": {
+        "all_cases": {
+          "full": {
+            "cases": 25,
+            "losses": 0,
+            "mean_delta": -564882.2,
+            "ties": 0,
+            "wins": 25,
+            "worst_delta": -299206,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 10,
+            "losses": 0,
+            "mean_delta": -495992.0,
+            "ties": 0,
+            "wins": 10,
+            "worst_delta": -231703,
+            "worst_regression": 0
+          }
+        },
+        "held_out": {
+          "full": {
+            "cases": 10,
+            "losses": 0,
+            "mean_delta": -783601.1,
+            "ties": 0,
+            "wins": 10,
+            "worst_delta": -544775,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 4,
+            "losses": 0,
+            "mean_delta": -648519.0,
+            "ties": 0,
+            "wins": 4,
+            "worst_delta": -543227,
+            "worst_regression": 0
+          }
+        },
+        "incumbent": "delay",
+        "upgrade": true
+      },
+      "churn": {
+        "added": 11341,
+        "changed": 194,
+        "kept": 241,
+        "removed": 10749
+      },
+      "comparisons": {
+        "challenge_a": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -2378225.6,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2127062,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2372173.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2134173,
+            "worst_regression": 0
+          }
+        },
+        "challenge_b": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -2517056.8,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2258330,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2067579.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -1764847,
+            "worst_regression": 0
+          }
+        },
+        "development": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -3050178.8,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2841741,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2241541.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -1956801,
+            "worst_regression": 0
+          }
+        },
+        "heldout": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -2763310.2,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2612370,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2573173.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2318863,
+            "worst_regression": 0
+          }
+        },
+        "stress": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -3200353.8,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2898409,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -3236817.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2991001,
+            "worst_regression": 0
+          }
+        }
+      },
+      "crew": {
+        "critical": {
+          "before": 2311,
+          "changed": 9389,
+          "opportunities": 11894,
+          "satisfied": 10234
+        },
+        "development": {
+          "before": 148,
+          "changed": 278,
+          "opportunities": 495,
+          "satisfied": 330
+        }
+      },
+      "cuts": 35,
+      "eligible_aircraft": 1015,
+      "fallback_s": 68.68628,
+      "full_mean": 7745773.12,
+      "held_out": {
+        "full": {
+          "cases": 10,
+          "losses": 0,
+          "mean_delta": -2447641.2,
+          "ties": 0,
+          "wins": 10,
+          "worst_delta": -2127062,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 4,
+          "losses": 0,
+          "mean_delta": -2219876.25,
+          "ties": 0,
+          "wins": 4,
+          "worst_delta": -1764847,
+          "worst_regression": 0
+        }
+      },
+      "initial_s": 57.46035,
+      "max_board_s": 68.68628,
+      "max_forecast_s": 69.97352,
+      "median_board_s": 51.1205,
+      "paired_churn": {
+        "added": 12399,
+        "changed": 933,
+        "kept": 429,
+        "removed": 12456
+      },
+      "priced_aircraft": 985,
+      "recovery_s": 58.06011,
+      "selected": {
+        "scarce": 12,
+        "scarce-roster": 23
+      },
+      "timed_out": 0,
+      "verified": 35
+    }
+  }
+}

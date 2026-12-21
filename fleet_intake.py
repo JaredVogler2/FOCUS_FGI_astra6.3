@@ -108,6 +108,9 @@ def staffing(c, supplement, i):
     rare = Holding("special", c.cutoff, c.cutoff + duration)
     rosters = {}
     slots = []
+    variant = supplement.get("structure", {})
+    observed = variant.get("observations")
+    stations = variant.get("stationed_from", {})
     shortage = i in (2, 3, 5)
     for s in c.slots:
         shift = s.shift
@@ -135,6 +138,16 @@ def staffing(c, supplement, i):
                 roster[name] = Person(
                     role, team="work", bemsid="SIM-" + name, holdings=(fit,)
                 )
+            if observed:
+                # Up to two activations, including simultaneous inspections.
+                for n in range(168, 171):
+                    name = CAL.person(i + shift, n)
+                    roster[name] = Person(
+                        "observer",
+                        team="observation",
+                        bemsid="SIM-" + name,
+                        holdings=(Holding("observe", c.cutoff, c.cutoff + duration),),
+                    )
             rosters[shift] = roster
         outside = tuple((name, "A28" if i < 2 else "outside") for name, _ in s.external)
         slots.append(
@@ -142,7 +155,11 @@ def staffing(c, supplement, i):
                 s,
                 roster=rosters[shift],
                 external=outside,
-                tools={"kit": supplement["tool_count"] if shift or i != 2 else 2},
+                allowed=s.allowed - {a for a, t in stations.items() if s.start < t},
+                tools={
+                    "kit": supplement["tool_count"] if shift or i != 2 else 2,
+                    **({"gauge": 2} if observed else {}),
+                },
             )
         )
     return tuple(slots)
@@ -202,6 +219,15 @@ def enrich(c, supplement, i):
         "A11-0206": "A04-0217",
         "A20-0203": "A07-0208",
     }
+    variant = supplement.get("structure", {})
+    interval = variant.get("joint_interval", 0)
+    inspections_at = {
+        child: (parent, mode) for parent, child, mode in variant.get("observations", ())
+    }
+    require(
+        len(inspections_at) == len(variant.get("observations", ())),
+        "duplicate observation",
+    )
     for key, j in c.jobs.items():
         n = int(key.split("-")[-1])
         team = j.roles[0]
@@ -215,20 +241,58 @@ def enrich(c, supplement, i):
             )
         if team == "work" and n % 50 == 14:
             req = (("fit",), ("special",))
+        if (
+            interval
+            and roles == ("work",)
+            and n % interval == 45
+            and "added" not in key
+        ):
+            roles = ("work", "specialist")
         edges = j.parents
+        tool = j.tool
+        if key in inspections_at:
+            parent, mode = inspections_at[key]
+            # This is the observed step's definition in these source revisions.
+            # Keep any existing parts. Use the sole tool slot for its gauge.
+            require(
+                roles == ("work",) and not tool and edges in ((), (Edge(parent),)),
+                "unexpected observation source",
+            )
+            team, roles, req, tool = (
+                "observation",
+                ("observer",),
+                (("observe",),),
+                "gauge",
+            )
+            edges = (Edge(parent, mode),)
         if key in cross:
             edges = (*edges, Edge(cross[key]))
         parts = j.parts
         if key == IMPACT and impacts:
             parts = (*parts, impacts[0]["id"])
         jobs[key] = replace(
-            j, roles=roles, requirements=req, team=team, parents=edges, parts=parts
+            j,
+            roles=roles,
+            requirements=req,
+            team=team,
+            parents=edges,
+            parts=parts,
+            tool=tool,
         )
         family = (n + supplement["family_offset"]) % 12
         if "specialist" in roles:
             family = supplement["specialist_tasks"][j.aircraft]
         families[key] = f"task-{family}"
-    c = replace(c, jobs=jobs, slots=slots, rules=rules, receipts=frozenset(receipts))
+    c = replace(
+        c,
+        jobs=jobs,
+        slots=slots,
+        rules=rules,
+        receipts=frozenset(receipts),
+        required_pairs=tuple(
+            (parent, child) for child, (parent, _) in inspections_at.items()
+        ),
+    )
     c = inspections(c, supplement["inspection_events"])
     admit(c)
     for n in range(12):
@@ -262,6 +326,8 @@ def fingerprint(c, evidence):
         ]
     )
     add([asdict(b) for b in c.locks])
+    if c.required_pairs:
+        add(c.required_pairs)
     add({a: asdict(v) for a, v in c.rules.items()})
     add(
         [
@@ -376,4 +442,9 @@ def read(root, store, scene, checksum, mode="reuse"):
         },
         holds=dict(Counter(x for r in c.rows for x in r.active_constraints)),
     )
+    if c.required_pairs:
+        report.update(
+            mixed=sum(j.roles == ("work", "specialist") for j in real.values()),
+            restricted_slots=sum("A15" not in s.allowed for s in c.slots),
+        )
     return Input(c, approval, report)
