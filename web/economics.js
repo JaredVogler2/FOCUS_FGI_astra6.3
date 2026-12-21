@@ -606,7 +606,7 @@ const fleetView = (() => {
         `<tr><td><strong>${methods[r.method]}</strong>${r.method === d.method ? " · selected" : ""}</td><td>${fmt(r.subtotal)}</td><td>${r.priced} / ${d.eligible}</td><td>${r.board_s.toFixed(2)} s</td><td>${r.forecast_s.toFixed(2)} s</td></tr>`,
     );
     return `<section class="evPanel">
-      <div class="evSection"><div><h2>Matched methods</h2><p>All times start at the earlier of first pull and cutoff. Each method delivered a complete desktop and phone board.</p></div></div>
+      <div class="evSection"><div><h2>Matched methods</h2><a class="plain" href="/analytics?cut=${scene}&amp;timeline=${namespace()}">Run times by shift ${ico("arrow", 15)}</a><p>All times start at the earlier of first pull and cutoff. Each method delivered a complete desktop and phone board.</p></div></div>
       ${table(["Method", partial() ? "Subtotal only" : "Fleet penalty", "Priced", "Board", "Forecast"], tableRows)}
       <div class="evHint">${d.ordinary ? (d.fallback ? "Ordinary cycle including full fallback." : "Ordinary cycle.") : scene === "initial" ? "Initial build measured separately." : "Exceptional recovery measured separately."}
        The slowest ordinary ${methods[d.method].toLowerCase()} board across the method study took ${d.max_ordinary_s.toFixed(2)} s against a 900 s limit. Local synthetic timing only.</div>
@@ -749,7 +749,7 @@ const fleetView = (() => {
       "Ask FOCUS",
       `<p class="muted">${cuts[scene]} · ${time(data.cutoff)} ET · Synthetic fleet</p>
       <div id="conversation"></div>
-      <div class="suggestions">${[...(ahead() ? ["Which ECD was capped?", "Which jobs depend on the valve?", "Part updates"] : []), "Compare fleet costs", "Missing coverage", "Crew preferences", "Delay exposure", "Which part?", "Tracker at minute 360", "Shift close", "Closed results", "How much better?"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
+      <div class="suggestions">${[...(ahead() ? ["Which ECD was capped?", "Which jobs depend on the valve?", "Part updates"] : []), "Run times for this shift", "Compare fleet costs", "Missing coverage", "Crew preferences", "Delay exposure", "Which part?", "Tracker at minute 360", "Shift close", "Closed results", "How much better?"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
       <form id="ask"><div class="row"><input name="question" placeholder="How did A02 change?" required aria-label="Ask about work" maxlength="500"><button class="btn primary" aria-label="Send question">${ico("send")}</button></div><p class="error" role="alert"></p></form>`,
     );
     conversation();
@@ -796,6 +796,10 @@ const fleetView = (() => {
     if (key === "reload") return load();
     if (!data || scene !== data.scene) return;
     if (key === "ask") return ask();
+    if (key === "timing")
+      return location.assign(
+        "/analytics?cut=" + scene + "&timeline=" + namespace(),
+      );
     if (key.startsWith("crew-"))
       return crewDetail(decodeURIComponent(key.slice(5)));
     if (ahead() && key.startsWith("linked-"))

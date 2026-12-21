@@ -242,6 +242,16 @@ def fleet_work(
 
 
 @mcp.tool(annotations=read, structured_output=True)
+def fleet_runtime(
+    scene: Scene = "recovery", timeline: Timeline = "outlook"
+) -> dict[str, Any]:
+    """Measured shift runtimes through scene, with collection, solver, checks, display and forecast. The ordinary 900-second gate includes fallback. Archived synthetic measurements only."""
+    from run_times import history
+
+    return history(measured(timeline), scene)
+
+
+@mcp.tool(annotations=read, structured_output=True)
 def fleet_tracker(
     scene: Scene = "removal",
     elapsed: int = 360,

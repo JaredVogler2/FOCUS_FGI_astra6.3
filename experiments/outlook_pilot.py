@@ -61,6 +61,7 @@ def contract_check():
         "/tracker",
         "/job",
         "/performance",
+        "/runtime",
     ):
         name = "outlook" + key
         shape = api["paths"]["/api/v1/" + name]["get"]["responses"]["200"]["content"][

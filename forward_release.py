@@ -42,6 +42,9 @@ class ForwardReplay(Replay):
     def __init__(self, home=ROOT):
         verdict, doc = summary(home)
         self.home = home / ARCHIVE
+        import run_times
+
+        self.run_info = run_times.describe(doc)
         self.size = doc["size"]
         self.suite = doc["suite"]
         self.source = doc["source"]

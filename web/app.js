@@ -191,6 +191,7 @@ function chrome() {
       "reference",
       "sources",
     ]) +
+    `<a href="/analytics" id="runTimesLink">${ico("clock")}Run times</a>` +
     `<div class="navfoot">${act("Help & guide", "help", "navbtn", "help")}<div class="profile">${avatar("Morgan Reed")}<div>Morgan Reed<small>Operations lead</small></div></div></div>`;
   phoneBar();
   if (isFleet(page)) {
