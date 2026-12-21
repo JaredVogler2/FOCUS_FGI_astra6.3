@@ -615,6 +615,8 @@ class Handler(BaseHTTPRequestHandler):
                 "/icons.js",
                 "/management.js",
                 "/inspections.js",
+                "/fleet-results.js",
+                "/fleet-results.css",
                 "/fleet-follow.js",
                 "/fleet-study.js",
                 "/economics.js",
