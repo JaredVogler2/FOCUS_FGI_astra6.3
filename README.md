@@ -24,6 +24,8 @@ python -S connect_review.py --prefix /content/demo-fgi --port 3081
 
 For a one-way transfer, use the [private import checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). Transfer the full source archive at the reviewed commit. Preserve the trusted checker hash and source fingerprint separately. Before making any local edits compare the checker and run `python -I -S -B check_handoff.py --expect EXPECTED_DIGEST`. The [SQLite rehearsal](migration/replay_slice.py) exercises three consecutive shifts, an overnight gate, a late clearance, repeated SOIs, the three-week cap and an actual arrival learned after cutoff. [Expected results and limits](https://focus-fgi.vercel.app/guide/integration.html#slice).
 
+On the private scheduling worker, use [the solver and browser checks](https://focus-fgi.vercel.app/guide/handoff.html#worker) after the offline source rehearsal. With the approved packages in `requirements-fleet.txt`, one numerical thread and a local Chromium executable, run `python -B -m migration.worker_check --board`. This checks the six-aircraft proof, two physical assignments on desktop and phone, and a separate verified forecast using only local synthetic data.
+
 ## Fleet plan
 
 See the [hosted review guide](HOSTING.md) for sample routes, tab-only feedback and deployment checks. The hosted landing page opens Fleet plan. Local operation also supports the append-only review journal.
