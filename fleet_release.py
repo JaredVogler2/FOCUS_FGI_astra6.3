@@ -194,6 +194,11 @@ def pack(home, run, target):
     """Preserve all measured methods for independent reconstruction."""
     report = json.loads((home / "fleet-heldout.json").read_bytes())
     audit(report)
+    pack_report(report, run, target)
+
+
+def pack_report(report, run, target):
+    """Archive only the heldout replay already verified by its study-specific audit."""
     require(
         report == json.loads((run / "report.json").read_bytes()),
         "Unmatched held-out run",
