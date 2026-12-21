@@ -919,6 +919,12 @@ form .notice {
   margin-bottom: 0;
   padding: 10px 0;
 }
+#ask[aria-busy="true"]::before {
+  content: "Checking evidence…";
+  display: block;
+  padding-bottom: 6px;
+  font-size: 13px;
+}
 #toast,
 #tip {
   position: fixed;
@@ -1682,6 +1688,11 @@ form .notice {
 .watch small {
   font-size: 12px;
   margin-top: 4px;
+}
+.watch small span {
+  display: inline-block;
+  min-width: 2ch;
+  font-variant-numeric: tabular-nums;
 }
 .obsSignal:not(:empty) {
   display: block;

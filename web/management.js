@@ -835,9 +835,22 @@ function workerPanel(id) {
 }
 async function laborPanel(key) {
   const [bemsid, soi] = key.split("|");
-  const r = await api("labor?" + new URLSearchParams({ bemsid, soi }));
-  if (r.revision !== D.revision || r.labor_revision !== D.frozen.labor_revision)
-    throw Error("Clock revision changed");
+  const r = await loadPanel(
+    "Labor transactions",
+    "Checking the clock revision…",
+    async () => {
+      const response = await api(
+        "labor?" + new URLSearchParams({ bemsid, soi }),
+      );
+      if (
+        response.revision !== D.revision ||
+        response.labor_revision !== D.frozen.labor_revision
+      )
+        throw Error("Clock revision changed");
+      return response;
+    },
+  );
+  if (!r) return;
   openPanel(
     "Labor transactions",
     `<div class="between mt">${act(bemsid, "worker:" + bemsid, "plain")}${badge(r.touches + " touches", "blue")}</div>
@@ -935,9 +948,9 @@ function watchAssignments(rows) {
       const selected = t.rows.filter((r) => ids.has(r.soi));
       const alerts = selected.filter(isAttention);
       const confirmed = selected.filter((r) => r.state === "Confirmed");
-      box.innerHTML = `<div><b>${clockText(elapsed)} · Provisional</b>
-    <small>${confirmed.length} confirmed · ${alerts.length} need attention · Original roster retained</small></div>
-    ${act("Tracker", "tracked", "plain", "trend")}`;
+      box.querySelector(".confirmed").textContent = confirmed.length;
+      box.querySelector(".attentionCount").textContent = alerts.length;
+      box.setAttribute("aria-busy", "false");
       for (const r of selected) {
         const label = document.getElementById("signal-" + r.soi);
         if (label)
@@ -947,12 +960,19 @@ function watchAssignments(rows) {
           );
       }
     } catch (e) {
-      if (box.isConnected)
-        box.textContent =
+      if (box.isConnected) {
+        box.querySelector("small").textContent =
           "Tracker unavailable. Check current restrictions before work.";
+        box.setAttribute("aria-busy", "false");
+      }
     }
   });
-  return '<div class="between panel watch mb" id="watch" aria-live="polite">Checking observations…</div>';
+  // Reserve the final height before any observation arrives. Replacing a single
+  // loading line can move a control out from under a click or tap.
+  return `<div class="between panel watch mb" id="watch" aria-live="polite" aria-busy="true">
+    <div><b>${clockText(elapsed)} · Provisional</b>
+    <small><span class="confirmed">–</span> confirmed · <span class="attentionCount">–</span> need attention · Original roster retained</small></div>
+    ${act("Tracker", "tracked", "plain", "trend")}</div>`;
 }
 document.addEventListener("change", (e) => {
   const key = e.target.dataset.manage;
