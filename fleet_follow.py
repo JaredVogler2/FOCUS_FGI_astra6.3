@@ -31,9 +31,10 @@ class Context:
     commitments: frozenset
     blockers: dict
     impacts: dict
+    conditional: frozenset = frozenset()
 
 
-def index(c, p, frozen, materials=()):
+def index(c, p, frozen, materials=(), *, conditional=frozenset()):
     """Index actual edges, including prerequisites outside the dispatch boundary."""
     children = defaultdict(list)
     visible = {r.aircraft for r in c.rows if r.status == "in_scope"}
@@ -65,7 +66,15 @@ def index(c, p, frozen, materials=()):
         )
         impacts[key] = item["line_number"]
     return Context(
-        c, p, frozen, dict(children), bookings, commitments, blockers, impacts
+        c,
+        p,
+        frozen,
+        dict(children),
+        bookings,
+        commitments,
+        blockers,
+        impacts,
+        conditional,
     )
 
 
@@ -84,6 +93,8 @@ def _context(replay, scene):
     """Recreate immutable facts on the first drill-down into this cutoff."""
     row = replay.row(scene)
     frozen = opening(replay, scene)
+    if hasattr(replay, "reconstruct"):
+        return replay.reconstruct(scene, frozen)
     with TemporaryDirectory() as tmp:
         root = Path(tmp) / "source"
         required = replay.source
@@ -238,9 +249,7 @@ def tracker(replay, scene, elapsed=360, team=""):
     next_scene = SCENES[i + 1] if i + 1 < len(SCENES) else None
     closing = opening(replay, next_scene).source if next_scene else None
     at = ctx.frozen.source.at + elapsed
-    parts = materialize(
-        replay.material, {IMPACT: Operation("0013", IMPACT)}, at, zone=ZONE
-    )
+    parts = replay.materials(at)
     ledger = labor_rows(
         ctx.frozen,
         at,
@@ -263,6 +272,8 @@ def tracker(replay, scene, elapsed=360, team=""):
             slack_minutes=choice["slack_minutes"],
             training_minutes=choice["training_minutes"],
         )
+    if hasattr(replay, "live"):
+        ledger["live_parts"] = replay.live(scene, at)
     return replay.identity(scene) | ledger
 
 
@@ -297,6 +308,8 @@ def describe(ctx, key):
         state = "Committed" if key in ctx.commitments else "Forecast"
         if activity and start < ctx.frozen.until:
             state = "Inspection duty"
+        if key in ctx.conditional:
+            state = "Conditional forecast"
     elif key in c.completed:
         start, end = c.completed[key]
         state = "Confirmed completion"
@@ -352,4 +365,8 @@ def trace(ctx, key):
 
 
 def job(replay, scene, key):
-    return replay.identity(scene) | trace(context(replay, scene), key)
+    ctx = context(replay, scene)
+    result = replay.identity(scene) | trace(ctx, key)
+    if hasattr(replay, "conditions"):
+        result["conditions"] = replay.conditions(scene, ctx, key)
+    return result

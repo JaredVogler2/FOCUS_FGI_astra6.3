@@ -19,9 +19,12 @@ const fleetView = (() => {
     closeout: "Closeout search",
     restart: "Second start",
   };
+  const namespace = () => (page === "outlook" ? "outlook" : "economics");
+  const ahead = () => namespace() === "outlook";
   const views = {
     planes: "Aircraft",
     work: "Work list",
+    parts: "Parts & holds",
     tracker: "Tracker",
     results: "Results",
     people: "Crew",
@@ -41,7 +44,12 @@ const fleetView = (() => {
   const request = new URLSearchParams(location.search),
     requested = request.get("cut"),
     requestedView = request.get("view");
-  let scene = Object.hasOwn(cuts, requested) ? requested : "removal",
+  let stream = null,
+    scene = Object.hasOwn(cuts, requested)
+      ? requested
+      : location.hash === "#outlook"
+        ? "busy"
+        : "removal",
     data = null,
     view = Object.hasOwn(views, requestedView) ? requestedView : "planes",
     planeFilter = "",
@@ -95,7 +103,10 @@ const fleetView = (() => {
           `<option value="${esc(k)}" ${value === k ? "selected" : ""}>${esc(label)}</option>`,
       )
       .join("");
+  const outlook = arrivalView({ current: () => data, button, time, facts });
   const follow = fleetFollow({
+    namespace,
+    outlook,
     current: () => data,
     button,
     time,
@@ -103,7 +114,7 @@ const fleetView = (() => {
     facts,
     partDetail,
   });
-  const results = fleetResults({ current: () => data, time, opts });
+  const results = fleetResults({ current: () => data, time, opts, namespace });
   const study = fleetStudy({
     methods,
     cuts,
@@ -115,17 +126,29 @@ const fleetView = (() => {
     current: () => scene,
   });
   const board = () =>
-    `<a class="btn primary" id="evBoard" target="_blank" rel="noopener" href="/api/v1/economics/board?scene=${scene}">${ico("list")} Open lead board ${ico("arrow", 16)}</a>`;
+    `<a class="btn primary" id="evBoard" target="_blank" rel="noopener" href="/api/v1/${namespace()}/board?scene=${scene}">${ico("list")} Open lead board ${ico("arrow", 16)}</a>`;
   function top() {
-    if (study.active()) return study.top();
+    if (!ahead() && study.active()) return study.top();
     return `<button class="icon mobile" aria-label="Navigation" data-action="menu">${ico("menu")}</button>
-    <div class="evTop">${ico("plane", 20)} Synthetic fleet <span>· Eastern replay</span></div>
+    <div class="evTop">${ico("plane", 20)} Synthetic fleet <span>· ${ahead() ? "Eastern plan" : "Arrivals-only study"}</span></div>
     <div style="flex:1"></div>
     <button class="btn ask" data-action="econ:ask" id="evAsk" aria-label="Ask about this fleet">${ico("spark", 17)} Ask FOCUS</button>
     <button class="icon" data-action="econ:help" aria-label="Fleet guide">${ico("help", 21)}</button>`;
   }
   function pageHtml() {
-    if (study.active()) return study.page();
+    if (stream !== namespace()) {
+      sequence++;
+      if (stream) {
+        reset();
+        reference = "baseline";
+        view = "planes";
+        scene = ahead() ? "busy" : "removal";
+      }
+      data = null;
+      stream = namespace();
+    }
+    if (!ahead() && view === "parts") view = "planes";
+    if (!ahead() && study.active()) return study.page();
     queueMicrotask(load);
     return '<section class="ev" id="ev"><div class="panel" role="status">Checking fleet decision and cutoff…</div></section>';
   }
@@ -134,9 +157,13 @@ const fleetView = (() => {
       root = $("#ev");
     if (!root) return;
     try {
-      const answer = await api("economics?scene=" + scene);
+      const answer = await api(namespace() + "?scene=" + scene);
       if (id !== sequence || !root.isConnected) return;
-      if (answer.scene !== scene || !answer.synthetic)
+      if (
+        answer.scene !== scene ||
+        !answer.synthetic ||
+        ahead() !== (answer.scenario === "synthetic-arrival-outlook")
+      )
         throw Error("Mismatched decision evidence.");
       data = answer;
       if (reference === data.method)
@@ -204,14 +231,21 @@ const fleetView = (() => {
     const root = $("#ev"),
       d = data;
     if (!root || !d || scene !== d.scene) return;
+    root.classList.toggle("fp", ahead());
     root.innerHTML = `<div class="evHeading">
-      <div><h1>Fleet decisions</h1><p>${ico("calendar", 15)} ${time(d.cutoff)} ET · Credited ${date(d.credit_date)} · Shift ${d.shift_number}</p></div>
+      <div><h1>${ahead() ? "Fleet plan" : "Fleet decisions"}</h1><p>${ico("calendar", 15)} ${time(d.cutoff)} ET · Credited ${date(d.credit_date)} · Shift ${d.shift_number}</p></div>
       <div class="evActions"><select id="evCut" aria-label="Planning cutoff">${opts(cuts, scene)}</select>${board()}</div>
     </div>
-    <div class="evOverview">${headline()}${tiles()}</div>
+    ${
+      ahead()
+        ? outlook.summary(reference, methods) + outlook.alert()
+        : `<div class="evPortal"><span>${ico("box", 18)} This control waits for actual arrivals.</span><a class="plain" href="/?cut=${scene}#outlook">Use the ECD-based fleet plan ${ico("arrow", 15)}</a></div>
+    <div class="evOverview">${headline()}${tiles()}</div>`
+    }
     <div class="evViews" role="group" aria-label="Fleet sections">${Object.entries(
       views,
     )
+      .filter(([key]) => ahead() || key !== "parts")
       .map(
         ([key, text]) =>
           `<button data-action="econ:${key}" aria-pressed="${view === key}">${text}</button>`,
@@ -228,14 +262,21 @@ const fleetView = (() => {
     for (const b of document.querySelectorAll(".evViews button"))
       b.setAttribute("aria-pressed", b.dataset.action === "econ:" + view);
     $("#ev").dataset.view = view;
+    if (ahead()) outlook.dock(view);
     const url = new URL(location.href);
     if (view !== "tracker") url.searchParams.delete("at");
+    if (ahead()) {
+      url.searchParams.set("cut", scene);
+      url.searchParams.delete("study");
+      url.searchParams.delete("against");
+    }
     if (view === "planes") url.searchParams.delete("view");
     else url.searchParams.set("view", view);
     history.replaceState(null, "", url);
     box.innerHTML = {
       planes,
       work,
+      parts: outlook.parts,
       tracker: follow.tracker,
       results,
       people,
@@ -316,7 +357,8 @@ const fleetView = (() => {
       ${visible.length ? visible.sort(byMagnitude).map(row).join("") : '<p class="empty">No aircraft match this filter.</p>'}
     </section>`;
   }
-  function partDetail() {
+  function partDetail(key) {
+    if (ahead()) return outlook.detail(key);
     const p = data.impact;
     if (!p) return "";
     const ecd = p.ecd?.length === 10 ? p.ecd : time(p.ecd);
@@ -394,7 +436,7 @@ const fleetView = (() => {
       esc(key) + " · Decision",
       `<div class="evDetail">
       <p>${note}</p>${facts(details)}
-      ${data.impact?.aircraft === key ? partDetail() : ""}
+      ${ahead() || data.impact?.aircraft === key ? partDetail(key) : ""}
       <h3>Penalty curve</h3>
       <p>Each additional late minute is charged at the rate for its tier.</p>
       <div class="evTiers">${a.curve.map(([t, rate]) => `<div><span>From ${fmt(t)} min</span><b>${rate} units / min</b></div>`).join("")}</div>
@@ -418,7 +460,7 @@ const fleetView = (() => {
       <form id="fleetFilter" class="evFilters">
         <label>Find a job<input type="search" name="q" autocomplete="off" maxlength="150" value="${esc(queryText)}" placeholder="SOI, part, line or BEMSID"></label>
         <label>Aircraft<select name="air">${opts({ "": "All aircraft", ...Object.fromEntries(active().map((a) => [a.aircraft, a.aircraft])) }, air)}</select></label>
-        <label>Work status<select name="status">${opts({ "": "All statuses", Committed: "Committed", Forecast: "Forecast", Blocked: "Blocked", ...focuses }, state)}</select></label>
+        <label>Work status<select name="status">${opts({ "": "All statuses", Committed: "Committed", Forecast: "Forecast", ...(ahead() ? { Conditional: "Conditional forecast" } : { Blocked: "Blocked" }), ...focuses }, state)}</select></label>
         <button class="btn primary" type="submit">Search</button><button class="btn" type="button" data-action="econ:reset">Clear</button>
       </form>
       <div id="evList" aria-live="polite"></div></section>`;
@@ -441,11 +483,12 @@ const fleetView = (() => {
     if (air) q.set("aircraft", air);
     if (state) q.set(Object.hasOwn(focuses, state) ? "focus" : "status", state);
     try {
-      const results = await api("economics/forecast?" + q);
+      const results = await api(namespace() + "/forecast?" + q);
       if (id !== sequence || !box.isConnected) return;
       if (
         data.plan_id !== results.plan_id ||
-        data.forecast_revision !== results.forecast_revision
+        data.forecast_revision !== results.forecast_revision ||
+        data.availability_revision !== results.availability_revision
       )
         throw Error("The plan changed during this read.");
       visibleWork = results.items;
@@ -455,7 +498,7 @@ const fleetView = (() => {
         ) => `<tr><td>${follow.link(x)}${x.line_number ? `<small>Line ${esc(x.line_number)}</small>` : ""}${x.material ? `<small>${esc(x.material.part_number)} · ${esc(x.material.ecd_state)}</small>` : ""}</td>
         <td>${button(esc(x.aircraft), "inspect-" + x.aircraft, "plain")}</td><td>${x.start ? time(x.start) : esc(why(x))}</td>
         <td>${x.crew.length ? esc(x.crew.join(" · ")) : "Unassigned"}${x.bemsids.length ? `<small>${esc(x.bemsids.join(" · "))}</small>` : ""}${x.preference ? button("Crew details", "crew-" + encodeURIComponent(x.job), "plain") : ""}</td>
-        <td>${badge(x.status, x.status === "Committed" ? "green" : x.reason ? "orange" : "blue")}${x.preference ? `<small>${x.preference.protected ? "Protected" : x.preference.slack_minutes == null ? "Unknown slack" : fmt(x.preference.slack_minutes) + " min slack"}</small>` : ""}</td></tr>`,
+        <td>${badge(x.conditional ? "Conditional" : x.status, x.status === "Committed" ? "green" : x.reason || x.conditional ? "orange" : "blue")}${x.preference ? `<small>${x.preference.protected ? "Protected" : x.preference.slack_minutes == null ? "Unknown slack" : fmt(x.preference.slack_minutes) + " min slack"}</small>` : ""}</td></tr>`,
       );
       function pager() {
         return `<div class="evPage"><span>${results.total ? fmt(start + 1) + "–" + fmt(start + rows.length) + " of " + fmt(results.total) : "0 matches"}</span>
@@ -463,6 +506,8 @@ const fleetView = (() => {
           <button ${results.next_offset == null ? "disabled" : ""} class="btn" data-action="econ:next">Next</button></div>`;
       }
       const hint = {
+        Conditional:
+          "These forecast bookings depend on a part or clearance. Open an SOI to trace the dependency and dates. None of these bookings is on the firm list.",
         critical:
           "These unprotected, committed SOIs have less than " +
           data.training_minutes +
@@ -588,11 +633,17 @@ const fleetView = (() => {
         ["Inspectors", d.inspectors],
         [
           "ETRAC",
-          d.part
-            ? [d.part, d.part_state].filter(Boolean).join(" · ")
-            : "No impact reported",
+          ahead()
+            ? d.availability.parts.filter((p) => p.restricted).length +
+              " open impacts"
+            : d.part
+              ? [d.part, d.part_state].filter(Boolean).join(" · ")
+              : "No impact reported",
         ],
-        ["Conditional estimates", d.conditional],
+        ["Inspection estimates", d.conditional],
+        ...(ahead()
+          ? [["Conditional SOIs", d.availability.conditional_sois]]
+          : []),
         ...Object.entries(d.blocked),
       ])}${partDetail()}<p>Estimated inspection findings stay off the board.</p></section>
       <section class="evPanel evPad"><h2>Previous frozen shift</h2>${
@@ -644,12 +695,13 @@ const fleetView = (() => {
       <div class="evActions">
        ${[
          ["", "Decision"],
+         ...(ahead() ? [["/parts", "Part dates"]] : []),
          ["/dispatch", "Frozen shift"],
          ["/forecast", "Work list"],
        ]
          .map(
            ([path, title]) =>
-             `<a class="btn" href="/api/v1/economics${path}?scene=${scene}" target="_blank" rel="noopener">${title} JSON</a>`,
+             `<a class="btn" href="/api/v1/${namespace()}${path}?scene=${scene}" target="_blank" rel="noopener">${title} JSON</a>`,
          )
          .join("")}
       </div></details>`;
@@ -658,6 +710,7 @@ const fleetView = (() => {
     openPanel(
       "Fleet guide",
       `<div class="evDetail">
+      ${ahead() ? "<h3>How do part dates work?</h3><p>ETRAC supplies a part, line, SOI and estimated arrival date (ECD). Open Parts &amp; holds for the original, the date used in scheduling and the booked SOI start. The planner uses at most three calendar weeks from the physical cutoff. An overdue ECD without an arrival stays flagged. The forecast uses the next available slot provisionally.</p><p>Actual arrival clears a part restriction. Hold releases need their own evidence. A conditional booking cannot be dispatched. Intrashift updates cannot rewrite a frozen list.</p>" : ""}
       <h3>Read one cutoff at a time</h3><p>The Eastern experiment has seven consecutive shifts. Overnight starts at 22:00 and earns next-day reporting credit. Planning uses the local date at the instant work is frozen.</p>
       <h3>Follow the fleet total</h3><p>Compare lower and higher penalties together. Select an aircraft to see both finishes, its 744 history and its penalty tiers. An unknown total remains unknown even when the priced subtotal falls.</p>
       <h3>Compare two plans</h3><p>On Aircraft, change Compare with to see which releases moved and how their penalties changed. The board and selected cost stay fixed. Capacity search tests orders for the shared workforce. Closeout search tests nearby slots and qualified crew around aircraft release times. Both methods verify the full schedule before accepting a change.</p>
@@ -675,7 +728,7 @@ const fleetView = (() => {
       "Ask FOCUS",
       `<p class="muted">${cuts[scene]} · ${time(data.cutoff)} ET · Synthetic fleet</p>
       <div id="conversation"></div>
-      <div class="suggestions">${["Compare fleet costs", "Missing coverage", "Crew preferences", "Delay exposure", "Which part?", "Tracker at minute 360", "Shift close", "Closed results", "How much better?"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
+      <div class="suggestions">${[...(ahead() ? ["Which ECD was capped?", "Part updates"] : []), "Compare fleet costs", "Missing coverage", "Crew preferences", "Delay exposure", "Which part?", "Tracker at minute 360", "Shift close", "Closed results", "How much better?"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
       <form id="ask"><div class="row"><input name="question" placeholder="How did A02 change?" required aria-label="Ask about work" maxlength="500"><button class="btn primary" aria-label="Send question">${ico("send")}</button></div><p class="error" role="alert"></p></form>`,
     );
     conversation();
@@ -683,8 +736,8 @@ const fleetView = (() => {
   }
   function links(response) {
     const cut = response.context.split(":")[1];
-    if (page !== "economics" || scene !== cut)
-      return `<a href="/?cut=${encodeURIComponent(cut)}#economics" class="plain">Open measured cutoff ${ico("arrow", 15)}</a>`;
+    if (page !== response.source || scene !== cut)
+      return `<a href="/?cut=${encodeURIComponent(cut)}#${response.source === "outlook" ? "outlook" : "economics"}" class="plain">Open measured cutoff ${ico("arrow", 15)}</a>`;
     const jobs = (response.jobs || [])
       .map((k) => follow.link({ job: k }))
       .join("");
@@ -692,7 +745,20 @@ const fleetView = (() => {
   }
   function focusTab() {
     const nav = $(".evViews");
-    if (nav && nav.getBoundingClientRect().top > innerHeight * 0.48)
+    if (ahead() && innerWidth <= 700) {
+      window.scrollTo(0, 0);
+      const selected = $(".evViews [aria-pressed=true]");
+      (selected?.offsetWidth
+        ? selected
+        : $('#dock [aria-pressed="true"]')
+      )?.focus({ preventScroll: true });
+      return;
+    }
+    if (
+      nav &&
+      (nav.getBoundingClientRect().top > innerHeight * 0.48 ||
+        nav.getBoundingClientRect().top < 65)
+    )
       nav.scrollIntoView({ block: "start" });
     $(".evViews [aria-pressed=true]")?.focus({ preventScroll: true });
   }
@@ -719,8 +785,10 @@ const fleetView = (() => {
       $("#fleetFilter").scrollIntoView({ block: "start" });
       return list();
     }
-    if (Object.hasOwn(views, key)) view = key;
-    else if (key === "gaps") {
+    if (Object.hasOwn(views, key)) {
+      if (drawer.open) drawer.close();
+      view = key;
+    } else if (key === "gaps") {
       view = "planes";
       planeFilter = partial() ? "unknown" : "";
     } else {
@@ -735,6 +803,10 @@ const fleetView = (() => {
         state = "critical";
         drawer.close();
       }
+      if (key === "pending" || key.startsWith("pending-")) {
+        state = "Conditional";
+        if (key !== "pending") air = key.slice(8);
+      }
       if (key === "committed") state = "Committed";
       if (key === "blocked") state = "Blocked";
       if (key === "impact" && data.impact?.active) {
@@ -748,7 +820,7 @@ const fleetView = (() => {
     focusTab();
   }
   function find() {
-    if (study.active()) return $("#studyCohort")?.focus();
+    if (!ahead() && study.active()) return $("#studyCohort")?.focus();
     if (!data || scene !== data.scene || drawer.open) return;
     reset();
     view = "work";
@@ -760,7 +832,7 @@ const fleetView = (() => {
       scene = e.target.value;
       reference = "baseline";
       reset();
-      if (view !== "results") view = "planes";
+      if (view !== "results" && !(ahead() && view === "parts")) view = "planes";
       chat = [];
       context = "";
       data = null;
@@ -789,6 +861,6 @@ const fleetView = (() => {
     filter,
     links,
     find,
-    context: () => "economics:" + scene,
+    context: () => namespace() + ":" + scene,
   };
 })();

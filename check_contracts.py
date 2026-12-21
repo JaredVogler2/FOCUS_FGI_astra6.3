@@ -60,7 +60,7 @@ def check(app):
             if (
                 "get" not in item
                 or route.startswith("reference/")
-                or route == "economics/board"
+                or route in ("economics/board", "outlook/board")
             ):
                 continue
             q = (
@@ -68,7 +68,7 @@ def check(app):
                 if route == "labor"
                 else {}
             )
-            if route == "economics/job":
+            if route in ("economics/job", "outlook/job"):
                 q = {"key": "A13-0141"}
             inspect("get", route, active.read(path.replace("{id}", job["soi"]), q))
         for route, q in (
@@ -179,6 +179,40 @@ def check(app):
     blocked["items"][0]["reason"] = None
     if validator("get", "economics/forecast").is_valid(blocked):
         raise ValueError("A blocked SOI without a reason passed")
+    for cut in ("initial", "busy", "late", "removal", "recovery"):
+        inspect("get", "outlook", app.read("/api/v1/outlook", dict(scene=cut)))
+        inspect(
+            "get", "outlook/parts", app.read("/api/v1/outlook/parts", dict(scene=cut))
+        )
+    info = inspect(
+        "get", "outlook/parts", app.read("/api/v1/outlook/parts", dict(scene="busy"))
+    )
+    cap = next(p for p in info["availability"]["parts"] if p["capped"])
+    cap["used_at"] = None
+    if validator("get", "outlook/parts").is_valid(info):
+        raise ValueError("Capped part is missing the date used")
+    info = inspect(
+        "get", "outlook/parts", app.read("/api/v1/outlook/parts", dict(scene="removal"))
+    )
+    info["availability"]["parts"][0]["used_at"] = info["cutoff"]
+    if validator("get", "outlook/parts").is_valid(info):
+        raise ValueError("Actual arrival combined with a projected date")
+    assigned = inspect(
+        "get",
+        "outlook/forecast",
+        app.read("/api/v1/outlook/forecast", dict(status="Committed")),
+    )
+    assigned["items"][0]["conditional"] = True
+    if validator("get", "outlook/forecast").is_valid(assigned):
+        raise ValueError("A conditional firm assignment passed")
+    for key in ("A13-0142", "A29-0141"):
+        inspect("get", "outlook/job", app.read("/api/v1/outlook/job", dict(key=key)))
+    for minute in (0, 464, 465, 480):
+        inspect(
+            "get",
+            "outlook/tracker",
+            app.read("/api/v1/outlook/tracker", dict(elapsed=minute)),
+        )
     if app.reference.home:
         inspect(
             "get",
@@ -198,7 +232,7 @@ def check(app):
     if validator("get", "inspections/customer").is_valid(inspections):
         raise ValueError("Customer inspection projection leaked a crew")
     print(
-        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and fourteen rejected mutations"
+        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and seventeen rejected mutations"
     )
 
 

@@ -2,7 +2,7 @@
 
 // This view only reads results closed by the current snapshot. It never
 // updates the frozen list or the separate intrashift tracker.
-function fleetResults({ current, time, opts }) {
+function fleetResults({ current, time, opts, namespace }) {
   const groups = {
     team: "Team",
     superintendent: "Superintendent position",
@@ -16,9 +16,9 @@ function fleetResults({ current, time, opts }) {
     sequence = 0;
   function results() {
     const d = current();
-    if (d.scene !== selected) {
+    if (d.plan_id !== selected) {
       filters = { period: "shift", group: "team", level: "fgi", unit: "" };
-      selected = d.scene;
+      selected = d.plan_id;
     }
     queueMicrotask(() => refresh());
     return '<section id="evResults" aria-label="Closed shift results" class="fr"></section>';
@@ -181,8 +181,8 @@ function fleetResults({ current, time, opts }) {
        <div class="frHeadline"><strong>${shiftName(t)}</strong><b>${showScore(t.score)} <small>/ 100</small></b></div>
        <p class="frSmall">${time(t.cutoff)} to ${time(t.closed_at)} ET<br>Plan ${esc(t.plan_id.slice(0, 12))} · ${t.planned == null ? "No work in scope" : fmt(t.earned) + " / " + fmt(t.planned) + " SOIs"}</p>
        <div class="frLinks">
-        <a aria-label="See tracker for ${shiftName(t)}" href="/?cut=${encodeURIComponent(t.scene)}&amp;view=tracker&amp;at=close#economics">See tracker ${ico("arrow", 14)}</a>
-        <a aria-label="Open board for ${shiftName(t)}" href="/api/v1/economics/board?scene=${encodeURIComponent(t.scene)}" target="_blank" rel="noopener">Open board ${ico("arrow", 14)}</a>
+        <a aria-label="See tracker for ${shiftName(t)}" href="/?cut=${encodeURIComponent(t.scene)}&amp;view=tracker&amp;at=close#${namespace()}">See tracker ${ico("arrow", 14)}</a>
+        <a aria-label="Open board for ${shiftName(t)}" href="/api/v1/${namespace()}/board?scene=${encodeURIComponent(t.scene)}" target="_blank" rel="noopener">Open board ${ico("arrow", 14)}</a>
        </div></article>`,
           )
           .join("") ||
@@ -224,7 +224,7 @@ function fleetResults({ current, time, opts }) {
       box.innerHTML =
         '<p class="evHint" role="status">Reconciling each frozen list to its next snapshot…</p>';
     try {
-      const data = await api("economics/performance?" + query);
+      const data = await api(namespace() + "/performance?" + query);
       if (id !== sequence || !box.isConnected) return;
       const r = data.results;
       if (
@@ -233,6 +233,7 @@ function fleetResults({ current, time, opts }) {
           "method",
           "plan_id",
           "forecast_revision",
+          "availability_revision",
           "scene",
           "revision",
           "cutoff",

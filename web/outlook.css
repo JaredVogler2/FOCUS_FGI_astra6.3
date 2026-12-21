@@ -1,0 +1,597 @@
+/* A short decision summary above the working lists. */
+.fpSnapshot {
+  display: grid;
+  grid-template-columns: minmax(235px, 1.6fr) repeat(4, minmax(126px, 1fr));
+  background: white;
+  border: 1px solid #d9e2ef;
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.fpPrice,
+.fpMetric {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 18px 16px;
+}
+.fpPrice {
+  background: linear-gradient(120deg, #0a2442, #123d60);
+  color: white;
+  padding: 20px 22px;
+}
+.fpPrice .fpEyebrow,
+.fpOver {
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 670;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  letter-spacing: 1.05px;
+  color: #536680;
+}
+.fpPrice .fpEyebrow {
+  color: #c7ddf7;
+}
+.fpPrice .info {
+  color: #d3e3f7;
+}
+.fpPrice strong {
+  font-size: clamp(22px, 2.1vw, 30px);
+  letter-spacing: -0.8px;
+  line-height: 1.15;
+}
+.fpPrice strong small {
+  font-size: 14px;
+  font-weight: 450;
+  color: #cedef0;
+  letter-spacing: 0;
+}
+.fpPrice > span {
+  color: #e1eefb;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.fpPrice > span b {
+  background: #195055;
+  color: #98efd9;
+  padding: 3px 5px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.fpPrice > span .fpHigher {
+  background: #684b2b;
+  color: #ffeabb;
+}
+.fpMetric {
+  text-align: left;
+  color: #132844;
+  border-left: 1px solid #e1e8f0;
+  border-radius: 0;
+}
+.fpMetric:hover,
+.fpMetric:focus-visible {
+  background: #f2f7ff;
+}
+.fpMetric > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  font-weight: 550;
+  font-size: 13px;
+  color: #415777;
+}
+.fpMetric > span svg {
+  color: var(--blue);
+  flex-shrink: 0;
+}
+.fpMetric > span svg:last-child {
+  color: #7186a5;
+  margin-left: auto;
+}
+.fpMetric > b {
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: -0.4px;
+}
+.fpMetric em {
+  font-size: 16px;
+  font-style: normal;
+  color: #647791;
+  font-weight: 450;
+}
+.fpMetric small {
+  color: #576982;
+  font-size: 12px;
+}
+.fpSignal,
+.fpLive,
+.fpGuide {
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  padding: 13px 17px;
+  gap: 12px;
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.fpSignal,
+.fpLive,
+.fpDependency {
+  color: #854509;
+  background: #fff7e8;
+  border: 1px solid #f4d196;
+}
+.fpSignal svg,
+.fpGuide svg {
+  flex: none;
+}
+.fpSignal p {
+  display: flex;
+  gap: 5px 13px;
+  flex-wrap: wrap;
+}
+.fpSignal b {
+  font-weight: 660;
+}
+.fpSignal .plain {
+  margin-left: auto;
+  flex: none;
+}
+.fpSignal .plain svg {
+  order: 1;
+}
+.fp .evWarn {
+  margin: 0 0 12px;
+}
+.fp .evViews {
+  gap: clamp(14px, 2vw, 32px);
+  overflow-x: auto;
+}
+.fp .evViews button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.fp[data-view="parts"] .fpSignal {
+  display: none;
+}
+.fp .evPanel {
+  min-width: 0;
+}
+.fpSub,
+.fpCardTitle,
+.fpCard footer,
+.fpIdentity,
+.fpImpactCount,
+.fpHold {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.fpSub {
+  margin: 22px 0 13px;
+}
+.fpSub h2 {
+  font-size: 21px;
+  letter-spacing: -0.45px;
+}
+.fpSub p,
+.fpHolds p,
+.fpRule,
+.fpCard p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #465d78;
+  margin-top: 5px;
+}
+.fpGuide {
+  background: #e8f1ff;
+  color: #214c89;
+  gap: 10px;
+}
+.fpGuide .info,
+.fpRule .info,
+.fpImpactCount .info {
+  color: inherit;
+  vertical-align: middle;
+}
+.fpGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.fpParts h3 {
+  font-size: 18px;
+  font-weight: 660;
+  margin: 4px 0 0;
+  letter-spacing: -0.3px;
+}
+.fpCard,
+.fpHolds,
+.fpEmpty {
+  padding: 21px;
+}
+.fpIdentity {
+  justify-content: flex-start;
+  gap: 4px 10px;
+  color: #536681;
+  font-size: 13px;
+  margin: 4px 0 13px;
+}
+.fpIdentity span {
+  color: #8096b0;
+}
+.fpDates {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: #f6f8fb;
+  border: 1px solid #e3e9f3;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.fpDates > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 7px;
+  padding: 12px 10px;
+}
+.fpDates dt,
+.fpDates small {
+  display: block;
+  font-size: 11.5px;
+  color: #546580;
+  line-height: 1.4;
+  font-weight: 500;
+}
+.fpDates dd {
+  font-size: 14px;
+  font-weight: 640;
+  color: #122743;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.fpDates dd small {
+  margin-top: 4px;
+}
+.fpDates .fpChosen {
+  background: #e6f0ff;
+}
+.fpChosen dt,
+.fpChosen dd,
+.fpChosen dd small {
+  color: #124caa;
+}
+.fpChosen dt {
+  font-weight: 620;
+}
+.fpImpactCount {
+  font-size: 12px;
+  color: #4c617c;
+  gap: 5px 10px;
+  margin: 12px 0 14px;
+}
+.fpHistory {
+  border-block: 1px solid #e2e9f1;
+  color: #324967;
+  font-size: 13px;
+  margin: 0;
+}
+.fpHistory summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 13px 0;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.fpHistory summary:hover,
+.fpHistory summary:focus-visible {
+  color: var(--blue);
+}
+.fpHistory > div {
+  margin: 0 0 16px 4px;
+  display: grid;
+  gap: 3px;
+  border-left: 2px solid #85adee;
+  padding-left: 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.fpHistory > div strong {
+  font-weight: 620;
+}
+.fpCard footer {
+  margin-top: 14px;
+}
+.fpHolds {
+  margin-top: 18px;
+}
+.fpHolds p {
+  margin-bottom: 13px;
+}
+.fpHold {
+  border-top: 1px solid #e2e9f1;
+  min-height: 44px;
+  font-size: 13px;
+  color: #475d7a;
+  padding: 8px 0;
+}
+.fpHold b {
+  font-weight: 590;
+  color: #223c5c;
+}
+.fpRule {
+  margin: 13px 0 10px;
+}
+.fpLive {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 20px;
+}
+.evDetail .fpDependency {
+  padding: 12px 14px;
+  border-radius: 10px;
+  color: #854509;
+}
+.evDetail .fpHistory {
+  margin-bottom: 15px;
+}
+#dock button[aria-pressed="true"] {
+  color: #174ad3;
+  background: #edf3ff;
+}
+@media (max-width: 1300px) {
+  .fpMetric {
+    padding: 16px 12px;
+  }
+  .fpMetric > span svg:last-child {
+    display: none;
+  }
+  .fpPrice {
+    padding: 17px;
+  }
+}
+@media (max-width: 1200px) {
+  .fpDates {
+    grid-template-columns: 1fr;
+  }
+  .fpDates > div {
+    flex-direction: row;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 12px;
+  }
+  .fpDates dt {
+    font-size: 12px;
+    max-width: 45%;
+  }
+  .fpDates dd {
+    text-align: right;
+  }
+  .fpDates dd small {
+    margin-top: 2px;
+  }
+}
+@media (max-width: 876px) {
+  .fpSnapshot {
+    grid-template-columns: 1.15fr 1fr 1fr;
+  }
+  .fpPrice {
+    grid-row: span 2;
+  }
+  .fpMetric {
+    border-bottom: 1px solid #e3eaf3;
+  }
+  .fpMetric > b {
+    font-size: 23px;
+  }
+  .fp .evViews {
+    gap: 13px;
+    justify-content: space-between;
+  }
+  .fpCard,
+  .fpHolds,
+  .fpEmpty {
+    padding: 16px;
+  }
+  .fpGrid {
+    gap: 12px;
+  }
+  .fp .evViews button {
+    font-size: 13px;
+  }
+  .fpHold {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 6px;
+  }
+}
+@media (max-width: 700px) {
+  .fpGrid {
+    grid-template-columns: 1fr;
+  }
+  .fpSnapshot {
+    grid-template-columns: 1fr 1fr;
+    margin-bottom: 12px;
+  }
+  .fpPrice {
+    grid-column: 1/-1;
+    grid-row: auto;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 7px;
+    padding: 13px 15px;
+  }
+  .fpPrice .fpEyebrow {
+    grid-column: 1/-1;
+    font-size: 10.5px;
+  }
+  .fpPrice > span {
+    max-width: 120px;
+    font-size: 11px;
+    line-height: 1.55;
+    text-align: right;
+  }
+  .fpPrice strong {
+    font-size: 22px;
+  }
+  .fpPrice strong small {
+    font-size: 12px;
+  }
+  .fpMetric {
+    padding: 11px 13px;
+    gap: 4px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: end;
+  }
+  .fpMetric > span {
+    grid-column: 1/-1;
+    font-size: 12px;
+  }
+  .fpMetric b {
+    font-size: 19px;
+  }
+  .fpMetric b em {
+    font-size: 14px;
+  }
+  .fpMetric small {
+    display: none;
+  }
+  .fpMetric > span svg:last-child {
+    display: block;
+  }
+  .fpSignal,
+  .fpGuide {
+    font-size: 12.5px;
+    padding: 12px 14px;
+    align-items: flex-start;
+    gap: 7px;
+  }
+  .fpSignal {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 3px 10px;
+  }
+  .fpSignal p {
+    display: block;
+  }
+  .fpSignal p > span {
+    display: block;
+  }
+  .fpSignal .plain {
+    grid-column: 2;
+    margin: 0 auto 0 0;
+    min-height: 36px;
+  }
+  #ev.fp .evViews {
+    display: grid;
+    grid-template-columns: 1fr 1.45fr 0.81fr 1fr;
+    gap: 5px;
+    overflow: visible;
+    border: 0;
+  }
+  #ev.fp .evViews button {
+    min-height: 44px;
+    padding: 4px 1px;
+    font-size: 12.5px;
+    border: 0;
+    border-radius: 8px;
+    background: #e5ecf5;
+    color: #324969;
+  }
+  #ev.fp .evViews [aria-pressed="true"] {
+    background: #1c5ad7;
+    color: white;
+  }
+  #ev.fp .evViews [data-action="econ:tracker"],
+  #ev.fp .evViews [data-action="econ:work"],
+  #ev.fp .evViews [data-action="econ:results"] {
+    display: none;
+  }
+  .fp:not([data-view="planes"]) .fpSnapshot,
+  .fp:not([data-view="planes"]) .fpSignal {
+    display: none;
+  }
+  .fpSub {
+    margin: 17px 0 12px;
+    gap: 8px;
+  }
+  .fpHold {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding: 11px 0;
+  }
+  .fpHold .plain {
+    justify-self: start;
+  }
+  .fpLive {
+    margin: 8px 12px;
+  }
+  .fpParts .plain {
+    min-height: 40px;
+  }
+  .fpSub h2 {
+    font-size: 19px;
+  }
+  .fpCardTitle .badge {
+    font-size: 11.5px;
+  }
+}
+@media (max-width: 360px) {
+  .fp .evViews {
+    gap: 2px;
+  }
+  .fp .evViews button {
+    font-size: 12px;
+    white-space: normal;
+  }
+  .fpPrice {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .fpPrice > span {
+    max-width: none;
+    text-align: left;
+  }
+  .fpMetric {
+    padding: 10px;
+  }
+  .fpDates dd {
+    font-size: 13px;
+  }
+  .fpIdentity {
+    gap: 3px 6px;
+  }
+}
+@media print {
+  .fp:not([data-view="planes"]) .fpSnapshot {
+    display: grid;
+  }
+  .fpSignal .plain,
+  .fpCard footer,
+  .fpSub button,
+  .fp .evViews {
+    display: none;
+  }
+  .fpCard,
+  .fpHolds {
+    page-break-inside: avoid;
+  }
+}

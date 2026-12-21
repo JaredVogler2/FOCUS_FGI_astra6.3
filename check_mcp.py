@@ -25,6 +25,8 @@ async def check():
             "priority_work",
             "customer_inspections",
             "fleet_economics",
+            "fleet_plan",
+            "planning_dates",
             "fleet_study",
             "fleet_work",
             "fleet_tracker",
@@ -49,7 +51,7 @@ async def check():
             result = await client.call_tool(tool, args)
             assert not result.isError and revision in result.content[0].text
         templates = (await client.list_resource_templates()).resourceTemplates
-        assert len(templates) == 4
+        assert len(templates) == 5
 
         async def resource(uri):
             return json.loads(
@@ -146,6 +148,54 @@ async def check():
         assert (
             answer["plan_id"] == econ["plan_id"]
             and "28 have prices" in answer["answer"]
+        )
+        forward = await tool("fleet_plan", scene="busy")
+        part = await tool("planning_dates", scene="busy")
+        assert (
+            forward["finished"] == forward["priced"] == 30
+            and forward["placed"] == 50000
+        )
+        assert forward["plan_id"] == part["plan_id"] != econ["plan_id"]
+        valve = next(p for p in part["availability"]["parts"] if p["capped"])
+        assert (
+            valve["ecd"] == "2031-02-12"
+            and valve["used_at"] == "2031-01-23T11:00+00:00"
+        )
+        projection = await tool(
+            "fleet_work",
+            timeline="outlook",
+            scene="busy",
+            status="Conditional",
+            q=valve["soi"],
+        )
+        assert projection["total"] == 1 and projection["items"][0]["conditional"]
+        firm = json.loads(
+            (await client.read_resource("fgi://outlook/busy/dispatch")).contents[0].text
+        )
+        assert firm["plan_id"] == forward["plan_id"] and not any(
+            x["job"] == valve["soi"] for x in firm["assignments"]
+        )
+        trace = await tool(
+            "fleet_job", timeline="outlook", scene="busy", key=valve["soi"]
+        )
+        assert (
+            trace["conditions"]["parts"] == [valve]
+            and trace["conditions"]["conditional"]
+        )
+        tracking = await tool(
+            "fleet_tracker", timeline="outlook", scene="busy", elapsed=479
+        )
+        assert (
+            tracking["plan_id"] == firm["plan_id"]
+            and tracking["score"] is None
+            and any(p["changed"] for p in tracking["live_parts"])
+        )
+        scores = await tool("fleet_performance", timeline="outlook", scene="late")
+        assert scores["closed_through"] == "busy"
+        answer = await tool("ask_focus", question="Fleet plan busy ECD cap")
+        assert (
+            "2031-01-23 06:00 ET" in answer["answer"]
+            and answer["plan_id"] == forward["plan_id"]
         )
         crew = await tool("lead_assignments", bemsid="SIM-M004", soi="WO-4120")
         assert crew["items"][0]["choice"]["touches"] == [6]

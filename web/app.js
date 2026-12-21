@@ -55,6 +55,7 @@ const navs = {
   support: ["Support desk", "headset"],
   engineering: ["Engineering", "network"],
   performance: ["Performance", "bars"],
+  outlook: ["Fleet plan", "plane"],
   economics: ["Fleet decisions", "trend"],
   reference: ["Scale replay", "clock"],
   sources: ["Data sources", "database"],
@@ -124,7 +125,9 @@ async function api(path, body) {
   const r = await fetch(
     "/api/v1/" +
       path +
-      (shift === "day" || path.startsWith("economics")
+      (shift === "day" ||
+      path.startsWith("economics") ||
+      path.startsWith("outlook")
         ? ""
         : (path.includes("?") ? "&" : "?") +
           "shift=" +
@@ -147,6 +150,7 @@ function toast(message) {
   clearTimeout(toast.t);
   toast.t = setTimeout(() => ($("#toast").hidden = true), 3800);
 }
+const isFleet = (current) => current === "economics" || current === "outlook";
 function chrome() {
   const group = (s, ids) =>
     `<div class="navgroup">${s}</div>` +
@@ -159,6 +163,7 @@ function chrome() {
   $("#nav").innerHTML =
     `<div class="logo"><svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><path d="M1 6h32l-5 6H9z" fill="#eff7ff"/><path d="M5 15h21l-5 6H12z" fill="#6cb7ff"/><path d="M9 24h10l-5 6z" fill="#3980ff"/></svg>FOCUS <small>FGI</small></div>` +
     group("Operations", [
+      "outlook",
       "overview",
       "priorities",
       "tracker",
@@ -183,7 +188,7 @@ function chrome() {
     ]) +
     `<div class="navfoot">${act("Help & guide", "help", "navbtn", "help")}<div class="profile">${avatar("Morgan Reed")}<div>Morgan Reed<small>Operations lead</small></div></div></div>`;
   phoneBar();
-  if (page === "economics") {
+  if (isFleet(page)) {
     $("#top").innerHTML = fleetView.top();
     return;
   }
@@ -282,7 +287,7 @@ function overview() {
       `<div class="overviewActions">${organizationControl()}${link("dispatch", "Open dispatch", "btn primary")}</div>`,
     ) +
     `<div class="pulse mb" id="overviewPulse" aria-live="polite">Checking provisional progress…</div>
-    <div class="evPortal"><span>${ico("plane", 18)} This UTC role exercise uses the earlier assignment policy.</span>${link("economics", "Open fleet decisions", "plain")}</div>
+    <div class="evPortal"><span>${ico("plane", 18)} This UTC role exercise uses the earlier assignment policy.</span>${link("outlook", "Open fleet plan with part ECDs", "plain")}</div>
     <div id="overviewBody">${management.level === "fgi" ? overviewBody(D.trend) : '<section class="panel">Checking closed shift evidence…</section>'}</div>`
   );
 }
@@ -573,11 +578,12 @@ function supply() {
         " UTC · Ranked by aircraft rate",
       act("How impact works", "help", "btn", "help"),
     ) +
-    `<div class="scopeFilter mb">${organizationControl()}</div><div class="between mb"><div role="group" aria-label="Material evidence time" class="materialSwitch">
+    `<div class="evPortal"><span>${ico("box", 18)} Review original ECDs, the 3-week scheduling cap and actual arrivals in the Eastern fleet plan.</span><a href="/?cut=busy&amp;view=parts#outlook" class="plain">Open parts &amp; holds ${ico("arrow", 15)}</a></div>
+     <div class="scopeFilter mb">${organizationControl()}</div><div class="between mb"><div role="group" aria-label="Material evidence time" class="materialSwitch">
  <button aria-pressed="${!supplyReading}" data-action="supply:opening">At cutoff · ${clockAt(0)}</button>
  <button aria-pressed="${supplyReading}" data-action="supply:tracker">Intrashift · ${clockAt(elapsed)}</button></div>
  ${link("tracker", "Set tracker time")}</div>
- <div class="notice">${ico("box")} <span>${supplyReading ? "Provisional observations. The dispatch list and crew stay frozen." : "Opening snapshot. Receipt simulations use the original cutoff."} An ECD is an estimated arrival. Only a confirmed receipt satisfies a required part.</span></div>
+ <div class="notice">${ico("box")} <span>${supplyReading ? "Provisional observations. The dispatch list and crew stay frozen." : "Opening snapshot. Arrival simulations use the original cutoff."} An ECD is an estimated arrival. A required part must be in hand for firm dispatch.</span></div>
  <div id="supplyBoard" aria-live="polite">${supplyReading ? "Loading observations…" : materialBoard(D.etracs)}</div>` +
     ticketPanel("Supply chain")
   );
@@ -614,11 +620,11 @@ function materialBoard(rows) {
         return `<tr data-job="${p.soi}"><td><button class="jobtitle" data-job="${p.soi}">${p.name}</button><small>${p.part_number} · ${act(p.id, "impact:" + p.id, "plain")}</small></td><td>${p.line_number}<small>${j.aircraft}</small></td><td>${p.soi}<small>${j.title}</small></td><td>${date(p.need, true)}<small class="${p.late ? "negative" : ""}">${needText(p)}</small></td>
  <td>${estimateText(p)}<small class="${p.ecd_state === "Past ECD" ? "negative" : ""}">${p.ecd_state}</small></td>
  <td>${1 + j.downstream.length}<small>${j.status === "This shift" ? "On dispatch" : ""}</small></td>
- <td>${j.rate} u/h</td><td>${supplyReading ? act("Intervene", "supplyreport:" + p.id, "plain", "flag") : act("Receipt at cutoff", "scenario:" + p.id, "plain", "trend")}</td></tr>`;
+ <td>${j.rate} u/h</td><td>${supplyReading ? act("Intervene", "supplyreport:" + p.id, "plain", "flag") : act("Arrival at cutoff", "scenario:" + p.id, "plain", "trend")}</td></tr>`;
       }),
     ) +
     "</section>" +
-    (changes.length ? materialLog(changes, "Updates & receipts") : "") +
+    (changes.length ? materialLog(changes, "Updates & arrivals") : "") +
     '<p class="small muted mt">Select an ETRAC number to review its history. Job counts include downstream dependencies and can overlap. Rates are per aircraft.</p>'
   );
 }
@@ -642,7 +648,7 @@ function impactPanel(id) {
         "Arrival ECD": estimateText(p),
         "Dependent jobs": j?.downstream.length ?? "—",
       }) +
-      `<h3>ETRAC history</h3><p class="muted small">Latest records first · UTC · Estimates never confirm receipt.</p>
+      `<h3>ETRAC history</h3><p class="muted small">Latest records first · UTC · Estimates never confirm arrival.</p>
  ${events.map((r) => `<div class="deltaRow"><div class="between"><b>${date(r.recorded_at, true)}</b>${badge(r.status, r.status === "received" ? "green" : "blue")}</div><span>ECD · ${estimateText(r)}</span><small>Effective ${date(r.effective_at, true)} · Recorded ${date(r.recorded_at, true)}</small></div>`).join("")}
  <div class="row mt">${j ? act("View SOI", "detail:" + p.soi, "btn") : ""}${p.active && j ? act("Report to supply chain", "supplyreport:" + p.id, "btn primary", "flag") : ""}</div>
  <h3>Downstream jobs</h3>${chain(j?.downstream || [])}`,
@@ -1071,7 +1077,7 @@ function conversation() {
   $("#conversation").innerHTML = chat
     .map(
       ([q, r]) =>
-        `<div class="question">${esc(q)}</div><p>${esc(r.answer)}</p>${r.source === "economics" ? fleetView.links(r) : r.source === "inspections" ? inspection.links(r) : chain(r.links)}<small class="evSource">Source · ${esc(r.source)} · ${date(new Date(r.asof).toISOString(), true)} UTC · ${esc(r.revision)}</small>`,
+        `<div class="question">${esc(q)}</div><p>${esc(r.answer)}</p>${isFleet(r.source) ? fleetView.links(r) : r.source === "inspections" ? inspection.links(r) : chain(r.links)}<small class="evSource">Source · ${esc(r.source)} · ${date(new Date(r.asof).toISOString(), true)} UTC · ${esc(r.revision)}</small>`,
     )
     .join("");
   drawer.scrollTop = drawer.scrollHeight;
@@ -1085,7 +1091,7 @@ async function query(q) {
     context = "";
   const r = await api("ask", {
     question: q,
-    context: page === "economics" ? fleetView.context() : context,
+    context: isFleet(page) ? fleetView.context() : context,
     ...(withObservations() ? { elapsed } : {}),
   });
   context = r.context;
@@ -1116,6 +1122,7 @@ function render() {
     mechanics: mechanicsView,
     sources,
     economics: fleetView.page,
+    outlook: fleetView.page,
     reference,
   };
   $("#main").innerHTML = views[page]();
@@ -1133,7 +1140,7 @@ function route() {
   document.body.classList.remove("menu");
   drawer.close();
   finder.close();
-  if (previous === "economics" || page === "economics") chat = [];
+  if (isFleet(previous) || isFleet(page)) chat = [];
   document.title = (navs[page]?.[0] || "All work") + " · FOCUS FGI";
   rememberFilters();
   chrome();
@@ -1468,7 +1475,7 @@ document.addEventListener("keydown", (e) => {
     D
   ) {
     e.preventDefault();
-    if (page === "economics") return fleetView.find();
+    if (isFleet(page)) return fleetView.find();
     find();
   }
 });
@@ -1558,7 +1565,7 @@ function scenario(k) {
   openPanel(
     "If " + k + " arrived at cutoff",
     `<div class="notice">${ico("shield")} Independently verified simulation · Frozen plan unchanged</div>
- <h3>${p.name} · ${p.aircraft}</h3><p>Assume one confirmed receipt at ${D.cutoff.slice(11, 16)} and solve the fleet again with the same protected commitments. The ECD only estimates arrival.</p>
+ <h3>${p.name} · ${p.aircraft}</h3><p>Assume one actual arrival at ${D.cutoff.slice(11, 16)} and solve the fleet again with the same protected commitments. The ECD only estimates arrival.</p>
  ${details({ "Current release": "Unknown", "Simulated release · UTC": date(s.release, true), "Simulated aircraft cost": fmt(s.cost) + " units", "Known releases": s.coverage + " of " + D.fleet.length, "Protected assignments kept": s.protected_kept, "Changed shift bookings": s.displaced.length })}
  <p>Unresolved finishes prevent a fleet savings claim.</p>
  <h3>Other releases delayed or lost</h3>${chain(s.moved_later)}

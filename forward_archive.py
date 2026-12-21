@@ -10,7 +10,7 @@ from fleet_release import ARCHIVE, FILES, extract, pack_report
 from forward_audit import audit
 from forward_decision import ROOT
 from forward_source import capture
-from workload import encode
+from workload import encode, digest
 
 
 def load(home):
@@ -23,12 +23,61 @@ def load(home):
     return doc
 
 
+def conditional_index(source, doc):
+    """A small, hash-bound index keeps phone list filters independent of a solver."""
+    from fleet_oracle import forced
+    from fleet_source import CAL, SCENES, ZONE
+    from forward_projection import propagate
+    from forward_source import read
+    from model import eligible
+    from refresh import Store
+
+    index = {}
+    for scene in SCENES:
+        group = [r for r in doc["rows"] if r["scene"] == scene]
+        names = []
+        if (
+            group[0]["availability"]["conditional_sois"]
+            or group[0]["availability"]["conditional_activities"]
+        ):
+            sample = read(source, Store(CAL, zone=ZONE), scene, doc["source"], "full")
+            c = sample.view.physical
+            names = sorted(propagate(c, forced(c, eligible(c))))
+        check(
+            {r["availability"]["conditional_id"] for r in group}
+            == {digest(encode(names))},
+            "Conditional job index differs from saved bookings",
+        )
+        index[scene] = names
+    return index
+
+
+def load_index(home, doc):
+    from fleet_source import SCENES
+
+    index = json.loads((home / "conditions.json").read_bytes())
+    check(set(index) == set(SCENES), "Missing conditional index")
+    for r in doc["rows"]:
+        names = index[r["scene"]]
+        check(
+            names == sorted(set(names))
+            and digest(encode(names)) == r["availability"]["conditional_id"],
+            "Conditional work index differs from verified availability",
+        )
+    return {k: frozenset(v) for k, v in index.items()}
+
+
 def pack(home, run, target):
-    pack_report(load(home), run, target)
+    doc = load(home)
+    pending = conditional_index(run / "source", doc)
+    pack_report(doc, run, target)
+    with (home / "conditions.json").open("xb") as stream:
+        stream.write(encode(pending))
 
 
 def verify_archive(home=ROOT, *, witnesses=True):
     doc = load(home)
+    load_index(home, doc)
     with TemporaryDirectory() as tmp:
         directory = Path(tmp)
         check(

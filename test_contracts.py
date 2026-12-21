@@ -65,11 +65,34 @@ class ContractTests(unittest.TestCase):
                 op = item[method]
                 ids.add(op["operationId"])
                 content = op["responses"]["200"]["content"]
-                if path.endswith(("reference/board", "economics/board")):
+                if path.endswith(
+                    ("reference/board", "economics/board", "outlook/board")
+                ):
                     self.assertIn("text/html", content)
                 else:
                     self.assertIn("schema", content["application/json"])
-        self.assertEqual(len(ids), 38)
+        self.assertEqual(len(ids), 46)
+        self.assertEqual(
+            {k for k in ids if k.startswith("get_outlook")},
+            {
+                "get_outlook",
+                "get_outlook_parts",
+                "get_outlook_forecast",
+                "get_outlook_job",
+                "get_outlook_board",
+                "get_outlook_tracker",
+                "get_outlook_performance",
+                "get_outlook_dispatch",
+            },
+        )
+        self.assertEqual(
+            next(
+                p["schema"]["default"]
+                for p in api["paths"]["/api/v1/outlook"]["get"]["parameters"]
+                if p["name"] == "scene"
+            ),
+            "busy",
+        )
         self.assertEqual(
             {k for k in ids if k.startswith("get_economics")},
             {

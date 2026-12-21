@@ -38,6 +38,13 @@ def catalog(data):
             "fleet_shift_review": "economics/tracker",
             "fleet_shift_performance": "economics/performance",
             "fleet_method_evidence": "economics/study",
+            "arrival_based_plan": "outlook",
+            "part_planning_dates": "outlook/parts",
+            "firm_assignments": "outlook/dispatch",
+            "through_completion": "outlook/forecast",
+            "outlook_dependencies": "outlook/job",
+            "outlook_provisional": "outlook/tracker",
+            "outlook_closed_results": "outlook/performance",
         },
         "identity": {
             "job": ["soi"],
@@ -47,6 +54,14 @@ def catalog(data):
             "frozen_assignment": ["plan_id", "soi"],
             "shift": ["credit_date", "shift_number"],
             "economic_job": ["scene", "plan_id", "job"],
+            "part_projection": [
+                "plan_id",
+                "availability_revision",
+                "impact",
+                "part",
+                "line",
+                "soi",
+            ],
         },
     }
 
@@ -1000,12 +1015,173 @@ def fleet_contracts():
     }
 
 
+def forward_contracts():
+    """The economic outcomes share a shape. Each reply pins its own arrival evidence."""
+    from copy import deepcopy
+
+    schemas = {
+        k.replace("economics", "outlook", 1): deepcopy(v)
+        for k, v in fleet_contracts().items()
+        if k != "economics/study"
+    }
+
+    def add(obj, **new):
+        obj["required"].extend(new)
+        obj["properties"].update(new)
+
+    when = maybe({"anyOf": [day, instant]})
+    counts = {"type": "object", "additionalProperties": count}
+    prior = record(
+        scene=identifier,
+        cutoff=instant,
+        ecd=when,
+        used_at=maybe(instant),
+        actual_arrival=when,
+        capped=boolean,
+        basis=identifier,
+        scheduled=maybe(instant),
+    )
+    part = record(
+        impact=identifier,
+        soi=identifier,
+        part=identifier,
+        line=identifier,
+        name=identifier,
+        aircraft=identifier,
+        ecd=when,
+        used_at=maybe(instant),
+        used=maybe(count),
+        actual_arrival=when,
+        need=maybe(instant),
+        restricted=boolean,
+        overdue=boolean,
+        capped=boolean,
+        basis=identifier,
+        source_state=identifier,
+        recorded_at=instant,
+        effective_at=instant,
+        successors=count,
+        contingent=count,
+        scheduled=maybe(instant),
+        history=array(prior),
+        source_history=array(
+            record(
+                effective_at=instant, recorded_at=instant, status=identifier, ecd=when
+            )
+        ),
+    ) | {
+        "allOf": [
+            {
+                "if": record(capped={"const": True}),
+                "then": record(
+                    restricted={"const": True},
+                    used_at=instant,
+                    actual_arrival={"type": "null"},
+                    basis={"const": "3-week cap"},
+                ),
+            },
+            {
+                "if": record(restricted={"const": False}),
+                "then": record(used_at={"type": "null"}, capped={"const": False}),
+            },
+        ]
+    }
+    hold = record(
+        aircraft=identifier,
+        hold=identifier,
+        recorded_at=instant,
+        estimate=maybe(instant),
+        scheduled=maybe(instant),
+        affected=count,
+    )
+    availability = record(
+        parts=array(part),
+        holds=array(hold),
+        conditional_by_aircraft=counts,
+        conditional_sois=count,
+        conditional_activities=count,
+        conditional_id=digest,
+        standby=names,
+        restricted_now=counts,
+        zone={"const": "America/New_York"},
+        cap_days={"const": 21},
+        cap_at=instant,
+        policy=record(date_minute=count, overdue_minutes=maybe(count)),
+    )
+    keys = (
+        "revision",
+        "cutoff",
+        "synthetic",
+        "plan_id",
+        "forecast_revision",
+        "method",
+        "scene",
+        "shift_number",
+        "credit_date",
+    )
+    schemas["outlook/parts"] = record(
+        **{k: schemas["outlook"]["properties"][k] for k in keys},
+        availability=availability,
+    )
+    for target in schemas.values():
+        add(
+            target,
+            scenario={"const": "synthetic-arrival-outlook"},
+            availability_revision=digest,
+        )
+    add(schemas["outlook"], availability=availability, placed=count)
+    add(schemas["outlook"]["properties"]["aircraft"]["items"], conditional_sois=count)
+    row = schemas["outlook/forecast"]["properties"]["items"]["items"]
+    add(row, conditional=boolean)
+    row["allOf"].append(
+        {
+            "if": record(conditional={"const": True}),
+            "then": record(status={"const": "Forecast"}),
+        }
+    )
+    add(
+        schemas["outlook/tracker"],
+        live_parts=array(
+            record(
+                impact=identifier,
+                soi=identifier,
+                part=identifier,
+                line=identifier,
+                active=boolean,
+                ecd=when,
+                actual_arrival=when,
+                recorded_at=instant,
+                planned_at=maybe(instant),
+                changed=boolean,
+            )
+        ),
+    )
+    job = schemas["outlook/job"]
+    add(
+        job,
+        conditions=record(conditional=boolean, parts=array(part), holds=array(hold)),
+    )
+    for obj in [
+        job["properties"]["node"],
+        *(job["properties"][k]["items"] for k in ("predecessors", "successors")),
+    ]:
+        obj["properties"]["state"] = {
+            "enum": list(
+                dict.fromkeys(
+                    [*obj["properties"]["state"]["enum"], "Conditional forecast"]
+                )
+            )
+        }
+    return schemas
+
+
 def envelopes():
     def listing(kind, **more):
         return record(**identity, items=array(ref(kind)), **more)
 
     return {
         **fleet_contracts(),
+        **forward_contracts(),
         "reference": record(
             scenes=names,
             attached=boolean,
@@ -1132,7 +1308,7 @@ def describe(paths):
                 + key.replace("/", "_").replace("-", "_").replace("{id}", "by_id")
             )
             responses = operation["responses"]
-            if key not in ("reference/board", "economics/board"):
+            if key not in ("reference/board", "economics/board", "outlook/board"):
                 responses["200"]["content"] = {
                     "application/json": {"schema": formats[key]}
                 }

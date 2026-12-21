@@ -146,9 +146,34 @@ def customer_inspections(shift: Shift = "day", elapsed: int = 0) -> dict[str, An
 Scene = Literal["initial", "quiet", "busy", "late", "removal", "fallback", "recovery"]
 
 
+Timeline = Literal["outlook", "control"]
+
+
+def measured(timeline: Timeline):
+    if timeline == "outlook":
+        from forward_release import replay as forward
+
+        return forward()
+    if timeline == "control":
+        return replay()
+    raise ValueError("Select one measured timeline")
+
+
+@mcp.tool(annotations=read, structured_output=True)
+def fleet_plan(scene: Scene = "busy") -> dict[str, Any]:
+    """ECD-based Eastern fleet forecast and firm plan. Use timeline=outlook with fleet_work, fleet_job, fleet_tracker and fleet_performance. Match plan and availability revisions."""
+    return measured("outlook").summary(scene)
+
+
+@mcp.tool(annotations=read, structured_output=True)
+def planning_dates(scene: Scene = "busy") -> dict[str, Any]:
+    """Inspect original supplier ECD, three-week limit, scheduling date, actual arrival and conditional jobs on the fleet plan."""
+    return measured("outlook").parts(scene)
+
+
 @mcp.tool(annotations=read, structured_output=True)
 def fleet_economics(scene: Scene = "removal") -> dict[str, Any]:
-    """Compare verified fleet costs on one independent Eastern synthetic cutoff. An unknown total stays null."""
+    """Historical arrivals-only control for one Eastern cutoff. For ECD projections use fleet_plan."""
     return replay().summary(scene)
 
 
@@ -172,8 +197,9 @@ def fleet_performance(
     group: Literal["team", "superintendent", "mbu"] = "team",
     level: Literal["team", "superintendent", "mbu", "fgi"] = "fgi",
     unit: str = "",
+    timeline: Timeline = "control",
 ) -> dict[str, Any]:
-    """Compare frozen SOIs with the next known snapshot. Use opening for one closed shift, date for a credited day, start and end for a range. A synthetic rotation supplies positions and MBUs."""
+    """Use timeline=outlook for the ECD plan. Compare frozen SOIs with the next known snapshot. Use opening for one closed shift, date for a credited day, start and end for a range. A synthetic rotation supplies positions and MBUs."""
     from fleet_results import performance
 
     options = dict(
@@ -191,7 +217,7 @@ def fleet_performance(
     # there are no closed rows to group and no implicit grade.
     defaults = {"level": "fgi", "group": "team", "unit": ""}
     return performance(
-        replay(),
+        measured(timeline),
         scene,
         **{k: v for k, v in options.items() if v is not None and defaults.get(k) != v},
     )
@@ -202,32 +228,42 @@ def fleet_work(
     scene: Scene = "removal",
     q: str = "",
     aircraft: str = "",
-    status: Literal["", "Committed", "Forecast", "Blocked"] = "",
+    status: Literal["", "Committed", "Forecast", "Blocked", "Conditional"] = "",
     focus: Literal["", "critical", "protected", "unknown", "development"] = "",
     offset: int = 0,
+    timeline: Timeline = "control",
 ) -> dict[str, Any]:
-    """Read 50 real SOIs per page. Use focus only for committed work. Follow next_offset within this cutoff."""
-    return replay().page(
+    """Use timeline=outlook for conditional work on the ECD plan. Read 50 real SOIs per page. Use focus only for committed work. Follow next_offset within this cutoff."""
+    return measured(timeline).page(
         scene, q=q, aircraft=aircraft.upper(), status=status, offset=offset, focus=focus
     )
 
 
 @mcp.tool(annotations=read, structured_output=True)
 def fleet_tracker(
-    scene: Scene = "removal", elapsed: int = 360, team: str = ""
+    scene: Scene = "removal",
+    elapsed: int = 360,
+    team: str = "",
+    timeline: Timeline = "control",
 ) -> dict[str, Any]:
-    """Observe posted evidence on an unchanged fleet plan. Use minute 480 only for a shift with a following cutoff."""
+    """Use timeline=outlook for the ECD plan. Observe posted evidence on an unchanged fleet plan. Use minute 480 only for a shift with a following cutoff."""
     from fleet_follow import tracker
 
-    return tracker(replay(), scene, elapsed, team)
+    return tracker(measured(timeline), scene, elapsed, team)
 
 
 @mcp.tool(annotations=read, structured_output=True)
-def fleet_job(scene: Scene, key: str) -> dict[str, Any]:
-    """Follow the job key from fleet_work to its prerequisites, successors and hard requirements at the same cutoff."""
+def fleet_job(scene: Scene, key: str, timeline: Timeline = "control") -> dict[str, Any]:
+    """Use timeline=outlook for the ECD plan. Follow the job key from fleet_work to its prerequisites, successors and hard requirements at the same cutoff."""
     from fleet_follow import job
 
-    return job(replay(), scene, key)
+    return job(measured(timeline), scene, key)
+
+
+@mcp.resource("fgi://outlook/{scene}/dispatch", mime_type="application/json")
+def outlook_dispatch(scene: Scene) -> str:
+    """Firm SOIs and appointments on the ECD plan, excluding conditional bookings."""
+    return json.dumps(measured("outlook").frozen(scene))
 
 
 @mcp.resource("fgi://fleet/{scene}/dispatch", mime_type="application/json")

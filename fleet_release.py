@@ -269,6 +269,17 @@ class Replay:
         self.threshold = doc["preference"]["training_minutes"]
         self.comparison = verdict["table"][self.selected]
 
+    forecast_statuses = ("", "Committed", "Forecast", "Blocked")
+
+    def materials(self, at, *, history=False):
+        return materialize(
+            self.material,
+            {IMPACT: Operation("0013", IMPACT)},
+            at,
+            zone=ZONE,
+            history=history,
+        )
+
     def row(self, scene):
         if scene not in SCENES:
             raise ValueError("Choose a measured fleet cutoff")
@@ -313,14 +324,8 @@ class Replay:
         r = self.row(scene)
         x = r["inputs"]
         control = self.rows[scene, "baseline"]
-        impacts = materialize(
-            self.material,
-            {IMPACT: Operation("0013", IMPACT)},
-            minute(r["cutoff"]),
-            zone=ZONE,
-            history=True,
-        )
-        impact = impacts[0] if impacts else None
+        impacts = self.materials(minute(r["cutoff"]), history=True)
+        impact = next((p for p in impacts if p["soi"] == IMPACT), None)
         require(
             (x["part"], x["part_state"])
             == ((impact["status"], impact["ecd_state"]) if impact else (None, None)),
@@ -496,8 +501,8 @@ class Replay:
                         reason=why,
                     )
                 )
-        impact = self.summary(scene)["impact"]
-        if impact:
+        for impact in self.materials(frozen.source.at, history=True):
+            impact["aircraft"] = impact["job"][:3]
             # Expose the material line only once that impact has been observed.
             # Leave any original frozen line and assignment untouched.
             for item in items:
@@ -533,7 +538,7 @@ class Replay:
         if (
             focus not in ("", *FOCUS)
             or (focus and status not in ("", "Committed"))
-            or status not in ("", "Committed", "Forecast", "Blocked")
+            or status not in self.forecast_statuses
             or aircraft
             and aircraft not in row["finishes"]
         ):
@@ -543,7 +548,11 @@ class Replay:
             x
             for x in self._items(scene)
             if (not aircraft or x["aircraft"] == aircraft)
-            and (not status or x["status"] == status)
+            and (
+                not status
+                or x["status"] == status
+                or (status == "Conditional" and x.get("conditional"))
+            )
             and focused(x, focus)
             and (
                 not needle
@@ -581,36 +590,41 @@ def get(name, params):
         if params.keys() - {"cohort", "against"}:
             raise ValueError("Unsupported study option")
         return results(**params)
-    scene = params.get("scene", "removal")
+    return serve(replay(), "economics", name, params, "removal")
+
+
+def serve(model, namespace, name, params, default):
+    """Both experiments are immutable. Never combine artifacts between them."""
+    scene = params.get("scene", default)
     options = {k: v for k, v in params.items() if k != "scene"}
-    if name == "economics/performance":
+    if name == namespace + "/performance":
         from fleet_results import performance
 
-        return performance(replay(), scene, **options)
+        return performance(model, scene, **options)
     allowed = {
-        "economics/forecast": {"aircraft", "q", "offset", "status", "focus"},
-        "economics/tracker": {"elapsed", "team"},
-        "economics/job": {"key"},
+        namespace + "/forecast": {"aircraft", "q", "offset", "status", "focus"},
+        namespace + "/tracker": {"elapsed", "team"},
+        namespace + "/job": {"key"},
     }
     if options.keys() - allowed.get(name, set()):
         raise ValueError("Unsupported economic replay option")
-    if name == "economics":
-        return replay().summary(scene)
-    if name == "economics/board":
-        return replay().artifact(scene, "lead.html")
-    if name == "economics/dispatch":
-        return replay().frozen(scene)
-    if name == "economics/forecast":
-        return replay().page(scene, **options)
-    if name == "economics/tracker":
+    if name == namespace:
+        return model.summary(scene)
+    if name == namespace + "/board":
+        return model.artifact(scene, "lead.html")
+    if name == namespace + "/dispatch":
+        return model.frozen(scene)
+    if name == namespace + "/forecast":
+        return model.page(scene, **options)
+    if name == namespace + "/tracker":
         from fleet_follow import tracker
 
-        return tracker(replay(), scene, **options)
-    if name == "economics/job":
+        return tracker(model, scene, **options)
+    if name == namespace + "/job":
         from fleet_follow import job
 
         require(bool(options.get("key")), "Provide a measured job key")
-        return job(replay(), scene, options["key"])
+        return job(model, scene, options["key"])
     raise KeyError(name)
 
 

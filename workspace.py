@@ -49,7 +49,14 @@ ECONOMICS = {
     "economics/tracker": ["scene", "elapsed", "team"],
     "economics/forecast": ["scene", "q", "aircraft", "status", "offset", "focus"],
 }
-BOARDS = ("reference/board", "economics/board")
+OUTLOOK = {
+    k.replace("economics", "outlook", 1): v
+    for k, v in ECONOMICS.items()
+    if k != "economics/study"
+}
+OUTLOOK["outlook/parts"] = ["scene"]
+ECONOMICS.update(OUTLOOK)
+BOARDS = ("reference/board", "economics/board", "outlook/board")
 PATHS = [
     *ECONOMICS,
     "reference",
@@ -190,7 +197,8 @@ def schema():
                         )
                     if key == "scene":
                         param["schema"].update(
-                            enum=list(fleet_release.SCENES), default="removal"
+                            enum=list(fleet_release.SCENES),
+                            default="busy" if name in OUTLOOK else "removal",
                         )
                     if key == "opening":
                         param["schema"].update(enum=list(fleet_release.SCENES[:-1]))
@@ -208,13 +216,14 @@ def schema():
                     if key == "status":
                         param["schema"].update(
                             enum=["Committed", "Blocked", "Forecast"]
+                            + (["Conditional"] if name in OUTLOOK else [])
                         )
                     if key == "offset":
                         param["schema"].update(minimum=0)
                     if key == "focus":
                         param["schema"].update(enum=list(fleet_release.FOCUS))
                         param["description"] = (
-                            "Filter committed SOIs by protected status, slack or verified development opportunity. Cannot combine with Forecast or Blocked."
+                            "Filter committed SOIs by protected status, slack or verified development opportunity. Can only be combined with the Committed status."
                         )
                     if key == "q":
                         param["schema"].update(maxLength=150)
@@ -245,13 +254,16 @@ def schema():
                 if key == "elapsed":
                     param["schema"].update(
                         minimum=0,
-                        maximum=SPAN if name == "economics/tracker" else SPAN - 1,
+                        maximum=SPAN
+                        if name in ("economics/tracker", "outlook/tracker")
+                        else SPAN - 1,
                         **(
                             {}
                             if name == "priorities"
                             else {
                                 "default": 360
-                                if name in ("tracker", "economics/tracker")
+                                if name
+                                in ("tracker", "economics/tracker", "outlook/tracker")
                                 else 0
                             }
                         ),
@@ -334,6 +346,10 @@ class App:
 
     def read(self, path, q):
         if path.removeprefix("/api/v1/") in ECONOMICS and path.startswith("/api/v1/"):
+            if path[8:] in OUTLOOK:
+                import forward_release
+
+                return forward_release.get(path[8:], q)
             return fleet_release.get(path[8:], q)
         if "shift" in q and q["shift"] != self.data["shift"]:
             return self.view(q["shift"]).read(path, q)
@@ -575,9 +591,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         policy = "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
-        if (
-            ctype == "text/html"
-            and unquote(urlsplit(self.path).path) == "/api/v1/economics/board"
+        if ctype == "text/html" and unquote(urlsplit(self.path).path) in (
+            "/api/v1/economics/board",
+            "/api/v1/outlook/board",
         ):
             script = (WEB / "fleet-board.js").read_text().encode()
             signature = b64encode(sha256(script).digest()).decode("ascii")
@@ -621,6 +637,8 @@ class Handler(BaseHTTPRequestHandler):
                 "/fleet-study.js",
                 "/economics.js",
                 "/economics.css",
+                "/outlook.js",
+                "/outlook.css",
             ):
                 f = WEB / (path[1:] or "index.html")
                 return self.send(

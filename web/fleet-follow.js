@@ -2,7 +2,16 @@
 
 // A read-only lens on the same archived SOIs. Keep this state independent
 // of the UTC training exercise, which has its own clock and credentials.
-function fleetFollow({ current, button, time, opts, facts, partDetail }) {
+function fleetFollow({
+  current,
+  button,
+  time,
+  opts,
+  facts,
+  partDetail,
+  namespace,
+  outlook,
+}) {
   const checks = new Set([
     "Blocked",
     "Check predecessor",
@@ -23,13 +32,18 @@ function fleetFollow({ current, button, time, opts, facts, partDetail }) {
   function matches(row, d) {
     return (
       d === current() &&
-      ["scene", "method", "revision", "plan_id", "forecast_revision"].every(
-        (k) => row[k] === d[k],
-      )
+      [
+        "scene",
+        "method",
+        "revision",
+        "plan_id",
+        "forecast_revision",
+        "availability_revision",
+      ].every((k) => row[k] === d[k])
     );
   }
   function tracker() {
-    if (current().scene !== lastCut) {
+    if (current().plan_id !== lastCut) {
       team = state = search = "";
       offset = 0;
       const url = new URL(location.href);
@@ -38,7 +52,7 @@ function fleetFollow({ current, button, time, opts, facts, partDetail }) {
         url.searchParams.get("cut") === current().scene
           ? 480
           : 360;
-      lastCut = current().scene;
+      lastCut = current().plan_id;
     }
     queueMicrotask(read);
     return `<section id="evTracker" class="evPanel" aria-label="Frozen shift tracker"></section>`;
@@ -53,7 +67,7 @@ function fleetFollow({ current, button, time, opts, facts, partDetail }) {
     box.innerHTML =
       '<p class="evHint" role="status">Checking the frozen SOIs and timestamped confirmations…</p>';
     try {
-      const row = await api("economics/tracker?" + q);
+      const row = await api(namespace() + "/tracker?" + q);
       if (serial !== id || !box.isConnected) return;
       if (
         !matches(row, d) ||
@@ -110,6 +124,7 @@ function fleetFollow({ current, button, time, opts, facts, partDetail }) {
       <div class="evTrackNote"><div><b>${review} to review.</b> ${rule} ${r.has_following ? "" : "No following cutoff is available."}
       This synthetic source posts independently of the schedule. It cannot measure a real team's productivity.</div>
       <button class="btn" id="evReview">${state === "review" ? "Show all" : "Review queue"}</button></div>
+      ${outlook.live(r)}
       <div id="evRows" aria-live="polite"></div>`;
     const rerun = (id) => {
       state = "";
@@ -261,12 +276,16 @@ function fleetFollow({ current, button, time, opts, facts, partDetail }) {
       ...r.holds.map((h) => ["Hold", h]),
       ...r.parts.map((p) => [
         p.part,
-        p.received ? "Received" : "Missing receipt",
+        p.received
+          ? "In hand"
+          : r.conditions
+            ? "Awaiting actual arrival"
+            : "Missing receipt",
       ]),
     ];
     return `<div class="evDetail" id="evNetwork">${facts(evidence)}
       ${x.phase === "estimate" ? "<p>This reserve is forecast work. A real tag must be written before dispatch.</p>" : ""}
-      ${x.job === d.impact?.soi ? partDetail() : ""}
+      ${r.conditions ? outlook.detail(null, r.conditions) : x.job === d.impact?.soi ? partDetail() : ""}
       <p>Dependencies at the planning cutoff. Follow a linked SOI to inspect its own requirements. Times after the frozen shift are forecasts.</p>
       ${edges("Predecessors", r.predecessors)}${edges("Successors in scope", r.successors)}
       </div>`;
@@ -281,7 +300,7 @@ function fleetFollow({ current, button, time, opts, facts, partDetail }) {
     const box = $("#evChecking");
     try {
       const r = await api(
-        "economics/job?" + new URLSearchParams({ scene: d.scene, key }),
+        namespace() + "/job?" + new URLSearchParams({ scene: d.scene, key }),
       );
       if (!box.isConnected || !drawer.open) return;
       if (!matches(r, d) || r.node.job !== key)
