@@ -1,11 +1,16 @@
 """Exercise Vercel-style routing, mobile navigation and isolated trial feedback."""
 
 import argparse
+import json
+from dataclasses import dataclass
 from contextlib import ExitStack
 from http.server import ThreadingHTTPServer
 import os
 from pathlib import Path
 from threading import Thread
+from time import perf_counter
+from check_readiness import DISPLAY
+from workload import digest, encode
 from unittest.mock import patch
 from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
@@ -30,6 +35,34 @@ class Rewritten(handler):
                 + ("&" + url.query if url.query else "")
             )
         super().handle_api(post)
+
+
+@dataclass(frozen=True)
+class Response:
+    ok: bool
+    status: int
+    headers: dict
+    body: str
+
+    def text(self):
+        return self.body
+
+    def json(self):
+        assert self.ok, self.status
+        return json.loads(self.body)
+
+
+def fetch(page, uri):
+    """Use the same browser connection and origin as the visitor."""
+    return Response(
+        **page.evaluate(
+            """async uri => {
+        const response = await fetch(uri, {cache: "no-store"});
+        return {ok: response.ok, status: response.status, headers: Object.fromEntries(response.headers), body: await response.text()};
+    }""",
+            uri,
+        )
+    )
 
 
 def exercise(browser, engine, width, url, count, hosted):
@@ -70,6 +103,9 @@ def exercise(browser, engine, width, url, count, hosted):
         assert not errors, errors
 
     try:
+        row = forward_release.replay().row("busy")
+        assert row["placed"] == count
+        started = perf_counter()
         page.goto(url + "/")
         expect(loc("h1")).to_have_text("Fleet plan", timeout=45000)
         expect(loc("#uiTrial")).to_contain_text("9,000 jobs")
@@ -81,6 +117,36 @@ def exercise(browser, engine, width, url, count, hosted):
             {"/api/v1/reviews", "/api/v1/handoffs", "/api/v1/demo-journal"}
         ), routes
         fit()
+        expect(loc(".evFoot")).to_contain_text(row["plan_id"][:12])
+        loaded = perf_counter()
+        with page.context.expect_page() as opened:
+            click("#evBoard")
+        lead = opened.value
+        try:
+            lead.wait_for_selector("tbody tr[data-index]", timeout=45000)
+            data = lead.evaluate(DISPLAY)
+            displayed = perf_counter()
+            assert data["width"] == width
+            assert len(data["body"]) == row["next_shift"] + row["appointments"]
+            assert digest(encode(data["body"])) == row["cells"], (
+                "Different displayed assignments"
+            )
+            lead.locator("#clock").click()
+            expect(lead.locator("tbody tr").first).to_contain_text("EST")
+            print(
+                "Read only",
+                engine,
+                width,
+                "fleet_s",
+                round(loaded - started, 3),
+                "through_board_s",
+                round(displayed - started, 3),
+                "rows",
+                len(data["body"]),
+                flush=True,
+            )
+        finally:
+            lead.close()
         click("#fpSignal button")
         click('[data-impact="SIM-LONG"] .fpRelated')
         expect(loc("#fpLinked")).to_contain_text("Also waiting on A29 · open review")
@@ -88,19 +154,24 @@ def exercise(browser, engine, width, url, count, hosted):
         click('[aria-label="Close panel"]')
         page.goto(url + "/?cut=busy&view=parts#outlook")
         expect(loc(".fpChosen").first).to_contain_text("Jan 23, 06:00 ET")
-        check = page.request.get(url + "/api/v1/outlook?scene=busy")
+        check = fetch(page, url + "/api/v1/outlook?scene=busy")
         assert check.ok and check.json()["placed"] == count
         assert check.headers.get("x-fgi-workspace") == "synthetic-tab"
         plan_id = check.json()["plan_id"]
         assert (
-            page.request.get(url + "/api/v1/outlook/dispatch?scene=busy").json()["id"]
+            plan_id == row["plan_id"]
+            and check.json()["forecast_revision"] == row["forecast"]
+        )
+        assert (
+            fetch(page, url + "/api/v1/outlook/dispatch?scene=busy").json()["id"]
             == plan_id
         )
-        board = page.request.get(url + "/api/v1/outlook/board?scene=busy")
+        board = fetch(page, url + "/api/v1/outlook/board?scene=busy")
         assert board.ok and plan_id in board.text() and "2031-02-12" in board.text()
-        assert page.request.get(url + "/openapi.json").ok
-        assert page.request.get(url + "/agents").ok
-        assert page.request.get(url + "/ping").ok
+        assert digest(board.text().encode()) == row["board"]
+        assert fetch(page, url + "/openapi.json").ok
+        assert fetch(page, url + "/agents").ok
+        assert fetch(page, url + "/ping").ok
         page.goto(url + "/customer")
         expect(loc("h1")).to_have_text("Customer lookahead")
         assert "u/h" not in loc("body").inner_text()
@@ -130,8 +201,11 @@ def exercise(browser, engine, width, url, count, hosted):
         expect(loc('[data-action="ticket:1"]')).to_be_visible()
         before = routes.count("/api/v1/demo-journal")
         page.reload()
+        expect(loc('[data-action="ticket:1"]')).to_be_visible()
+        assert routes.count("/api/v1/demo-journal") == before + 1, routes[before:]
         click('[data-action="ticket:1"]')
-        assert routes.count("/api/v1/demo-journal") == before + 1
+        expect(loc("#reply")).to_be_visible()
+        assert routes.count("/api/v1/demo-journal") == before + 2, routes[before:]
         loc("#reply [name=state]").select_option("In review")
         loc("#reply textarea").fill("Checking synthetic network")
         click("#reply button")
@@ -142,8 +216,8 @@ def exercise(browser, engine, width, url, count, hosted):
             separate.goto(url + "/#engineering")
             expect(separate.locator("h1")).to_contain_text("Engineering")
             expect(separate.locator('[data-action="ticket:1"]')).to_have_count(0)
-            assert separate.request.get(url + "/api/v1/reviews").json() == []
-            assert separate.request.get(url + "/api/v1/handoffs").json() == []
+            assert fetch(separate, url + "/api/v1/reviews").json() == []
+            assert fetch(separate, url + "/api/v1/handoffs").json() == []
         finally:
             separate.close()
         page.once("dialog", lambda d: d.accept())
@@ -152,8 +226,7 @@ def exercise(browser, engine, width, url, count, hosted):
         expect(loc("h1")).to_contain_text("Engineering")
         expect(loc('[data-action="ticket:1"]')).to_have_count(0)
         assert (
-            page.request.get(url + "/api/v1/outlook?scene=busy").json()["plan_id"]
-            == plan_id
+            fetch(page, url + "/api/v1/outlook?scene=busy").json()["plan_id"] == plan_id
         )
         if not hosted:
             # A bad entry after an interrupted save must not lock the user
@@ -223,7 +296,14 @@ def main():
             path = os.getenv(
                 name.upper(), "/usr/bin/chromium" if name == "chromium" else None
             )
-            with getattr(pw, name).launch(executable_path=path) as browser:
+            proxy = (
+                (os.getenv("HTTPS_PROXY") or os.getenv("https_proxy"))
+                if args.url
+                else None
+            )
+            with getattr(pw, name).launch(
+                executable_path=path, proxy={"server": proxy} if proxy else None
+            ) as browser:
                 for width in map(int, os.getenv("WIDTHS", "390,1440").split(",")):
                     exercise(
                         browser,
