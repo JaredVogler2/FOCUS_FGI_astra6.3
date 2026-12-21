@@ -3,17 +3,17 @@
 <!-- release-checklist -->
 ## Release checklist
 
-Updated 2026-12-21 at 19:16 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
+Updated 2026-12-21 at 19:36 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
 
 - [x] Test the scope, exact small cases, full SOI finish rule, team reports, engineering and Fulfillment queues, training, Quality, phone and desktop navigation.
 - [x] Measure the arrivals-only control. 315 of 315 paths recorded.
-- [ ] Reopen the control files and validate each shift group. 0 of 56 reconstructed in the fresh full audit.
-- [ ] Measure projected arrivals and the 21-day cap. 80 of 135 paths recorded.
+- [ ] Reopen the control files and validate each shift group. 16 of 56 reconstructed in the fresh full audit.
+- [ ] Measure projected arrivals and the 21-day cap. 92 of 135 paths recorded.
 - [ ] Rebuild all forward inputs and recheck every saved plan. Starts after measurement.
 - [ ] Verify the release archive, browsers, APIs, Kiro source import and Posit Connect packages.
 - [ ] Publish main and validate the synthetic Vercel site.
 
-An interrupted run left 10 measurements from an unfinished family. The repeat starts that whole family over. The control already completed 48 of 56 independent shift checks before interruption. The fresh audit reopens all files from the beginning. Wait for the verified release commit before transferring to Kiro.
+All 10 excluded paths in the interrupted family have been rerun, with 50 original artifact files matching the new results byte for byte. Only complete, matched runs count. The control audit is repeating every check after the interruption. Wait for the verified main commit before transferring to Kiro.
 <!-- /release-checklist -->
 
 Each entry pins the tested revision before the log update. Run from the checkout with Python 3.12 and system tzdata.
@@ -1190,3 +1190,9 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH=.
 ```
 
 - The offline driver at `614fdd1f57ef5d667ae9e40916b9caabe5ce9d6c` fingerprints all original files before and after the replay. It requires all 315 or 135 paths, the original revision and matching reports. It regenerates the decisions in registered order. Next compare the rejected observations to the fresh family and compare both output sets to the independently generated release tables.
+
+## Interrupted family rerun at 3e32406b4e1898da8e78a06752fca612b6cc459e
+
+- PASS `python -B -S -c 'import json,forward_audit;forward_audit.audit(json.load(open("results/forward-study/challenge_b/report.json")))'` after the serial restart. All 12 newly measured rows passed. For each of the 10 excluded paths the repeated board, dispatch, forecast, staffing and availability files were byte identical (50 files). Compare with `for path in results/forward-study-interrupted/challenge_b/{busy,late}/*/{lead.html,dispatch.json,forecast.json,crew.json,availability.json}; do cmp "$path" "${path/forward-study-interrupted/forward-study}" || exit 1; done` in Bash.
+- PASS at `76a93bf0c2ea6c71f2babe8dc15d1e0d7a2f421d` with `python -B -S -c 'import json;from test_study_recovery import RepeatedMeasurements as R;[R().compare_repeat(json.load(open("results/forward-study/"+s+"/report.json"))) for s in ("development","challenge_b")]'`. All 22 excluded paths across both interruptions match on normalized inputs, every economic choice, crew, finish, penalty and artifact digest. Trial times are separate. Rerun `python -B -S -m unittest -q test_study_recovery` on the final evidence files.
+- PASS `python -B -S check_finish_links.py results/forward-study/{stress,challenge_a,challenge_b}`. The next 36 schedules had 1,541,700 forecast and 7,741 dispatch links with no early release. Next check both reserved challenges, matched refresh and complete physical reconstruction.
