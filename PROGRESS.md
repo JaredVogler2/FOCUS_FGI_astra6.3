@@ -3,7 +3,7 @@
 <!-- release-checklist -->
 ## Release checklist
 
-Updated 2026-12-21 at 22:51 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
+Updated 2026-12-21 at 23:00 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
 
 **Phone examples** · [Opening plan](evidence/mobile-outlook.png) · [Lead intervention](evidence/mobile-intervention.png) · [Training needs](evidence/mobile-training.png) · [Scheduling study](evidence/mobile-study.png)
 
@@ -13,9 +13,9 @@ Updated 2026-12-21 at 22:51 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or
 - [x] Measure projected arrivals and the 21-day cap. 135 of 135 paths recorded.
 - [x] Rebuild all forward inputs and recheck every saved plan. Complete.
 - [x] Verify the release archive, browsers, APIs, Kiro source import and Posit Connect packages.
-- [ ] Publish main and validate the synthetic Vercel site.
+- [x] Publish main and validate the synthetic Vercel site.
 
-All offline release checks passed. [Forward results](FORWARD_DECISION.md) · [Bounds](FORWARD_QUALITY.md) · [Team reasons on a phone](SHIFT_REVIEW.md) · [Kiro transfer](https://focus-fgi.vercel.app/guide/handoff.html#import). Check the GitHub main commit and the release shown under Run times before using the hosted review.
+The [synthetic release](https://focus-fgi.vercel.app/?cut=busy#outlook) is live. [Team reasons](SHIFT_REVIEW.md) · [Run times](https://focus-fgi.vercel.app/analytics) · [Fleet results](FORWARD_DECISION.md) · [Kiro handoff](https://focus-fgi.vercel.app/guide/handoff.html#import). Check the app commit in Run times and use the transfer fingerprint for your exact ZIP. Private database discovery and authenticated team reporting belong in the internal environment.
 <!-- /release-checklist -->
 
 Each entry pins the tested revision before the log update. Run from the checkout with Python 3.12 and system tzdata.
@@ -1286,3 +1286,47 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH=.
 - PASS `python -S build_network.py --verify` and `python -S check_network.py`. All 693,058 trace observations across two policies and seven cutoffs agreed with fresh rebuilds, including both endpoints, status, constraints and lags. PASS `FGI_REFERENCE=results/render-verified python check_contracts.py` on all 298 responses and 21 mutations, using the synthetic historical fixture from the documented readiness run. PASS `ENGINES=chromium,webkit,firefox WIDTHS=390,1440,320,768 python check_blockers.py` on all 12 layouts. All previous timeouts remain recorded.
 - PASS a separate run of the staged WSGI app from `results/posit-release/fgi-review` without site packages or access to the checkout. To reproduce, run `python -B -S connect_review.py --prefix /content/rehearsal --port 3081` there. From a separate terminal at the matching checkout run `ENGINES=chromium,webkit,firefox WIDTHS=390,1440 python check_fleet_navigation.py --url http://127.0.0.1:3081/content/rehearsal` and `python check_guide.py --url http://127.0.0.1:3081/content/rehearsal` with the same settings. The isolated test additionally called the browser exercises from `check_hosted` and `check_run_times` with the actual staged release marker. The self-contained loopback equivalent is `python check_hosted.py --connect`. The six layouts passed navigation, the hosted exercise, timings and offline guide checks. Opening an existing board from the landing page took 1.484–3.193 s locally with 390 rows independently compared. Rechecking the 244-file inventory after the browser runs matched again.
 - Next advance main by fast-forward only, preserve workflows, publish the synthetic review and verify the stable alias, release identity, board bytes, role views, analytics and guide downloads. No private inputs, paid runners, production operations or live integrations.
+
+## Synthetic Vercel validation at 5c17b209cf1a52a07039189fa4b9790726b9362f
+
+GitHub main advanced from `15e7030649cd1075850684516dfaf1f48079b70e` by fast-forward. Main and `feature/fgi-fleet-search` both returned `5c17b209cf1a52a07039189fa4b9790726b9362f`. PASS `git diff --exit-code 15e7030649cd1075850684516dfaf1f48079b70e HEAD -- .github/workflows`. Only the review guide, five walkthrough images and this log changed since the 521-test checkout at `9967768fd4c01f6aff2959365186c7504a1a733c`.
+
+- PASS [public fleet](https://focus-fgi.vercel.app/?cut=busy#outlook) and [Run times](https://focus-fgi.vercel.app/analytics). Vercel reported READY for `dpl_91Ui3TavnHeStJ3WXZiwXWLtqLTW` on the main alias in 13.40 s from deployment creation. The project serves static assets and a Python 3.12 function. The API returned `X-FGI-Workspace: synthetic-tab` and `X-FGI-Release: vercel-main/5c17b209cf1a52a07039189fa4b9790726b9362f`. There were no error or fatal groups in the deployment logs during the check.
+- PASS all 14 lead boards, byte for byte, against the two release archives. All 14 summaries, both full heavy dispatch replies, timing series and held-out comparisons agreed with the local projections. The public Kiro kit, guide site, API-only download, OpenAPI document and seven web assets matched the checkout exactly.
+- PASS the phone and desktop exercises in Chromium, WebKit and Firefox at 390 and 1440 CSS pixels. Both timing policies, training, all missed assignments, review and reversal, routing to the two engineering queues and Fulfillment, customer and Quality inspections, navigation, catalog and downloads passed. Partial release remained a report only. Also exercised the main app at 320 and 768 pixels. All 12 layouts read 390 firm SOIs. Opening the published board from the landing page took 1.353–3.534 s here. Planning those 50,000 SOIs in the held-out shift took 107.09 s to the usable board and 108.90 s to the separate forecast in the [measured study](FORWARD_DECISION.md). Only the latter study includes the shift pipeline.
+- A local scan of this revision and its history covered 1,836 Git blobs, including 149 ZIP and 21 gzip archives. There were no matches for restricted paths, connection strings, private source identifiers or credential patterns across 4,388 entries including expanded files. Pattern checks have limited coverage. Keep operational data in the private workspace.
+
+Open a checkout of the revision shown in Run times. Install the browser dependencies listed in [Workspace verification](WORKSPACE.md#verification). The following commands check the public synthetic site. If the alias has advanced, use its new source revision and confirm the release marker again.
+
+```sh
+set -e
+export ENGINES=chromium,webkit,firefox WIDTHS=390,1440
+site=https://focus-fgi.vercel.app
+revision=$(git rev-parse HEAD)
+WIDTHS=390,1440,320,768 python check_hosted.py --url "$site"
+for test in training blockers fleet_inspections fleet_navigation guide
+do
+    python "check_$test.py" --url "$site"
+done
+for policy in outlook economics
+do
+    python check_run_times.py --url "$site" --timeline "$policy" --release "vercel-main/$revision"
+done
+python -B -S - <<'PY'
+from subprocess import check_output
+from fleet_source import SCENES
+import forward_release, fleet_release, json
+for name, reader in [('outlook', forward_release.replay()), ('economics', fleet_release.replay())]:
+    url = 'https://focus-fgi.vercel.app/api/v1/' + name
+    for scene in SCENES:
+        raw = check_output(['curl', '-fsS', url + '/board?scene=' + scene])
+        if raw != reader.artifact(scene, 'lead.html'):
+            raise SystemExit('Board mismatch ' + scene)
+        doc = json.loads(check_output(['curl', '-fsS', url + '?scene=' + scene]))
+        if doc != json.loads(json.dumps(reader.summary(scene), allow_nan=False)):
+            raise SystemExit('Summary mismatch ' + scene)
+    print(name, len(SCENES), 'boards and summaries matched')
+PY
+```
+
+**Next in private Kiro.** Match the [source import checklist](https://focus-fgi.vercel.app/guide/handoff.html#import) to the exact downloaded revision, including any final log-only change. Check the trusted checker hash first. Verify the full source fingerprint before opening the tree for edits. Start with one read-only, time-bounded source mapping and compare it to the approved synthetic contract. The live source columns, shared authenticated feedback store, scoring authority, contract rules and production time budget still require site evidence. Vercel and the offline Connect bundle keep reports in one tab. No operational connection or Posit publication was made.
