@@ -52,6 +52,10 @@ async def check():
                     ),
                     ("Which day gets a Sunday 10pm start?", "counts for Monday"),
                     ("Structures score for 2031-03-18", "1 of 3"),
+                    (
+                        "How many customer inspection tags are expected?",
+                        "270 estimates",
+                    ),
                 ]:
                     run = await client.run_sync(prompt, agent=name)
                     run.raise_for_status()

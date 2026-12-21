@@ -1,6 +1,7 @@
 """Deterministic read-only traversal with explicit evidence references."""
 
 import re
+import inspection_view
 from functools import cached_property
 
 from management import mechanic_records, rollup, scope
@@ -108,6 +109,12 @@ class Network:
         q = question.lower()
         match = re.search(r"\b(?:wo|ac|pk|pn)-\d+\b", question, re.I)
         line = re.search(r"\bline(?: number)?[ #:-]*(\d+)\b", q)
+        if not match:
+            result = inspection_view.query(
+                question, context, self.data["shift"], progress
+            )
+            if result is not None:
+                return result
         key = match[0].upper() if match else "" if line else context
         materials = progress["materials"] if progress else self.data["etracs"]
         asof = progress["asof"] if progress else self.data["cutoff"]

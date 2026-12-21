@@ -72,6 +72,7 @@ def check(app):
             ("rollup", dict(period="day", date="2031-03-13", duty="3")),
             ("rollup", dict(period="day", date="2031-04-05")),
             ("etracs", dict(elapsed=359)),
+            ("inspections", dict(elapsed=360)),
             ("reference", dict(sample="current", scene="quiet")),
         ):
             inspect("get", route, active.read("/api/v1/" + route, q))
@@ -89,8 +90,12 @@ def check(app):
     customer["fleet"][0]["cost"] = 0
     if validator("get", "customer").is_valid(customer):
         raise ValueError("The customer schema admitted internal costs")
+    inspections = app.read("/api/v1/inspections/customer", {})
+    inspections["items"][0]["crew"] = ["Technician"]
+    if validator("get", "inspections/customer").is_valid(inspections):
+        raise ValueError("Customer inspection projection leaked a crew")
     print(
-        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and two rejected mutations"
+        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and three rejected mutations"
     )
 
 

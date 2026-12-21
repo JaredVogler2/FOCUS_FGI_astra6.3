@@ -23,6 +23,7 @@ async def check():
             "mechanic_history",
             "closed_performance",
             "priority_work",
+            "customer_inspections",
         }
         assert all(
             t.annotations.readOnlyHint and not t.annotations.destructiveHint
@@ -110,7 +111,18 @@ async def check():
         )
         assert day["summary"]["score"] == 86.7 and day["coverage"]["complete"]
         assert [r["shift_number"] for r in day["trend"]] == [3, 1, 2]
-        print("MCP stdio • 6 tools, 2 resources, 3 templates •", revision)
+        ci = await tool("customer_inspections", shift="day", elapsed=360)
+        first = ci["items"][0]["current"]
+        assert first["open"] == 7 and first["estimated"] == 18
+        assert (
+            ci["plan_id"] != plan["id"] and ci["appointments"][0]["phase"] == "opening"
+        )
+        response = await tool("ask_focus", question="What about CHECK-01?", elapsed=360)
+        assert (
+            "18 estimated" in response["answer"]
+            and response["revision"] == ci["revision"]
+        )
+        print("MCP stdio • 7 tools, 2 resources, 3 templates •", revision)
 
 
 if __name__ == "__main__":

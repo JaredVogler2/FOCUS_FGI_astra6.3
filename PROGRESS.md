@@ -384,3 +384,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - FAIL `python check_inspection_scale.py --out results/ci-scale --files` on the first busy cut with `ValueError: Baseline closed without inspection acceptance evidence`. Initial and quiet paths ran. Their six receipts are preserved in `evidence/inspection-trial.json` and are not passing evidence.
 - The busy simulator had completed independent ordinary roots through 710 on the pinned aircraft, overlapping two inspection bindings. Kept the rejection and moved only the synthetic bindings to distinct baseline roots 800 through 880. A full-census scan of all seven source cuts found 270 disjoint, uncompleted, unprotected roots each.
 - Next rerun the entire experiment from a fresh capture and independently verify the published artifacts.
+
+## CI projection boundary ecf573ef51bbaac39a545288fce3666908e29b82
+
+- Started `python check_inspection_scale.py --out results/ci-distinct --files` on this revision. Record the complete result after its independent file checks.
+- Added a read-only, separately identified inspection exercise with frozen shift crews, live as-of balances, opening and revalidation appointments, previous SOI outcomes and an independently checked sensitivity run without unissued findings. Added restricted customer output and guide traversal through HTTP, MCP and synchronous ACP.
+- Local precommit checks passed for the new six projection tests, 13 workspace and contract tests and 146 serialized API responses. A lint check flagged one lambda assignment in the new test. Replaced it with a named function and lint passed. Next rerun the checks on this commit and connect the phone and desktop interfaces.

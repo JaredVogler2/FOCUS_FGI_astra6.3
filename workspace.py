@@ -11,6 +11,7 @@ from uuid import uuid4
 
 import contracts
 import etrac
+import inspection_view
 import workforce
 from demo_shifts import SHIFTS, SPAN
 from knowledge import Network
@@ -41,6 +42,8 @@ PATHS = [
     "snapshot",
     "calendar",
     "etracs",
+    "inspections",
+    "inspections/customer",
     "baseline",
     "tracker",
     "closure",
@@ -70,6 +73,7 @@ def schema():
         "reference/board": ["scene"],
         "reference/closure": ["scene"],
         "tracker": ["elapsed", "level", "unit"],
+        "inspections": ["elapsed"],
         "calendar": ["at"],
         "closure": ["plan_id", "level", "unit"],
         "rollup": [
@@ -229,7 +233,7 @@ def schema():
     contracts.describe(paths)
     return {
         "openapi": "3.1.0",
-        "info": {"title": "Synthetic FGI", "version": "1.1.0"},
+        "info": {"title": "Synthetic FGI", "version": "1.2.0"},
         "components": {"schemas": contracts.shapes()},
         "paths": paths,
     }
@@ -283,6 +287,17 @@ class App:
             return self.reference.board(q.get("scene", "initial"))
         if name == "reference/closure":
             return self.reference.closure(q.get("scene"))
+        if name == "inspections/customer":
+            if set(q) - {"shift"}:
+                raise ValueError("Customer outlook uses the published cutoff")
+            return inspection_view.outlook(d["shift"])
+        if name == "inspections":
+            if set(q) - {"shift", "elapsed"}:
+                raise ValueError("Choose a shift and inspection observation time")
+            elapsed = q.get("elapsed", 0)
+            if isinstance(elapsed, str) and elapsed.isascii() and elapsed.isdecimal():
+                elapsed = int(elapsed)
+            return inspection_view.view(d["shift"], elapsed)
         if name == "baseline":
             return d["frozen"]
         if name == "closure":

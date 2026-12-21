@@ -69,7 +69,8 @@ class ContractTests(unittest.TestCase):
                     self.assertIn("text/html", content)
                 else:
                     self.assertIn("schema", content["application/json"])
-        self.assertEqual(len(ids), 28)
+        self.assertEqual(len(ids), 30)
+        self.assertLessEqual({"get_inspections", "get_inspections_customer"}, ids)
 
         def visit(value):
             if isinstance(value, dict):

@@ -9,6 +9,7 @@ from mcp.types import ToolAnnotations
 
 from contracts import catalog
 from knowledge import Network
+import inspection_view
 from operations import customer, observe, snapshot
 from management import mechanic_records, priority_records, rollup
 from shift_cycle import Archive
@@ -133,6 +134,12 @@ def priority_work(
     return priority_records(
         network.data, dict(view=view, level=level, unit=unit), progress
     )
+
+
+@mcp.tool(annotations=read, structured_output=True)
+def customer_inspections(shift: Shift = "day", elapsed: int = 0) -> dict[str, Any]:
+    """Read the synthetic CI scenario, conditional workload, tag history and frozen crews. Elapsed 0–479."""
+    return inspection_view.view(shift, elapsed)
 
 
 @mcp.resource("fgi://snapshot/customer", mime_type="application/json")

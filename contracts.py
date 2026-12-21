@@ -29,9 +29,12 @@ def catalog(data):
             "feedback": "reviews",
             "self_reports": "handoffs",
             "performance": "rollup",
+            "inspection_exercise": "inspections",
+            "customer_inspection_outlook": "inspections/customer",
         },
         "identity": {
             "job": ["soi"],
+            "inspection": ["aircraft", "line_number", "soi"],
             "material_impact": ["etrac_id", "part_number", "line_number", "soi"],
             "posted_clock": ["transaction_id", "bemsid", "soi"],
             "frozen_assignment": ["plan_id", "soi"],
@@ -178,7 +181,84 @@ def shapes():
         created=instant,
     )
     source = dict(plan_id=digest, revision=identifier, cutoff=instant, **credit)
+    activity = dict(
+        issued=count,
+        open=count,
+        resolved=count,
+        cancelled=count,
+        estimated=count,
+        released=count,
+        excess=count,
+        actual_minutes=count,
+        estimated_minutes=count,
+    )
+    phase = {
+        "enum": [
+            "Awaiting start",
+            "Write-up open",
+            "Address findings",
+            "Ready to revalidate",
+            "Ready to close",
+            "Closed",
+        ]
+    }
+    times = dict(
+        forecast_opening=maybe(instant),
+        forecast_recheck=maybe(instant),
+        forecast_close=maybe(instant),
+    )
     return {
+        "InspectionCounts": record(**activity),
+        "InspectionBalance": record(
+            **activity,
+            phase=phase,
+            started=maybe(instant),
+            writeup=maybe(instant),
+            validated=maybe(instant),
+            closed=maybe(instant),
+            failures=count,
+            can_validate=boolean,
+        ),
+        "InspectionTag": record(
+            soi=identifier,
+            issued=instant,
+            ended=maybe(instant),
+            state={"enum": ["open", "cancelled", "resolved"]},
+            team=identifier,
+            workers={"type": "integer", "minimum": 1},
+            minutes=person_minutes,
+            committed=boolean,
+            known_at_cutoff=boolean,
+            blocked_at_cutoff=maybe(text),
+            forecast_start=maybe(instant),
+        ),
+        "Inspection": record(
+            aircraft=identifier,
+            line_number=identifier,
+            soi=identifier,
+            expected=count,
+            minutes_per_estimate=person_minutes,
+            **times,
+            opening=ref("InspectionBalance"),
+            current=ref("InspectionBalance"),
+            tags=array(ref("InspectionTag")),
+        ),
+        "InspectionAppointment": record(
+            **assignment,
+            **staff,
+            phase={"enum": ["opening", "revalidation"]},
+            observed=maybe(instant),
+        ),
+        "InspectionOutlook": record(
+            aircraft=identifier,
+            inspection=count,
+            phase=phase,
+            open=count,
+            **times,
+            validated=maybe(instant),
+            closed=maybe(instant),
+        )
+        | {"additionalProperties": False},
         "SourceManifest": record(
             **source,
             synthetic={"const": True},
@@ -416,6 +496,36 @@ def envelopes():
             ),
         ),
         "reference/closure": ref("ReferenceClosure"),
+        "inspections": listing(
+            "Inspection",
+            **credit,
+            opening_revision=digest,
+            plan_id=digest,
+            synthetic={"const": True},
+            scenario={"const": "inspections"},
+            shift=identifier,
+            asof=instant,
+            provisional=boolean,
+            opening=ref("InspectionCounts"),
+            current=ref("InspectionCounts"),
+            assignments=array(ref("Observation")),
+            appointments=array(ref("InspectionAppointment")),
+            materials=array(ref("Impact")),
+            previous=maybe(ref("Closure")),
+            forecast=record(
+                release=maybe(instant),
+                without_estimates=maybe(instant),
+                delta_minutes=units,
+                fleet_penalty=units,
+                without_estimates_penalty=units,
+                delta_units=units,
+                verified={"const": True},
+            ),
+        ),
+        "inspections/customer": listing(
+            "InspectionOutlook", **credit, synthetic={"const": True}
+        )
+        | {"additionalProperties": False},
         "sources": ref("SourceManifest"),
         "snapshot": ref("Snapshot"),
         "baseline": ref("Baseline"),
