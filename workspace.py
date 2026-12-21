@@ -680,8 +680,14 @@ class Handler(BaseHTTPRequestHandler):
             signature = b64encode(sha256(script).digest()).decode("ascii")
             policy += f"; script-src 'sha256-{signature}'"
         self.send_header("Content-Security-Policy", policy)
-        self.end_headers()
-        self.wfile.write(buf)
+        try:
+            self.end_headers()
+            self.wfile.write(buf)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            # Switching desks can cancel an in-flight read. The client is
+            # gone. Never try a second response or replay a submitted report.
+            self.close_connection = True
+            self.log_error("Client disconnected during response")
 
     def handle_api(self, post):
         url = urlsplit(self.path)

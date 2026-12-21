@@ -2,10 +2,43 @@ import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import Mock
 
 from operations import fixture, grade, snapshot
 from worklog import Conflict
-from workspace import App, schema
+from workspace import App, Handler, schema
+
+
+class DeskNavigationTest(unittest.TestCase):
+    def test_client_switches_desks_before_response_finishes(self):
+        for phase, error in (
+            ("headers", ConnectionResetError),
+            ("body", BrokenPipeError),
+            ("body", ConnectionAbortedError),
+        ):
+            with self.subTest(phase=phase, error=error):
+                handler = Mock(close_connection=False)
+                writer = (
+                    handler.end_headers if phase == "headers" else handler.wfile.write
+                )
+                writer.side_effect = error
+                Handler.send(handler, {"items": []})
+                self.assertTrue(handler.close_connection)
+                handler.send_response.assert_called_once_with(200)
+                writer.assert_called_once()
+                handler.log_error.assert_called_once_with(
+                    "Client disconnected during response"
+                )
+                if phase == "headers":
+                    handler.wfile.write.assert_not_called()
+
+    def test_other_errors_still_propagate(self):
+        handler = Mock(close_connection=False)
+        handler.wfile.write.side_effect = OSError("unrelated write error")
+        with self.assertRaisesRegex(OSError, "unrelated write error"):
+            Handler.send(handler, b"data")
+        self.assertFalse(handler.close_connection)
+        handler.log_error.assert_not_called()
 
 
 class WorkspaceTest(unittest.TestCase):
