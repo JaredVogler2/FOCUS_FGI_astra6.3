@@ -22,6 +22,36 @@
           "total": 13031,
           "verified": true
         },
+        "capacity": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "OPTIMAL",
+          "subtotal": 13031,
+          "total": 13031,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 13031,
+          "total": 13031,
+          "verified": true
+        },
         "delay": {
           "blocked": {},
           "comparable": true,
@@ -79,6 +109,36 @@
       "resource_bound": 7409,
       "results": {
         "baseline": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 9490,
+          "total": 9490,
+          "verified": true
+        },
+        "capacity": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "OPTIMAL",
+          "subtotal": 9490,
+          "total": 9490,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
           "blocked": {},
           "comparable": true,
           "covered_gap": 0,
@@ -164,6 +224,36 @@
           "total": 15531,
           "verified": true
         },
+        "capacity": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "OPTIMAL",
+          "subtotal": 15531,
+          "total": 15531,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 15531,
+          "total": 15531,
+          "verified": true
+        },
         "delay": {
           "blocked": {},
           "comparable": true,
@@ -221,6 +311,40 @@
       "resource_bound": 4372,
       "results": {
         "baseline": {
+          "blocked": {
+            "E": "parts"
+          },
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": null,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 5877,
+          "total": null,
+          "verified": true
+        },
+        "capacity": {
+          "blocked": {
+            "E": "parts"
+          },
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": null,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 5877,
+          "total": null,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
           "blocked": {
             "E": "parts"
           },
@@ -314,6 +438,36 @@
           "total": 8862,
           "verified": true
         },
+        "capacity": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "OPTIMAL",
+          "subtotal": 8862,
+          "total": 8862,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 8862,
+          "total": 8862,
+          "verified": true
+        },
         "delay": {
           "blocked": {},
           "comparable": true,
@@ -371,6 +525,36 @@
       "resource_bound": 9444,
       "results": {
         "baseline": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 10029,
+          "total": 10029,
+          "verified": true
+        },
+        "capacity": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "OPTIMAL",
+          "subtotal": 10029,
+          "total": 10029,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
           "blocked": {},
           "comparable": true,
           "covered_gap": 0,
@@ -456,6 +640,36 @@
           "total": 15563,
           "verified": true
         },
+        "capacity": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "OPTIMAL",
+          "subtotal": 15563,
+          "total": 15563,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 15563,
+          "total": 15563,
+          "verified": true
+        },
         "delay": {
           "blocked": {},
           "comparable": true,
@@ -513,6 +727,40 @@
       "resource_bound": 10702,
       "results": {
         "baseline": {
+          "blocked": {
+            "E": "parts"
+          },
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": null,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 12579,
+          "total": null,
+          "verified": true
+        },
+        "capacity": {
+          "blocked": {
+            "E": "parts"
+          },
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": null,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 12579,
+          "total": null,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
           "blocked": {
             "E": "parts"
           },
@@ -606,6 +854,36 @@
           "total": 10865,
           "verified": true
         },
+        "capacity": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "OPTIMAL",
+          "subtotal": 10865,
+          "total": 10865,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 10865,
+          "total": 10865,
+          "verified": true
+        },
         "delay": {
           "blocked": {},
           "comparable": true,
@@ -663,6 +941,36 @@
       "resource_bound": 10203,
       "results": {
         "baseline": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 11685,
+          "total": 11685,
+          "verified": true
+        },
+        "capacity": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "OPTIMAL",
+          "subtotal": 11685,
+          "total": 11685,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
           "blocked": {},
           "comparable": true,
           "covered_gap": 0,
@@ -748,6 +1056,36 @@
           "total": 9129,
           "verified": true
         },
+        "capacity": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "OPTIMAL",
+          "subtotal": 9129,
+          "total": 9129,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 9129,
+          "total": 9129,
+          "verified": true
+        },
         "delay": {
           "blocked": {},
           "comparable": true,
@@ -805,6 +1143,40 @@
       "resource_bound": 7828,
       "results": {
         "baseline": {
+          "blocked": {
+            "E": "parts"
+          },
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": null,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 10026,
+          "total": null,
+          "verified": true
+        },
+        "capacity": {
+          "blocked": {
+            "E": "parts"
+          },
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": null,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 10026,
+          "total": null,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
           "blocked": {
             "E": "parts"
           },
@@ -898,6 +1270,36 @@
           "total": 7492,
           "verified": true
         },
+        "capacity": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "OPTIMAL",
+          "subtotal": 7492,
+          "total": 7492,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 7492,
+          "total": 7492,
+          "verified": true
+        },
         "delay": {
           "blocked": {},
           "comparable": true,
@@ -955,6 +1357,36 @@
       "resource_bound": 11690,
       "results": {
         "baseline": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 14522,
+          "total": 14522,
+          "verified": true
+        },
+        "capacity": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "OPTIMAL",
+          "subtotal": 14522,
+          "total": 14522,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
           "blocked": {},
           "comparable": true,
           "covered_gap": 0,
@@ -1040,6 +1472,36 @@
           "total": 8601,
           "verified": true
         },
+        "capacity": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "OPTIMAL",
+          "subtotal": 8601,
+          "total": 8601,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 8601,
+          "total": 8601,
+          "verified": true
+        },
         "delay": {
           "blocked": {},
           "comparable": true,
@@ -1097,6 +1559,40 @@
       "resource_bound": 7590,
       "results": {
         "baseline": {
+          "blocked": {
+            "E": "parts"
+          },
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": null,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 7815,
+          "total": null,
+          "verified": true
+        },
+        "capacity": {
+          "blocked": {
+            "E": "parts"
+          },
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": null,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 7815,
+          "total": null,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
           "blocked": {
             "E": "parts"
           },
@@ -1190,6 +1686,36 @@
           "total": 11012,
           "verified": true
         },
+        "capacity": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "OPTIMAL",
+          "subtotal": 11012,
+          "total": 11012,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 11012,
+          "total": 11012,
+          "verified": true
+        },
         "delay": {
           "blocked": {},
           "comparable": true,
@@ -1247,6 +1773,36 @@
       "resource_bound": 10123,
       "results": {
         "baseline": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 11353,
+          "total": 11353,
+          "verified": true
+        },
+        "capacity": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "OPTIMAL",
+          "subtotal": 11353,
+          "total": 11353,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
           "blocked": {},
           "comparable": true,
           "covered_gap": 0,
@@ -1332,6 +1888,36 @@
           "total": 6456,
           "verified": true
         },
+        "capacity": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "OPTIMAL",
+          "subtotal": 6456,
+          "total": 6456,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 6456,
+          "total": 6456,
+          "verified": true
+        },
         "delay": {
           "blocked": {},
           "comparable": true,
@@ -1389,6 +1975,40 @@
       "resource_bound": 8982,
       "results": {
         "baseline": {
+          "blocked": {
+            "E": "parts"
+          },
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": null,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 9828,
+          "total": null,
+          "verified": true
+        },
+        "capacity": {
+          "blocked": {
+            "E": "parts"
+          },
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": null,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 9828,
+          "total": null,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
           "blocked": {
             "E": "parts"
           },
@@ -1482,6 +2102,36 @@
           "total": 8284,
           "verified": true
         },
+        "capacity": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "OPTIMAL",
+          "subtotal": 8284,
+          "total": 8284,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 8284,
+          "total": 8284,
+          "verified": true
+        },
         "delay": {
           "blocked": {},
           "comparable": true,
@@ -1553,6 +2203,36 @@
           "total": 13976,
           "verified": true
         },
+        "capacity": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "OPTIMAL",
+          "subtotal": 13976,
+          "total": 13976,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 13976,
+          "total": 13976,
+          "verified": true
+        },
         "delay": {
           "blocked": {},
           "comparable": true,
@@ -1610,6 +2290,36 @@
       "resource_bound": 11589,
       "results": {
         "baseline": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "VERIFIED",
+          "subtotal": 13299,
+          "total": 13299,
+          "verified": true
+        },
+        "capacity": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "baseline",
+          "status": "OPTIMAL",
+          "subtotal": 13299,
+          "total": 13299,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
           "blocked": {},
           "comparable": true,
           "covered_gap": 0,
@@ -1697,6 +2407,40 @@
           "total": null,
           "verified": true
         },
+        "capacity": {
+          "blocked": {
+            "E": "parts"
+          },
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": null,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "delay",
+          "status": "VERIFIED",
+          "subtotal": 7821,
+          "total": null,
+          "verified": true
+        },
+        "capacity_without_enumeration": {
+          "blocked": {
+            "E": "parts"
+          },
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": null,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "delay",
+          "status": "VERIFIED",
+          "subtotal": 7821,
+          "total": null,
+          "verified": true
+        },
         "delay": {
           "blocked": {
             "E": "parts"
@@ -1764,6 +2508,28 @@
       "unmatched": 0,
       "worst_gap": 0,
       "worst_subtotal_gap": 245
+    },
+    "capacity": {
+      "full": 18,
+      "limit": 0,
+      "matched_optimum": 18,
+      "matched_partial": 6,
+      "mean_gap": 0.0,
+      "partial": 6,
+      "unmatched": 0,
+      "worst_gap": 0,
+      "worst_subtotal_gap": 0
+    },
+    "capacity_without_enumeration": {
+      "full": 18,
+      "limit": 0,
+      "matched_optimum": 18,
+      "matched_partial": 6,
+      "mean_gap": 0.0,
+      "partial": 6,
+      "unmatched": 0,
+      "worst_gap": 0,
+      "worst_subtotal_gap": 0
     },
     "delay": {
       "full": 18,

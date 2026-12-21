@@ -15,7 +15,16 @@ from etrac import stamp
 from workload import SCENES, digest, encode, protected
 
 ZONE = "America/New_York"
-SUITES = {"development": 107, "heldout": 2713, "stress": 8617}
+# The first study used the first three sources. Only the final two were
+# unseen when the additional capacity-guided approach was registered.
+SUITES = {
+    "development": 107,
+    "heldout": 2713,
+    "stress": 8617,
+    "challenge_a": 31847,
+    "challenge_b": 90713,
+}
+FRESH = ("challenge_a", "challenge_b")
 SIZES = (9000, 18000, 50000)
 FLEET = tuple(f"A{i:02}" for i in range(30))
 IMPACT = "A13-0141"

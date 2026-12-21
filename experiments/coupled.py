@@ -123,8 +123,14 @@ def evaluate(seed):
     if bound.covered > oracle.covered_bound:
         raise ValueError("Resource relaxation exceeded the covered optimum")
     results = {}
-    for name in (*METHODS, "without_enumeration"):
-        method = name if name in METHODS else "search"
+    for name in (*METHODS, "without_enumeration", "capacity_without_enumeration"):
+        method = (
+            name
+            if name in METHODS
+            else "capacity"
+            if name.startswith("capacity")
+            else "search"
+        )
         policy = SearchPolicy() if name in METHODS else SearchPolicy(exact_jobs=0)
         answer = optimize(c, method, policy=policy)
         p = answer.plan
@@ -161,7 +167,7 @@ def evaluate(seed):
 
 def summarize(rows):
     summary = {}
-    for name in (*METHODS, "without_enumeration"):
+    for name in (*METHODS, "without_enumeration", "capacity_without_enumeration"):
         records = [x["results"][name] for x in rows]
         full = [r["full_gap"] for r in records if r["full_gap"] is not None]
         partial = [
@@ -185,9 +191,20 @@ def summarize(rows):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--held-out", action="store_true")
+    group = cli.add_mutually_exclusive_group()
+    group.add_argument("--held-out", action="store_true")
+    group.add_argument("--challenge", action="store_true")
     args = cli.parse_args()
-    rows = [evaluate(s) for s in (HELD if args.held_out else DEVELOPMENT)]
+    rows = [
+        evaluate(s)
+        for s in (
+            range(3001, 3025)
+            if args.challenge
+            else HELD
+            if args.held_out
+            else DEVELOPMENT
+        )
+    ]
     print(
         json.dumps(dict(rows=rows, summary=summarize(rows)), indent=2, sort_keys=True)
     )

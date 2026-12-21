@@ -36,6 +36,8 @@ COMPONENTS = (
     "fleet_source",
     "fleet_intake",
     "fleet_search",
+    "fleet_global",
+    "fleet_certificate",
     "fleet_baseline",
     "fleet_oracle",
     "fleet_dispatch",
@@ -73,9 +75,10 @@ def revision():
         return "unversioned"
 
 
-def metadata(suite, size, matrix, offset, source):
+def metadata(suite, size, matrix, offset, source, refresh_method):
     return dict(
-        version=1,
+        version=2,
+        refresh_method=refresh_method if matrix == "refresh" else None,
         scenario="synthetic-economic-fleet",
         suite=suite,
         size=size,
@@ -102,18 +105,30 @@ def paired(control, p, old, work):
     return dict(economics=comparison, dispatch=changes(old, work))
 
 
-def run(home, *, size=50000, suite="development", matrix="methods", offset=0):
+def run(
+    home,
+    *,
+    size=50000,
+    suite="development",
+    matrix="methods",
+    offset=0,
+    refresh_method="capacity",
+):
     from check_readiness import browser_probe
 
-    if matrix not in ("methods", "refresh") or offset not in range(3):
+    labels = METHODS if matrix == "methods" else REFRESH
+    if (
+        matrix not in ("methods", "refresh")
+        or offset not in range(len(labels))
+        or refresh_method not in METHODS
+    ):
         raise ValueError("Invalid comparison")
     home.mkdir(parents=True, exist_ok=False)
     source = home / "source"
     sha = capture(source, size, suite)
-    labels = METHODS if matrix == "methods" else REFRESH
     stores = {key: Store(CAL, zone=ZONE) for key in labels}
     past = {key: None for key in labels}
-    header = metadata(suite, size, matrix, offset, sha)
+    header = metadata(suite, size, matrix, offset, sha, refresh_method)
     (home / "settings.json").write_bytes(encode(header))
     rows = []
     with browser_probe() as probe:
@@ -122,7 +137,7 @@ def run(home, *, size=50000, suite="development", matrix="methods", offset=0):
             for j in range(len(labels)):
                 label = labels[(i + j + offset) % len(labels)]
                 method, mode = (
-                    (label, "reuse") if matrix == "methods" else ("search", label)
+                    (label, "reuse") if matrix == "methods" else (refresh_method, label)
                 )
                 if scene == "recovery":
                     stores[label] = Store(CAL, zone=ZONE)
@@ -205,7 +220,8 @@ if __name__ == "__main__":
     cli.add_argument("--suite", choices=SUITES, default="development")
     cli.add_argument("--matrix", choices=("methods", "refresh"), default="methods")
     cli.add_argument("--jobs", type=int, choices=SIZES, default=50000)
-    cli.add_argument("--offset", type=int, choices=range(3), default=0)
+    cli.add_argument("--offset", type=int, choices=range(len(METHODS)), default=0)
+    cli.add_argument("--refresh-method", choices=METHODS, default="capacity")
     cli.add_argument("--out", type=Path, required=True)
     args = cli.parse_args()
     doc = run(
@@ -214,6 +230,7 @@ if __name__ == "__main__":
         suite=args.suite,
         matrix=args.matrix,
         offset=args.offset,
+        refresh_method=args.refresh_method,
     )
     print(
         "Recorded", len(doc["rows"]), "paths. Run the independent audit for acceptance."

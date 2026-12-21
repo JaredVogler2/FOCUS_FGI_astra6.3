@@ -7,6 +7,7 @@ from pathlib import Path
 from statistics import median
 
 from audit_fleet import METHODS, audit, check
+from fleet_source import FRESH, SUITES
 from workload import SCENES, digest, encode
 
 
@@ -79,11 +80,12 @@ def decision(docs):
         groups[suite] = [
             {r["method"]: r for r in doc["rows"] if r["scene"] == s} for s in SCENES
         ]
-    check("heldout" in groups, "No held-out fixture")
+    check(
+        set(groups) == set(SUITES) and set(FRESH) <= set(groups),
+        "Incomplete held-out study",
+    )
     all_cuts = [g for test in groups.values() for g in test]
-    held = [
-        g for suite, tests in groups.items() if suite != "development" for g in tests
-    ]
+    held = [g for suite, tests in groups.items() if suite in FRESH for g in tests]
     table = {}
     for method in METHODS:
         trials = [x[method] for x in all_cuts]
@@ -145,6 +147,7 @@ def decision(docs):
         selected=selected,
         label="best verified plan found",
         synthetic=True,
+        fresh=list(FRESH),
         implementation=docs[0]["implementation"],
         reports={d["suite"]: digest(encode(d)) for d in docs},
         table=table,
@@ -158,6 +161,10 @@ def markdown(docs, verdict):
         "Synthetic results only. Each row is a separate cutoff. Forecasts overlap, so averaging paired totals describes plan quality and does not estimate cumulative savings.",
         "",
         f"Selected **{verdict['selected']}** as the **{verdict['label']}**.",
+        "",
+        "Baseline freezes the incoming scheduler. Delay uses time-dependent cost and critical paths. Search adds a bounded set of alternative orders, resource priorities and a certified reservation exchange. Capacity starts from that verified result and searches the order of the whole fleet on a shared-trade model. Each proposed order must be scheduled under the original hard rules before comparison.",
+        "",
+        "Only challenge A and B were unseen for this four-method decision. The studies named heldout and stress were unseen for the [first comparison](evidence/first-study/FLEET_DECISION.md). Their repeats here are replications.",
         "",
         "|Method|Mean fully priced cost|Full wins / ties / losses|Partial wins / ties / losses|Worst full regression|Ordinary median / max board s|Max forecast s|Max fallback board s|",
         "|---|---:|---:|---:|---:|---:|---:|---:|",
@@ -191,12 +198,12 @@ def markdown(docs, verdict):
     for doc in docs:
         lines += [
             "",
-            f"## {doc['suite'].capitalize()}",
+            f"## {dict(development='Development', heldout='Replication A', stress='Replication B', challenge_a='Challenge A', challenge_b='Challenge B')[doc['suite']]}",
             "",
             "Rows labeled “Partial” compare only the same priced aircraft. The total remains unknown on those rows. The bound also covers only the priced aircraft. Board and forecast times are in seconds for the selected method.",
             "",
-            "|Shift|Priced / eligible|Blocked SOIs|Baseline|Delay|Search|Bound|Selected board / forecast|",
-            "|---|---:|---:|---:|---:|---:|---:|---:|",
+            "|Shift|Priced / eligible|Blocked SOIs|Baseline|Delay|Search|Capacity|Bound|Selected board / forecast|",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
         ]
         for scene in SCENES:
             group = {r["method"]: r for r in doc["rows"] if r["scene"] == scene}

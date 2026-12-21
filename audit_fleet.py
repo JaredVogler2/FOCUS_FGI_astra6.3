@@ -20,7 +20,7 @@ from fleet_benchmark import implementation
 from fleet_source import CAL, SUITES, ZONE, supplements
 from workload import SCENES, encode, digest
 
-METHODS = ("baseline", "delay", "search")
+METHODS = ("baseline", "delay", "search", "capacity")
 MODES = ("full", "delta", "reuse")
 NAMES = {f"A{i:02}" for i in range(30)}
 TIMES = (
@@ -361,11 +361,55 @@ def trials(row, base):
         check(len(attempts) == 1, "control modified")
     else:
         check(any(t["name"] == "delay" for t in attempts), "missing challenger")
-    if row["method"] == "search" and row["status"] != "LIMIT":
+    if row["method"] in ("search", "capacity") and row["status"] != "LIMIT":
         check(
             {"rank-dp", "scarce", "scarce-roster", "assignment"}
             <= {t["name"] for t in attempts},
             "missing search step",
+        )
+    ranks = [t for t in attempts if t["decision"] == "ranking"]
+    if row["method"] == "capacity" and row["status"] != "LIMIT":
+        check(
+            [t["name"] for t in ranks] == ["order-0", "order-2"],
+            "missing capacity ranking",
+        )
+        for t, offset in zip(ranks, (0, 2), strict=True):
+            d = t["details"]
+            check(
+                d["trade"] == "work"
+                and d["offset"] == offset
+                and d["model_status"] == "RELAXATION_OPTIMAL"
+                and natural(d["subset_states"])
+                and d["subset_states"] <= 30000
+                and natural(d["discovered"])
+                and d["discovered"] >= d["subset_states"]
+                and natural(d["objective"])
+                and d["covered_names"] == row["known_priced"]
+                and sorted(d["order"]) == sorted(row["finishes"])
+                and t["delta"] is None
+                and t["subtotal"] is None
+                and t["total"] is None,
+                "invalid capacity ordering",
+            )
+            if offset == 0:
+                check(
+                    d["covered_bound"] == d["objective"] <= row["subtotal"],
+                    "inconsistent capacity bound",
+                )
+            else:
+                check(d["covered_bound"] is None, "buffered proposal used as proof")
+            z = attempts.index(t)
+            checks = attempts[z + 1 : z + 3]
+            check(
+                [q["name"] for q in checks]
+                == [f"capacity-{offset}", f"capacity-{offset}-roster"]
+                and all(q["details"]["order"] == d["order"] for q in checks),
+                "unverified capacity proposal",
+            )
+    elif row["method"] != "capacity":
+        check(
+            not ranks and not any(t["name"].startswith("capacity-") for t in attempts),
+            "different algorithm used for control",
         )
     for t in attempts[1:]:
         decision = t["decision"]
@@ -381,6 +425,7 @@ def trials(row, base):
                 "new unplaced work",
                 "missed commitment",
                 "search cutoff",
+                "ranking",
             },
             "verification or trial failure",
         )
@@ -685,11 +730,16 @@ def audit(doc, home=None, *, witnesses=False):
         size in (9000, 18000, 50000)
         and suite in SUITES
         and doc["scenario"] == "synthetic-economic-fleet"
-        and doc["version"] == 1
+        and doc["version"] == 2
         and doc["zone"] == "America/New_York"
         and doc["display"] == "complete-chromium-1440-390"
         and doc["matrix"] in ("methods", "refresh")
-        and doc["offset"] in range(3),
+        and doc["offset"] in range(4 if doc["matrix"] == "methods" else 3)
+        and (
+            doc["refresh_method"] is None
+            if doc["matrix"] == "methods"
+            else doc["refresh_method"] in METHODS
+        ),
         "wrong benchmark",
     )
     check(
@@ -706,7 +756,8 @@ def audit(doc, home=None, *, witnesses=False):
     )
     labels = METHODS if doc["matrix"] == "methods" else MODES
     rows = doc["rows"]
-    check(len(rows) == 21, "missing path")
+    per_cut = len(labels)
+    check(len(rows) == len(SCENES) * per_cut, "missing path")
     if home:
         settings = json.loads((home / "settings.json").read_bytes())
         check(
@@ -718,13 +769,15 @@ def audit(doc, home=None, *, witnesses=False):
     supplement = supplements(SUITES[suite])
     assumptions = digest(encode(supplement))
     for i, scene in enumerate(SCENES):
-        group = rows[3 * i : 3 * i + 3]
+        group = rows[per_cut * i : per_cut * (i + 1)]
         ref = next((r for r in group if r["label_key"] == labels[0]), None)
         check(ref is not None, "missing control")
         for j, r in enumerate(group):
-            label = labels[(i + j + doc["offset"]) % 3]
+            label = labels[(i + j + doc["offset"]) % per_cut]
             method, mode = (
-                (label, "reuse") if doc["matrix"] == "methods" else ("search", label)
+                (label, "reuse")
+                if doc["matrix"] == "methods"
+                else (doc["refresh_method"], label)
             )
             check(
                 (r["label_key"], r["method"], r["scene"]) == (label, method, scene),
@@ -758,6 +811,24 @@ def audit(doc, home=None, *, witnesses=False):
                     ),
                     "refresh paths disagree",
                 )
+        if doc["matrix"] == "methods":
+            # Reproduce the prior verified incumbents exactly up to the new
+            # step. A different prefix would invalidate the ablation.
+            by_label = {r["method"]: r for r in group}
+            for older, newer in zip(METHODS, METHODS[1:]):
+                old = by_label[older]
+                new = by_label[newer]
+                if old["status"] != "LIMIT" and new["status"] != "LIMIT":
+                    trace = old["trials"]
+                    check(
+                        len(new["trials"]) >= len(trace)
+                        and all(
+                            {k: v for k, v in a.items() if k != "seconds"}
+                            == {k: v for k, v in b.items() if k != "seconds"}
+                            for a, b in zip(trace, new["trials"])
+                        ),
+                        "changed incumbent before next method",
+                    )
         if home:
             files(home, doc["source"], group, history, labels, witnesses=witnesses)
     return summary(doc)

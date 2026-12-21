@@ -52,6 +52,7 @@ def small(seeds):
         dispatch = n.generate(n.dispatch_order())
         local = exchange(n, base)
         result = optimize(c, policy=SearchPolicy(exact_jobs=0))
+        guided = optimize(c, "capacity", policy=SearchPolicy(exact_jobs=0))
         proof = exact(c)
         outcomes = {}
         for label, p in (
@@ -59,6 +60,7 @@ def small(seeds):
             ("delay_raw", dispatch),
             ("assignment", local.plan),
             ("bounded_without_oracle", result.plan),
+            ("capacity_without_oracle", guided.plan),
         ):
             verify(c, p)
             outcomes[label] = dict(
@@ -99,11 +101,19 @@ def control_source(home):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--control", type=Path)
-    parser.add_argument("--held-out", action="store_true")
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument("--held-out", action="store_true")
+    options.add_argument("--challenge", action="store_true")
     args = parser.parse_args()
     tests = (
         control_source(args.control)
         if args.control
-        else small(range(210, 230) if args.held_out else range(10))
+        else small(
+            range(231, 251)
+            if args.challenge
+            else range(210, 230)
+            if args.held_out
+            else range(10)
+        )
     )
     print(json.dumps(list(tests), indent=2))

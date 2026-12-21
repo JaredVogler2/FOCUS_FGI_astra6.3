@@ -142,6 +142,7 @@ def evaluate(docs, refresh):
     audit(refresh)
     check(
         refresh["matrix"] == "refresh"
+        and refresh["refresh_method"] == selected
         and all(
             refresh[k] == controlled[k]
             for k in (
@@ -405,7 +406,7 @@ def tables(docs, verdict, summary):
     delivered = summary["delivery_summary"]
     evidence += [
         "",
-        f"Use **{summary['refresh_choice']}** for this local workload. It had the lowest median time to a complete ordinary board among paths that reproduced all dispatch and forecast artifacts. The comparison above covers the selected method on held-out A only. All three economic methods in the earlier comparison used the same verified reuse pipeline.",
+        f"Use **{summary['refresh_choice']}** for this local workload. It had the lowest median time to a complete ordinary board among paths that reproduced all dispatch and forecast artifacts. The comparison above covers the selected method on replication A only. All four economic methods in the earlier comparison used the same verified reuse pipeline.",
         "",
         f"In total, {delivered['ordinary']} ordinary paths out of {delivered['paths']} measured paths included {delivered['fallbacks']} forced in-cycle recoveries. The slowest ordinary board took {delivered['max_ordinary_s']:.2f} s and the slowest ordinary forecast took {delivered['max_forecast_s']:.2f} s. The remaining paths were cold starts and separate recovery cycles. Local timing gives no guarantee for live service or physical-device latency.",
         "",
@@ -413,7 +414,7 @@ def tables(docs, verdict, summary):
         "",
         "## Ordinary cycle timing",
         "",
-        "Stage durations in seconds include the failed read and verified rebuild whenever the fallback was triggered. The final two columns follow a single slowest ordinary selected board in the three method experiments. Durations from different rows of the median or maximum column are not additive.",
+        "Stage durations in seconds include the failed read and verified rebuild whenever the fallback was triggered. The final two columns follow a single slowest ordinary selected board in the five method experiments. Durations from different rows of the median or maximum column are not additive.",
         "",
         "|Stage|Median|Maximum|Slowest board cycle duration|Cumulative from first pull or cutoff|",
         "|---|---:|---:|---:|---:|",
@@ -461,9 +462,9 @@ if __name__ == "__main__":
     sources.add_argument(
         "--runs",
         type=Path,
-        nargs=4,
-        metavar=("DEVELOPMENT", "HELDOUT", "STRESS", "REFRESH"),
-        help="Read four independent new run directories instead of saved reports.",
+        nargs=len(SUITES) + 1,
+        metavar=tuple(s.upper() for s in SUITES) + ("REFRESH",),
+        help="Read measured run directories in the order shown.",
     )
     cli.add_argument("--markdown", action="store_true")
     args = cli.parse_args()

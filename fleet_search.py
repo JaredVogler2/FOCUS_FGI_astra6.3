@@ -8,12 +8,13 @@ from fleet_beam import beam
 from fleet_cost import Comparison, compare, known_subtotal, priced
 from fleet_dispatch import MissedLock, Network, SearchLimit, remaining
 from fleet_exchange import exchange
+from fleet_global import compress, guide
 from fleet_oracle import exact
 from model import Plan
 from planner import price
 from verify import verify
 
-METHODS = ("baseline", "delay", "search")
+METHODS = ("baseline", "delay", "search", "capacity")
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,8 @@ class SearchPolicy:
     control_order: bool = False
     beams: tuple[str, ...] = ()
     beam_width: int = 96
+    capacity_nodes: int = 30000
+    capacity_offsets: tuple[int, ...] = (0, 2)
 
     def __post_init__(self):
         if (
@@ -37,6 +40,12 @@ class SearchPolicy:
             or self.exact_jobs not in range(11)
             or self.exact_nodes < 1
             or not 1 <= self.beam_width <= 2048
+            or type(self.capacity_nodes) is not int
+            or not 1 <= self.capacity_nodes <= 100000
+            or not self.capacity_offsets
+            or self.capacity_offsets[0] != 0
+            or any(type(i) is not int or not 0 <= i < 10 for i in self.capacity_offsets)
+            or len(set(self.capacity_offsets)) != len(self.capacity_offsets)
             or not set(self.beams) <= {"load", "duration"}
             or not set(self.guides) <= {"scarce", "reverse", "overlap"}
         ):
@@ -299,6 +308,64 @@ def optimize(
                 changed=r.changed,
                 conditional_cost=r.conditional_cost,
             )
+        if method == "capacity":
+            # Preserve the full bounded-search incumbent, including the
+            # reservation exchange. No relaxed solution can be published.
+            name = "capacity-model"
+            t0 = perf_counter()
+            remaining(deadline)
+            covered = priced(best)
+            trade, model = compress(network, covered)
+            if (
+                model is None
+                or len(model.names) > 50
+                or len(model.names) * sum(model.demand) > 3_000_000
+            ):
+                snapshot(name, t0, "outside ordering model", trade=trade)
+            else:
+                prefix = tuple(a for a in refined if a in model.names)
+                suffix = tuple(a for a in refined if a not in model.names)
+                for offset in policy.capacity_offsets:
+                    name = f"order-{offset}"
+                    if offset:
+                        t0 = perf_counter()
+                    ordering = guide(
+                        model,
+                        prefix,
+                        offset,
+                        budget=policy.capacity_nodes,
+                        deadline=deadline,
+                    )
+                    sequence = ordering.order + suffix
+                    if not offset:
+                        if ordering.bound > known_subtotal(best):
+                            raise ValueError(
+                                "Capacity bound exceeds a verified incumbent"
+                            )
+                        if best.total is not None:
+                            bound = ordering.bound
+                    snapshot(
+                        name,
+                        t0,
+                        "ranking",
+                        trade=trade,
+                        offset=offset,
+                        model_status=ordering.status,
+                        subset_states=ordering.expanded,
+                        discovered=ordering.discovered,
+                        objective=ordering.value,
+                        covered_bound=None if offset else ordering.bound,
+                        covered_names=tuple(sorted(covered)),
+                        order=sequence,
+                    )
+                    if ordering.status == "LIMIT":
+                        status = "LIMIT"
+                    generate(
+                        f"capacity-{offset}", sequence, mode="scarce", conserve=True
+                    )
+                    generate(f"capacity-{offset}-roster", sequence, mode="scarce")
+                if bound is not None and best.total < bound:
+                    raise ValueError("Physical improvement conflicts with the bound")
         if len(network.jobs) <= policy.exact_jobs:
             name = "enumeration"
             t0 = perf_counter()
