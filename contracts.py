@@ -619,6 +619,37 @@ def fleet_contracts():
     }
     targets = record(opportunities=count, satisfied=count, before=count, changed=count)
     counts = {"type": "object", "additionalProperties": count}
+    crew_report = record(
+        seats=count, critical=targets, development=targets, skipped=counts, unmet=counts
+    )
+    org_model = {"const": "synthetic-team-rotation-v1"}
+    reporting = record(
+        organization_model=org_model,
+        units=record(team=names, superintendent=names, mbu=names),
+        paths=array(record(team=identifier, superintendent=identifier, mbu=identifier)),
+    )
+    reporting_scope = maybe(
+        record(
+            organization_model=org_model,
+            level={"enum": ["fgi", "mbu", "superintendent", "team"]},
+            unit=text,
+            open=count,
+            baseline=count,
+            rework=count,
+            next_shift=count,
+            protected=count,
+            appointments=count,
+            blocked=counts,
+            aircraft=counts,
+            conditional_sois=count,
+            conditional_by_aircraft=counts,
+            parts=counts,
+            holds=counts,
+            crew=crew_report,
+        )
+    ) | {
+        "description": "Whole selected organization at the cutoff before search and pagination. Null if no level was supplied. Parts count linked SOIs, including paths through other teams. These counts can overlap."
+    }
     churn = record(kept=count, added=count, removed=count, changed=count)
     earlier = record(
         plan_id=digest,
@@ -1029,13 +1060,8 @@ def fleet_contracts():
             change=units,
             known_change=units,
             training_minutes=count,
-            crew=record(
-                seats=count,
-                critical=targets,
-                development=targets,
-                skipped=counts,
-                unmet=counts,
-            ),
+            crew=crew_report,
+            reporting=reporting,
             churn=maybe(churn),
             previous=maybe(earlier),
             projected=count,
@@ -1075,6 +1101,7 @@ def fleet_contracts():
         ),
         "economics/forecast": record(
             **keys,
+            scope=reporting_scope,
             total=count,
             offset=count,
             items=array(row) | {"maxItems": 50},
@@ -1199,6 +1226,7 @@ def forward_contracts():
     schemas["outlook/parts"] = record(
         **{k: schemas["outlook"]["properties"][k] for k in keys},
         availability=availability,
+        scope=schemas["outlook/forecast"]["properties"]["scope"],
         effect=maybe(
             record(
                 impact=identifier,

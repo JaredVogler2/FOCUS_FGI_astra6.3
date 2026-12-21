@@ -63,6 +63,15 @@ class LinkedWork(TestCase):
             all(r["conditional"] and not r["committed"] for r in result["items"])
         )
         self.assertEqual(affected(ctx, info, "late")["total"], 2)
+        # A different team owns the direct and intermediate jobs. The
+        # selected descendant still inherits the entire dependency chain.
+        group = affected(ctx, info, "fitting", selected={last["key"]})
+        self.assertEqual(group["items"], [last])
+        self.assertEqual(group["total"], 1)
+        self.assertEqual(group["by_aircraft"], {"B": 1})
+        self.assertEqual(group["first"], last["start"])
+        self.assertEqual(group["last"], last["end"])
+        self.assertIsNone(affected(ctx, info, "fitting", selected=set()))
         self.assertEqual(before, info)
 
     def test_shared_child_and_mandatory_pair_cycles_count_once(self):

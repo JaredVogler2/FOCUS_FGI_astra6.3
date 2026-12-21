@@ -38,7 +38,7 @@
 git rev-parse HEAD
 python --version
 python -S build_guide.py --check
-python -S -m unittest test_migration test_guide test_fgi_scope test_credit test_shift_cycle test_fleet_examples test_forward_supply test_forward_projection test_run_times
+python -S -m unittest test_migration test_guide test_mapping_review test_fgi_scope test_credit test_shift_cycle test_fleet_examples test_forward_supply test_forward_projection test_run_times
 python -S migration/kit/prove_history.py</code></pre></div>
 <p>Inspect any dirty status. Use the separate full verification commands in the release’s README and PROGRESS.md before relying on the evidence. Include the smoke commands in the private repository’s onboarding notes. Transfer the application separately from the guide kit. The ZIP contains documentation and discovery utilities only.</p>
 <h2 id="roles">Which tool should handle each task?</h2>
@@ -85,6 +85,7 @@ kiro-cli chat --no-interactive "Use only the following synthetic finding. A goal
 <li>Run <code>match_catalog.py</code> on each scoped metadata export before asking for semantic review. Investigate the top few matches and any unmatched hard fields.</li>
 <li>Use Python and SQL to compute nulls, duplicates, join multiplicity, set differences, coverage and timing statistics. Pass only the permitted summary and unresolved exception into the model.</li>
 <li>Keep Crew reviews non-overlapping and bounded. Require a short list of findings with severity, field, evidence and one test. Reject a second implementation when a review was requested.</li>
+<li>Use <a href="discovery.html#worksheet-check">check_mapping.py</a> before Kiro review. Correct missing references, cycles and incomplete forms locally. Reserve Kiro time for source semantics or conflicts that still need internal evidence.</li>
 <li>Measure agent invocations, repeated catalog pulls and accepted mappings per domain. Track unresolved high-risk issues alongside consumption. Saving requests never justifies skipping a required proof.</li>
 </ul>
 <h2>Private release blockers</h2>

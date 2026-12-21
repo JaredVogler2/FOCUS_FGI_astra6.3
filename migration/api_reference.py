@@ -10,7 +10,7 @@ USES = {
     "economics": "Read the arrivals-only control with its own pricing, revision and coverage.",
     "economics/study": "Compare measured methods on matched cases. Keep differently priced aircraft sets separate.",
     "outlook": "Read the ECD-based fleet outlook. Keep the forecast and accepted board distinct.",
-    "outlook/parts": "Inspect original ECDs, used dates, actual arrivals and projected effects. Supply an impact ID for the affected network.",
+    "outlook/parts": "Inspect original ECDs, used dates, actual arrivals and projected effects. Supply an impact ID for the affected network. Level and unit filter linked SOIs after tracing dependencies. Availability retains the full material history. An impact without matching SOIs has a null effect.",
     "reference": "Browse the older synthetic reference replay. Optional evidence must be attached for some samples.",
     "reference/board": "Render the reference lead board from the selected evidence bundle.",
     "reference/closure": "Retrieve a reference shift closure when the selected sample has an adjacent cut.",
@@ -48,7 +48,7 @@ for group in ("economics", "outlook"):
         "dispatch": "Read the verified next-shift assignments and inspection appointments.",
         "job": "Follow one exact normalized job key to its timing, evidence and dependencies.",
         "tracker": "Inspect provisional progress against frozen assignments at an elapsed minute.",
-        "forecast": "Page through the full forecast, filtering by aircraft, status or focus.",
+        "forecast": "Filter the full forecast by opening team, MBU or position before paging. Scope counts cover all matching work before the aircraft, text, status and focus filters. Use level=team and unit=qa for synthetic Quality.",
     }.items():
         USES[f"{group}/{path}"] = text
 

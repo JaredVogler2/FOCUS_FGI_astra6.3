@@ -2,12 +2,15 @@
 
 Extract the entire archive first. Open index.html in a modern browser. Use api.html for the versioned service reference. api-docs.zip is a separate static API publishing bundle.
 
-Use Python 3.12 for the two disconnected teaching exercises.
+Use Python 3.12 for the disconnected exercises.
 
 ```sh
 python -S prove_history.py
 python -S match_catalog.py sample-columns.csv --contract etrac_impact
+python -S check_mapping.py mapping.csv --contract etrac_impact
 ```
+
+The last command should exit with code 1. The blank worksheet has no approvals. Use the worksheet checker with a private copy. See discovery.html for the suggested evidence conventions and dependency checks. A zero exit only indicates the listed documentation was present.
 
 - catalog.json and catalog.csv document public synthetic field intent.
 - mapping.csv is the blank worksheet for private approval evidence. Copy it into a protected location before editing. An empty approval field means unresolved.

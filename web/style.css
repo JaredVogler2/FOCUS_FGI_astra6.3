@@ -2939,3 +2939,87 @@ form .notice {
 .previewNotice button {
   min-height: 44px;
 }
+
+/* Keep the path visible and operable when the hierarchy is narrowed. */
+.orgPath {
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background: #eef4ff;
+  border: 1px solid #d5e2fa;
+  color: #244679;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.orgPath > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  min-width: 0;
+}
+.orgPath span {
+  color: #495f7f;
+}
+.orgPath .orgNode {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.orgPath b {
+  color: #173461;
+  padding: 5px 1px;
+}
+.orgJump {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #1d52c4;
+  padding: 4px 6px;
+  font-size: inherit;
+  font-weight: 600;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  min-height: 36px;
+}
+.orgJump:hover,
+.orgJump:focus-visible {
+  background: #dce9ff;
+  text-decoration: underline;
+}
+.orgselect {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
+}
+.orgselect select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .orgPath {
+    padding: 2px 6px;
+    font-size: 12px;
+  }
+  .orgPath .orgTitle {
+    display: none;
+  }
+  .orgPath > div,
+  .orgPath .orgNode {
+    column-gap: 3px;
+  }
+  .orgJump {
+    padding-inline: 4px;
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+@media print {
+  .orgPath [aria-hidden],
+  .orgPath > div + div {
+    display: none;
+  }
+}

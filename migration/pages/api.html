@@ -37,6 +37,16 @@ print(job["node"]["state"])</code></pre></div></details>
 <tr><th><code>reference</code></th><td>Optional earlier evidence. Explicit selection of unattached evidence may return an unavailable response.</td></tr>
 </tbody></table>
 <p>Dates use ISO calendar dates. Encode timestamps with a zone or offset. Elapsed means physical minutes from opening. Use the credit date for day filters and the physical cutoff for scheduling. For a hierarchy filter, use the allowed <code>level</code> and exact <code>unit</code> from that revision. The <code>group</code> parameter controls aggregation. Follow returned pagination cursors until exhausted. Do not count one page as a complete work census.</p>
+<details class="query"><summary>Filter an MBU, position or team without changing the plan</summary>
+<p>Read <code>reporting.paths</code> from the selected fleet summary. It gives the synthetic MBU, superintendent position and team at that cutoff. Use its exact keys in <code>level</code> and <code>unit</code>. The small role exercise has its own directory in <code>snapshot.organization</code>.</p>
+<div class="example"><div><span>Read the same reporting unit from three services</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>ROOT=http://127.0.0.1:3000/api/v1/outlook
+Q='scene=busy&amp;level=team&amp;unit=qa'
+curl -fsS "$ROOT/forecast?$Q&amp;status=Committed"
+curl -fsS "$ROOT/tracker?$Q&amp;elapsed=120"
+curl -fsS "$ROOT/parts?$Q"</code></pre></div>
+<p>Count confirmed work against the frozen shift. The first response’s <code>total</code> is the number of committed SOIs after filtering. Its <code>scope.next_shift</code> is the complete selection before additional search. With no other filters, both should match <code>planned</code> in the tracker for the same plan ID. Inspection appointments have their own count. Use the complete <code>scope.parts</code> map for linked job counts. Some paths cross other teams.</p>
+<p>Open, blocked and future tasks use the team responsible at cutoff. The approved private hierarchy needs effective and recorded dates, one unambiguous ownership rule and preserved historical memberships. An organizational filter alone does not restrict access. The board, timing, release dates, raw part history and economic penalty remain whole-plan evidence.</p></details>
 <h2 id="rest">REST endpoints</h2>
 <p>Generated from the application contract. Expand a row for endpoint details. Use the OpenAPI download for required fields, nested types, bounds and alternatives. The examples with angle brackets are templates. Replace them using a matching authorized snapshot before a local test.</p>
 {{operations}}

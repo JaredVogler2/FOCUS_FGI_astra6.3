@@ -10,6 +10,7 @@ function fleetFollow({
   facts,
   partDetail,
   namespace,
+  selection,
   outlook,
 }) {
   const moments = [0, 120, 240, 360, 465, 479];
@@ -54,7 +55,7 @@ function fleetFollow({
     if (current().plan_id !== lastCut) {
       const params = new URL(location.href).searchParams;
       const valid = params.get("cut") === current().scene;
-      scope = (valid && params.get("scope")) || "fgi:";
+      scope = selection.unit();
       state = (valid && params.get("queue")) || "";
       search = "";
       offset = 0;
@@ -62,6 +63,11 @@ function fleetFollow({
       elapsed =
         at === "close" ? 480 : (moments.find((n) => String(n) === at) ?? 360);
       lastCut = current().plan_id;
+    }
+    if (scope !== selection.unit()) {
+      scope = selection.unit();
+      state = search = "";
+      offset = 0;
     }
     queueMicrotask(read);
     return `<section id="evTracker" class="evPanel" aria-label="Frozen shift tracker"></section>`;
@@ -80,6 +86,10 @@ function fleetFollow({
     box.innerHTML =
       '<p class="evHint" role="status">Checking the frozen SOIs and timestamped confirmations…</p>';
     try {
+      if (!Object.hasOwn(fleetScopeOptions(d.reporting.units), scope))
+        throw Error(
+          "This reporting unit is unavailable on the selected shift.",
+        );
       const row = await api(namespace() + "/tracker?" + q);
       if (serial !== id || !box.isConnected) return;
       if (
@@ -97,6 +107,7 @@ function fleetFollow({
         box.querySelector("button").onclick = () => read();
         box.querySelector("#evAll").onclick = () => {
           scope = "fgi:";
+          selection.remember(scope);
           elapsed = 360;
           state = search = "";
           offset = 0;
@@ -160,6 +171,8 @@ function fleetFollow({
     };
     $("#evUnit").onchange = (e) => {
       scope = e.target.value;
+      selection.remember(scope);
+      search = "";
       rerun("#evUnit");
     };
     $("#evLook").oninput = (e) => {

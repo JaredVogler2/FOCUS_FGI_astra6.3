@@ -68,6 +68,7 @@ MAPPING = (
 EXTRA = (
     "prove_history.py",
     "match_catalog.py",
+    "check_mapping.py",
     "sample-columns.csv",
     "mcp.example.json",
     "steering.example.md",

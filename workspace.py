@@ -76,14 +76,23 @@ ECONOMICS = {
     "economics/dispatch": ["scene"],
     "economics/job": ["scene", "key"],
     "economics/tracker": ["scene", "elapsed", "team", "level", "unit"],
-    "economics/forecast": ["scene", "q", "aircraft", "status", "offset", "focus"],
+    "economics/forecast": [
+        "scene",
+        "q",
+        "aircraft",
+        "status",
+        "offset",
+        "focus",
+        "level",
+        "unit",
+    ],
 }
 OUTLOOK = {
     k.replace("economics", "outlook", 1): v
     for k, v in ECONOMICS.items()
     if k != "economics/study"
 }
-OUTLOOK["outlook/parts"] = ["scene", "impact", "offset"]
+OUTLOOK["outlook/parts"] = ["scene", "impact", "offset", "level", "unit"]
 ECONOMICS.update(OUTLOOK)
 BOARDS = ("reference/board", "economics/board", "outlook/board")
 PATHS = [
@@ -275,6 +284,14 @@ def schema():
                     param["schema"] = contracts.instant
                 if name == "labor":
                     param["required"] = True
+                if key == "level" and name in (
+                    "outlook/forecast",
+                    "economics/forecast",
+                    "outlook/parts",
+                ):
+                    param["description"] = (
+                        "Select one opening organization before pagination. Supply unit with team, mbu or superintendent. The scope object counts its whole workload before search. Aircraft prices and material history cover the full plan."
+                    )
                 if key in ("level", "group"):
                     param["schema"]["enum"] = (["fgi"] if key == "level" else []) + [
                         "team",

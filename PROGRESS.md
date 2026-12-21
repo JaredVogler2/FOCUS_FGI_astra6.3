@@ -982,3 +982,9 @@ This entry fixes the study before generating the new validation or challenge inp
 - Imported `ac54dbf05b6ea6d1afdabac7b0c6be85845c489f` and `e79e14f48b4be2f7f795d819bf5ee222dff062fb`, keeping the isolated 9,000-job presentation. Resolved the navigation conflict without exposing unverified control comparisons.
 - PASS `python -S build_guide.py --check`, `python -S -m unittest -q test_migration test_guide test_connect_review test_hosted test_run_times` (29), and `WIDTHS=390,1440 python check_hosted.py --connect` on both Chromium layouts. WSGI rehearsal is loopback-only. The three synthetic downloads contain no private schema or credentials.
 - Next verify the public downloads and improve MBU, superintendent position and team scope across role views.
+
+## Organization and offline mapping review after 6e400a5c1b5e714a1692bf45863f20a98a6c768c
+
+- Applied role and fleet filters from `80b2d18b516d5353799299d2905fc07d245b557b` and `cc1b4c5ebbe73a2fedc769d034d41ff4afd02472` with the worksheet review from `3d63e525e887d10d9c0025b1453b80ece9525f9b`. Two merge conflicts were resolved by retaining the 9,000-job pilot and labeling it in the header, with the hierarchy controls and clean customer link from the full branch. The pilot never replaces the release decision.
+- `python -S build_guide.py --check` and `python -S -m unittest test_mapping_review test_migration test_guide test_connect_review test_forward_impact test_fleet_organization.FleetOrganizations.test_arrival_reporting` passed all 26 tests. `ENGINES=chromium,webkit,firefox WIDTHS=320,1440 python check_hosted.py` passed six layouts including opening team, MBU, position, crew, pages, tracker, results and dependency tests.
+- Next read back this branch on the existing synthetic Vercel project. GitHub main remains gated on the full 50,000-job studies and physical audits. No production deployment or external connections.
