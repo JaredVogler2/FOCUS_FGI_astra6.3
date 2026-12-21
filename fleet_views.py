@@ -58,6 +58,24 @@ class Opening:
     links: dict
     blockers: dict
     preferences: dict
+    committed: tuple
+
+
+def _compact(items):
+    """Share repeated immutable values within a single verified snapshot."""
+    rosters = {}
+    labels = {}
+    for item in items:
+        # Most of the 50,000 rows repeat the same few hundred rosters. Keep
+        # these immutable in the cache. Pages restore private lists on output.
+        for field in ("crew", "bemsids"):
+            group = tuple(item[field])
+            item[field] = rosters.setdefault(group, group)
+        if item["job"] == item["soi"]:
+            item["soi"] = item["job"]
+        for field in ("aircraft", "start", "status"):
+            value = item[field]
+            item[field] = labels.setdefault(value, value)
 
 
 @lru_cache(maxsize=RECENT_CUTS)
@@ -84,11 +102,17 @@ def unpack(compressed, expected, source):
         "Different opening jobs",
     )
     effects[None] = effects[all_jobs]
-    preferences = {
-        item["job"]: item["preference"]
-        for item in data["items"]
-        if item["status"] == "Committed"
-    }
+    items = tuple(data["items"])
+    require(
+        all(
+            (r["preference"] is not None) == (r["status"] == "Committed")
+            for r in items
+        ),
+        "Crew preferences differ from committed work",
+    )
+    _compact(items)
+    committed = tuple(r for r in items if r["status"] == "Committed")
+    preferences = {r["job"]: r["preference"] for r in committed}
     blockers = data["blockers"]
     require(
         preferences.keys() <= data["links"].keys()
@@ -97,7 +121,7 @@ def unpack(compressed, expected, source):
         "Tracker links differ from the frozen assignments",
     )
     return Opening(
-        tuple(data["items"]), groups, effects, data["links"], blockers, preferences
+        items, groups, effects, data["links"], blockers, preferences, committed
     )
 
 

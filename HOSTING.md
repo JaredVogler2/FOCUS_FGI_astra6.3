@@ -88,6 +88,8 @@ Each warm Python worker keeps up to seven entries in each of three read caches. 
 
 The caches fill on demand. They keep their original keys and verification checks. The tracker still computes the selected minute and organization on each request. A new worker starts cold. No shared session, journal, user-specific response or new permission is introduced.
 
+Within a verified opening, repeated crew lists and labels share immutable values. A forecast page receives its own lists. The opening also keeps references to its committed rows in their original order. Only committed rows have a crew preference. This lets protected, critical, unknown-slack and development searches filter just those assignments. Other searches retain the full forecast, including blocked and conditional work. A preference on an uncommitted row or a missing preference on an assignment rejects the saved view and triggers the original checked read.
+
 Run three independent trials from a checked stage in a fresh directory. To compare another revision, stage its checkout separately and point the same benchmark script at that stage.
 
 ```sh

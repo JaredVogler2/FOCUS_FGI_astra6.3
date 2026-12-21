@@ -46,6 +46,42 @@ class OpeningViewTests(TestCase):
             self.assertEqual(cache.cache_info().currsize, len(SCENES))
             self.assertEqual(cache.cache_info().misses, before + 2)
 
+    def test_focus_scans_only_assignments_and_returns_independent_lists(self):
+        for model in (forward_release.replay(), fleet_release.replay()):
+            with self.subTest(method=model.selected):
+                with patch(
+                    "fleet_release.focused", wraps=fleet_release.focused
+                ) as check:
+                    protected = model.page("busy", focus="protected")
+                self.assertEqual(check.call_count, model.row("busy")["next_shift"])
+                self.assertGreater(protected["total"], 0)
+                rows = model.page("busy", status="Forecast", offset=50)["items"]
+                before = deepcopy(rows)
+                self.assertGreater(len(rows), 1)
+                for field in ("crew", "bemsids"):
+                    self.assertIsInstance(rows[0][field], list)
+                    self.assertIsNot(rows[0][field], rows[1][field])
+                    rows[0][field].append("local edit")
+                self.assertEqual(rows[1:], before[1:])
+                self.assertEqual(
+                    model.page("busy", status="Forecast", offset=50)["items"], before
+                )
+
+    def test_index_rejects_missing_or_extra_preferences(self):
+        for status, preference in (("Forecast", {"protected": True}), ("Committed", None)):
+            item = dict(job="J1", status=status, preference=preference)
+            snapshot = dict(
+                source={},
+                teams={"work": ["J1"]},
+                groups=[dict(members=["work"], report={"open": 1}, effects={})],
+                items=[item],
+            )
+            raw = encode(snapshot)
+            with self.subTest(status=status), self.assertRaisesRegex(
+                ValueError, "preferences differ"
+            ):
+                fleet_views.unpack(gzip.compress(raw), digest(raw), encode({}))
+
     def test_verified_selection_binds_all_suites_and_refresh(self):
         for policy, home, forward in [
             ("economics", fleet_release.ROOT, False),
@@ -129,6 +165,9 @@ class OpeningViewTests(TestCase):
             self.assertEqual(len(view.items), 50000)
             for query in [
                 {},
+                *(dict(focus=name) for name in fleet_release.FOCUS),
+                dict(focus="critical", offset=50, status="Committed"),
+                dict(status="Forecast", offset=500),
                 dict(level="team", unit="qa"),
                 dict(level="team", unit="work", offset=50),
                 dict(level="superintendent", unit="Position 1", focus="critical"),
@@ -141,6 +180,7 @@ class OpeningViewTests(TestCase):
                     with patch.object(model, "_items", side_effect=AssertionError):
                         quick = model.page("busy", **query)
                     self.assertEqual(encode(slow), encode(quick))
+                    self.assertEqual(slow, quick)
                     if quick["items"]:
                         quick["items"][0].clear()
                     if quick["scope"]:

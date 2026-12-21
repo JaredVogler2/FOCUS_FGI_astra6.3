@@ -53,7 +53,7 @@ def read(app, url, release):
     return body
 
 
-def measure(app, release, scenes):
+def measure(app, release, scenes, *, fetch=read):
     paths = [
         "/api/v1/outlook/" + action
         for scene in scenes
@@ -64,7 +64,7 @@ def measure(app, release, scenes):
         )
     ]
     before = perf_counter()
-    expected = {p: sha256(read(app, p, release)).hexdigest() for p in paths}
+    expected = {p: sha256(fetch(app, p, release)).hexdigest() for p in paths}
     fingerprint = sha256("".join(expected.values()).encode("ascii")).hexdigest()
     if fingerprint != REFERENCE:
         raise ValueError("History inputs or public replies differ from the reference")
@@ -85,7 +85,7 @@ def measure(app, release, scenes):
             except Empty:
                 return samples
             start = perf_counter()
-            body = read(app, url, release)
+            body = fetch(app, url, release)
             elapsed = perf_counter() - start
             if sha256(body).hexdigest() != expected[url]:
                 raise ValueError(f"Response changed for {url}")

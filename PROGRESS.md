@@ -1351,3 +1351,38 @@ PY
 | a9fe3ad trial 3 | 84 | 9.2223 | 83.97 | 967.26 | 1,039.30 | 530.98 |
 
 The median warm p95 was 628.81 ms. One run exceeded 900 ms. The synthetic study uses eight simultaneous local readers on one process, without a network or browser. First reads, eviction and new serverless workers can take longer. The pre-shift 900-second gate and the through-completion forecast are independent of this display measurement. The release changes no scheduler, stored board, tariff or workflow. Next verify the published revision, board bytes, data responses, mobile and desktop views and the pinned source transfer.
+
+## Live review at 9954f7a6b0e1cfcb2a6b007b465618d4a76faed4 and a smaller in-memory opening
+
+- PASS GitHub main and Vercel `dpl_6GsCuJxfiQ4H5fcxoahrVoYUbuyc`, READY in 14.85 s. Both timelines matched all fourteen lead boards and summaries. The 390 and 1440 pixel checks passed in Chromium, WebKit and Firefox. Reproduce with `ENGINES=chromium,webkit,firefox WIDTHS=390,1440 python check_hosted.py --url https://focus-fgi.vercel.app` and the same settings for `python check_run_times.py --url https://focus-fgi.vercel.app --release vercel-main/$(git rev-parse HEAD)` on a matching alias. All 573 files matched the pinned source ZIP. This synthetic site has no operational feeds.
+- MIXED live timing. All 315 response bodies and release headers passed across three trials. Measured HTTPS p95 was 2,096.54, 1,006.05 and 250.29 ms. Two runs exceeded 900 ms. Warmup for the 21 distinct reads took 11.6647, 3.7538 and 3.7798 s. Neither the local median nor the fastest HTTPS trial describes every new worker.
+- FAIL before the next change on `python -B -S -m unittest test_fleet_views.OpeningViewTests.test_focus_scans_only_assignments_and_returns_independent_lists`. Both timelines tested all 50,000 jobs for a filter limited to 390 assignments. Profiling also showed a 529 ms local garbage collection pause while eight readers waited. This does not establish the cause of an individual network delay.
+- PASS that same test and `python -B -S -m unittest test_fleet_views.OpeningViewTests.test_inventory_and_rows_on_both_timelines` with compact immutable rosters, repeated labels and ordered references to committed rows. Public responses keep their own lists. The tracker still uses fresh observations. A mismatched preference set rejects the projection. PASS `python -B -S build_openings.py --verify`, which regenerated all fourteen openings from evidence and reproduced both study fingerprints and the complete view inventory `48d2b09aea399030b2747b3881c70047ab454fef09b3745420f3fa6c8b7405b1`.
+- Next check the staged implementation against its parent in alternating fresh workers, rerun the regression suite, then verify the synthetic alias again.
+
+### Reproducing one public read trial
+
+Use the matching revision and only run against the authorized synthetic review. This optional measurement requires httpx 0.28.1 on the test client. The site and [local experiment](HOSTING.md#switching-between-saved-plans) use no new dependency. Each run reads the 21 references and then the same 84 interleaved requests with eight readers. HTTPS includes the network and reads each body in full. A different release or reference aborts the test. Use the experiment with the `fetch` argument from this checkpoint to reproduce the earlier protocol.
+
+```sh
+export REVISION=$(git rev-parse HEAD)
+python -B - <<'PY'
+from experiments.history_reads import READERS, measure
+from workload import SCENES
+import httpx, json, os, ssl
+
+def fetch(client, url, expected):
+    result = client.get(url)
+    if (result.status_code != 200
+            or result.headers.get("x-fgi-release") != expected
+            or result.headers.get("x-fgi-workspace") != "synthetic-tab"):
+        raise ValueError("Unexpected release, status or workspace")
+    return result.content
+
+limits = httpx.Limits(max_connections=READERS, max_keepalive_connections=READERS)
+with httpx.Client(base_url="https://focus-fgi.vercel.app", limits=limits,
+                  verify=ssl.create_default_context(), timeout=45) as client:
+    print(json.dumps(measure(client, "vercel-main/" + os.environ["REVISION"],
+                             SCENES, fetch=fetch)))
+PY
+```

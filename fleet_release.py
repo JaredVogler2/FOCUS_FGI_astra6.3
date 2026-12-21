@@ -606,7 +606,14 @@ class Replay:
             raise ValueError("Invalid forecast filter")
         view = opening_view(self, scene)
         selected, scope = select_org(self, scene, level, unit, view=view)
-        records = self._items(scene) if view is None else view.items
+        if view is None:
+            records = self._items(scene)
+        elif focus or status == "Committed":
+            # Only committed work has a crew preference. Keep the ordering
+            # of the complete forecast when applying team and search filters.
+            records = view.committed
+        else:
+            records = view.items
         needle = q.casefold().strip()
         items = [
             x
@@ -635,11 +642,16 @@ class Replay:
                 or needle in x["aircraft"].casefold()
             )
         ]
+        page = deepcopy(items[offset : offset + 50])
+        if view is not None:
+            for item in page:
+                item["crew"] = list(item["crew"])
+                item["bemsids"] = list(item["bemsids"])
         return self.identity(scene) | dict(
             scope=scope,
             total=len(items),
             offset=offset,
-            items=deepcopy(items[offset : offset + 50]),
+            items=page,
             next_offset=offset + 50 if offset + 50 < len(items) else None,
         )
 
