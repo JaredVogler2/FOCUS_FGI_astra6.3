@@ -16,6 +16,7 @@ const fleetView = (() => {
     delay: "Delay dispatch",
     search: "Bounded search",
     capacity: "Capacity search",
+    closeout: "Closeout search",
   };
   const views = {
     planes: "Aircraft",
@@ -630,7 +631,7 @@ const fleetView = (() => {
       `<div class="evDetail">
       <h3>Read one cutoff at a time</h3><p>The Eastern experiment has seven consecutive shifts. Overnight starts at 22:00 and earns next-day reporting credit. Planning uses the local date at the instant work is frozen.</p>
       <h3>Follow the fleet total</h3><p>Compare lower and higher penalties together. Select an aircraft to see both finishes, its 744 history and its penalty tiers. An unknown total remains unknown even when the priced subtotal falls.</p>
-      <h3>Compare two plans</h3><p>On Aircraft, change Compare with to see which releases moved and how their penalties changed. The board and selected cost stay fixed. Capacity search tests orders for the shared workforce and then verifies each actual schedule across the full fleet.</p>
+      <h3>Compare two plans</h3><p>On Aircraft, change Compare with to see which releases moved and how their penalties changed. The board and selected cost stay fixed. Capacity search tests orders for the shared workforce. Closeout search tests nearby slots and qualified crew around aircraft release times. Both methods verify the full schedule before accepting a change.</p>
       <h3>Check delay exposure</h3><p>Choose 8h delay exposure under Aircraft to price a slip in one release or handoff. Each row is a separate scenario. To review current work, open an aircraft and choose Limited slack. Use the Work list to check Protected and Unknown slack separately.</p>
       <h3>Find an assignment</h3><p>Open the verified lead board to see the frozen SOIs, appointments, assigned crews and protections. In the work list, future bookings are provisional. Use the slash key to search.</p>
       <h3>Follow a shift</h3><p>Open Tracker to review the frozen list by team, BEMSID or SOI. Choose an observation time to see only reports available then. At Close, compare the same commitments to the next snapshot. Standard confirmations arrive together in this fixture.</p>

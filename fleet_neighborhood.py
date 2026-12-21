@@ -12,6 +12,7 @@ from math import isfinite
 from time import perf_counter
 
 from fleet_cost import better, compare, known_subtotal
+from fleet_deadlines import restrict
 from fleet_dispatch import remaining, SearchLimit
 from fleet_oracle import candidate, qualified
 from model import Booking, goal
@@ -34,6 +35,8 @@ class Slice:
     constraints: int
     nodes: int
     seconds: float
+    profiles: int = 0
+    excluded: int = 0
 
 
 @dataclass
@@ -99,6 +102,9 @@ class Model:
         self.obj = []
         self.bounds = []
         self.cohorts = {}
+        self.pool = {}
+        self.profiles = 0
+        self.excluded = 0
         self.flexible = set()
         self.rows = []
         self.columns = []
@@ -221,7 +227,8 @@ def mobile(c, booked, slots):
 
 
 class Neighborhood:
-    def __init__(self, c, base):
+    def __init__(self, c, base, *, profiles=True):
+        self.profiles = profiles
         self.c = c
         self.base = base
         self.slots = {s.start: s for s in c.slots}
@@ -426,8 +433,10 @@ class Neighborhood:
                 if j.tool:
                     tools[t, j.tool].append((col, 1))
             m.constrain(((col, 1) for col in choices.values()), size, size)
-        for groups in resources.values():
-            for pool in unions(groups):
+        for group, groups in resources.items():
+            pools = unions(groups)
+            m.pool[group] = len(pools[-1])
+            for pool in pools:
                 m.constrain(
                     (
                         term
@@ -537,15 +546,21 @@ class Neighborhood:
                 len(m.ub),
                 visits,
                 round(perf_counter() - tick, 5),
+                m.profiles,
+                m.excluded,
             )
 
         try:
             x = self.positions(lo, hi, radius, m)
         except Outside:
             return value("UNSUPPORTED_CREDENTIAL_GROUPS")
-        delta = self.objective(lo, hi, x, m)
+        delta = restrict(self, lo, hi, x, m) if self.profiles else None
+        if delta is None:
+            delta = self.objective(lo, hi, x, m)
         if not delta:
-            return value("NO_IMPROVEMENT_POSSIBLE")
+            return value(
+                "NO_BETTER_VECTOR" if m.excluded else "NO_IMPROVEMENT_POSSIBLE"
+            )
         # Integer penalties dominate every possible move count in this
         # slice. A time change costs one in the final tie-break only.
         m.constrain(((i, v) for i, v in enumerate(m.obj) if v), delta - 1)
@@ -587,6 +602,7 @@ def improve(
     nodes=5000,
     seconds=10,
     deadline=None,
+    profiles=True,
 ):
     """Propose the union of independent neighborhoods. Validate it as one plan."""
     if (
@@ -602,7 +618,7 @@ def improve(
         raise ValueError("Invalid neighborhood budget")
     tick = perf_counter()
     verify(c, base)
-    n = Neighborhood(c, base)
+    n = Neighborhood(c, base, profiles=profiles)
     work = dict(n.booked)
     info = []
     status = "COMPLETE"

@@ -57,7 +57,7 @@ def exercise(browser, engine, width, url):
         expect(loc(".evFoot")).to_contain_text(d["plan_id"][:12])
         expect(loc(".evNumber")).to_contain_text(f"{d['subtotal']:,}")
         expect(loc("#evCut")).to_have_value(scene)
-        expect(loc(".evBar")).to_have_count(4)
+        expect(loc(".evBar")).to_have_count(5)
         for i, r in enumerate(d["comparison"]):
             expect(loc(".evBar b").nth(i)).to_have_text(f"{r['subtotal']:,}")
         assert loc(".evWarn").count() == int(d["penalty"] is None)

@@ -2,6 +2,7 @@
 
 import argparse
 from dataclasses import asdict
+from importlib.metadata import version
 import json
 from pathlib import Path
 import platform
@@ -37,6 +38,8 @@ COMPONENTS = (
     "fleet_intake",
     "fleet_search",
     "fleet_global",
+    "fleet_neighborhood",
+    "fleet_deadlines",
     "fleet_certificate",
     "fleet_baseline",
     "fleet_oracle",
@@ -77,7 +80,7 @@ def revision():
 
 def metadata(suite, size, matrix, offset, source, refresh_method):
     return dict(
-        version=2,
+        version=3,
         refresh_method=refresh_method if matrix == "refresh" else None,
         scenario="synthetic-economic-fleet",
         suite=suite,
@@ -91,6 +94,9 @@ def metadata(suite, size, matrix, offset, source, refresh_method):
             python=platform.python_version(),
             os=platform.system(),
             arch=platform.machine(),
+            numpy=version("numpy"),
+            scipy=version("scipy"),
+            playwright=version("playwright"),
         ),
         budget=asdict(CYCLE_BUDGET),
         policy=asdict(POLICY),
@@ -112,7 +118,7 @@ def run(
     suite="development",
     matrix="methods",
     offset=0,
-    refresh_method="capacity",
+    refresh_method="closeout",
 ):
     from check_readiness import browser_probe
 
@@ -221,7 +227,7 @@ if __name__ == "__main__":
     cli.add_argument("--matrix", choices=("methods", "refresh"), default="methods")
     cli.add_argument("--jobs", type=int, choices=SIZES, default=50000)
     cli.add_argument("--offset", type=int, choices=range(len(METHODS)), default=0)
-    cli.add_argument("--refresh-method", choices=METHODS, default="capacity")
+    cli.add_argument("--refresh-method", choices=METHODS, default="closeout")
     cli.add_argument("--out", type=Path, required=True)
     args = cli.parse_args()
     doc = run(

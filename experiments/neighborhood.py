@@ -42,6 +42,7 @@ if __name__ == "__main__":
     parser.add_argument("--after", type=int, default=1)
     parser.add_argument("--seconds", type=float, default=10)
     parser.add_argument("--nodes", type=int, default=5000)
+    parser.add_argument("--no-profiles", dest="profiles", action="store_false")
     args = vars(parser.parse_args())
     scenes = args.pop("scenes")
     for item in scenes:

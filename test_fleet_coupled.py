@@ -15,6 +15,7 @@ class CoupledTests(unittest.TestCase):
             ("dev", DEVELOPMENT),
             ("held", HELD),
             ("challenge", range(3001, 3025)),
+            ("validation", range(4001, 4025)),
         ):
             doc = json.loads((ROOT / f"fleet-coupled-{label}.json").read_bytes())
             self.assertEqual([r["seed"] for r in doc["rows"]], list(seeds))
@@ -55,7 +56,7 @@ class CoupledTests(unittest.TestCase):
                                     )
                                 )
                             )
-                    if r["seed"] in (91, 1104, 3001):
+                    if r["seed"] in (91, 1104, 3001, 4001):
                         self.assertEqual(json.loads(json.dumps(evaluate(r["seed"]))), r)
 
     def test_unlike_scopes_stay_out_of_summary(self):

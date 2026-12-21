@@ -45,7 +45,7 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(len(planes), 30)
             self.assertEqual(
                 [x["method"] for x in s["comparison"]],
-                ["baseline", "delay", "search", "capacity"],
+                ["baseline", "delay", "search", "capacity", "closeout"],
             )
             for x in s["comparison"]:
                 entries = [a["alternatives"][x["method"]] for a in planes]

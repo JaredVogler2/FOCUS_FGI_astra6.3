@@ -16,11 +16,12 @@ from statistics import median
 from zoneinfo import ZoneInfo
 
 from fleet_baseline import assert_baseline
+from fleet_closeout_audit import movements, receipt
 from fleet_benchmark import implementation
 from fleet_source import CAL, SUITES, ZONE, supplements
 from workload import SCENES, encode, digest
 
-METHODS = ("baseline", "delay", "search", "capacity")
+METHODS = ("baseline", "delay", "search", "capacity", "closeout")
 MODES = ("full", "delta", "reuse")
 NAMES = {f"A{i:02}" for i in range(30)}
 TIMES = (
@@ -101,6 +102,71 @@ def clock(row, i):
         "unverified schedule",
     )
     return int(local.timestamp() / 60)
+
+
+def check_observations(suite, row, i, c=None, plan=None):
+    """Reference contract independent of supplement, network and verifier code."""
+    pairs = {}
+    if suite in ("challenge_c", "challenge_d"):
+        pairs = {"A07-0182": ("A07-0181", "SAME"), "A16-0182": ("A16-0181", "OVERLAP")}
+    restricted = suite == "challenge_d"
+    facts = row["inputs"]
+    check(
+        facts["restricted_slots"] == (max(0, 3 - i) * 3 if restricted else 0)
+        and (facts["mixed"] >= 50 if restricted else facts["mixed"] == 0),
+        "staffing or station scenario",
+    )
+    check(set(row["observations"]) == set(pairs), "observation census")
+    seen = set()
+    for key, (parent, mode) in pairs.items():
+        r = row["observations"][key]
+        t, w, who = r["observed_at"], r["witnessed_at"], r["observer"]
+        slot, offset = divmod(w - CAL.cutoff(i), 480)
+        check(
+            r["mode"] == mode
+            and r["parent"] == parent
+            and r["until"] == t + 90
+            and 0 <= slot < 160
+            and offset in (15, 165, 330)
+            and t == w
+            and who in {CAL.person(i + slot, n) for n in range(168, 171)}
+            and (w, who) not in seen,
+            "missing or inconsistent observation",
+        )
+        seen.add((w, who))
+    if c is None:
+        return
+    check(
+        set(c.required_pairs) == {(p, k) for k, (p, _) in pairs.items()},
+        "changed mandatory pairs",
+    )
+    if not pairs:
+        return
+    check(
+        all(
+            ("A15" in s.allowed) == (not restricted or s.start >= CAL.cutoff(3))
+            and s.tools["gauge"] == 2
+            for s in c.slots
+        ),
+        "wrong observation calendar",
+    )
+    work = {b.key: b for b in plan.work}
+    for key, (parent, mode) in pairs.items():
+        record = row["observations"][key]
+        task = c.jobs[key]
+        check(
+            task.roles == ("observer",)
+            and task.requirements == (("observe",),)
+            and task.team == "observation"
+            and task.tool == "gauge"
+            and [(e.parent, e.kind) for e in task.parents] == [(parent, mode)]
+            and key in work
+            and parent in work
+            and work[parent].start == record["observed_at"]
+            and work[key].start == record["witnessed_at"]
+            and work[key].crew == (record["observer"],),
+            "forecast differs from mandatory observations",
+        )
 
 
 def inventory(row, i, size, mode):
@@ -361,14 +427,14 @@ def trials(row, base):
         check(len(attempts) == 1, "control modified")
     else:
         check(any(t["name"] == "delay" for t in attempts), "missing challenger")
-    if row["method"] in ("search", "capacity") and row["status"] != "LIMIT":
+    if row["method"] in ("search", "capacity", "closeout") and row["status"] != "LIMIT":
         check(
             {"rank-dp", "scarce", "scarce-roster", "assignment"}
             <= {t["name"] for t in attempts},
             "missing search step",
         )
     ranks = [t for t in attempts if t["decision"] == "ranking"]
-    if row["method"] == "capacity" and row["status"] != "LIMIT":
+    if row["method"] in ("capacity", "closeout") and row["status"] != "LIMIT":
         check(
             [t["name"] for t in ranks] == ["order-0", "order-2"],
             "missing capacity ranking",
@@ -406,7 +472,7 @@ def trials(row, base):
                 and all(q["details"]["order"] == d["order"] for q in checks),
                 "unverified capacity proposal",
             )
-    elif row["method"] != "capacity":
+    elif row["method"] not in ("capacity", "closeout"):
         check(
             not ranks and not any(t["name"].startswith("capacity-") for t in attempts),
             "different algorithm used for control",
@@ -621,10 +687,15 @@ def audit_seats(c, p, approval, r, *, witnesses=False):
         checked == r["training_witnesses"] and metrics(p) == r["crew"],
         "wrong worker summary",
     )
-    verify_schedule_priority(c, replace(p, work=work), p)
+    from verify import verify
+
+    original = replace(p, work=work, crew_choices={})
+    verify(c, original)
+    verify_schedule_priority(c, original, p)
+    return original
 
 
-def files(home, source, rows, history, labels, *, witnesses=False):
+def files(home, source, rows, history, labels, policy, *, suite, witnesses=False):
     """Fresh source reconstruction with every input and appointment still in scope."""
     from benchmark import restore, capture_reference, changes
     from fleet_board import render
@@ -647,6 +718,7 @@ def files(home, source, rows, history, labels, *, witnesses=False):
         }
 
     current = {}
+    economic = {}
     for row in rows:
         label = row["label_key"]
         directory = home / scene / label
@@ -672,11 +744,14 @@ def files(home, source, rows, history, labels, *, witnesses=False):
         )
         plan = replace(restore(saved), crew_choices=json.loads(details))
         verify(c, plan)
+        check_observations(suite, row, SCENES.index(scene), c, plan)
         check(
             plan.finish == row["finishes"] and plan.penalties == row["prices"],
             "forecast outcome mismatch",
         )
-        audit_seats(c, plan, sample.evidence, row, witnesses=witnesses)
+        original = audit_seats(c, plan, sample.evidence, row, witnesses=witnesses)
+        if label in ("capacity", "closeout"):
+            economic[label] = original, row
         check(
             all(row[k] == v for k, v in forecast_summary(c, plan).items()),
             "different census or cost",
@@ -720,6 +795,8 @@ def files(home, source, rows, history, labels, *, witnesses=False):
             == row["paired"]["dispatch"],
             "different dispatch comparison",
         )
+    if economic and economic["capacity"][1]["status"] != "LIMIT":
+        movements(c, economic["capacity"][0], *economic["closeout"], policy)
     print("Reconstructed full inputs, artifacts and staffing", scene, flush=True)
 
 
@@ -730,11 +807,15 @@ def audit(doc, home=None, *, witnesses=False):
         size in (9000, 18000, 50000)
         and suite in SUITES
         and doc["scenario"] == "synthetic-economic-fleet"
-        and doc["version"] == 2
+        and doc["version"] == 3
+        and set(doc["runtime"])
+        == {"python", "os", "arch", "numpy", "scipy", "playwright"}
+        and all(isinstance(s, str) and s for s in doc["runtime"].values())
         and doc["zone"] == "America/New_York"
         and doc["display"] == "complete-chromium-1440-390"
         and doc["matrix"] in ("methods", "refresh")
-        and doc["offset"] in range(4 if doc["matrix"] == "methods" else 3)
+        and doc["offset"]
+        in range(len(METHODS) if doc["matrix"] == "methods" else len(MODES))
         and (
             doc["refresh_method"] is None
             if doc["matrix"] == "methods"
@@ -785,6 +866,7 @@ def audit(doc, home=None, *, witnesses=False):
             )
             cutoff = clock(r, i)
             active = inventory(r, i, size, mode)
+            check_observations(suite, r, i)
             check(
                 r["inputs"]["assumptions"] == assumptions,
                 "different tariff and qualification sources",
@@ -794,6 +876,7 @@ def audit(doc, home=None, *, witnesses=False):
             consecutive(previous.get(label), r)
             previous[label] = r
             trials(r, ref)
+            receipt(r, doc["policy"])
             pair(ref, r)
             if doc["matrix"] == "refresh":
                 check(
@@ -830,7 +913,16 @@ def audit(doc, home=None, *, witnesses=False):
                         "changed incumbent before next method",
                     )
         if home:
-            files(home, doc["source"], group, history, labels, witnesses=witnesses)
+            files(
+                home,
+                doc["source"],
+                group,
+                history,
+                labels,
+                doc["policy"],
+                suite=suite,
+                witnesses=witnesses,
+            )
     return summary(doc)
 
 

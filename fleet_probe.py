@@ -53,6 +53,9 @@ def small(seeds):
         local = exchange(n, base)
         result = optimize(c, policy=SearchPolicy(exact_jobs=0))
         guided = optimize(c, "capacity", policy=SearchPolicy(exact_jobs=0))
+        closing = optimize(c, "closeout", policy=SearchPolicy(exact_jobs=0))
+        if closing.status != "VERIFIED":
+            raise ValueError("Incomplete small closeout verification")
         proof = exact(c)
         outcomes = {}
         for label, p in (
@@ -61,6 +64,7 @@ def small(seeds):
             ("assignment", local.plan),
             ("bounded_without_oracle", result.plan),
             ("capacity_without_oracle", guided.plan),
+            ("closeout_without_oracle", closing.plan),
         ):
             verify(c, p)
             outcomes[label] = dict(
@@ -104,12 +108,15 @@ if __name__ == "__main__":
     options = parser.add_mutually_exclusive_group()
     options.add_argument("--held-out", action="store_true")
     options.add_argument("--challenge", action="store_true")
+    options.add_argument("--validation", action="store_true")
     args = parser.parse_args()
     tests = (
         control_source(args.control)
         if args.control
         else small(
-            range(231, 251)
+            range(451, 471)
+            if args.validation
+            else range(231, 251)
             if args.challenge
             else range(210, 230)
             if args.held_out

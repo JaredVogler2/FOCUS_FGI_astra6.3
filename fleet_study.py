@@ -1,4 +1,4 @@
-"""Run or independently verify the complete synthetic four-method study.
+"""Run or independently verify the complete synthetic five-method study.
 
 No network source, deployment or paid services. Each cycle owns its clock.
 Run in a fresh output folder. Rechecks neither remeasure time nor run a solver.
@@ -10,7 +10,7 @@ from pathlib import Path
 from time import perf_counter
 
 from audit_fleet import audit
-from fleet_benchmark import run, implementation
+from fleet_benchmark import run, implementation, METHODS
 from fleet_decision import decision
 from fleet_evaluation import evaluate, tables
 from fleet_intake import require
@@ -47,7 +47,7 @@ def replay(root, *, measure):
                 implementation(),
                 flush=True,
             )
-            run(folder, size=50_000, suite=suite, offset=index % 4)
+            run(folder, size=50_000, suite=suite, offset=index % len(METHODS))
             docs.append(inputs(folder, suite, verify_files=False))
         choice = decision(docs)["selected"]
         print("Measuring matched refresh with", choice, flush=True)

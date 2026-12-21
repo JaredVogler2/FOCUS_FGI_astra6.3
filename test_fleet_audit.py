@@ -19,7 +19,8 @@ class AcceptanceTests(unittest.TestCase):
         report = audit(self.original)
         self.assertEqual(report["jobs"], 50000)
         self.assertEqual(
-            set(report["paths"]), {"baseline", "delay", "search", "capacity"}
+            set(report["paths"]),
+            {"baseline", "delay", "search", "capacity", "closeout"},
         )
 
     def test_false_economics(self):
@@ -136,6 +137,49 @@ class AcceptanceTests(unittest.TestCase):
             if mutation == "budget":
                 ranks[0]["subset_states"] = 30001
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                audit(doc)
+
+    def test_restricted_proposals_need_reconciled_receipts(self):
+        for field in (
+            "improvement",
+            "seconds",
+            "changed",
+            "nodes",
+            "lo",
+            "status",
+            "partial",
+            "order",
+            "missing",
+            "moves",
+            "control",
+        ):
+            doc = deepcopy(self.original)
+            row = next(
+                r
+                for r in doc["rows"]
+                if r["method"] == "closeout" and r["scene"] == "busy"
+            )
+            trial = row["trials"][-1]
+            step = trial["details"]["slices"][-1]
+            if field in ("improvement", "changed"):
+                step[field] += 1
+            elif field in ("seconds", "nodes"):
+                step[field] = 100000
+            elif field == "lo":
+                step["lo"] = 0
+            elif field == "status":
+                step["status"] = "OPTIMAL"
+            elif field == "partial":
+                trial["delta"]["total_change"] = trial["delta"]["covered_change"]
+            elif field == "order":
+                row["trials"][-1], row["trials"][-2] = row["trials"][-2], trial
+            elif field == "moves":
+                trial["details"]["moved"] += 1
+            elif field == "missing":
+                row["trials"].pop()
+            elif field == "control":
+                doc["rows"][0]["trials"].append(trial)
+            with self.subTest(field=field), self.assertRaises(ValueError):
                 audit(doc)
 
     def test_price_masks_are_identities(self):

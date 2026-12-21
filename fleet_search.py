@@ -1,20 +1,23 @@
 """Bounded fleet search with a verified incumbent and comparable-coverage gate."""
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from math import isfinite
 from time import perf_counter
 
+from benchmark import changes, lead
 from fleet_baseline import baseline
 from fleet_beam import beam
 from fleet_cost import Comparison, compare, known_subtotal, priced
 from fleet_dispatch import MissedLock, Network, SearchLimit, remaining
 from fleet_exchange import exchange
 from fleet_global import compress, guide
+from fleet_neighborhood import improve
 from fleet_oracle import exact
 from model import Plan
 from planner import price
 from verify import verify
 
-METHODS = ("baseline", "delay", "search", "capacity")
+METHODS = ("baseline", "delay", "search", "capacity", "closeout")
 
 
 @dataclass(frozen=True)
@@ -32,6 +35,13 @@ class SearchPolicy:
     beam_width: int = 96
     capacity_nodes: int = 30000
     capacity_offsets: tuple[int, ...] = (0, 2)
+    close_cells: int = 512
+    close_width: int = 22
+    close_group: int = 2
+    close_after: int = 1
+    close_radius: int = 1
+    close_nodes: int = 5000
+    close_seconds: float = 20
 
     def __post_init__(self):
         if (
@@ -42,6 +52,22 @@ class SearchPolicy:
             or not 1 <= self.beam_width <= 2048
             or type(self.capacity_nodes) is not int
             or not 1 <= self.capacity_nodes <= 100000
+            or any(
+                type(k) is not int or not (1 <= k <= cap)
+                for k, cap in (
+                    (self.close_width, 64),
+                    (self.close_group, 30),
+                    (self.close_radius, 63),
+                    (self.close_nodes, 100000),
+                )
+            )
+            or type(self.close_cells) is not int
+            or not 0 <= self.close_cells <= 4096
+            or type(self.close_after) is not int
+            or not 0 <= self.close_after < self.close_width
+            or type(self.close_seconds) not in (float, int)
+            or not isfinite(self.close_seconds)
+            or not 0 < self.close_seconds <= 60
             or not self.capacity_offsets
             or self.capacity_offsets[0] != 0
             or any(type(i) is not int or not 0 <= i < 10 for i in self.capacity_offsets)
@@ -308,7 +334,7 @@ def optimize(
                 changed=r.changed,
                 conditional_cost=r.conditional_cost,
             )
-        if method == "capacity":
+        if method in ("capacity", "closeout"):
             # Preserve the full bounded-search incumbent, including the
             # reservation exchange. No relaxed solution can be published.
             name = "capacity-model"
@@ -366,6 +392,65 @@ def optimize(
                     generate(f"capacity-{offset}-roster", sequence, mode="scarce")
                 if bound is not None and best.total < bound:
                     raise ValueError("Physical improvement conflicts with the bound")
+        if method == "closeout":
+            # Keep the complete capacity incumbent until all slices finish.
+            # A restricted optimum cannot confer optimality on the fleet.
+            name = "closeout"
+            t0 = perf_counter()
+            remaining(deadline)
+            # For a small time-indexed model permit every slot. The other
+            # restrictions still apply. This cannot certify an optimum.
+            turns = len(case.slots)
+            compact = (
+                0 < turns <= 64 and 0 < turns * len(best.work) <= policy.close_cells
+            )
+            try:
+                refined_plan = improve(
+                    case,
+                    best,
+                    width=turns if compact else policy.close_width,
+                    group=turns if compact else policy.close_group,
+                    after=turns - 1 if compact else policy.close_after,
+                    radius=turns if compact else policy.close_radius,
+                    nodes=policy.close_nodes,
+                    seconds=policy.close_seconds,
+                    deadline=deadline,
+                )
+            except ImportError as exc:
+                status = "LIMIT"
+                snapshot(name, t0, "solver unavailable", dependency=exc.name)
+                return result()
+            details = dict(
+                status=refined_plan.status,
+                compact=compact,
+                slices=[asdict(s) for s in refined_plan.slices],
+            )
+            if refined_plan.status != "COMPLETE":
+                status = "LIMIT"
+                snapshot(name, t0, "search cutoff", **details)
+                return result()
+            remaining(deadline)
+            candidate = refined_plan.plan
+            if (
+                bound is not None
+                and candidate.total is not None
+                and candidate.total < bound
+            ):
+                raise ValueError("Physical closeout conflicts with the bound")
+            old = {b.key: b for b in best.work}
+            moved = sum(
+                old[b.key].start != b.start for b in candidate.work if b.key in old
+            )
+            retained = sum(b == old.get(b.key) for b in candidate.work)
+            consider(
+                name,
+                t0,
+                candidate,
+                **details,
+                moved=moved,
+                same_time_reassigned=len(old) - retained - moved,
+                dispatch=changes(lead(case, best), lead(case, candidate)),
+            )
         if len(network.jobs) <= policy.exact_jobs:
             name = "enumeration"
             t0 = perf_counter()

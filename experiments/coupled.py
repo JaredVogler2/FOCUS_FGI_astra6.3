@@ -20,6 +20,12 @@ from verify import verify
 
 DEVELOPMENT = tuple(range(91, 99))
 HELD = tuple(range(1101, 1125))
+ARMS = (
+    *METHODS,
+    "without_enumeration",
+    "capacity_without_enumeration",
+    "closeout_without_enumeration",
+)
 
 
 def draw(seed):
@@ -111,7 +117,10 @@ def draw(seed):
 
 
 def evaluate(seed):
-    c = draw(seed)
+    return evaluate_case(seed, draw(seed), ARMS)
+
+
+def evaluate_case(seed, c, arms, *, base_policy=SearchPolicy()):
     oracle = exact(c)
     if oracle.plan is None or oracle.status not in (
         "OPTIMAL",
@@ -123,15 +132,13 @@ def evaluate(seed):
     if bound.covered > oracle.covered_bound:
         raise ValueError("Resource relaxation exceeded the covered optimum")
     results = {}
-    for name in (*METHODS, "without_enumeration", "capacity_without_enumeration"):
+    for name in arms:
         method = (
-            name
-            if name in METHODS
-            else "capacity"
-            if name.startswith("capacity")
-            else "search"
+            "search"
+            if name == "without_enumeration"
+            else name.removesuffix("_without_enumeration")
         )
-        policy = SearchPolicy() if name in METHODS else SearchPolicy(exact_jobs=0)
+        policy = base_policy if name in METHODS else replace(base_policy, exact_jobs=0)
         answer = optimize(c, method, policy=policy)
         p = answer.plan
         verify(c, p)
@@ -165,9 +172,9 @@ def evaluate(seed):
     )
 
 
-def summarize(rows):
+def summarize(rows, arms=ARMS):
     summary = {}
-    for name in (*METHODS, "without_enumeration", "capacity_without_enumeration"):
+    for name in arms:
         records = [x["results"][name] for x in rows]
         full = [r["full_gap"] for r in records if r["full_gap"] is not None]
         partial = [
@@ -194,11 +201,14 @@ if __name__ == "__main__":
     group = cli.add_mutually_exclusive_group()
     group.add_argument("--held-out", action="store_true")
     group.add_argument("--challenge", action="store_true")
+    group.add_argument("--validation", action="store_true")
     args = cli.parse_args()
     rows = [
         evaluate(s)
         for s in (
-            range(3001, 3025)
+            range(4001, 4025)
+            if args.validation
+            else range(3001, 3025)
             if args.challenge
             else HELD
             if args.held_out

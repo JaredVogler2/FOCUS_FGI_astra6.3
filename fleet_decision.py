@@ -72,7 +72,15 @@ def decision(docs):
         check(
             all(
                 docs[0][k] == doc[k]
-                for k in ("implementation", "policy", "budget", "preference", "display")
+                for k in (
+                    "implementation",
+                    "policy",
+                    "budget",
+                    "preference",
+                    "display",
+                    "runtime",
+                    "git",
+                )
             ),
             "Conditions changed after development",
         )
@@ -162,9 +170,9 @@ def markdown(docs, verdict):
         "",
         f"Selected **{verdict['selected']}** as the **{verdict['label']}**.",
         "",
-        "Baseline freezes the incoming scheduler. Delay uses time-dependent cost and critical paths. Search adds a bounded set of alternative orders, resource priorities and a certified reservation exchange. Capacity starts from that verified result and searches the order of the whole fleet on a shared-trade model. Each proposed order must be scheduled under the original hard rules before comparison.",
+        "Baseline freezes the incoming scheduler. Delay uses time-dependent cost and critical paths. Search adds a bounded set of alternative orders, resource priorities and a certified reservation exchange. Capacity starts from that verified result and searches the order of the whole fleet on a shared-trade model. Each proposed order must be scheduled under the original hard rules before comparison. Closeout then reschedules nearby operations around release bottlenecks. A restricted solution earns credit only after full verification and repricing.",
         "",
-        "Only challenge A and B were unseen for this four-method decision. The studies named heldout and stress were unseen for the [first comparison](evidence/first-study/FLEET_DECISION.md). Their repeats here are replications.",
+        "Only challenges C and D were unseen for this five-method decision. Replications A and B first appeared in the [initial study](evidence/first-study/FLEET_DECISION.md). Challenges A and B were set aside for the [second study](evidence/second-study/FLEET_DECISION.md). All four are reused here.",
         "",
         "|Method|Mean fully priced cost|Full wins / ties / losses|Partial wins / ties / losses|Worst full regression|Ordinary median / max board s|Max forecast s|Max fallback board s|",
         "|---|---:|---:|---:|---:|---:|---:|---:|",
@@ -198,12 +206,14 @@ def markdown(docs, verdict):
     for doc in docs:
         lines += [
             "",
-            f"## {dict(development='Development', heldout='Replication A', stress='Replication B', challenge_a='Challenge A', challenge_b='Challenge B')[doc['suite']]}",
+            f"## {dict(development='Development', heldout='Replication A', stress='Replication B', challenge_a='Challenge A', challenge_b='Challenge B', challenge_c='Challenge C', challenge_d='Challenge D')[doc['suite']]}",
             "",
             "Rows labeled “Partial” compare only the same priced aircraft. The total remains unknown on those rows. The bound also covers only the priced aircraft. Board and forecast times are in seconds for the selected method.",
             "",
-            "|Shift|Priced / eligible|Blocked SOIs|Baseline|Delay|Search|Capacity|Bound|Selected board / forecast|",
-            "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+            "|Shift|Priced / eligible|Blocked SOIs|"
+            + "|".join(m.title() for m in METHODS)
+            + "|Bound|Selected board / forecast|",
+            "|---|" + "---:|" * (len(METHODS) + 4),
         ]
         for scene in SCENES:
             group = {r["method"]: r for r in doc["rows"] if r["scene"] == scene}

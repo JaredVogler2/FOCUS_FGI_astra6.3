@@ -122,6 +122,33 @@ def verify_development(c, p):
     return checked
 
 
+def paired_observations(c, p):
+    """A required observation in this benchmark must actually be staffed."""
+    placed = {b.key: b for b in p.work} if c.required_pairs else {}
+    rows = {}
+    for parent, observer in c.required_pairs:
+        require(parent in placed and observer in placed, "missing required observation")
+        left, right = placed[parent], placed[observer]
+        (mode,) = [e.kind for e in c.jobs[observer].parents if e.parent == parent]
+        end = left.start + c.jobs[parent].minutes
+        require(
+            left.start == right.start
+            if mode == "SAME"
+            else mode == "OVERLAP" and left.start <= right.start < end,
+            "invalid observation timing",
+        )
+        (staff,) = right.crew
+        rows[observer] = dict(
+            parent=parent,
+            mode=mode,
+            observed_at=left.start,
+            until=end,
+            witnessed_at=right.start,
+            observer=staff,
+        )
+    return rows
+
+
 def forecast_summary(c, p):
     placed = [b for b in p.work if c.is_operation(b.key)]
     blocked = Counter(why for k, why in p.blocked.items() if c.is_operation(k))
@@ -264,6 +291,7 @@ def run_cycle(
     plan = prefer(c, selected, sample.evidence, crew)
     crew_ready = elapsed()
     witnesses = verify_development(c, plan)
+    observations = paired_observations(c, plan)
     verified = elapsed()
     out.mkdir(parents=True, exist_ok=False)
     frozen, ready, report = publish(c, plan, sample, out, probe, elapsed)
@@ -294,6 +322,7 @@ def run_cycle(
         bound=asdict(bound),
         trials=[asdict(t) for t in solution.trials],
         training_witnesses=witnesses,
+        observations=observations,
         crew=metrics(plan),
         next_shift=len(work),
         appointments=len(duties),
