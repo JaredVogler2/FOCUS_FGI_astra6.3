@@ -31,6 +31,9 @@ def catalog(data):
             "performance": "rollup",
             "inspection_exercise": "inspections",
             "customer_inspection_outlook": "inspections/customer",
+            "independent_fleet_replay": "economics",
+            "fleet_commitments": "economics/dispatch",
+            "fleet_projection": "economics/forecast",
         },
         "identity": {
             "job": ["soi"],
@@ -39,6 +42,7 @@ def catalog(data):
             "posted_clock": ["transaction_id", "bemsid", "soi"],
             "frozen_assignment": ["plan_id", "soi"],
             "shift": ["credit_date", "shift_number"],
+            "economic_job": ["scene", "plan_id", "job"],
         },
     }
 
@@ -457,11 +461,231 @@ def shapes():
     }
 
 
+def fleet_contracts():
+    """Independent Eastern replay. Keep its identity distinct from the UTC demo."""
+    keys = dict(
+        **credit,
+        revision=digest,
+        cutoff=instant,
+        synthetic={"const": True},
+        plan_id=digest,
+        forecast_revision=digest,
+        method={"enum": ["baseline", "delay", "search"]},
+        scene={
+            "enum": [
+                "initial",
+                "quiet",
+                "busy",
+                "late",
+                "removal",
+                "fallback",
+                "recovery",
+            ]
+        },
+    )
+    names_on_duty = names | {"minItems": 1}
+    key = dict(
+        job=identifier,
+        soi=identifier,
+        aircraft=identifier,
+        line_number=maybe(identifier),
+    )
+    assignment = dict(
+        **key,
+        crew=names_on_duty,
+        bemsids=names_on_duty,
+        team=identifier,
+        mbu=maybe(identifier),
+        superintendent=maybe(identifier),
+        start=instant,
+        end=instant,
+        minutes=person_minutes,
+        protected=boolean,
+    )
+    preference = record(
+        slack_minutes=maybe(count),
+        training_minutes=count,
+        verified_alternative=maybe(instant),
+        seats=array(
+            record(
+                bemsid=identifier,
+                role=identifier,
+                mode={"enum": ["critical", "development", "unknown"]},
+                reason=identifier,
+                satisfied=maybe(boolean),
+                changed=boolean,
+            )
+        )
+        | {"minItems": 1},
+    )
+    row = record(
+        **key,
+        preference=maybe(preference),
+        start=maybe(instant),
+        crew=names,
+        bemsids=names,
+        status={"enum": ["Blocked", "Committed", "Forecast"]},
+        reason=maybe(identifier),
+    ) | {
+        "if": {"properties": {"status": {"const": "Blocked"}}},
+        "then": record(
+            start={"type": "null"}, reason=identifier, crew=names | {"maxItems": 0}
+        ),
+        "else": record(start=instant, reason={"type": "null"}, crew=names_on_duty),
+        "allOf": [
+            {
+                "if": {"properties": {"status": {"const": "Committed"}}},
+                "then": record(preference=preference, bemsids=names_on_duty),
+                "else": record(
+                    preference={"type": "null"}, bemsids=names | {"maxItems": 0}
+                ),
+            }
+        ],
+    }
+    tiers = array(array(count) | {"minItems": 2, "maxItems": 2}) | {"minItems": 1}
+    plane = record(
+        aircraft=identifier,
+        status={"enum": ["in_scope", "no_open_work", "unknown_date", "pre_gate"]},
+        original=day,
+        scheduled=maybe(day),
+        before=maybe(count),
+        penalty=maybe(count),
+        finish=maybe(instant),
+        prior_finish=maybe(instant),
+        minutes_changed=units,
+        change=units,
+        milestone={"enum": ["release", "handoff"]},
+        lag=count,
+        clock=identifier,
+        day_offset={"type": "integer"},
+        clock_minute=count,
+        curve=tiers,
+    )
+    targets = record(opportunities=count, satisfied=count, before=count, changed=count)
+    counts = {"type": "object", "additionalProperties": count}
+    churn = record(kept=count, added=count, removed=count, changed=count)
+    earlier = record(
+        plan_id=digest,
+        planned=count,
+        earned=count,
+        still_open=count,
+        unresolved=count,
+        score=score,
+    )
+    peer = record(
+        method=identifier,
+        selected=identifier,
+        penalty=maybe(count),
+        subtotal=count,
+        priced=count,
+        board_s=number,
+        forecast_s=number,
+    )
+    return {
+        "economics": record(
+            **keys,
+            label=identifier,
+            suite={"const": "heldout"},
+            ordinary=boolean,
+            eligible=count,
+            finished=count,
+            priced=count,
+            open=count,
+            blocked=counts,
+            baseline=count,
+            rework=count,
+            conditional=count,
+            penalty=maybe(count),
+            subtotal=count,
+            bound=maybe(count),
+            covered_bound=count,
+            part=maybe(identifier),
+            part_state=maybe(identifier),
+            impact=maybe(
+                {
+                    "allOf": [
+                        ref("Impact"),
+                        record(
+                            aircraft=identifier,
+                            ecd_state=identifier,
+                            name=identifier,
+                            history=array(
+                                record(
+                                    effective_at=instant,
+                                    recorded_at=instant,
+                                    status=identifier,
+                                    ecd=maybe({"anyOf": [day, instant]}),
+                                )
+                            ),
+                        ),
+                    ]
+                }
+            ),
+            inspectors=count,
+            specialists=count,
+            change=units,
+            known_change=units,
+            training_minutes=count,
+            crew=record(
+                seats=count,
+                critical=targets,
+                development=targets,
+                skipped=counts,
+                unmet=counts,
+            ),
+            churn=maybe(churn),
+            previous=maybe(earlier),
+            projected=count,
+            paired_dispatch=churn,
+            next_shift=count,
+            appointments=count,
+            protected=count,
+            fallback=boolean,
+            board_s=number,
+            forecast_s=number,
+            max_ordinary_s=number,
+            stages=array(record(name=identifier, seconds=number, elapsed=number))
+            | {"minItems": 8, "maxItems": 8},
+            first_incumbent_s=number,
+            terms_revision=digest,
+            aircraft=array(plane),
+            comparison=array(peer),
+        )
+        | {
+            "if": {"properties": {"penalty": {"type": "null"}}},
+            "then": record(change={"type": "null"}, bound={"type": "null"}),
+            "else": record(change=number, bound=count),
+        },
+        "economics/dispatch": record(
+            **keys,
+            id=digest,
+            labor_revision=digest,
+            material_revision=digest,
+            source=digest,
+            inspection_revision=digest,
+            start=instant,
+            end=instant,
+            assignments=array(record(**assignment)),
+            appointments=array(
+                record(**assignment, phase={"enum": ["opening", "revalidation"]})
+            ),
+        ),
+        "economics/forecast": record(
+            **keys,
+            total=count,
+            offset=count,
+            items=array(row) | {"maxItems": 50},
+            next_offset=maybe(count),
+        ),
+    }
+
+
 def envelopes():
     def listing(kind, **more):
         return record(**identity, items=array(ref(kind)), **more)
 
     return {
+        **fleet_contracts(),
         "reference": record(
             scenes=names,
             attached=boolean,
@@ -588,7 +812,7 @@ def describe(paths):
                 + key.replace("/", "_").replace("-", "_").replace("{id}", "by_id")
             )
             responses = operation["responses"]
-            if key != "reference/board":
+            if key not in ("reference/board", "economics/board"):
                 responses["200"]["content"] = {
                     "application/json": {"schema": formats[key]}
                 }

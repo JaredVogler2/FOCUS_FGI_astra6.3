@@ -46,6 +46,9 @@ async def check():
                     )
                 )
                 for prompt, expected in [
+                    ("Fleet replay busy total", "Fleet cost is unknown"),
+                    ("Fleet replay late A26", "price clock is unconfirmed"),
+                    ("Fleet economics quiet A28", "before its scheduled 744"),
                     (
                         "How many touches does SIM-M004 have on WO-4120?",
                         "6 posted touches",

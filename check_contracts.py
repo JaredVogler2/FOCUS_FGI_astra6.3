@@ -57,7 +57,11 @@ def check(app):
             inspect("post", resource, active.write("/api/v1/" + resource, payload))
         for path, item in api["paths"].items():
             route = path.removeprefix("/api/v1/")
-            if "get" not in item or route.startswith("reference/"):
+            if (
+                "get" not in item
+                or route.startswith("reference/")
+                or route == "economics/board"
+            ):
                 continue
             q = (
                 {"bemsid": job["bemsids"][0], "soi": job["soi"]}
@@ -77,6 +81,22 @@ def check(app):
             ("reference", dict(sample="inspections", scene="removal")),
         ):
             inspect("get", route, active.read("/api/v1/" + route, q))
+    for scene in ("initial", "quiet", "busy", "late", "fallback", "recovery"):
+        data = inspect(
+            "get", "economics", app.read("/api/v1/economics", dict(scene=scene))
+        )
+        if data["penalty"] is None:
+            data["change"] = 0
+            if validator("get", "economics").is_valid(data):
+                raise ValueError("An unpriced total acquired a paired saving")
+    blocked = inspect(
+        "get",
+        "economics/forecast",
+        app.read("/api/v1/economics/forecast", dict(scene="busy", status="Blocked")),
+    )
+    blocked["items"][0]["reason"] = None
+    if validator("get", "economics/forecast").is_valid(blocked):
+        raise ValueError("A blocked SOI without a reason passed")
     if app.reference.home:
         inspect(
             "get",
@@ -96,7 +116,7 @@ def check(app):
     if validator("get", "inspections/customer").is_valid(inspections):
         raise ValueError("Customer inspection projection leaked a crew")
     print(
-        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and three rejected mutations"
+        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and six rejected mutations"
     )
 
 

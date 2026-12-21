@@ -24,6 +24,8 @@ async def check():
             "closed_performance",
             "priority_work",
             "customer_inspections",
+            "fleet_economics",
+            "fleet_work",
         }
         assert all(
             t.annotations.readOnlyHint and not t.annotations.destructiveHint
@@ -43,7 +45,7 @@ async def check():
             result = await client.call_tool(tool, args)
             assert not result.isError and revision in result.content[0].text
         templates = (await client.list_resource_templates()).resourceTemplates
-        assert len(templates) == 3
+        assert len(templates) == 4
 
         async def resource(uri):
             return json.loads(
@@ -82,6 +84,19 @@ async def check():
             assert isinstance(result.structuredContent, dict)
             return result.structuredContent
 
+        econ = await tool("fleet_economics", scene="busy")
+        assert econ["penalty"] is None and econ["priced"] == 28
+        blocked = await tool("fleet_work", scene="busy", status="Blocked", q="A13-0141")
+        assert blocked["total"] == 1 and blocked["items"][0]["reason"] == "parts"
+        frozen = json.loads(
+            (await client.read_resource("fgi://fleet/busy/dispatch")).contents[0].text
+        )
+        assert econ["plan_id"] == frozen["id"] == blocked["plan_id"]
+        answer = await tool("ask_focus", question="Fleet economics busy coverage")
+        assert (
+            answer["plan_id"] == econ["plan_id"]
+            and "28 have prices" in answer["answer"]
+        )
         crew = await tool("lead_assignments", bemsid="SIM-M004", soi="WO-4120")
         assert crew["items"][0]["choice"]["touches"] == [6]
         missed = await tool("trace_job", job_id="WO-4120", include_miss=True)
@@ -122,8 +137,11 @@ async def check():
             "18 estimated" in response["answer"]
             and response["revision"] == ci["revision"]
         )
-        print("MCP stdio • 7 tools, 2 resources, 3 templates •", revision)
+        print(
+            f"MCP stdio • {len(tools)} tools, {len(resources)} resources, {len(templates)} templates •",
+            revision,
+        )
 
 
 if __name__ == "__main__":
-    asyncio.run(check())
+    asyncio.run(asyncio.wait_for(check(), timeout=60))

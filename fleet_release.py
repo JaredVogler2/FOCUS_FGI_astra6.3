@@ -1,0 +1,488 @@
+"""Reproducible local research selection and read-only, hash-bound replay exports."""
+
+import argparse
+from collections import Counter
+from functools import lru_cache
+from copy import deepcopy
+from tempfile import TemporaryDirectory
+from zipfile import BadZipFile, ZipFile, ZipInfo, ZIP_DEFLATED
+import json
+import zlib
+from pathlib import Path
+
+from benchmark import restore as forecast
+from etrac import Operation, materialize, minute, stamp
+from audit_fleet import audit, METHODS
+from fleet_decision import decision
+from fleet_evaluation import stages
+from fleet_intake import require
+from fleet_source import IMPACT, INSPECTED, SCENES, SUITES, ZONE, capture, supplements
+from shift_cycle import fingerprint, restore as dispatch
+from workload import digest, encode
+
+ROOT = Path(__file__).parent / "evidence"
+FILES = ("dispatch.json", "lead.html", "forecast.json", "crew.json", "cycle.json")
+ARCHIVE = "fleet-artifacts"
+# The measured fixture uses namespaced job keys and repeating inspection SOIs.
+# This reversible projection is specific to its synthetic nine checks per line.
+CHECKS = {
+    f"{a}-{i * 10:04}": (f"CHECK-{i + 1:02}", "00" + a[1:])
+    for a in INSPECTED
+    for i in range(9)
+}
+
+
+def operation(job, aircraft):
+    soi, line = CHECKS.get(job, (job, "00" + aircraft[1:] if "-CI-" in job else None))
+    return dict(job=job, aircraft=aircraft, soi=soi, line_number=line)
+
+
+def public_choice(choice, assignment):
+    """Expose reasons without converting assessment records into personal scores."""
+    seats = choice["seats"]
+    require(
+        tuple(o["bemsid"] for o in seats) == assignment.bemsids
+        and tuple(o["after"] for o in seats) == assignment.crew
+        and all(
+            o["soi"] == assignment.job and o["start"] == assignment.start for o in seats
+        ),
+        "Assignment preferences disagree with the frozen crew",
+    )
+    witnessed = any(
+        o["mode"] == "development" and o["satisfied"] is not None for o in seats
+    )
+    return dict(
+        slack_minutes=choice["slack_minutes"],
+        training_minutes=choice["training_minutes"],
+        verified_alternative=stamp(choice["witness"]["start"]) if witnessed else None,
+        seats=[
+            dict(
+                bemsid=o["bemsid"],
+                role=o["role"],
+                mode=o["mode"],
+                reason=o["reason"],
+                satisfied=o["satisfied"],
+                changed=o["before"] != o["after"],
+            )
+            for o in seats
+        ],
+    )
+
+
+def load_decision(home):
+    study = [
+        json.loads((home / f"fleet-{suite}.json").read_bytes()) for suite in SUITES
+    ]
+    verdict = json.loads((home / "fleet-decision.json").read_bytes())
+    require(verdict == decision(study), "Unverified fleet decision")
+    held = next(x for x in study if x["suite"] == "heldout")
+    return verdict, held
+
+
+class ArtifactError(RuntimeError):
+    """A required archive failed integrity checks."""
+
+
+def check_artifact(row, key, data):
+    if key == "dispatch.json":
+        frozen = dispatch(data)
+        require(
+            frozen.id == row["plan_id"]
+            and frozen.materials == fingerprint(row["inputs"]["normalized"])
+            and frozen.labor == row["inputs"]["assumptions"]
+            and data == encode(frozen.payload())
+            and len(frozen.assignments) == row["next_shift"]
+            and len(frozen.appointments) == row["appointments"],
+            "Wrong frozen shift",
+        )
+    elif key == "crew.json":
+        require(digest(data) == row["crew_id"], "Wrong preference report")
+    elif key == "cycle.json":
+        require(
+            encode({k: v for k, v in row.items() if k != "paired"}) == data,
+            "Wrong publication receipt",
+        )
+    elif key == "lead.html":
+        require(digest(data) == row["board"], "Wrong lead board")
+    elif key == "forecast.json":
+        require(digest(data) == row["forecast"], "Wrong forecast")
+    else:
+        raise ValueError("Unknown economic artifact")
+
+
+def extract(root, row, key):
+    """Read one expected member into memory and verify it before returning."""
+    require(
+        key in FILES and row["scene"] in SCENES and row["method"] in METHODS,
+        "Invalid archive key",
+    )
+    with ZipFile(root / (row["scene"] + ".zip")) as bundle:
+        names = bundle.namelist()
+        require(
+            sorted(names) == sorted(f"{m}/{k}" for m in METHODS for k in FILES),
+            "Invalid archive contents",
+        )
+        entry = bundle.getinfo(f"{row['method']}/{key}")
+        require(0 < entry.file_size < 8_000_000, "Unexpected replay member size")
+        data = bundle.read(entry)
+    check_artifact(row, key, data)
+    return data
+
+
+def pack(home, run, target):
+    """Preserve all three methods so the held-out comparison can be reverified."""
+    report = json.loads((home / "fleet-heldout.json").read_bytes())
+    audit(report)
+    require(
+        report == json.loads((run / "report.json").read_bytes()),
+        "Unmatched held-out run",
+    )
+    target.mkdir(parents=True, exist_ok=False)
+    for scene in SCENES:
+        group = [r for r in report["rows"] if r["scene"] == scene]
+        with ZipFile(target / (scene + ".zip"), "x") as bundle:
+            for row in group:
+                for key in FILES:
+                    data = (run / scene / row["method"] / key).read_bytes()
+                    check_artifact(row, key, data)
+                    entry = ZipInfo(f"{row['method']}/{key}")
+                    entry.create_system = 3
+                    bundle.writestr(
+                        entry, data, compress_type=ZIP_DEFLATED, compresslevel=6
+                    )
+        for row in group:
+            for key in FILES:
+                require(
+                    extract(target, row, key)
+                    == (run / scene / row["method"] / key).read_bytes(),
+                    "Failed archive round trip",
+                )
+
+
+def verify_archive(home=ROOT, *, witnesses=True):
+    """Recreate only exogenous facts, then audit actual saved bookings and displays."""
+    report = json.loads((home / "fleet-heldout.json").read_bytes())
+    audit(report)
+    with TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        require(
+            capture(directory / "source", report["size"], "heldout")
+            == report["source"],
+            "Different synthetic source",
+        )
+        (directory / "settings.json").write_bytes(
+            encode({k: v for k, v in report.items() if k != "rows"})
+        )
+        for row in report["rows"]:
+            out = directory / row["scene"] / row["method"]
+            out.mkdir(parents=True)
+            for key in FILES:
+                (out / key).write_bytes(extract(home / ARCHIVE, row, key))
+        return audit(report, directory, witnesses=witnesses)
+
+
+class Replay:
+    """Seven immutable cutoffs. Every response identifies its own planning evidence."""
+
+    def __init__(self, home=ROOT):
+        verdict, doc = load_decision(home)
+        self.home = home / ARCHIVE
+        self.selected = verdict["selected"]
+        self.rows = {(r["scene"], r["method"]): r for r in doc["rows"]}
+        facts = supplements(SUITES["heldout"])
+        require(
+            {digest(encode(facts))}
+            == {row["inputs"]["assumptions"] for row in doc["rows"]},
+            "Different penalty terms or part records",
+        )
+        self.terms = facts["terms"]
+        self.material = facts["material"]
+        self.threshold = doc["preference"]["training_minutes"]
+        self.comparison = verdict["table"][self.selected]
+
+    def row(self, scene):
+        if scene not in SCENES:
+            raise ValueError("Choose a measured fleet cutoff")
+        return self.rows[scene, self.selected]
+
+    def artifact(self, scene, key):
+        row = self.row(scene)
+        require(key in FILES, "Unknown economic artifact")
+        try:
+            return extract(self.home, row, key)
+        except (
+            OSError,
+            KeyError,
+            ValueError,
+            TypeError,
+            EOFError,
+            BadZipFile,
+            zlib.error,
+        ) as exc:
+            raise ArtifactError("Invalid archived shift") from exc
+
+    def identity(self, scene):
+        r = self.row(scene)
+        return dict(
+            synthetic=True,
+            scene=scene,
+            method=self.selected,
+            plan_id=r["plan_id"],
+            cutoff=r["cutoff"],
+            revision=r["inputs"]["normalized"],
+            forecast_revision=r["forecast"],
+            **r["credit"],
+        )
+
+    def frozen(self, scene):
+        return (
+            self.identity(scene)
+            | dispatch(self.artifact(scene, "dispatch.json")).public()
+        )
+
+    def summary(self, scene):
+        r = self.row(scene)
+        x = r["inputs"]
+        control = self.rows[scene, "baseline"]
+        impacts = materialize(
+            self.material,
+            {IMPACT: Operation("0013", IMPACT)},
+            minute(r["cutoff"]),
+            zone=ZONE,
+            history=True,
+        )
+        impact = impacts[0] if impacts else None
+        require(
+            (x["part"], x["part_state"])
+            == ((impact["status"], impact["ecd_state"]) if impact else (None, None)),
+            "Inconsistent receipt state",
+        )
+        if impact:
+            impact["aircraft"] = "A13"
+        planes = []
+        for a in sorted(x["scope"]):
+            first, latest = x["anchor"][a]
+            before, after = control["prices"].get(a), r["prices"].get(a)
+            t0, t1 = control["finishes"].get(a), r["finishes"].get(a)
+            terms = self.terms[a]
+
+            def point(t):
+                return stamp(t) if t is not None else None
+
+            planes.append(
+                dict(
+                    aircraft=a,
+                    status=x["scope"][a],
+                    scheduled=None if latest == "None" else latest,
+                    original=first,
+                    before=before,
+                    penalty=after,
+                    finish=point(t1),
+                    prior_finish=point(t0),
+                    minutes_changed=t1 - t0 if None not in (t0, t1) else None,
+                    change=after - before if None not in (before, after) else None,
+                    milestone="handoff" if terms["lag"] else "release",
+                    lag=terms["lag"],
+                    clock="unconfirmed"
+                    if t1 is not None and after is None
+                    else terms["basis"],
+                    day_offset=terms["day_offset"],
+                    clock_minute=terms["minute_of_day"],
+                    curve=terms["curve"],
+                )
+            )
+        methods = []
+        for method in ("baseline", "delay", "search"):
+            entry = self.rows[scene, method]
+            methods.append(
+                dict(
+                    method=method,
+                    selected=entry["selected"],
+                    penalty=entry["penalty"],
+                    subtotal=entry["subtotal"],
+                    priced=len(entry["known_priced"]),
+                    board_s=entry["board_s"],
+                    forecast_s=entry["forecast_s"],
+                )
+            )
+        return deepcopy(
+            self.identity(scene)
+            | dict(
+                label=r["label"],
+                suite="heldout",
+                ordinary=r["ordinary"],
+                eligible=len(r["finishes"]),
+                finished=len(r["known_finished"]),
+                priced=len(r["known_priced"]),
+                blocked=r["blocked"],
+                open=x["open"],
+                baseline=x["baseline"],
+                rework=x["rework"],
+                conditional=x["forecast_only"],
+                penalty=r["penalty"],
+                subtotal=r["subtotal"],
+                bound=r["bound"]["total"],
+                covered_bound=r["bound"]["covered"],
+                training_minutes=self.threshold,
+                part=x["part"],
+                part_state=x["part_state"],
+                impact=impact,
+                specialists=x["special"],
+                inspectors=x["inspectors"],
+                change=r["paired"]["economics"]["total_change"],
+                known_change=r["paired"]["economics"]["covered_change"],
+                crew=r["crew"],
+                churn=r["churn"],
+                previous=r["closure"],
+                projected=r["projection"],
+                paired_dispatch=r["paired"]["dispatch"],
+                next_shift=r["next_shift"],
+                appointments=r["appointments"],
+                protected=r["protected"],
+                fallback=x["fallback"],
+                board_s=r["board_s"],
+                forecast_s=r["forecast_s"],
+                max_ordinary_s=self.comparison["max_board_s"],
+                stages=stages(r),
+                first_incumbent_s=r["incumbent_s"],
+                terms_revision=x["assumptions"],
+                aircraft=planes,
+                comparison=methods,
+            )
+        )
+
+    @lru_cache(maxsize=2)
+    def _items(self, scene):
+        p = forecast(self.artifact(scene, "forecast.json"))
+        frozen = dispatch(self.artifact(scene, "dispatch.json"))
+        choices = json.loads(self.artifact(scene, "crew.json"))
+        source = dict(frozen.source.open_work)
+        lead = {b.job: b for b in frozen.assignments}
+        items = []
+        for b in sorted(p.work, key=lambda b: (b.start, b.key)):
+            if b.key not in source:
+                continue
+            fields = operation(b.key, source[b.key])
+            assignment = lead.get(b.key)
+            if assignment:
+                require(
+                    all(
+                        getattr(assignment, k) == v
+                        for k, v in fields.items()
+                        if k != "soi"
+                    )
+                    and (assignment.source_soi or b.key) == fields["soi"]
+                    and assignment.crew == b.crew
+                    and assignment.start == b.start,
+                    "SOI differs from frozen dispatch",
+                )
+            items.append(
+                dict(
+                    **fields,
+                    crew=list(b.crew),
+                    bemsids=list(assignment.bemsids) if assignment else [],
+                    start=stamp(b.start),
+                    status="Committed" if b.key in lead else "Forecast",
+                    preference=public_choice(choices[b.key], assignment)
+                    if assignment
+                    else None,
+                    reason=None,
+                )
+            )
+        for k, why in sorted(p.blocked.items()):
+            if k in source:
+                items.append(
+                    dict(
+                        **operation(k, source[k]),
+                        bemsids=[],
+                        start=None,
+                        crew=[],
+                        status="Blocked",
+                        preference=None,
+                        reason=why,
+                    )
+                )
+        r = self.row(scene)
+        require(
+            len(items) == r["inputs"]["open"]
+            and Counter(x["reason"] for x in items if x["reason"]) == r["blocked"]
+            and sum(x["status"] == "Committed" for x in items) == r["next_shift"],
+            "Unreconciled real work projection",
+        )
+        return tuple(items)
+
+    def page(self, scene, *, q="", aircraft="", offset=0, status=""):
+        row = self.row(scene)
+        if isinstance(offset, str) and offset.isascii() and offset.isdecimal():
+            offset = int(offset)
+        if (
+            type(offset) is not int
+            or offset < 0
+            or not isinstance(q, str)
+            or len(q) > 150
+        ):
+            raise ValueError("Invalid forecast search")
+        if (
+            status not in ("", "Committed", "Forecast", "Blocked")
+            or aircraft
+            and aircraft not in row["finishes"]
+        ):
+            raise ValueError("Invalid forecast filter")
+        needle = q.casefold().strip()
+        items = [
+            x
+            for x in self._items(scene)
+            if (not aircraft or x["aircraft"] == aircraft)
+            and (not status or x["status"] == status)
+            and (
+                not needle
+                or needle in x["soi"].casefold()
+                or needle in x["job"].casefold()
+                or needle in (x["line_number"] or "")
+                or any(needle in name.casefold() for name in x["bemsids"])
+                or needle in x["aircraft"].casefold()
+            )
+        ]
+        return self.identity(scene) | dict(
+            total=len(items),
+            offset=offset,
+            items=deepcopy(items[offset : offset + 50]),
+            next_offset=offset + 50 if offset + 50 < len(items) else None,
+        )
+
+
+@lru_cache(maxsize=1)
+def replay():
+    return Replay()
+
+
+def get(name, params):
+    scene = params.get("scene", "removal")
+    options = {k: v for k, v in params.items() if k != "scene"}
+    if options and (
+        name != "economics/forecast"
+        or options.keys() - {"aircraft", "q", "offset", "status"}
+    ):
+        raise ValueError("Unsupported economic replay option")
+    if name == "economics":
+        return replay().summary(scene)
+    if name == "economics/board":
+        return replay().artifact(scene, "lead.html")
+    if name == "economics/dispatch":
+        return replay().frozen(scene)
+    if name == "economics/forecast":
+        return replay().page(scene, **options)
+    raise KeyError(name)
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser()
+    commands = cli.add_mutually_exclusive_group(required=True)
+    commands.add_argument("--pack", type=Path, metavar="HELDOUT_RUN")
+    commands.add_argument("--verify", action="store_true")
+    cli.add_argument("--evidence", type=Path, default=ROOT)
+    args = cli.parse_args()
+    if args.verify:
+        print(json.dumps(verify_archive(args.evidence), indent=2))
+    else:
+        pack(args.evidence, args.pack, args.evidence / ARCHIVE)

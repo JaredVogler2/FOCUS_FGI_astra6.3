@@ -1,6 +1,8 @@
 """Synthetic FGI HTTP workspace. No production connectors or dispatch writes."""
 
 import argparse
+from base64 import b64encode
+from hashlib import sha256
 import json
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -11,6 +13,7 @@ from uuid import uuid4
 
 import contracts
 import etrac
+import fleet_release
 import inspection_view
 import workforce
 from demo_shifts import SHIFTS, SPAN
@@ -35,7 +38,15 @@ AGENT = dict(
     input_content_types=["text/plain"],
     output_content_types=["text/plain"],
 )
+ECONOMICS = {
+    "economics": ["scene"],
+    "economics/board": ["scene"],
+    "economics/dispatch": ["scene"],
+    "economics/forecast": ["scene", "q", "aircraft", "status", "offset"],
+}
+BOARDS = ("reference/board", "economics/board")
 PATHS = [
+    *ECONOMICS,
     "reference",
     "reference/board",
     "reference/closure",
@@ -69,6 +80,7 @@ PATHS = [
 def schema():
     """Versioned input contract for synthetic adapters."""
     params = {
+        **ECONOMICS,
         "reference": ["scene", "status", "q", "offset", "sample"],
         "reference/board": ["scene", "sample"],
         "reference/closure": ["scene", "sample"],
@@ -131,11 +143,13 @@ def schema():
                 "schema": {"type": "string", "enum": list(SHIFTS)},
             }
         ]
+        if name in ECONOMICS:
+            item["parameters"] = []
         if name != "ask":
             get = item["get"] = {
                 "responses": {"200": {"description": "Synthetic " + name}}
             }
-            if name == "reference/board":
+            if name in BOARDS:
                 get["responses"]["200"].update(
                     description="Verified complete lead board from the attached experiment",
                     content={"text/html": {"schema": {"type": "string"}}},
@@ -154,6 +168,19 @@ def schema():
             ]
             for param in get["parameters"]:
                 key = param["name"]
+                if name in ECONOMICS:
+                    if key == "scene":
+                        param["schema"].update(
+                            enum=list(fleet_release.SCENES), default="removal"
+                        )
+                    if key == "status":
+                        param["schema"].update(
+                            enum=["Committed", "Blocked", "Forecast"]
+                        )
+                    if key == "offset":
+                        param["schema"].update(minimum=0)
+                    if key == "q":
+                        param["schema"].update(maxLength=150)
                 if key == "sample":
                     param["schema"].update(
                         enum=["current", "control", "inspections"], default="control"
@@ -233,7 +260,7 @@ def schema():
     contracts.describe(paths)
     return {
         "openapi": "3.1.0",
-        "info": {"title": "Synthetic FGI", "version": "1.2.0"},
+        "info": {"title": "Synthetic FGI", "version": "1.3.0"},
         "components": {"schemas": contracts.shapes()},
         "paths": paths,
     }
@@ -265,6 +292,8 @@ class App:
             return self._views[name]
 
     def read(self, path, q):
+        if path.removeprefix("/api/v1/") in ECONOMICS and path.startswith("/api/v1/"):
+            return fleet_release.get(path[8:], q)
         if "shift" in q and q["shift"] != self.data["shift"]:
             return self.view(q["shift"]).read(path, q)
         d = self.data
@@ -504,10 +533,15 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(buf)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header(
-            "Content-Security-Policy",
-            "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
-        )
+        policy = "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+        if (
+            ctype == "text/html"
+            and unquote(urlsplit(self.path).path) == "/api/v1/economics/board"
+        ):
+            script = (WEB / "fleet-board.js").read_text().encode()
+            signature = b64encode(sha256(script).digest()).decode("ascii")
+            policy += f"; script-src 'sha256-{signature}'"
+        self.send_header("Content-Security-Policy", policy)
         self.end_headers()
         self.wfile.write(buf)
 
@@ -540,6 +574,8 @@ class Handler(BaseHTTPRequestHandler):
                 "/icons.js",
                 "/management.js",
                 "/inspections.js",
+                "/economics.js",
+                "/economics.css",
             ):
                 f = WEB / (path[1:] or "index.html")
                 return self.send(
@@ -554,9 +590,7 @@ class Handler(BaseHTTPRequestHandler):
             result = self.server.app.read(path, query_fields(url.query))
             return self.send(
                 result,
-                ctype="text/html"
-                if path == "/api/v1/reference/board"
-                else "application/json",
+                ctype="text/html" if path[8:] in BOARDS else "application/json",
             )
         except Conflict as e:
             self.send({"error": str(e)}, 409)
@@ -564,7 +598,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send({"error": "Not found"}, 404)
         except ValueError as e:
             self.send({"error": str(e)}, 400)
-        except FileNotFoundError:
+        except (FileNotFoundError, fleet_release.ArtifactError):
             self.send({"error": "Source files unavailable"}, 503)
 
     def do_GET(self):

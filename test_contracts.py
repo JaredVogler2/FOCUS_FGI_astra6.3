@@ -65,11 +65,20 @@ class ContractTests(unittest.TestCase):
                 op = item[method]
                 ids.add(op["operationId"])
                 content = op["responses"]["200"]["content"]
-                if path.endswith("reference/board"):
+                if path.endswith(("reference/board", "economics/board")):
                     self.assertIn("text/html", content)
                 else:
                     self.assertIn("schema", content["application/json"])
-        self.assertEqual(len(ids), 30)
+        self.assertEqual(len(ids), 34)
+        self.assertEqual(
+            {k for k in ids if k.startswith("get_economics")},
+            {
+                "get_economics",
+                "get_economics_dispatch",
+                "get_economics_board",
+                "get_economics_forecast",
+            },
+        )
         self.assertLessEqual({"get_inspections", "get_inspections_customer"}, ids)
 
         def visit(value):

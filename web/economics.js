@@ -1,0 +1,662 @@
+"use strict";
+
+// This replay is its own timeline. It cannot modify role data or frozen duties.
+const fleetView = (() => {
+  const cuts = {
+    initial: "Initial snapshot",
+    quiet: "Overnight",
+    busy: "Heavy changes",
+    late: "Late corrections",
+    removal: "Holds released",
+    fallback: "Verified fallback",
+    recovery: "Recovery",
+  };
+  const methods = {
+    baseline: "Frozen baseline",
+    delay: "Delay dispatch",
+    search: "Bounded search",
+  };
+  const views = {
+    planes: "Aircraft",
+    work: "Work list",
+    people: "Crew",
+    evidence: "Evidence",
+  };
+  const reasons = {
+    pre_gate: "Before 744",
+    no_open_work: "No open work",
+    unknown_date: "Missing 744",
+  };
+  const requested = new URLSearchParams(location.search).get("cut");
+  let scene = Object.hasOwn(cuts, requested) ? requested : "removal",
+    data = null,
+    view = "planes",
+    planeFilter = "",
+    queryText = "",
+    air = "",
+    state = "",
+    start = 0;
+  let sequence = 0,
+    visibleWork = [];
+  const local = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "America/New_York",
+  });
+  const time = (stamp) => (stamp ? local.format(new Date(stamp)) : "Unknown");
+  const sign = (n) =>
+    n == null ? "Unknown" : (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n));
+  const tone = (v) => (v == null || !v ? "" : v < 0 ? "evGain" : "evCost");
+  const all = (dict) => Object.values(dict).reduce((a, b) => a + b, 0);
+  const active = () => data.aircraft.filter((a) => a.status === "in_scope");
+  const partial = () => data.penalty == null;
+  const button = (label, cmd, classes = "btn", icon = "") =>
+    act(label, "econ:" + cmd, classes, icon);
+  const opts = (pairs, value) =>
+    Object.entries(pairs)
+      .map(
+        ([k, label]) =>
+          `<option value="${esc(k)}" ${value === k ? "selected" : ""}>${esc(label)}</option>`,
+      )
+      .join("");
+  const board = () =>
+    `<a class="btn primary" id="evBoard" target="_blank" rel="noopener" href="/api/v1/economics/board?scene=${scene}">${ico("list")} Open lead board ${ico("arrow", 16)}</a>`;
+  function top() {
+    return `<button class="icon mobile" aria-label="Navigation" data-action="menu">${ico("menu")}</button>
+    <div class="evTop">${ico("plane", 20)} Synthetic fleet <span>· Eastern replay</span></div>
+    <div style="flex:1"></div>
+    <button class="btn ask" data-action="econ:ask" id="evAsk" aria-label="Ask about this fleet">${ico("spark", 17)} Ask FOCUS</button>
+    <button class="icon" data-action="econ:help" aria-label="Fleet guide">${ico("help", 21)}</button>`;
+  }
+  function pageHtml() {
+    queueMicrotask(load);
+    return '<section class="ev" id="ev"><div class="panel" role="status">Checking fleet decision and cutoff…</div></section>';
+  }
+  async function load() {
+    const id = ++sequence,
+      root = $("#ev");
+    if (!root) return;
+    try {
+      const answer = await api("economics?scene=" + scene);
+      if (id !== sequence || !root.isConnected) return;
+      if (answer.scene !== scene || !answer.synthetic)
+        throw Error("Mismatched decision evidence.");
+      data = answer;
+      paint();
+    } catch (e) {
+      if (id === sequence && root.isConnected)
+        root.innerHTML = `<div class="panel" role="alert">Fleet decision unavailable. ${esc(e.message)} ${button("Retry", "reload")}</div>`;
+    }
+  }
+  function headline() {
+    const d = data,
+      unknown = partial(),
+      cost = unknown ? d.subtotal : d.penalty;
+    const baseline = d.comparison.find((m) => m.method === "baseline").subtotal;
+    const change = unknown ? d.known_change : d.change;
+    const highest = Math.max(1, ...d.comparison.map((m) => m.subtotal));
+    const rate =
+      baseline && change != null && change < 0
+        ? pct(-change, baseline) + " lower"
+        : "";
+    const compare =
+      change == null
+        ? "Different coverage"
+        : change === 0
+          ? "Level with baseline"
+          : rate || sign(change) + " units";
+    return `<div class="evHeadline">
+      <div class="evCostIntro"><div class="evOver">${unknown ? "Common priced subtotal" : "Modeled fleet penalty"} ${info("Each aircraft is charged on its forecast milestone using its own synthetic curve. A missing finish or unconfirmed rule withholds the fleet total.")}</div>
+        <div class="evNumber">${fmt(cost)} <span>units</span></div>
+        <div class="evNote"><strong>${compare}</strong> ${unknown ? "on the same " + d.priced + " aircraft" : "vs frozen baseline"}</div>
+      </div>
+      <div class="evBars" aria-label="Modeled cost by method">
+        ${d.comparison
+          .map(
+            (
+              m,
+            ) => `<div class="evBar ${m.method === d.method ? "evWinner" : ""}">
+        <div><span>${methods[m.method]} ${m.method === d.method ? ico("check", 16) : ""}</span><b>${fmt(m.subtotal)}</b></div>
+        <div class="evRail" aria-hidden="true"><i style="width:${(m.subtotal * 100) / highest}%"></i></div></div>`,
+          )
+          .join("")}
+      </div>
+    </div>
+    ${unknown ? `<div class="evWarn" role="status">${ico("alert")}<div><strong>Fleet total unknown.</strong> ${d.eligible - d.finished} finishes missing${d.finished > d.priced ? " and " + (d.finished - d.priced) + " more with an unconfirmed penalty clock" : ""}. The bars compare only the same priced aircraft. ${button("Review gaps", "gaps", "plain")}</div></div>` : ""}`;
+  }
+  function pct(part, total) {
+    return ((100 * part) / total).toFixed(1) + "%";
+  }
+  function tiles() {
+    const d = data;
+    function tile(action, icon, value, heading, sub) {
+      return `<button class="evTile" data-action="econ:${action}"><span class="evTileTitle">${ico(icon)} ${heading}</span>
+      <strong>${value}</strong><span>${sub}</span>${ico("right", 16)}</button>`;
+    }
+    return `<div class="evTiles">
+      ${tile("gaps", "plane", d.priced + " <em>/ " + d.eligible + "</em>", "Aircraft priced", d.finished + " forecast finishes")}
+      ${tile("committed", "lock", fmt(d.next_shift), "Frozen SOIs", d.protected + " protected · " + d.appointments + " duties")}
+      ${tile("blocked", "box", fmt(all(d.blocked)), "Blocked SOIs", fmt(d.open) + " open jobs")}
+      ${tile("evidence", "clock", d.board_s.toFixed(1) + "<em> s</em>", d.ordinary ? "Board ready" : "Cold board", "Forecast " + d.forecast_s.toFixed(1) + " s")}
+    </div>`;
+  }
+  function paint() {
+    const root = $("#ev"),
+      d = data;
+    if (!root || !d || scene !== d.scene) return;
+    root.innerHTML = `<div class="evHeading">
+      <div><h1>Fleet decisions</h1><p>${ico("calendar", 15)} ${time(d.cutoff)} ET · Credited ${date(d.credit_date)} · Shift ${d.shift_number}</p></div>
+      <div class="evActions"><select id="evCut" aria-label="Planning cutoff">${opts(cuts, scene)}</select>${board()}</div>
+    </div>
+    ${headline()}${tiles()}
+    <div class="evViews" role="group" aria-label="Fleet sections">${Object.entries(
+      views,
+    )
+      .map(
+        ([key, text]) =>
+          `<button data-action="econ:${key}" aria-pressed="${view === key}">${text}</button>`,
+      )
+      .join("")}</div>
+    <div id="evBody"></div>
+    <footer class="evFoot"><span>${esc(d.label)} · Synthetic research only</span><span>Plan ${esc(d.plan_id.slice(0, 12))}</span></footer>`;
+    body(false);
+  }
+  function body(scroll = true) {
+    const box = $("#evBody");
+    if (!box || !data || data.scene !== scene) return;
+    sequence++;
+    for (const b of document.querySelectorAll(".evViews button"))
+      b.setAttribute("aria-pressed", b.dataset.action === "econ:" + view);
+    box.innerHTML = { planes, work, people, evidence }[view]();
+    labelTables();
+    if (scroll) $(".evViews").scrollIntoView({ block: "nearest" });
+  }
+  function planes() {
+    const d = data;
+    const filters = {
+      "": "All aircraft",
+      higher: "Higher cost",
+      lower: "Lower cost",
+      unknown: "Missing prices",
+      outside: "Outside scope",
+    };
+    const visible = d.aircraft.filter((a) => {
+      if (planeFilter === "higher") return a.change > 0;
+      if (planeFilter === "lower") return a.change < 0;
+      if (planeFilter === "unknown")
+        return a.status === "in_scope" && a.penalty == null;
+      if (planeFilter === "outside") return a.status !== "in_scope";
+      return true;
+    });
+    const up = active().filter((a) => a.change > 0),
+      down = active().filter((a) => a.change < 0);
+    const gross = (rows) => sign(rows.reduce((sum, a) => sum + a.change, 0));
+    const byMagnitude = (a, b) => {
+      const bucket = (p) =>
+        p.status !== "in_scope" ? 2 : p.change == null ? 0 : 1;
+      return (
+        bucket(a) - bucket(b) ||
+        Math.abs(b.change) - Math.abs(a.change) ||
+        a.aircraft.localeCompare(b.aircraft)
+      );
+    };
+    const largest = Math.max(1, ...d.aircraft.map((a) => Math.abs(a.change)));
+    function row(a) {
+      const outside = a.status !== "in_scope",
+        missing = !outside && a.penalty == null;
+      const label = outside
+        ? reasons[a.status]
+        : missing
+          ? a.finish
+            ? "Clock unknown"
+            : "Finish unknown"
+          : a.change < 0
+            ? "Lower cost"
+            : a.change > 0
+              ? "Higher cost"
+              : "Unchanged";
+      return `<button class="evPlane" data-action="econ:inspect-${a.aircraft}" aria-label="Inspect ${a.aircraft} · ${label}">
+        <span class="evName"><strong>${a.aircraft}</strong><small>${"744 · " + (a.scheduled ? date(a.scheduled) : "Missing")}</small></span>
+        <span class="evFinish">${outside ? "Outside scope" : time(a.finish)}<small>${outside ? "" : a.lag ? "Handoff" : "Release"}</small></span>
+        <span class="evUnits">${outside ? "—" : fmt(a.penalty)}<small>${outside ? "" : a.before == null ? "Unpriced" : "from " + fmt(a.before)}</small></span>
+        <span class="evDelta ${tone(a.change)}">${a.change == null ? label : sign(a.change)}
+          ${a.change != null ? `<i aria-hidden="true"><i style="width:${(Math.abs(a.change) / largest) * 100}%"></i></i>` : ""}</span>
+        ${ico("right", 15)}
+      </button>`;
+    }
+    return `<section class="evPanel">
+      <div class="evSection"><div><h2>Where the cost changed ${info("Change equals the selected penalty minus the baseline for that aircraft. Longer waits can help the fleet if other costs fall further.")}</h2>
+      <p><b class="evGain">${gross(down)}</b> across ${down.length} aircraft · <b class="evCost">${gross(up)}</b> across ${up.length} · ${partial() ? "Priced aircraft only" : "vs baseline"}</p></div>
+      <select id="evAircraftFilter" aria-label="Aircraft comparison">${opts(filters, planeFilter)}</select></div>
+      <div class="evPlane evLabels"><span>Aircraft</span><span>Forecast finish · ET</span><span>Penalty</span><span>Change · units</span><span></span></div>
+      ${visible.length ? visible.sort(byMagnitude).map(row).join("") : '<p class="empty">No aircraft match this filter.</p>'}
+    </section>`;
+  }
+  function partDetail() {
+    const p = data.impact;
+    if (!p) return "";
+    const ecd = p.ecd?.length === 10 ? p.ecd : time(p.ecd);
+    return `<h3>Material impact · ${esc(p.aircraft)}</h3>
+      ${facts([
+        ["ETRAC", p.etrac_id],
+        ["Part", p.part_number],
+        ["Line", p.line_number],
+        ["Impacted SOI", p.soi],
+        ["ECD", ecd],
+        ["Status", p.ecd_state],
+        ["Last recorded", time(p.recorded_at)],
+      ])}
+      <p>${p.active ? "Blocked until receipt. The ECD is an estimate." : "The receipt has cleared this shortage."}</p>
+      ${p.active ? button("Find blocked SOI", "impact", "btn", "box") : ""}`;
+  }
+  function inspect(key) {
+    const a = data.aircraft.find((p) => p.aircraft === key);
+    if (!a) return;
+    const outside = a.status !== "in_scope",
+      clock =
+        a.clock === "unconfirmed"
+          ? "Unconfirmed"
+          : "Original 744 · +" +
+            a.day_offset +
+            " day" +
+            (a.day_offset === 1 ? "" : "s") +
+            " · " +
+            String(Math.floor(a.clock_minute / 60)).padStart(2, "0") +
+            ":" +
+            String(a.clock_minute % 60).padStart(2, "0") +
+            " ET";
+    const shift =
+      a.minutes_changed == null
+        ? "Unknown"
+        : !a.minutes_changed
+          ? "Unchanged"
+          : fmt(Math.abs(a.minutes_changed)) +
+            " min " +
+            (a.minutes_changed > 0 ? "later" : "earlier");
+    const note = outside
+      ? reasons[a.status] + ". Excluded from this cutoff."
+      : a.penalty == null
+        ? a.finish
+          ? "The penalty clock is unconfirmed. A finish alone cannot determine cost."
+          : "Open work lacks a forecast finish. No cost can be inferred."
+        : a.change > 0
+          ? "This aircraft costs more under the selected plan. Check the combined change across the fleet."
+          : a.change < 0
+            ? "This aircraft costs less under the selected plan."
+            : "The two plans have the same modeled cost for this aircraft.";
+    const details = [
+      ["Latest scheduled 744", a.scheduled || "Missing"],
+      ["Original scheduled 744", a.original],
+      ["Liability clock", clock],
+      ["Stops at", a.lag ? "Handoff · release + " + a.lag + " min" : "Release"],
+      ...(!outside
+        ? [
+            ["Baseline finish", time(a.prior_finish)],
+            ["Selected finish", time(a.finish)],
+            ["Finish change", shift],
+            ["Baseline units", fmt(a.before)],
+            ["Selected units", fmt(a.penalty)],
+            ["Cost change", sign(a.change)],
+          ]
+        : []),
+    ];
+    openPanel(
+      esc(key) + " · Decision",
+      `<div class="evDetail">
+      <p>${note}</p>${facts(details)}
+      ${data.impact?.aircraft === key ? partDetail() : ""}
+      <h3>Penalty curve</h3>
+      <p>Each additional late minute is charged at the rate for its tier.</p>
+      <div class="evTiers">${a.curve.map(([t, rate]) => `<div><span>From ${fmt(t)} min</span><b>${rate} units / min</b></div>`).join("")}</div>
+      ${outside ? "" : button("View " + key + " work", "jobs-" + key, "btn primary", "list")}
+      </div>`,
+      "Synthetic Eastern replay · " + time(data.cutoff) + " ET",
+    );
+  }
+  function facts(pairs) {
+    return `<dl class="evFacts">${pairs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
+  }
+  function work() {
+    queueMicrotask(list);
+    return `<section class="evPanel">
+      <div class="evSection"><div><h2>Open work</h2><p>${fmt(data.baseline)} baseline · ${fmt(data.rework)} rework · ${fmt(data.conditional)} estimates kept separate</p></div></div>
+      <form id="fleetFilter" class="evFilters">
+        <label>Find a job<input type="search" name="q" autocomplete="off" maxlength="150" value="${esc(queryText)}" placeholder="SOI, line or assigned BEMSID"></label>
+        <label>Aircraft<select name="air">${opts({ "": "All aircraft", ...Object.fromEntries(active().map((a) => [a.aircraft, a.aircraft])) }, air)}</select></label>
+        <label>Work status<select name="status">${opts({ "": "All statuses", Committed: "Committed", Forecast: "Forecast", Blocked: "Blocked" }, state)}</select></label>
+        <button class="btn primary" type="submit">Search</button><button class="btn" type="button" data-action="econ:reset">Clear</button>
+      </form>
+      <div id="evList" aria-live="polite"></div></section>`;
+  }
+  function filter(p) {
+    queryText = p.q.trim();
+    air = p.air;
+    state = p.status;
+    start = 0;
+    list();
+  }
+  async function list() {
+    const id = ++sequence,
+      box = $("#evList");
+    if (!box) return;
+    box.innerHTML =
+      '<p role="status" class="evHint">Checking the frozen plan against the forecast…</p>';
+    const q = new URLSearchParams({ scene, offset: start });
+    if (queryText) q.set("q", queryText);
+    if (air) q.set("aircraft", air);
+    if (state) q.set("status", state);
+    try {
+      const results = await api("economics/forecast?" + q);
+      if (id !== sequence || !box.isConnected) return;
+      if (
+        data.plan_id !== results.plan_id ||
+        data.forecast_revision !== results.forecast_revision
+      )
+        throw Error("The plan changed during this read.");
+      visibleWork = results.items;
+      const rows = results.items.map(
+        (
+          x,
+        ) => `<tr><td><b>${esc(x.soi)}</b>${x.line_number ? `<small>Line ${esc(x.line_number)}</small>` : ""}</td>
+        <td>${button(esc(x.aircraft), "inspect-" + x.aircraft, "plain")}</td><td>${x.start ? time(x.start) : esc(why(x))}</td>
+        <td>${x.crew.length ? esc(x.crew.join(" · ")) : "Unassigned"}${x.bemsids.length ? `<small>${esc(x.bemsids.join(" · "))}</small>` : ""}${x.preference ? button("Crew details", "crew-" + x.job, "plain") : ""}</td>
+        <td>${badge(x.status, x.status === "Committed" ? "green" : x.reason ? "orange" : "blue")}</td></tr>`,
+      );
+      function pager() {
+        return `<div class="evPage"><span>${results.total ? fmt(start + 1) + "–" + fmt(start + rows.length) + " of " + fmt(results.total) : "0 matches"}</span>
+          <button ${!start ? "disabled" : ""} class="btn" data-action="econ:previous">Previous</button>
+          <button ${results.next_offset == null ? "disabled" : ""} class="btn" data-action="econ:next">Next</button></div>`;
+      }
+      box.innerHTML = `<p class="evHint">Only committed SOIs belong to the frozen plan. Future crew and times are estimates. See the board for unscored inspection duties.</p>
+        ${pager()}${table(["SOI", "Aircraft", "Start ET / blocker", "Crew", "Status"], rows)}${rows.length > 12 ? pager() : ""}`;
+      labelTables();
+    } catch (e) {
+      if (id === sequence && box.isConnected)
+        box.innerHTML = `<p class="evHint" role="alert">${esc(e.message)}</p>`;
+    }
+  }
+  function crewDetail(job) {
+    const row = visibleWork.find((x) => x.job === job);
+    if (!row || !row.preference) return;
+    const p = row.preference;
+    const details = p.seats
+      .map((seat) => {
+        const outcome =
+          seat.satisfied == null
+            ? "Skipped"
+            : seat.satisfied
+              ? "Target met"
+              : "Target unavailable";
+        return `<h3>${esc(seat.bemsid)} · ${esc(seat.role)}</h3>${facts([
+          [
+            "Preference",
+            seat.mode === "unknown"
+              ? "No usable estimate"
+              : seat.mode === "critical"
+                ? "Experienced"
+                : "Development",
+          ],
+          ["Outcome", outcome],
+          ["Reason", seat.reason],
+          [
+            "Crew assignment",
+            seat.changed ? "Changed before freeze" : "Unchanged",
+          ],
+        ])}`;
+      })
+      .join("");
+    openPanel(
+      esc(row.soi) + " · Crew details",
+      `<div class="evDetail">
+      <p>Only approved, task-specific assessments can break a tie. The job time and fleet economics are fixed.</p>
+      ${facts([
+        ["Frozen start", time(row.start)],
+        [
+          "Usable slack",
+          p.slack_minutes == null ? "Unknown" : fmt(p.slack_minutes) + " min",
+        ],
+        ["Training threshold", fmt(p.training_minutes) + " min"],
+      ])}
+      ${p.verified_alternative ? `<p>A later start at ${time(p.verified_alternative)} ET passed an independent schedule check. This is a slack test. The frozen start still applies.</p>` : ""}
+      ${details}</div>`,
+      esc(row.aircraft) + " · Eastern time · Synthetic evidence",
+    );
+  }
+  function people() {
+    const c = data.crew;
+    function targets(label, r, desc) {
+      return `<div class="evPanel evPad"><h2>${label}</h2><p>${desc}</p><div class="evTarget">${r.satisfied} <em>/ ${r.opportunities} targets met</em></div>
+        <div class="evRail"><i style="width:${r.opportunities ? (r.satisfied * 100) / r.opportunities : 0}%"></i></div>
+        <p>${r.before} met before preference matching · ${r.changed} assignments changed</p></div>`;
+    }
+    function exceptions(name, reasons) {
+      return `<section class="evPanel evPad"><h2>${name} · ${fmt(all(reasons))}</h2>${Object.keys(reasons).length ? facts(Object.entries(reasons)) : "<p>None at this cutoff</p>"}</section>`;
+    }
+    return `<div class="evColumns">
+       ${targets("Critical work", c.critical, "Prefer higher approved experience below " + data.training_minutes + " minutes of usable slack.")}
+       ${targets("Development", c.development, "Prefer lower approved experience with at least " + data.training_minutes + " verified minutes.")}
+       ${exceptions("Unmet targets", c.unmet)}${exceptions("Skipped seats", c.skipped)}
+      </div><section class="evPanel evPad"><h2>How to read these numbers</h2>
+      <p>Each target uses assessed peers in the same qualified role. Crew eligibility, experienced leads, mentoring, transfer time and commitments remain binding. Historical touches alone cannot establish proficiency.</p>
+      <p>A verified development opportunity needs a later slot that keeps the entire schedule feasible and preserves all modeled finishes. Other bookings stay fixed. Missing slack never qualifies for training.</p>
+      <p>The figures measure assignment preferences. They do not rate individual employees.</p></section>`;
+  }
+  function evidence() {
+    const d = data,
+      prior = d.previous;
+    const tableRows = d.comparison.map(
+      (r) =>
+        `<tr><td><strong>${methods[r.method]}</strong>${r.method === d.method ? " · selected" : ""}</td><td>${fmt(r.subtotal)}</td><td>${r.priced} / ${d.eligible}</td><td>${r.board_s.toFixed(2)} s</td><td>${r.forecast_s.toFixed(2)} s</td></tr>`,
+    );
+    return `<section class="evPanel">
+      <div class="evSection"><div><h2>Matched methods</h2><p>All times start at the earlier of first pull and cutoff. Each method delivered a complete desktop and phone board.</p></div></div>
+      ${table(["Method", partial() ? "Subtotal only" : "Fleet penalty", "Priced", "Board", "Forecast"], tableRows)}
+      <div class="evHint">${d.ordinary ? (d.fallback ? "Ordinary cycle including full fallback." : "Ordinary cycle.") : scene === "initial" ? "Initial build measured separately." : "Exceptional recovery measured separately."}
+       The slowest ordinary ${methods[d.method].toLowerCase()} board across the method study took ${d.max_ordinary_s.toFixed(2)} s against a 900 s limit. Local synthetic timing only.</div>
+    </section>
+    <div class="evColumns">
+      <section class="evPanel evPad"><h2>Cost and coverage</h2>${facts([
+        [partial() ? "Common subtotal" : "Modeled total", fmt(d.subtotal)],
+        [
+          partial() ? "Bound on covered aircraft" : "Fleet lower bound",
+          fmt(d.covered_bound),
+        ],
+        [
+          "Possible gap above bound",
+          d.covered_bound
+            ? pct(d.subtotal - d.covered_bound, d.covered_bound)
+            : "Unknown",
+        ],
+        ["Priced / eligible", d.priced + " / " + d.eligible],
+        ["Scope gate", "Physical site date"],
+        ["Status", d.label],
+      ])}<p>The bound relaxes shared resource limits. Only the same priced aircraft enter this comparison.</p></section>
+      <section class="evPanel evPad"><h2>Shift constraints</h2>${facts([
+        ["Protected SOIs", d.protected],
+        ["Special certificate holders", d.specialists],
+        ["Inspectors", d.inspectors],
+        [
+          "ETRAC",
+          d.part
+            ? [d.part, d.part_state].filter(Boolean).join(" · ")
+            : "No impact reported",
+        ],
+        ["Conditional estimates", d.conditional],
+        ...Object.entries(d.blocked),
+      ])}${partDetail()}<p>Estimated inspection findings stay off the board.</p></section>
+      <section class="evPanel evPad"><h2>Previous frozen shift</h2>${
+        prior
+          ? facts([
+              ["Previous plan", prior.plan_id.slice(0, 12)],
+              ["Committed SOIs", prior.planned],
+              ["Completed", prior.earned],
+              ["Still open", prior.still_open],
+              ["Unresolved", prior.unresolved],
+              [
+                "Closure score",
+                prior.score == null ? "Withheld" : prior.score + " / 100",
+              ],
+            ])
+          : "<p>No earlier snapshot.</p>"
+      }
+        <p>Synthetic completions are fixed across all methods. This demonstrates how the previous shift closes and cannot predict team performance.</p></section>
+      <section class="evPanel evPad"><h2>New shift vs previous forecast</h2>
+       ${
+         d.churn
+           ? facts([
+               ["Unchanged", d.churn.kept],
+               ["Changed time or crew", d.churn.changed],
+               ["Removed", d.churn.removed],
+               ["Added", d.churn.added],
+             ])
+           : "<p>No earlier forecast.</p>"
+       }
+       <p>Only a frozen plan commits work. Changes to a projection do not earn performance credit.</p></section>
+    </div>
+    <details class="evPanel evPad"><summary>Timing by stage</summary>
+    <p>First verified economic incumbent at ${d.first_incumbent_s.toFixed(2)} s. Readiness includes the rest of search, crew checks and the full display.</p>
+    ${table(
+      ["Stage", "Duration", "Cumulative"],
+      d.stages.map(
+        (s) =>
+          `<tr><td>${esc(s.name)}</td><td>${s.seconds.toFixed(2)} s</td><td>${s.elapsed.toFixed(2)} s</td></tr>`,
+      ),
+    )}
+    </details>
+    <details class="evPanel evPad"><summary>Source revisions and exports</summary>
+      ${facts([
+        ["Inputs", d.revision],
+        ["Synthetic terms", d.terms_revision],
+        ["Frozen plan", d.plan_id],
+        ["Forecast", d.forecast_revision],
+      ])}
+      <div class="evActions">
+       ${[
+         ["", "Decision"],
+         ["/dispatch", "Frozen shift"],
+         ["/forecast", "Work list"],
+       ]
+         .map(
+           ([path, title]) =>
+             `<a class="btn" href="/api/v1/economics${path}?scene=${scene}" target="_blank" rel="noopener">${title} JSON</a>`,
+         )
+         .join("")}
+      </div></details>`;
+  }
+  function help() {
+    openPanel(
+      "Fleet guide",
+      `<div class="evDetail">
+      <h3>Read one cutoff at a time</h3><p>The Eastern experiment has seven consecutive shifts. Overnight starts at 22:00 and earns next-day reporting credit. Planning uses the local date at the instant work is frozen.</p>
+      <h3>Follow the fleet total</h3><p>Compare lower and higher penalties together. Select an aircraft to see both finishes, its 744 history and its penalty tiers. An unknown total remains unknown even when the priced subtotal falls.</p>
+      <h3>Find an assignment</h3><p>Open the verified lead board to see the frozen SOIs, appointments, assigned crews and protections. In the work list, future bookings are provisional. Use the slash key to search.</p>
+      <h3>Check the evidence</h3><p>Review the matched methods, projection changes, crew opportunities and timing under Evidence. The other role views use a separate UTC exercise.</p>
+    </div>`,
+    );
+  }
+  function ask() {
+    openPanel(
+      "Ask FOCUS",
+      `<p class="muted">${cuts[scene]} · ${time(data.cutoff)} ET · Synthetic fleet</p>
+      <div id="conversation"></div>
+      <div class="suggestions">${["Compare fleet costs", "Missing coverage", "Crew preferences"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
+      <form id="ask"><div class="row"><input name="question" placeholder="How did A02 change?" required aria-label="Ask about work" maxlength="500"><button class="btn primary" aria-label="Send question">${ico("send")}</button></div><p class="error" role="alert"></p></form>`,
+    );
+    conversation();
+    $("#ask input").focus();
+  }
+  function links(response) {
+    const cut = response.context.split(":")[1];
+    if (page !== "economics" || scene !== cut)
+      return `<a href="/?cut=${encodeURIComponent(cut)}#economics" class="plain">Open measured cutoff ${ico("arrow", 15)}</a>`;
+    return `<div class="suggestions">${response.links.map((k) => button(esc(k), "inspect-" + k)).join("")}</div>`;
+  }
+  function focusTab() {
+    const nav = $(".evViews");
+    if (nav && nav.getBoundingClientRect().top > innerHeight * 0.48)
+      nav.scrollIntoView({ block: "start" });
+    $(".evViews [aria-pressed=true]")?.focus({ preventScroll: true });
+  }
+  function reset() {
+    queryText = "";
+    air = "";
+    state = "";
+    start = 0;
+    planeFilter = "";
+  }
+  function action(key) {
+    if (key === "help") return help();
+    if (key === "reload") return load();
+    if (!data || scene !== data.scene) return;
+    if (key === "ask") return ask();
+    if (key.startsWith("crew-")) return crewDetail(key.slice(5));
+    if (key.startsWith("inspect-")) return inspect(key.slice(8));
+    if (key === "previous" || key === "next") {
+      start += key === "previous" ? -50 : 50;
+      $("#fleetFilter").scrollIntoView({ block: "start" });
+      return list();
+    }
+    if (Object.hasOwn(views, key)) view = key;
+    else if (key === "gaps") {
+      view = "planes";
+      planeFilter = partial() ? "unknown" : "";
+    } else {
+      view = "work";
+      reset();
+      if (key.startsWith("jobs-")) {
+        air = key.slice(5);
+        drawer.close();
+      }
+      if (key === "committed") state = "Committed";
+      if (key === "blocked") state = "Blocked";
+      if (key === "impact" && data.impact?.active) {
+        state = "Blocked";
+        air = data.impact.aircraft;
+        queryText = data.impact.soi;
+        drawer.close();
+      }
+    }
+    body(false);
+    focusTab();
+  }
+  function find() {
+    if (!data || scene !== data.scene || drawer.open) return;
+    reset();
+    view = "work";
+    body(false);
+    $("#fleetFilter input").focus();
+  }
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "evCut") {
+      scene = e.target.value;
+      reset();
+      view = "planes";
+      chat = [];
+      context = "";
+      data = null;
+      const url = new URL(location.href);
+      url.searchParams.set("cut", scene);
+      history.replaceState(null, "", url);
+      render();
+    }
+    if (e.target.id === "evAircraftFilter") {
+      planeFilter = e.target.value;
+      body(false);
+      $("#evAircraftFilter").focus({ preventScroll: true });
+    }
+    if (e.target.matches("#fleetFilter select"))
+      filter(Object.fromEntries(new FormData(e.target.form)));
+  });
+  return {
+    page: pageHtml,
+    top,
+    action,
+    filter,
+    links,
+    find,
+    context: () => "economics:" + scene,
+  };
+})();

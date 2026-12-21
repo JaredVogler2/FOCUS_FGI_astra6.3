@@ -2,6 +2,7 @@
 
 import re
 import inspection_view
+import fleet_explain
 from functools import cached_property
 
 from management import mechanic_records, rollup, scope
@@ -106,6 +107,9 @@ class Network:
             or not isinstance(context, str)
         ):
             raise ValueError("Enter a question up to 500 characters")
+        study = fleet_explain.query(question, context)
+        if study is not None:
+            return study
         q = question.lower()
         match = re.search(r"\b(?:wo|ac|pk|pn)-\d+\b", question, re.I)
         line = re.search(r"\bline(?: number)?[ #:-]*(\d+)\b", q)

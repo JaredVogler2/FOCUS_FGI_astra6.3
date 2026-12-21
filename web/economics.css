@@ -1,0 +1,695 @@
+/* Scoped to the independent, read-only Eastern fleet replay. */
+.evTop,
+.evHeading,
+.evActions,
+.evSection,
+.evPage,
+.evFoot,
+.evTileTitle,
+.evWarn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.evTop {
+  font-size: 15px;
+  font-weight: 650;
+  color: #153050;
+}
+.evTop svg {
+  color: var(--blue);
+}
+.evTop span {
+  color: #54637d;
+  font-weight: 500;
+}
+.evHeading,
+.evSection,
+.evFoot {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.evHeading {
+  margin-bottom: 21px;
+}
+.evHeading h1 {
+  font-size: 28px;
+  line-height: 1.22;
+  letter-spacing: -0.8px;
+}
+.evHeading p,
+.evSection p,
+.evPad p,
+.evHint,
+.evFoot {
+  color: #52627a;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.evHeading p,
+.evSection p {
+  margin-top: 6px;
+}
+.evHeading p svg {
+  margin-right: 4px;
+}
+.evActions {
+  flex-wrap: wrap;
+}
+.evActions .btn,
+.ev select,
+.ev .btn,
+.evDetail .btn {
+  min-height: 42px;
+}
+.evHeadline {
+  display: grid;
+  grid-template-columns: 1fr 1.13fr;
+  align-items: center;
+  padding: 24px clamp(22px, 3vw, 48px);
+  gap: 24px;
+  background: linear-gradient(115deg, #0c2848, #123b58 76%, #14445d);
+  border-radius: 15px;
+  color: #fff;
+}
+.evCostIntro {
+  margin-block: auto;
+}
+.evOver {
+  text-transform: uppercase;
+  font-weight: 650;
+  letter-spacing: 1.1px;
+  font-size: 12px;
+  color: #caddef;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.evOver .info {
+  color: #d3e5fb;
+}
+.evNumber {
+  font-size: clamp(30px, 3.2vw, 49px);
+  font-weight: 650;
+  line-height: 1.18;
+  letter-spacing: -1.15px;
+  margin: 10px 0;
+}
+.evNumber span {
+  font-size: 16px;
+  font-weight: 450;
+  color: #bbd1e4;
+  letter-spacing: 0;
+}
+.evNote {
+  font-size: 13px;
+  color: #d8e7f5;
+}
+.evNote strong {
+  display: inline-block;
+  background: #1e5764;
+  color: #a9ffdf;
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin: 0 5px 2px 0;
+}
+.evBars {
+  display: grid;
+  gap: 10px;
+  border-left: 1px solid #395770;
+  padding-left: clamp(22px, 3vw, 46px);
+}
+.evBar > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: #eef6ff;
+  align-items: center;
+  margin-bottom: 5px;
+}
+.evRail {
+  height: 7px;
+  border-radius: 6px;
+  background: #365770;
+  overflow: hidden;
+}
+.evRail i {
+  display: block;
+  background: #a4c1da;
+  height: 100%;
+  border-radius: inherit;
+}
+.evBar.evWinner > div:first-child {
+  color: #86f3d1;
+  font-weight: 650;
+}
+.evBar.evWinner i {
+  background: #60e1bb;
+}
+.evWarn {
+  padding: 14px 18px;
+  background: #fff5de;
+  border: 1px solid #f9da96;
+  color: #784b0c;
+  border-radius: 10px;
+  margin-top: 14px;
+}
+.evWarn .plain {
+  display: inline-flex;
+  margin-left: 5px;
+  text-decoration: underline;
+  color: #6f4300;
+}
+.evTiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 16px 0 18px;
+}
+.evTile,
+.evPanel {
+  border-radius: 12px;
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 5px #1d325505;
+}
+.evPanel {
+  overflow: hidden;
+  margin-bottom: 16px;
+  min-width: 0;
+}
+.evTile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  position: relative;
+  padding: 17px 19px;
+  line-height: 1.4;
+  color: #4c5e76;
+  font-size: 13px;
+}
+.evTile:hover {
+  border-color: #8aaedc;
+}
+.evTileTitle {
+  font-weight: 600;
+  gap: 7px;
+  color: #314560;
+}
+.evTileTitle svg {
+  color: var(--blue);
+}
+.evTile strong {
+  font-size: 27px;
+  letter-spacing: -0.55px;
+  line-height: 1.22;
+  color: var(--ink);
+  margin-block: 4px;
+}
+.evTile > svg {
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  color: #7490ad;
+  transform: translateY(-50%);
+}
+.evTile em,
+.evTarget em {
+  font-size: 16px;
+  color: #627287;
+  font-weight: 500;
+  letter-spacing: 0;
+  font-style: normal;
+}
+.evTile > span:last-of-type {
+  font-size: 12px;
+  font-weight: 450;
+}
+.evViews {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #d7dfeb;
+}
+.evViews button {
+  padding: 10px 3px;
+  color: #526178;
+  border-bottom: 3px solid transparent;
+  min-height: 44px;
+}
+.evViews [aria-pressed="true"] {
+  border-color: var(--blue);
+  color: #1656d4;
+}
+.evSection {
+  padding: 19px 22px;
+}
+.evPlane {
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  grid-template-columns: 0.9fr 1.4fr 1.15fr 1.05fr 18px;
+  padding: 13px 22px;
+  text-align: left;
+  border-top: 1px solid #e7edf5;
+  width: 100%;
+  line-height: 1.5;
+}
+.evPlane.evLabels {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.15px;
+  padding-block: 10px;
+  background: #f8fafd;
+  color: #566981;
+}
+.evPlane > span:nth-child(n + 3) {
+  text-align: right;
+}
+.evPlane small {
+  display: block;
+  font-weight: 450;
+  color: #60718a;
+  margin-top: 2px;
+}
+.evPlane > svg {
+  color: #71829a;
+}
+.evPlane:hover:enabled {
+  background: #f4f8ff;
+  filter: none;
+}
+.evPlane:focus-visible {
+  outline-offset: -3px;
+}
+.evName strong {
+  color: #1658d5;
+  font-size: 15px;
+}
+.evDelta {
+  font-weight: 650;
+}
+.evGain {
+  color: #027357;
+}
+.evCost {
+  color: #b53634;
+}
+.evDelta i {
+  display: block;
+  background: #eef3f7;
+  border-radius: 4px;
+  overflow: hidden;
+  height: 5px;
+}
+.evDelta > i {
+  max-width: 150px;
+  margin: 6px 0 0 auto;
+}
+.evDelta i i {
+  background: currentColor;
+  margin-left: auto;
+}
+.evPad,
+.evHint {
+  padding: 19px 22px;
+}
+.evPad p {
+  margin-top: 9px;
+}
+.evPad .evRail {
+  background: #e6edf6;
+  margin: 10px 0 12px;
+}
+.evPad .evRail i {
+  background: #087b65;
+}
+.evColumns {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 16px;
+}
+.evColumns .evPanel {
+  margin: 0;
+}
+.evTarget {
+  font-size: 25px;
+  font-weight: 650;
+  margin-top: 12px;
+}
+.evFacts {
+  margin: 14px 0;
+}
+.evFacts div,
+.evTiers div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid #e8eef6;
+  padding: 10px 0;
+  font-size: 13px;
+}
+.evFacts dt,
+.evTiers span {
+  color: #52647b;
+}
+.evFacts dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+  max-width: 62%;
+  overflow-wrap: anywhere;
+}
+.evDetail h3 {
+  font-size: 16px;
+}
+.evDetail p {
+  color: #4a5b73;
+  line-height: 1.6;
+  margin: 7px 0 16px;
+}
+.evTiers {
+  margin-bottom: 16px;
+}
+.evFoot {
+  font-size: 12px;
+  padding: 4px 2px 12px;
+}
+.evViews,
+#fleetFilter {
+  scroll-margin-top: 84px;
+}
+.evFilters {
+  display: grid;
+  grid-template-columns: minmax(208px, 2fr) 1fr 1fr auto auto;
+  gap: 12px;
+  align-items: end;
+  padding: 0 22px;
+}
+.evFilters label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: #475a73;
+  font-weight: 600;
+}
+.evFilters select,
+.evFilters input {
+  width: 100%;
+  min-width: 0;
+  border-radius: 8px;
+  padding: 8px 11px;
+  height: 42px;
+  border: 1px solid #cfd9e6;
+  font-size: 14px;
+  color: var(--ink);
+  font-weight: 450;
+}
+.evPage {
+  border-top: 1px solid var(--line);
+  padding: 10px 21px;
+  font-size: 13px;
+}
+.evPage span {
+  margin-right: auto;
+}
+.evSource {
+  overflow-wrap: anywhere;
+}
+.ev table .plain {
+  min-height: 36px;
+}
+@media (max-width: 1240px) {
+  .evTile {
+    padding: 14px 13px;
+  }
+  .evTiles {
+    gap: 10px;
+  }
+  .evTile > svg {
+    right: 7px;
+  }
+  .evHeadline {
+    gap: 16px;
+  }
+}
+@media (max-width: 840px) {
+  .evTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .evFilters {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .evFilters label:first-child {
+    grid-column: 1/-1;
+  }
+  .evActions {
+    width: 100%;
+  }
+  .evActions select {
+    flex: 1;
+  }
+}
+@media (max-width: 680px) {
+  .evTop {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .evTop span {
+    display: none;
+  }
+  .evHeading {
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .evHeading h1 {
+    font-size: 24px;
+  }
+  .evHeading p {
+    font-size: 12px;
+  }
+  .evHeading .evActions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .evHeading .btn,
+  .evHeading select {
+    padding: 0 6px;
+    gap: 6px;
+    font-size: 13px;
+    width: 100%;
+    min-width: 0;
+  }
+  .evHeading .btn svg:first-child {
+    display: none;
+  }
+  .evHeadline {
+    grid-template-columns: 1fr;
+    padding: 17px 18px;
+    border-radius: 12px;
+    gap: 13px;
+  }
+  .evBars {
+    padding: 0;
+    border: 0;
+    gap: 8px;
+  }
+  .evOver {
+    font-size: 11px;
+  }
+  .evNumber {
+    font-size: 32px;
+    margin-block: 5px;
+  }
+  .evNote,
+  .evBar > div:first-child {
+    font-size: 12px;
+  }
+  .evNote strong {
+    padding: 3px 6px;
+  }
+  .evRail {
+    height: 5px;
+  }
+  .evWarn {
+    padding: 12px;
+    align-items: flex-start;
+    font-size: 13px;
+  }
+  .evTiles {
+    margin: 11px 0;
+    gap: 8px;
+  }
+  .evTile {
+    padding: 11px 12px;
+    gap: 2px;
+  }
+  .evTileTitle {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .evTileTitle svg {
+    width: 15px;
+  }
+  .evTile strong {
+    font-size: 23px;
+  }
+  .evTile em {
+    font-size: 14px;
+  }
+  .evTile > span:last-of-type {
+    font-size: 11.5px;
+  }
+  .evViews {
+    justify-content: space-between;
+    gap: 5px;
+    margin-bottom: 11px;
+  }
+  .evViews button {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+  .evColumns {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .evPanel {
+    margin-bottom: 12px;
+  }
+  .evSection,
+  .evPad,
+  .evHint {
+    padding: 14px;
+  }
+  .evSection p {
+    font-size: 12px;
+  }
+  .evSection select {
+    width: 100%;
+  }
+  .evPlane.evLabels {
+    display: none;
+  }
+  .evPlane {
+    padding: 13px 14px;
+    grid-template-columns: 1fr 1fr 14px;
+    grid-template-areas: "name delta icon" "finish cost icon";
+    gap: 6px;
+    font-size: 13px;
+  }
+  .evPlane .evName {
+    grid-area: name;
+  }
+  .evPlane .evFinish {
+    grid-area: finish;
+  }
+  .evPlane .evUnits {
+    grid-area: cost;
+  }
+  .evPlane .evDelta {
+    grid-area: delta;
+  }
+  .evPlane > svg {
+    grid-area: icon;
+  }
+  .evUnits:not(:empty)::after {
+    content: "";
+  }
+  .evFilters {
+    grid-template-columns: 1fr 1fr;
+    padding: 0 14px;
+  }
+  .evFilters label {
+    min-width: 0;
+  }
+  .evFilters input,
+  .evFilters select {
+    font-size: 16px;
+  }
+  .evPage {
+    padding: 9px 12px;
+    font-size: 12px;
+    gap: 8px;
+  }
+  .evPage .btn {
+    padding: 0 10px;
+  }
+  .evFacts div {
+    gap: 10px;
+  }
+}
+@media (max-width: 359px) {
+  .evHeading .btn,
+  .evHeading select {
+    font-size: 12px;
+    padding: 0 4px;
+  }
+  .evTile {
+    padding: 10px;
+  }
+  .evTileTitle svg {
+    display: none;
+  }
+  .evViews button {
+    font-size: 12px;
+  }
+  .evPlane {
+    padding: 12px;
+    font-size: 12px;
+  }
+  .evPlane small {
+    font-size: 11px;
+  }
+  .evNote {
+    font-size: 11.5px;
+  }
+}
+@media print {
+  .evViews,
+  .evFilters,
+  .evPage,
+  .evActions {
+    display: none;
+  }
+  .evPlane,
+  .evTile {
+    break-inside: avoid;
+  }
+  .evHeadline {
+    print-color-adjust: exact;
+  }
+}
+
+.evPortal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 16px;
+  justify-content: space-between;
+  margin: -2px 1px 15px;
+  color: #4e607c;
+  font-size: 13px;
+}
+.evPortal svg {
+  margin-right: 5px;
+}
+.evPortal .plain {
+  min-height: 32px;
+}
+@media (max-width: 680px) {
+  .evPortal {
+    font-size: 12px;
+    gap: 1px;
+    margin-bottom: 10px;
+  }
+  .evPortal .plain {
+    min-height: 38px;
+  }
+}

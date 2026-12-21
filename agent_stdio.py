@@ -10,6 +10,7 @@ from mcp.types import ToolAnnotations
 from contracts import catalog
 from knowledge import Network
 import inspection_view
+from fleet_release import replay
 from operations import customer, observe, snapshot
 from management import mechanic_records, priority_records, rollup
 from shift_cycle import Archive
@@ -140,6 +141,35 @@ def priority_work(
 def customer_inspections(shift: Shift = "day", elapsed: int = 0) -> dict[str, Any]:
     """Read the synthetic CI scenario, conditional workload, tag history and frozen crews. Elapsed 0–479."""
     return inspection_view.view(shift, elapsed)
+
+
+Scene = Literal["initial", "quiet", "busy", "late", "removal", "fallback", "recovery"]
+
+
+@mcp.tool(annotations=read, structured_output=True)
+def fleet_economics(scene: Scene = "removal") -> dict[str, Any]:
+    """Compare verified fleet costs on one independent Eastern synthetic cutoff. An unknown total stays null."""
+    return replay().summary(scene)
+
+
+@mcp.tool(annotations=read, structured_output=True)
+def fleet_work(
+    scene: Scene = "removal",
+    q: str = "",
+    aircraft: str = "",
+    status: Literal["", "Committed", "Forecast", "Blocked"] = "",
+    offset: int = 0,
+) -> dict[str, Any]:
+    """Read 50 real SOIs per page. Committed rows refer to the frozen shift. Follow next_offset within this cutoff."""
+    return replay().page(
+        scene, q=q, aircraft=aircraft.upper(), status=status, offset=offset
+    )
+
+
+@mcp.resource("fgi://fleet/{scene}/dispatch", mime_type="application/json")
+def fleet_dispatch(scene: Scene) -> str:
+    """Frozen SOIs, appointments, plan and source IDs for the selected economic method."""
+    return json.dumps(replay().frozen(scene))
 
 
 @mcp.resource("fgi://snapshot/customer", mime_type="application/json")

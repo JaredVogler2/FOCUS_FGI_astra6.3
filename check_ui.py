@@ -91,6 +91,7 @@ def exercise(browser, url):
                 "supply": "Supply chain",
                 "performance": "Performance",
                 "fleet": "Fleet outlook",
+                "economics": "Fleet decisions",
                 "support": "Support desk",
                 "customer": "Customer view",
                 "quality": "Quality",
@@ -356,6 +357,7 @@ def exercise(browser, url):
             "priorities",
             "mechanic",
             "fleet",
+            "economics",
             "customer",
             "quality",
             "inspections",
@@ -368,6 +370,9 @@ def exercise(browser, url):
             "jobs",
         ]:
             go(view)
+            if view == "economics":
+                expect(loc("#evBoard")).to_be_visible()
+                expect(loc("button.evPlane")).to_have_count(30)
             if view == "tracker":
                 expect(loc("#tracking")).to_contain_text("Confirmed")
             if view == "performance":
@@ -401,7 +406,7 @@ def exercise(browser, url):
     assert "u/h" not in loc("body").inner_text()
     assert not errors, errors
     print(
-        "PASS • 17 views × 7 widths, handoff, report + reply, export, search, chat, score, customer isolation"
+        "PASS • 18 views × 7 widths, handoff, report + reply, export, search, chat, score, customer isolation"
     )
 
 

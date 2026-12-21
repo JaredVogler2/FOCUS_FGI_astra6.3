@@ -55,6 +55,7 @@ const navs = {
   support: ["Support desk", "headset"],
   engineering: ["Engineering", "network"],
   performance: ["Performance", "bars"],
+  economics: ["Fleet decisions", "trend"],
   reference: ["Scale replay", "clock"],
   sources: ["Data sources", "database"],
 };
@@ -123,7 +124,7 @@ async function api(path, body) {
   const r = await fetch(
     "/api/v1/" +
       path +
-      (shift === "day"
+      (shift === "day" || path.startsWith("economics")
         ? ""
         : (path.includes("?") ? "&" : "?") +
           "shift=" +
@@ -173,9 +174,19 @@ function chrome() {
       "support",
       "engineering",
     ]) +
-    group("Insights", ["performance", "mechanics", "reference", "sources"]) +
+    group("Insights", [
+      "economics",
+      "performance",
+      "mechanics",
+      "reference",
+      "sources",
+    ]) +
     `<div class="navfoot">${act("Help & guide", "help", "navbtn", "help")}<div class="profile">${avatar("Morgan Reed")}<div>Morgan Reed<small>Operations lead</small></div></div></div>`;
   phoneBar();
+  if (page === "economics") {
+    $("#top").innerHTML = fleetView.top();
+    return;
+  }
   $("#top").innerHTML =
     `<button class="icon mobile" aria-label="Navigation" data-action="menu">${ico("menu")}</button>
  <button class="search" aria-label="Search SOI, line, part or BEMSID" data-action="search">${ico("search")}<span>Search SOI, line, people...</span><kbd>/</kbd></button>
@@ -271,6 +282,7 @@ function overview() {
       `<div class="overviewActions">${organizationControl()}${link("dispatch", "Open dispatch", "btn primary")}</div>`,
     ) +
     `<div class="pulse mb" id="overviewPulse" aria-live="polite">Checking provisional progress…</div>
+    <div class="evPortal"><span>${ico("plane", 18)} This UTC role exercise uses the earlier assignment policy.</span>${link("economics", "Open fleet decisions", "plain")}</div>
     <div id="overviewBody">${management.level === "fgi" ? overviewBody(D.trend) : '<section class="panel">Checking closed shift evidence…</section>'}</div>`
   );
 }
@@ -483,7 +495,8 @@ function fleetPage() {
               shift +
               '" target="_blank" rel="noopener">Clean view</a>') +
             act("Print outlook", "print", "btn", "download")
-        : link("customer", "Customer view", "btn"),
+        : link("economics", "Fleet decisions", "btn primary") +
+            link("customer", "Customer view", "btn"),
     ) +
     `<div class="notice">${ico("info")}Through-completion forecast as of ${date(D.cutoff, true)} UTC. Dates are estimates, not commitments. Unknown means open work lacks a verified placement.</div>
  <section class="panel tablepanel"><div class="between toolbar"><h2>Aircraft milestones</h2>${safe ? badge("Customer summary", "blue") : D.penalty == null ? badge("Total penalty unknown", "orange") : badge(fmt(D.penalty) + " fleet units", "blue")}</div>` +
@@ -1058,7 +1071,7 @@ function conversation() {
   $("#conversation").innerHTML = chat
     .map(
       ([q, r]) =>
-        `<div class="question">${esc(q)}</div><p>${esc(r.answer)}</p>${r.source === "inspections" ? inspection.links(r) : chain(r.links)}<small>Source · ${esc(r.source)} · ${date(r.asof, true)} UTC · ${r.revision}</small>`,
+        `<div class="question">${esc(q)}</div><p>${esc(r.answer)}</p>${r.source === "economics" ? fleetView.links(r) : r.source === "inspections" ? inspection.links(r) : chain(r.links)}<small class="evSource">Source · ${esc(r.source)} · ${date(new Date(r.asof).toISOString(), true)} UTC · ${esc(r.revision)}</small>`,
     )
     .join("");
   drawer.scrollTop = drawer.scrollHeight;
@@ -1072,7 +1085,7 @@ async function query(q) {
     context = "";
   const r = await api("ask", {
     question: q,
-    context,
+    context: page === "economics" ? fleetView.context() : context,
     ...(withObservations() ? { elapsed } : {}),
   });
   context = r.context;
@@ -1102,6 +1115,7 @@ function render() {
     priorities: priorityView,
     mechanics: mechanicsView,
     sources,
+    economics: fleetView.page,
     reference,
   };
   $("#main").innerHTML = views[page]();
@@ -1109,6 +1123,7 @@ function render() {
 }
 function route() {
   stopClock();
+  const previous = page;
   page = location.hash.slice(1);
   context = "";
   if (!Object.hasOwn(navs, page) && page !== "jobs") page = "overview";
@@ -1118,6 +1133,7 @@ function route() {
   document.body.classList.remove("menu");
   drawer.close();
   finder.close();
+  if (previous === "economics" || page === "economics") chat = [];
   document.title = (navs[page]?.[0] || "All work") + " · FOCUS FGI";
   rememberFilters();
   chrome();
@@ -1191,6 +1207,7 @@ function saveCsv(data, name) {
 }
 async function action(s) {
   const [k, v] = s.split(":");
+  if (k === "econ") return fleetView.action(v);
   if (k === "ci") return inspection.action(v);
   if (Object.hasOwn(managerActions, k)) return managerActions[k](v);
   if (k === "show") {
@@ -1401,6 +1418,7 @@ document.addEventListener("submit", async (e) => {
   const form = e.target,
     p = Object.fromEntries(new FormData(form));
   const button = form.querySelector("button");
+  if (form.id === "fleetFilter") return fleetView.filter(p);
   if (form.id === "replay") {
     ref.q = p.q.trim();
     ref.offset = 0;
@@ -1450,6 +1468,7 @@ document.addEventListener("keydown", (e) => {
     D
   ) {
     e.preventDefault();
+    if (page === "economics") return fleetView.find();
     find();
   }
 });
