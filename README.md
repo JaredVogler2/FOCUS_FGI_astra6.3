@@ -1,5 +1,9 @@
 # FOCUS FGI
 
+<!-- open-study -->
+> **Development checkpoint.** The two matched 50,000-job studies are running. The final decision reports, full release archives and checks that consume them are pending. Results below for the four-method control belong to the prior release. For interface feedback use the [9,000-job synthetic pilot](https://focus-fgi.vercel.app/). The guide downloads and method checks work independently of the new full-scale results. See [progress and commands](PROGRESS.md).
+<!-- /open-study -->
+
 FOCUS FGI builds a verified next-shift work list and a separate fleet forecast using synthetic aircraft, jobs, crews and events. The scheduler minimizes modeled lateness beyond scheduled 744 among the feasible plans it evaluates. This public exercise contains no operational data, production configuration or live connectors. It confers no dispatch authority.
 
 Open [Run times](http://127.0.0.1:3000/analytics) to compare each shift from collection through crew checks, rendering and publication. Download the timing CSV or select the Board ready tile in Fleet plan. The 15-minute gate applies to a normal pre-shift run, including fallback. The multi-method research study is offline.
