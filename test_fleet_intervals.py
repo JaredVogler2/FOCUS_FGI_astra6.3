@@ -54,3 +54,17 @@ class TightTests(TestCase):
 
         with patch("fleet_deadlines.Limits", Tight):
             CompareModels().test_same_economics_and_number_of_shifted_jobs()
+
+    @skipUnless(find_spec("scipy"), "Domain comparison needs SciPy")
+    def test_integral_price_choice_with_the_whole_surviving_domain(self):
+        from test_fleet_deadlines import CompareModels
+        from experiments.propagation import Envelope
+
+        with patch("fleet_deadlines.Limits", Envelope):
+            CompareModels().test_same_economics_and_number_of_shifted_jobs()
+
+    def test_union_fallback_always_includes_the_original_domains(self):
+        from experiments.propagation import unions
+
+        self.assertEqual(unions([1, 2, 4, 1], 7), list(range(1, 8)))
+        self.assertEqual(unions([1, 2, 4, 1], 3), [1, 2, 4])

@@ -142,14 +142,26 @@ if __name__ == "__main__":
     cli.add_argument("--radius", type=int, choices=(1, 2, 3), default=1)
     cli.add_argument("--after", type=int, default=1)
     cli.add_argument("--seconds", type=int, choices=range(1, 21), default=20)
-    cli.add_argument("--tight", action="store_true")
+    filters = cli.add_mutually_exclusive_group()
+    filters.add_argument("--tight", action="store_true")
+    filters.add_argument("--domains", action="store_true")
     args = vars(cli.parse_args())
     from contextlib import nullcontext
     from unittest.mock import patch
-    from experiments.propagation import Tight
+    from experiments.propagation import Tight, Envelope
 
     tight = args.pop("tight")
-    with patch("fleet_deadlines.Limits", Tight) if tight else nullcontext():
+    domains = args.pop("domains")
+    method = Envelope if domains else Tight if tight else None
+    with patch("fleet_deadlines.Limits", method) if method else nullcontext():
         for scene in args.pop("scenes"):
             for result in screen(scene=scene, **args):
-                print(json.dumps(result | {"tight": tight}, sort_keys=True), flush=True)
+                print(
+                    json.dumps(
+                        result
+                        | {"tight": tight}
+                        | ({"domains": True} if domains else {}),
+                        sort_keys=True,
+                    ),
+                    flush=True,
+                )

@@ -97,6 +97,24 @@ class Limits:
                 return None
         return last
 
+    def embed(self, x, picks, m):
+        for k, times in x.items():
+            bound = len(m.cohorts[k])
+            seen = 0
+            for t in sorted(times):
+                forbidden = [z for z, last in picks if last[k] < t]
+                if len(forbidden) == len(picks):
+                    m.bounds[times[t]] = 0
+                elif len(forbidden) > seen:
+                    # At the selected deadline these copies must occupy a
+                    # legal slot no later than the propagated last slot.
+                    m.constrain(
+                        [(col, 1) for pos, col in times.items() if pos >= t]
+                        + [(z, bound) for z in forbidden],
+                        bound,
+                    )
+                seen = len(forbidden)
+
 
 def releases(n, lo, hi, x, m):
     current = 0
@@ -153,20 +171,5 @@ def restrict(n, lo, hi, x, m, *, limit=128):
     base = min(v for v, _ in choices)
     picks = [(m.var(v - base), last) for v, last in choices]
     m.constrain(((i, 1) for i, _ in picks), 1, 1)
-    for k, times in x.items():
-        bound = len(m.cohorts[k])
-        seen = 0
-        for t in sorted(times):
-            forbidden = [z for z, last in picks if last[k] < t]
-            if len(forbidden) == len(choices):
-                m.bounds[times[t]] = 0
-            elif len(forbidden) > seen:
-                # At the selected deadline these copies must occupy a
-                # legal slot no later than the propagated last slot.
-                m.constrain(
-                    [(col, 1) for pos, col in times.items() if pos >= t]
-                    + [(z, bound) for z in forbidden],
-                    bound,
-                )
-            seen = len(forbidden)
+    support.embed(x, picks, m)
     return current - base
