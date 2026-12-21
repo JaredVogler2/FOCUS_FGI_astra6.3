@@ -18,7 +18,8 @@ const date = (x, hour = false) =>
         timeZone: "UTC",
       }) + (hour && x.length > 10 ? " · " + x.slice(11, 16) : "");
 const shift = new URLSearchParams(location.search).get("shift") || "day";
-const shiftPath = (id, view) => "?shift=" + id + "#" + view;
+const shiftPath = (id, view) =>
+  "?" + orgParams(new URLSearchParams({ shift: id })) + "#" + view;
 const hours = () =>
   D.frozen.start.slice(11, 16) + "–" + D.frozen.end.slice(11, 16) + " UTC";
 const shiftLabel = () =>
@@ -393,8 +394,7 @@ function jobsForPage() {
       .sort((a, b) => a.start.localeCompare(b.start));
   if (page === "quality") rows = rows.filter((j) => j.team === "Quality");
   if (page === "support") rows = rows.filter((j) => j.reason);
-  if (["jobs", "dispatch", "support"].includes(page))
-    rows = rows.filter(inScopeRow);
+  rows = rows.filter(inScopeRow);
   return rows.filter(
     (j) =>
       (!filters.air || j.aircraft === filters.air) &&
@@ -432,8 +432,13 @@ function jobpage() {
       "Resolve direct stops first. Select a dependent job to trace its root cause.",
     ],
   }[page];
-  const rows = jobsForPage(),
-    people = unique(next().flatMap((j) => j.crew));
+  const people = unique(
+    next()
+      .filter(inScopeRow)
+      .flatMap((j) => j.crew),
+  );
+  if (page === "mechanic" && !people.includes(person)) person = people[0] || "";
+  const rows = jobsForPage();
   const n = 12;
   return (
     title(
@@ -442,11 +447,11 @@ function jobpage() {
         ? link("inspections", "Inspection replay", "btn")
         : "") + act("Export CSV", "export", "btn", "download"),
     ) +
-    (["jobs", "dispatch", "support"].includes(page)
-      ? `<div class="scopeFilter mb">${organizationControl()}</div>`
-      : "") +
+    `<div class="scopeFilter mb">${organizationControl()}</div>` +
     (page === "mechanic"
-      ? `<section class="panel between mb"><div class="row">${avatar(person)}<div><h2>${person}</h2><small>${rows.length} assignments · ${rows.reduce((a, j) => a + j.minutes, 0)} standard minutes</small></div></div>${choose("Crew member", people, person)}</section>`
+      ? !person
+        ? '<div class="notice">No assignments for this organization in this shift.</div>'
+        : `<section class="panel between mb"><div class="row">${avatar(person)}<div><h2>${person}</h2><small>${rows.length} assignments · ${rows.reduce((a, j) => a + j.minutes, 0)} standard minutes</small></div></div>${choose("Crew member", people, person)}</section>`
       : "") +
     (page === "quality"
       ? `<div class="notice">${ico("shield")} Inspection appointments require actual predecessor release. Forecast slots are provisional.</div>`
@@ -459,7 +464,7 @@ function jobpage() {
       : "") +
     `<div class="filters">${choose(
       "Aircraft",
-      D.fleet.map((a) => a.id),
+      localFleet().map((a) => a.id),
       filters.air,
       "All aircraft",
     )}
@@ -491,12 +496,28 @@ function jobpage() {
       : "")
   );
 }
+function localFleet() {
+  if (management.level === "fgi") return D.fleet.slice();
+  const jobs = D.jobs.filter(inScopeRow);
+  return D.fleet
+    .map((a) => {
+      const matching = jobs.filter((j) => j.aircraft === a.id);
+      return {
+        ...a,
+        open: matching.length,
+        blocked: matching.filter((j) => j.reason).length,
+      };
+    })
+    .filter((a) => a.open);
+}
 function fleetPage() {
   const safe = page === "customer",
-    known = D.fleet.filter((a) => a.finish);
-  const rows = D.fleet
-    .slice()
-    .sort((a, b) => (safe ? a.goal.localeCompare(b.goal) : b.rate - a.rate));
+    internal = !location.pathname.endsWith("/customer"),
+    scoped = internal && management.level !== "fgi";
+  const rows = (internal ? localFleet() : D.fleet.slice()).sort((a, b) =>
+    safe ? a.goal.localeCompare(b.goal) : b.rate - a.rate,
+  );
+  const known = rows.filter((a) => a.finish);
   return (
     title(
       safe ? "Customer lookahead" : "Fleet outlook",
@@ -506,13 +527,20 @@ function fleetPage() {
             ? ""
             : '<a class="btn" href="./customer?shift=' +
               shift +
-              '" target="_blank" rel="noopener">Clean view</a>') +
-            act("Print outlook", "print", "btn", "download")
+              '" target="_blank" rel="noopener">Clean view' +
+              (scoped ? " · all FGI" : "") +
+              "</a>") + act("Print outlook", "print", "btn", "download")
         : link("economics", "Fleet decisions", "btn primary") +
             link("customer", "Customer view", "btn"),
     ) +
+    (internal
+      ? `<div class="scopeFilter mb">${organizationControl()}</div>`
+      : "") +
+    (scoped
+      ? `<p class="mb muted">Open and blocked counts reflect the selected work. Release dates${safe ? "" : " and penalties"} cover the entire aircraft.</p>`
+      : "") +
     `<div class="notice">${ico("info")}Through-completion forecast as of ${date(D.cutoff, true)} UTC. Dates are estimates, not commitments. Unknown means open work lacks a verified placement.</div>
- <section class="panel tablepanel"><div class="between toolbar"><h2>Aircraft milestones</h2>${safe ? badge("Customer summary", "blue") : D.penalty == null ? badge("Total penalty unknown", "orange") : badge(fmt(D.penalty) + " fleet units", "blue")}</div>` +
+ <section class="panel tablepanel"><div class="between toolbar"><h2>Aircraft milestones</h2>${safe ? badge("Customer summary", "blue") : scoped ? badge("Whole-aircraft penalties", "blue") : D.penalty == null ? badge("Total penalty unknown", "orange") : badge(fmt(D.penalty) + " fleet units", "blue")}</div>` +
     table(
       [
         "Aircraft",
@@ -680,9 +708,7 @@ function scoreDetails() {
 let reviewFilter = "All reviews";
 function ticketPanel(scope) {
   const available = reviews
-    .filter(
-      (t) => !["supply", "support"].includes(page) || inScopeRow(t.evidence),
-    )
+    .filter((t) => scopedMember(t.evidence))
     .filter((t) =>
       scope === "My reports"
         ? t.history[0].actor === person
@@ -735,7 +761,7 @@ function engineering() {
       act("Report issue", "report", "btn primary", "flag"),
     ) +
     `<div class="notice">${ico("network")} Precedence reports route to manufacturing engineering. Duration discrepancies route to industrial engineering. Reviews never overwrite approved dependencies.</div>
- <div class="filters">${choose("Discipline", ["Manufacturing engineering", "Industrial engineering"], team, "All disciplines")}</div>` +
+ <div class="filters">${organizationControl()}${choose("Discipline", ["Manufacturing engineering", "Industrial engineering"], team, "All disciplines")}</div>` +
     ticketPanel(team || "Engineering") +
     `<section class="panel mt"><div class="between"><h2>Explore the precedence network</h2>${act("Find operation", "search", "btn", "search")}</div><p class="muted mt">Select an operation to inspect the release path and planned duration.</p>${chain(["WO-4101", "WO-4104", "WO-4107", "WO-4109", "WO-4111"])}</section>`
   );
@@ -850,7 +876,7 @@ async function inspect(k) {
 }
 function airPanel(k) {
   const a = aircraft(k),
-    rows = D.jobs.filter((j) => j.aircraft === k);
+    rows = D.jobs.filter((j) => j.aircraft === k && inScopeRow(j));
   if (!a) return;
   openPanel(
     k,
@@ -859,12 +885,13 @@ function airPanel(k) {
       "Forecast release": date(a.finish, true),
       "Modeled penalty": fmt(a.cost),
       Rate: a.rate + " u/h",
-      "Blocked jobs": a.blocked,
+      "Blocked jobs": rows.filter((j) => j.reason).length,
     }) +
       "<h3>Direct blockers</h3>" +
       chain(rows.filter(root).map((j) => j.id)) +
-      "<h3>All open operations</h3>" +
+      "<h3>Open operations</h3>" +
       chain(rows.map((j) => j.id)),
+    scopeText() + " · Release and penalty cover the whole aircraft",
   );
 }
 function showScore() {
@@ -906,6 +933,7 @@ function showHelp() {
   openPanel(
     "Workspace guide",
     `<h3>Start with your role</h3><p>Leads use Dispatch to see the next shift. Mechanics use My work to check their crew and report issues. Quality checks inspection gates. Supply chain traces shortages. Engineering reviews feedback and requests details.</p>
+ <h3>Who owns this work?</h3><p>Choose Organization to see an MBU, a superintendent position or one team. Tap a name in the path to broaden or narrow the view. The selection follows you across role views and shifts. Job exports use the same filters. Related operations and whole-aircraft forecasts stay visible for context. The large fleet replay has a separate roster.</p>
  <h3>How do customer inspections work?</h3><p>Choose Inspections for a separate synthetic work list. Actual findings consume the estimate one at a time. Only an explicit completion of the write-up releases unused estimates. Resolve the tags and pass revalidation before closing the baseline SOI. Only dispatched SOIs earn completion credit.</p>
  <h3>What am I looking at?</h3><p>${helpShift} The clock is fixed to a synthetic shift. “This shift” is a verified booking, not evidence of completion. “Forecast” is future work. “Blocked” means unplaced.</p>
  <h3>Which job matters most?</h3><p>${helpRate} A missing release makes the fleet total unknown.</p>
@@ -914,9 +942,14 @@ function showHelp() {
   );
 }
 function report(k) {
-  const j = job(k) || jobsForPage()[0] || D.jobs[0];
+  const j = job(k) || jobsForPage()[0] || D.jobs.find(inScopeRow);
+  if (!j) return toast("No matching work in this organization.");
   const opt = (v, s = "") => `<option value="${esc(v)}">${esc(v + s)}</option>`;
-  const jobs = D.jobs.map((x) => opt(x.id, " · " + x.title)).join("");
+  const option = (x) => opt(x.id, " · " + x.title);
+  const jobs = D.jobs
+    .filter((x) => inScopeRow(x) || x.id === j.id)
+    .map(option)
+    .join("");
   openPanel(
     "Report a job issue",
     `<form id="report"><label>Operation<select name="job">${jobs}</select></label>
@@ -926,8 +959,21 @@ function report(k) {
  <div class="notice" id="route"></div>
  <label id="relation">Proposed change<select name="relation"><option>Review</option><option>Add predecessor</option><option>Remove predecessor</option></select></label>
  <label id="observed">Observed elapsed minutes<input name="observed" type="number" min="1" max="10080" step="1" placeholder="Minutes worked on the operation"></label>
- <label id="related">Related operation<select name="related"><option value="">Choose an operation</option>${jobs}</select></label>
- <label>Reported by<select name="actor">${[...new Set([...(page === "mechanic" ? [person] : []), ...j.crew, "Shift lead", ...unique(next().flatMap((x) => x.crew))])].map((x) => opt(x)).join("")}</select></label>
+ <label id="related">Related operation<select name="related"><option value="">Choose an operation</option>${D.jobs.map(option).join("")}</select></label>
+ <label>Reported by<select name="actor">${[
+   ...new Set([
+     ...(page === "mechanic" && person ? [person] : []),
+     ...j.crew,
+     "Shift lead",
+     ...unique(
+       next()
+         .filter(inScopeRow)
+         .flatMap((x) => x.crew),
+     ),
+   ]),
+ ]
+   .map((x) => opt(x))
+   .join("")}</select></label>
  <label>Observation<textarea name="note" required maxlength="800" rows="5" placeholder="Which step needs to change and why? Use synthetic examples only."></textarea></label>
  <p class="error" role="alert"></p><button class="btn primary">Send to review</button></form>`,
     "Review requests cannot change the verified plan.",
@@ -1013,7 +1059,9 @@ function matches(x) {
   }
   const people = q
     ? D.mechanics
-        .filter((m) => contains(["BEMSID", m.bemsid, m.name]))
+        .filter(
+          (m) => scopedMember(m) && contains(["BEMSID", m.bemsid, m.name]),
+        )
         .slice(0, 6)
         .map((m) =>
           act(
@@ -1026,13 +1074,14 @@ function matches(x) {
         .join("")
     : "";
   const ids = [
-    ...D.fleet
+    ...localFleet()
       .filter((a) => q && a.id.toLowerCase().includes(q))
       .map((a) => a.id),
     ...currentMaterials()
       .filter(
         (p) =>
           q &&
+          scopedMember(job(p.soi)) &&
           contains([
             p.name,
             "ETRAC",
@@ -1046,6 +1095,7 @@ function matches(x) {
       )
       .map((p) => p.id),
     ...D.jobs
+      .filter(inScopeRow)
       .filter((j) =>
         contains([
           j.title,
@@ -1074,7 +1124,7 @@ function ask(k) {
   if (ci && !k) context = ci;
   openPanel(
     "Ask FOCUS",
-    `<p class="muted">Evidence guide · Synthetic opening plan at ${clockText(0)}. ${withObservations() ? "Includes observations through " + clockText(elapsed) + "." : "Use Shift tracker for intrashift questions."} Select a link to inspect a source record.</p><div id="conversation"></div>
+    `${management.level === "fgi" ? "" : '<div class="notice">Ask FOCUS can trace work across teams. Summary answers cover all FGI.</div>'}<p class="muted">Evidence guide · Synthetic opening plan at ${clockText(0)}. ${withObservations() ? "Includes observations through " + clockText(elapsed) + "." : "Use Shift tracker for intrashift questions."} Select a link to inspect a source record.</p><div id="conversation"></div>
  <div class="suggestions">${(ci ? ["All customer inspections", "Trace " + ci, "Why wait for revalidation?"] : [...(withObservations() ? ["Shift progress"] : []), "Top blockers", "Late parts", "Explain score"]).map((s) => act(s, "query:" + s, "btn")).join("")}</div>
  <form id="ask"><div class="row"><input name="question" placeholder="${ci ? "How many findings are open?" : "Why is WO-4111 blocked?"}" aria-label="Ask about work" required maxlength="500"><button class="btn primary" aria-label="Send question">${ico("send")}</button></div><p class="error" role="alert"></p></form>`,
   );
@@ -1135,6 +1185,7 @@ function render() {
     reference,
   };
   $("#main").innerHTML = views[page]();
+  scopeBar();
   labelTables();
 }
 function route() {
