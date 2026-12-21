@@ -111,6 +111,30 @@ def exercise(browser, engine, width, url, timeline):
             "href", f"./?cut=busy&view=inspections&scope=team%3Aqa#{alt}"
         )
         capture("quality-desk")
+        if timeline == "outlook":
+            # The first switch can change the query string. The return may
+            # only change the hash. Verify both routes on the actual desks.
+            for policy in ("economics", "outlook"):
+                menu()
+                click("#switchFleet")
+                expect(loc("#fqShare")).to_have_attribute(
+                    "href", f"./visits.html?cut=busy&timeline={policy}", timeout=45000
+                )
+                expect(loc("#evCut")).to_have_value("busy")
+                expect(loc("#fqScope")).to_have_value("team:qa")
+                expect(loc(".fqCard")).to_have_count(18)
+                expect(loc("#fleetLead")).to_have_attribute(
+                    "href", f"./api/v1/{policy}/board?scene=busy"
+                )
+                expect(loc("#evNav [data-fleet-tab=parts]")).to_have_count(
+                    int(policy == "outlook")
+                )
+                assert urlsplit(page.url).fragment == policy
+                assert parse_qs(urlsplit(page.url).query) == {
+                    "cut": ["busy"],
+                    "view": ["inspections"],
+                    "scope": ["team:qa"],
+                }
         writes.clear()
         tab("blockers")
         expect(loc("#brScope")).to_have_value("team:qa", timeout=35000)
