@@ -394,6 +394,17 @@ def exercise(browser, url):
                 expect(loc("#ciWritten")).to_be_visible()
             if view == "mechanics":
                 expect(loc("#mechanicRows tbody tr")).to_have_count(24)
+            if view == "sources":
+                links = loc(".sourceGuides a, .sourceLinks a")
+                expect(links).to_have_count(5)
+                expect(loc("#main")).to_contain_text("local service share feedback")
+                assert links.evaluate_all(
+                    """nodes => nodes.every(node => {
+                        const r = node.getBoundingClientRect()
+                        return r.left >= 0 && r.right <= innerWidth && r.height >= 37 &&
+                            node.scrollWidth <= node.clientWidth + 1
+                    })"""
+                ), ("Data source links", w)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (
                 w,
                 view,

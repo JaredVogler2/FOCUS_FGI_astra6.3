@@ -797,7 +797,15 @@ function sources() {
           `<div class="source"><strong>${k}</strong><span>${v}</span></div>`,
       )
       .join("")}</section>
- <section class="panel mt"><h2>Integration access</h2><div class="row mt"><a class="btn" href="./guide/index.html">Kiro handoff</a><a class="btn" href="./guide/catalog.html">Data dictionary</a><a class="btn" href="./api-docs/index.html">API reference</a></div><p class="muted mt">REST v1 · Read-only MCP tools over stdio · Synchronous Agent Communication Protocol discovery and runs. The inspections endpoint uses its own synthetic plan and evidence revision. Write access is limited to the local coordination and handoff logs.</p><div class="row mt"><a class="plain" href="./api/v1/sources?shift=${shift}" target="_blank" rel="noopener">Provenance JSON</a> · <a class="plain" href="./agents" target="_blank" rel="noopener">Agent catalog</a></div></section>`
+ <section class="panel mt"><h2>Integration access</h2>
+ <div class="row mt sourceGuides" role="group" aria-label="Integration guides">
+   <a class="btn" href="./guide/index.html">Kiro handoff</a>
+   <a class="btn" href="./guide/catalog.html">Data dictionary</a>
+   <a class="btn" href="./api-docs/index.html">API reference</a>
+ </div>
+ <p class="muted mt">REST v1 · Read-only MCP tools over stdio · Synchronous Agent Communication Protocol discovery and runs. The inspections endpoint uses its own synthetic plan and evidence revision.</p>
+ <p class="muted mt">${reviewTab.enabled ? "This demo keeps feedback, handoffs and team reasons in this tab." : "People using this local service share feedback, handoffs and team reasons."} Reports leave the opening plan unchanged.</p>
+ <div class="row mt sourceLinks"><a class="plain" href="./api/v1/sources?shift=${shift}" target="_blank" rel="noopener">Provenance JSON</a><a class="plain" href="./agents" target="_blank" rel="noopener">Agent catalog</a></div></section>`
   );
 }
 
