@@ -734,7 +734,7 @@ function renderMechanics() {
 function assignmentHelp() {
   openPanel(
     "How the crew is chosen",
-    `<p>This UTC exercise demonstrates the earlier touch-based preference. ${link("economics", "Fleet decisions", "plain")} uses approved task assessments and verifies later opportunities against the full schedule.</p><h3>1. Keep the verified schedule</h3><p>Every SOI, time, finish, penalty and protected commitment stays fixed. Forecast crews stay unchanged.</p>
+    `<p>This UTC exercise demonstrates the earlier touch-based preference. ${link("outlook", "Fleet plan", "plain")} uses approved task assessments and verifies later opportunities against the full schedule.</p><h3>1. Keep the verified schedule</h3><p>Every SOI, time, finish, penalty and protected commitment stays fixed. Forecast crews stay unchanged.</p>
  <h3>2. Check eligibility</h3><p>Only the assigned team on this shift qualifies. All required credentials must cover the entire task. The solver rechecks travel, hours, simultaneous demand and other duties.</p>
  <h3>3. Consider SOI touches</h3><p>Below ${D.crew_policy.critical_minutes} minutes of estimated slack, prefer more prior touches. At or above that threshold, prefer fewer for practice. A touch is one distinct valid posted labor transaction on this SOI. Unknown history or slack keeps the original crew.</p>
  <p>Slack measures time to the next fixed dependency, station limit or aircraft goal and release bound. It does not authorize a delay. The threshold is synthetic. Quality inspections are excluded from this crew preference.</p>

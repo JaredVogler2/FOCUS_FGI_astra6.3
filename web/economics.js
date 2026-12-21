@@ -237,7 +237,7 @@ const fleetView = (() => {
     if (!root || !d || scene !== d.scene) return;
     root.classList.toggle("fp", ahead());
     root.innerHTML = `<div class="evHeading">
-      <div><h1>${ahead() ? "Fleet plan" : "Fleet decisions"}</h1><p>${ico("calendar", 15)} ${time(d.cutoff)} ET · Credited ${date(d.credit_date)} · Shift ${d.shift_number}</p></div>
+      <div><div id="uiTrial">UI review · 9,000 jobs · Synthetic pilot</div><h1>${ahead() ? "Fleet plan" : "Fleet decisions"}</h1><p>${ico("calendar", 15)} ${time(d.cutoff)} ET · Credited ${date(d.credit_date)} · Shift ${d.shift_number}</p></div>
       <div class="evActions"><select id="evCut" aria-label="Planning cutoff">${opts(cuts, scene)}</select>${board()}</div>
     </div>
     ${
@@ -256,7 +256,7 @@ const fleetView = (() => {
       )
       .join("")}</div>
     <div id="evBody"></div>
-    <footer class="evFoot"><span>${esc(d.label)} · Synthetic research only</span><span>Plan ${esc(d.plan_id.slice(0, 12))}</span></footer>`;
+    <footer class="evFoot"><span>UI pilot · Fixed search example · Synthetic research only</span><span>Plan ${esc(d.plan_id.slice(0, 12))}</span></footer>`;
     body(false);
   }
   function body(scroll = true) {

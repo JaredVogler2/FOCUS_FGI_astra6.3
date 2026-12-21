@@ -184,13 +184,7 @@ function chrome() {
       "support",
       "engineering",
     ]) +
-    group("Insights", [
-      "economics",
-      "performance",
-      "mechanics",
-      "reference",
-      "sources",
-    ]) +
+    group("Insights", ["performance", "mechanics", "reference", "sources"]) +
     `<div class="navfoot">${act("Help & guide", "help", "navbtn", "help")}<div class="profile">${avatar("Morgan Reed")}<div>Morgan Reed<small>Operations lead</small></div></div></div>`;
   phoneBar();
   if (isFleet(page)) {
@@ -505,7 +499,7 @@ function fleetPage() {
               shift +
               '" target="_blank" rel="noopener">Clean view</a>') +
             act("Print outlook", "print", "btn", "download")
-        : link("economics", "Fleet decisions", "btn primary") +
+        : link("outlook", "Fleet plan", "btn primary") +
             link("customer", "Customer view", "btn"),
     ) +
     `<div class="notice">${ico("info")}Through-completion forecast as of ${date(D.cutoff, true)} UTC. Dates are estimates, not commitments. Unknown means open work lacks a verified placement.</div>
@@ -1138,6 +1132,10 @@ function route() {
   stopClock();
   const previous = page;
   page = location.hash.slice(1);
+  if (page === "economics") {
+    history.replaceState(null, "", "/?cut=busy#outlook");
+    page = "outlook";
+  }
   context = "";
   if (!Object.hasOwn(navs, page) && page !== "jobs") page = "overview";
   filters = {};

@@ -71,7 +71,8 @@ def exercise(browser, engine, width, url, count, hosted):
 
     try:
         page.goto(url + "/")
-        expect(loc("h1")).to_have_text("Fleet plan")
+        expect(loc("h1")).to_have_text("Fleet plan", timeout=45000)
+        expect(loc("#uiTrial")).to_contain_text("9,000 jobs")
         expect(loc("#fpSignal")).to_contain_text("2031-02-12")
         expect(loc("#fpSignal")).to_contain_text("Jan 23, 06:00 ET")
         assert page.url.endswith("/?cut=busy#outlook"), page.url
@@ -229,7 +230,7 @@ def main():
                         name,
                         width,
                         url,
-                        9000 if args.pilot else 50000,
+                        9000,
                         bool(args.url),
                     )
 

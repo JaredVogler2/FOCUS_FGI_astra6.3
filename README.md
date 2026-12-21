@@ -1,5 +1,9 @@
 # FOCUS FGI
 
+**Interface review only** on branch `review/fgi-interface`. The hosted Fleet plan uses a fixed search example from 42 independently reconstructed runs on 9,000 synthetic jobs. Start with [the review guide](HOSTING.md). This branch presents the ECD timeline and UTC role exercises. It does not select a new scheduling method or publish the pending 50,000-job study. The older arrivals-only study links and full-study commands below describe the separate research package. Refer to main for the fully released version.
+
+Validate the exact browser fixture with `python -S forward_archive.py --evidence evidence/interface/forward --verify` and `python check_hosted.py`. Use synthetic input only.
+
 FOCUS FGI builds a verified next-shift work list and a separate fleet forecast using synthetic aircraft, jobs, crews and events. The scheduler minimizes modeled lateness beyond scheduled 744 among the feasible plans it evaluates. This public exercise contains no operational data, production configuration or live connectors. It confers no dispatch authority.
 
 ## Fleet plan

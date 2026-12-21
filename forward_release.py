@@ -41,14 +41,18 @@ class ForwardReplay(Replay):
 
     def __init__(self, home=ROOT):
         verdict, doc = summary(home)
+        method = verdict["selected"]
+        self._open(home, doc, method, verdict["table"][method]["max_board_s"])
+
+    def _open(self, home, doc, method, max_time):
         self.home = home / ARCHIVE
         self.size = doc["size"]
         self.suite = doc["suite"]
         self.source = doc["source"]
-        self.selected = verdict["selected"]
+        self.selected = method
         self.rows = {(r["scene"], r["method"]): r for r in doc["rows"]}
         self.threshold = doc["preference"]["training_minutes"]
-        self.comparison = verdict["table"][self.selected]
+        self.comparison = {"max_board_s": max_time}
         self.pending = load_index(home, doc)
         self.limits = {}
         # The online bound is always available. An optional independent
@@ -278,9 +282,31 @@ class ForwardReplay(Replay):
         ]
 
 
+class InterfaceFixture(ForwardReplay):
+    """This branch is only an interface fixture, never a release fallback."""
+
+    def __init__(self):
+        from forward_archive import load
+
+        home = ROOT.parent / "interface" / "forward"
+        require(
+            digest((home / "heldout.json").read_bytes())
+            == "46b0517a6f0ce18d8f2b0771f0725f514edfca66a2afa6b67c1cc57d9dbb3368",
+            "Wrong UI fixture",
+        )
+        doc = load(home)
+        rows = [r for r in doc["rows"] if r["method"] == "restart"]
+        require(
+            doc["size"] == 9000 and len(doc["rows"]) == 42 and len(rows) == 7,
+            "Expected seven 9000-job rehearsal shifts",
+        )
+        high = max(r["board_s"] for r in rows if r["ordinary"])
+        self._open(home, doc, "restart", high)
+
+
 @lru_cache(maxsize=1)
 def replay():
-    return ForwardReplay()
+    return InterfaceFixture()
 
 
 def get(name, params):
