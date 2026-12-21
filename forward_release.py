@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from benchmark import capture_reference, restore as forecast
 from etrac import materialize, minute, stamp
 from fleet_intake import require
-from fleet_release import ARCHIVE, Replay, serve
+from fleet_release import ARCHIVE, Replay, serve, verified_read
 from fleet_source import CAL, SCENES, SUITES, ZONE, supplements
 from forward_archive import load_index
 from forward_decision import ROOT, summary
@@ -289,7 +289,7 @@ class ForwardReplay(Replay):
 
 @lru_cache(maxsize=1)
 def replay():
-    return ForwardReplay()
+    return verified_read(ForwardReplay)
 
 
 def get(name, params):

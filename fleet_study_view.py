@@ -312,6 +312,14 @@ def compare(docs, selected, cohort, against, *, forward=False):
 def results(*, cohort="all", against="baseline", timeline="control"):
     if cohort not in COHORTS or against not in METHODS:
         raise ValueError("Unknown study cohort or reference method")
+    if timeline not in ("outlook", "control"):
+        raise ValueError("Select one measured timeline")
+    from fleet_release import verified_read
+
+    return verified_read(_results_with_evidence, cohort, against, timeline)
+
+
+def _results_with_evidence(cohort, against, timeline):
     identity = dict(timeline=timeline)
     if timeline == "outlook":
         docs, verdict, (index, revision) = projected_study()
@@ -331,14 +339,12 @@ def results(*, cohort="all", against="baseline", timeline="control"):
         )
         refresh = verdict["refresh"]
         refresh_choice = verdict["refresh_choice"]
-    elif timeline == "control":
+    else:
         docs, verdict, summary = study()
         method = verdict["selected"]
         refresh = summary["controlled_refresh"]
         refresh_choice = summary["refresh_choice"]
         index, revision = published_limits()
-    else:
-        raise ValueError("Select one measured timeline")
     comparison = compare(docs, method, cohort, against, forward=timeline == "outlook")
     for case in comparison["cases"]:
         case["quality"] = index[case["suite"], case["scene"]].copy()

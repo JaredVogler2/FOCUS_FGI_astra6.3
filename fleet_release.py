@@ -146,6 +146,29 @@ class ArtifactError(RuntimeError):
     """A required archive failed integrity checks."""
 
 
+UNVERIFIED = "The published evidence is missing or inconsistent. Reload after the release is verified."
+
+
+def verified_read(reader, *args):
+    """Treat bad publication files as unavailable, independently of request errors."""
+    try:
+        return reader(*args)
+    except (
+        OSError,
+        ValueError,
+        TypeError,
+        LookupError,
+        OverflowError,
+        ZeroDivisionError,
+        BadZipFile,
+        EOFError,
+        zlib.error,
+    ) as exc:
+        # Preserve the verification failure for local investigation. Do not
+        # disclose paths or return unverified figures to an API consumer.
+        raise ArtifactError(UNVERIFIED) from exc
+
+
 @lru_cache(maxsize=4)
 def checked_dispatch(data):
     """Reuse only identical, canonical opening bytes. Check the row on every read."""
@@ -607,7 +630,7 @@ class Replay:
 
 @lru_cache(maxsize=1)
 def replay():
-    return Replay()
+    return verified_read(Replay)
 
 
 def get(name, params):

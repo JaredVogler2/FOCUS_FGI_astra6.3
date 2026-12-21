@@ -132,6 +132,57 @@ class Connect(unittest.TestCase):
         with self.assertRaises(ValueError):
             mounted("//external")
 
+    def test_release_integrity_failure_is_not_a_bad_request(self):
+        import fleet_release
+        import forward_release
+
+        for timeline, reader in (
+            ("economics", "study"),
+            ("outlook", "projected_study"),
+        ):
+            for exc in (
+                ValueError("wrong benchmark"),
+                FileNotFoundError("hidden/simulation"),
+                KeyError("unavailable key"),
+                json.JSONDecodeError("broken", "data", 1),
+            ):
+                with (
+                    self.subTest(
+                        timeline=timeline, reader=reader, error=type(exc).__name__
+                    ),
+                    patch("fleet_study_view." + reader, side_effect=exc),
+                ):
+                    route = "/api/v1/" + timeline + "/study"
+                    status, headers, body = self.request(route)
+                    self.assertEqual(status, 503)
+                    self.assertEqual(headers["Cache-Control"], "no-store")
+                    self.assertEqual(
+                        json.loads(body), {"error": fleet_release.UNVERIFIED}
+                    )
+                    self.assertEqual(self.request(route, "against=bogus")[0], 400)
+        for service, factory in (
+            (fleet_release, "Replay"),
+            (forward_release, "ForwardReplay"),
+        ):
+            failure = ValueError("rejected version")
+            with (
+                patch.object(service, factory, side_effect=failure),
+                self.assertRaises(fleet_release.ArtifactError) as error,
+            ):
+                service.replay.__wrapped__()
+            self.assertIs(error.exception.__cause__, failure)
+        with patch(
+            "fleet_explain.replay",
+            side_effect=fleet_release.ArtifactError("hidden detail"),
+        ):
+            status, _, body = self.request(
+                "/api/v1/ask",
+                method="POST",
+                body={"question": "How much better?", "context": "economics:busy"},
+            )
+            self.assertEqual(status, 503)
+            self.assertEqual(json.loads(body), {"error": fleet_release.UNVERIFIED})
+
     def test_ask_and_hosted_journal_are_distinct(self):
         status, headers, body = self.request(
             "/api/v1/ask", method="POST", body={"question": "Why WO-4111?"}

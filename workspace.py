@@ -756,7 +756,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send({"error": "Not found"}, 404)
         except ValueError as e:
             self.send({"error": str(e)}, 400)
-        except (FileNotFoundError, fleet_release.ArtifactError):
+        except fleet_release.ArtifactError:
+            self.send({"error": fleet_release.UNVERIFIED}, 503)
+        except FileNotFoundError:
             self.send({"error": "Source files unavailable"}, 503)
 
     def do_GET(self):
