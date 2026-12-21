@@ -1,5 +1,21 @@
 # Synthetic development log
 
+<!-- release-checklist -->
+## Release checklist
+
+Updated 2026-12-21 at 17:56 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
+
+- [x] Test the scope, exact small cases, full SOI finish rule, team reports, engineering and Fulfillment queues, training, Quality, phone and desktop navigation.
+- [x] Measure the arrivals-only control. 315 of 315 paths recorded.
+- [ ] Reopen the control files and validate each shift group. 24 of 56 reconstructed.
+- [ ] Measure projected arrivals and the 21-day cap. 37 of 135 paths recorded.
+- [ ] Rebuild all forward inputs and recheck every saved plan. Starts after measurement.
+- [ ] Verify the release archive, browsers, APIs, Kiro source import and Posit Connect packages.
+- [ ] Publish main and validate the synthetic Vercel site.
+
+The live site still runs the earlier synthetic review. Wait for the verified release commit before a one-way Kiro transfer.
+<!-- /release-checklist -->
+
 Each entry pins the tested revision before the log update. Run from the checkout with Python 3.12 and system tzdata.
 
 ## Baseline — 1208002eb5c6058052b658c26324484e8b01433e
@@ -1145,3 +1161,8 @@ This entry fixes the study before generating the new validation or challenge inp
 
 - PASS the fresh run continued through all twelve development paths and began the separate heldout measurement. `python -B -S -c 'import json,forward_audit;forward_audit.audit(json.load(open("results/forward-study/development/report.json")))'` reopens the strict audit. Both working checkouts remain clean.
 - PASS comparing 60 files locally across both runs with `for path in results/forward-trial-rejected/development/{busy,late}/*/{lead.html,dispatch.json,forecast.json,crew.json,availability.json}; do cmp "$path" "${path/forward-trial-rejected/forward-study}" || exit 1; done` in Bash. All plan bytes, prices, coverage, booking and crew evidence matched. The recorded times differ. The failed trial is still excluded. Preserve the registered timing lane through the held-out cases and verify all schedules.
+
+## Shift review walkthrough at 41f4c11318f2690f9537a6523a4ebe0d21a95573
+
+- PASS `ENGINES=chromium WIDTHS=390 SCREENSHOTS=results/review python check_blockers.py --control --shared` within the three-engine matrix reported above. The five included views match the 390 × 850 captures from that run. The [walkthrough](SHIFT_REVIEW.md) shows how a mechanic's report reaches both engineering desks, how to find Fulfillment feedback and how a manager can trace a missed assignment from Results.
+- PASS `python -S check_reason_evidence.py --control`. The illustrated opening had 402 assignments, 19 confirmations, 383 misses and 182 automatic predecessor signals. Two team reports in the browser test include one of those signals, so 181 misses have only a signal and 200 need a reason. No automatic signal excuses the mechanic. Next finish the seven-cut held-out replay and verify each saved artifact.
