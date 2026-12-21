@@ -1,46 +1,48 @@
 {
   "fresh": [
-    "challenge_a",
-    "challenge_b"
+    "challenge_c",
+    "challenge_d"
   ],
-  "implementation": "1b8d158a830c626ff28f260e22fac670123d8585d6af7b3984313efedd917caf",
+  "implementation": "d1232559926ab1098e328593c44bcf33bff55aeab0e16e31e78df2a7451d5692",
   "label": "best verified plan found",
   "reports": {
-    "challenge_a": "9efaa57326a7c2f20f75bf99b4202151a08e285800c4e2d8463d64b4f31a5c0e",
-    "challenge_b": "13e19dfaf05483d1153743c61e90a7677b679dc6346d8eb8118445db70590fd8",
-    "development": "1d76da7da7204da7b959fb544e0906a4871624ca1b592d7e8f3c645f2a0cdfbb",
-    "heldout": "e3e3dd2cdeaa0596e2ca3c9c33eaefcb9d2a07b7ecb9e9f98ce9de7ccccce216",
-    "stress": "78ccd44e4dc44b2b876f8d2f794c8149ab7ec81313d37bd4000a6a9445838d0b"
+    "challenge_a": "fc6552843b1658e5570151682726a5a039265861666334c686005f921855e8ba",
+    "challenge_b": "0fd385d29950d8e88612057f43de69c7cac8c54eddfa2fa0b4aa5e2baad4f4f7",
+    "challenge_c": "9ed29727280a81c572b61093272d9950b101c14d87d32bf65120660945632fcd",
+    "challenge_d": "ad86ae8d6f79995f805e84c57ff56bc6af33f2122d842190983264c08a431294",
+    "development": "c125ace5848a2d7559d28978fdaad76758c5ad26d08c7633db811b4015239b91",
+    "heldout": "8565025ab79ac528d60f91a94a400a17043a9e0bf979ed23ac8d228301b909f0",
+    "stress": "27f610d29c5dc67afd7d7d906c48e1df5e4b339e1273577a865dc3ed6a1bbe11"
   },
-  "selected": "capacity",
+  "selected": "restart",
   "synthetic": true,
   "table": {
     "baseline": {
       "all_cases": {
         "full": {
-          "cases": 25,
+          "cases": 35,
           "losses": 0,
           "mean_delta": 0.0,
-          "ties": 25,
+          "ties": 35,
           "wins": 0,
           "worst_delta": 0,
           "worst_regression": 0
         },
         "partial": {
-          "cases": 10,
+          "cases": 14,
           "losses": 0,
           "mean_delta": 0.0,
-          "ties": 10,
+          "ties": 14,
           "wins": 0,
           "worst_delta": 0,
           "worst_regression": 0
         }
       },
       "churn": {
-        "added": 11375,
-        "changed": 197,
-        "kept": 245,
-        "removed": 11243
+        "added": 15944,
+        "changed": 291,
+        "kept": 341,
+        "removed": 15768
       },
       "comparisons": {
         "challenge_a": {
@@ -64,6 +66,46 @@
           }
         },
         "challenge_b": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 5,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 2,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          }
+        },
+        "challenge_c": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 5,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": 0.0,
+            "ties": 2,
+            "wins": 0,
+            "worst_delta": 0,
+            "worst_regression": 0
+          }
+        },
+        "challenge_d": {
           "full": {
             "cases": 5,
             "losses": 0,
@@ -146,22 +188,22 @@
       },
       "crew": {
         "critical": {
-          "before": 2393,
-          "changed": 9374,
-          "opportunities": 11924,
-          "satisfied": 10739
+          "before": 3243,
+          "changed": 13180,
+          "opportunities": 16655,
+          "satisfied": 14985
         },
         "development": {
-          "before": 151,
-          "changed": 286,
-          "opportunities": 488,
-          "satisfied": 320
+          "before": 192,
+          "changed": 413,
+          "opportunities": 676,
+          "satisfied": 454
         }
       },
-      "cuts": 35,
-      "eligible_aircraft": 1015,
-      "fallback_s": 44.72849,
-      "full_mean": 10527598.16,
+      "cuts": 49,
+      "eligible_aircraft": 1421,
+      "fallback_s": 89.83193,
+      "full_mean": 11013834.51,
       "held_out": {
         "full": {
           "cases": 10,
@@ -182,38 +224,38 @@
           "worst_regression": 0
         }
       },
-      "initial_s": 34.87613,
-      "max_board_s": 44.72849,
-      "max_forecast_s": 46.16969,
-      "median_board_s": 37.1596,
+      "initial_s": 47.99823,
+      "max_board_s": 94.15794,
+      "max_forecast_s": 96.18802,
+      "median_board_s": 48.7558,
       "paired_churn": {
-        "kept": 13818
+        "kept": 19394
       },
-      "priced_aircraft": 985,
-      "recovery_s": 44.93265,
+      "priced_aircraft": 1379,
+      "recovery_s": 51.48754,
       "selected": {
-        "baseline": 35
+        "baseline": 49
       },
       "timed_out": 0,
-      "verified": 35
+      "verified": 49
     },
     "capacity": {
       "all_cases": {
         "full": {
-          "cases": 25,
+          "cases": 35,
           "losses": 0,
-          "mean_delta": -2976752.72,
+          "mean_delta": -3100553.0,
           "ties": 0,
-          "wins": 25,
-          "worst_delta": -2291166,
+          "wins": 35,
+          "worst_delta": -2164117,
           "worst_regression": 0
         },
         "partial": {
-          "cases": 10,
+          "cases": 14,
           "losses": 0,
-          "mean_delta": -2670717.4,
+          "mean_delta": -2719669.14,
           "ties": 0,
-          "wins": 10,
+          "wins": 14,
           "worst_delta": -1966071,
           "worst_regression": 0
         }
@@ -221,21 +263,21 @@
       "challenge": {
         "all_cases": {
           "full": {
-            "cases": 25,
+            "cases": 35,
             "losses": 0,
-            "mean_delta": -194927.68,
-            "ties": 1,
-            "wins": 24,
+            "mean_delta": -160920.29,
+            "ties": 2,
+            "wins": 33,
             "worst_delta": 0,
             "worst_regression": 0
           },
           "partial": {
-            "cases": 10,
+            "cases": 14,
             "losses": 0,
-            "mean_delta": -172460.4,
+            "mean_delta": -133016.64,
             "ties": 0,
-            "wins": 10,
-            "worst_delta": -2769,
+            "wins": 14,
+            "worst_delta": -555,
             "worst_regression": 0
           }
         },
@@ -243,19 +285,19 @@
           "full": {
             "cases": 10,
             "losses": 0,
-            "mean_delta": -224152.0,
-            "ties": 0,
-            "wins": 10,
-            "worst_delta": -75705,
+            "mean_delta": -75901.8,
+            "ties": 1,
+            "wins": 9,
+            "worst_delta": 0,
             "worst_regression": 0
           },
           "partial": {
             "cases": 4,
             "losses": 0,
-            "mean_delta": -160578.25,
+            "mean_delta": -34407.25,
             "ties": 0,
             "wins": 4,
-            "worst_delta": -36815,
+            "worst_delta": -555,
             "worst_regression": 0
           }
         },
@@ -263,10 +305,10 @@
         "upgrade": true
       },
       "churn": {
-        "added": 11372,
-        "changed": 158,
-        "kept": 240,
-        "removed": 10503
+        "added": 15944,
+        "changed": 260,
+        "kept": 336,
+        "removed": 15028
       },
       "comparisons": {
         "challenge_a": {
@@ -306,6 +348,46 @@
             "ties": 0,
             "wins": 2,
             "worst_delta": -2006252,
+            "worst_regression": 0
+          }
+        },
+        "challenge_c": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -4168765.6,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -3842610,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -3316009.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2982343,
+            "worst_regression": 0
+          }
+        },
+        "challenge_d": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -2651341.8,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2164117,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2368087.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2094673,
             "worst_regression": 0
           }
         },
@@ -372,81 +454,352 @@
       },
       "crew": {
         "critical": {
-          "before": 2333,
-          "changed": 9379,
-          "opportunities": 11910,
-          "satisfied": 10294
+          "before": 3259,
+          "changed": 13173,
+          "opportunities": 16647,
+          "satisfied": 14488
         },
         "development": {
-          "before": 135,
-          "changed": 286,
-          "opportunities": 494,
-          "satisfied": 321
+          "before": 181,
+          "changed": 409,
+          "opportunities": 675,
+          "satisfied": 441
         }
       },
-      "cuts": 35,
-      "eligible_aircraft": 1015,
-      "fallback_s": 102.06844,
-      "full_mean": 7550845.44,
+      "cuts": 49,
+      "eligible_aircraft": 1421,
+      "fallback_s": 198.33379,
+      "full_mean": 7913281.51,
       "held_out": {
         "full": {
           "cases": 10,
           "losses": 0,
-          "mean_delta": -2671793.2,
+          "mean_delta": -3410053.7,
           "ties": 0,
           "wins": 10,
-          "worst_delta": -2291166,
+          "worst_delta": -2164117,
           "worst_regression": 0
         },
         "partial": {
           "cases": 4,
           "losses": 0,
-          "mean_delta": -2380454.5,
+          "mean_delta": -2842048.5,
           "ties": 0,
           "wins": 4,
-          "worst_delta": -2006252,
+          "worst_delta": -2094673,
           "worst_regression": 0
         }
       },
-      "initial_s": 65.21891,
-      "max_board_s": 102.06844,
-      "max_forecast_s": 103.55465,
-      "median_board_s": 69.1286,
+      "initial_s": 117.42582,
+      "max_board_s": 198.33379,
+      "max_forecast_s": 201.78677,
+      "median_board_s": 88.205,
       "paired_churn": {
-        "added": 12329,
-        "changed": 982,
-        "kept": 446,
-        "removed": 12390
+        "added": 16931,
+        "changed": 1786,
+        "kept": 625,
+        "removed": 16983
       },
-      "priced_aircraft": 985,
-      "recovery_s": 70.62834,
+      "priced_aircraft": 1379,
+      "recovery_s": 138.91985,
       "selected": {
-        "capacity-0": 7,
-        "capacity-0-roster": 11,
-        "capacity-2": 6,
-        "capacity-2-roster": 10,
-        "scarce": 1
+        "capacity-0": 9,
+        "capacity-0-roster": 19,
+        "capacity-2": 7,
+        "capacity-2-roster": 12,
+        "scarce": 1,
+        "scarce-roster": 1
       },
       "timed_out": 0,
-      "verified": 35
+      "verified": 49
+    },
+    "closeout": {
+      "all_cases": {
+        "full": {
+          "cases": 35,
+          "losses": 0,
+          "mean_delta": -3109624.74,
+          "ties": 0,
+          "wins": 35,
+          "worst_delta": -2169472,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 14,
+          "losses": 0,
+          "mean_delta": -2726020.21,
+          "ties": 0,
+          "wins": 14,
+          "worst_delta": -1986976,
+          "worst_regression": 0
+        }
+      },
+      "challenge": {
+        "all_cases": {
+          "full": {
+            "cases": 35,
+            "losses": 0,
+            "mean_delta": -9071.74,
+            "ties": 1,
+            "wins": 34,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 14,
+            "losses": 0,
+            "mean_delta": -6351.07,
+            "ties": 0,
+            "wins": 14,
+            "worst_delta": -255,
+            "worst_regression": 0
+          }
+        },
+        "held_out": {
+          "full": {
+            "cases": 10,
+            "losses": 0,
+            "mean_delta": -5787.0,
+            "ties": 0,
+            "wins": 10,
+            "worst_delta": -840,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 4,
+            "losses": 0,
+            "mean_delta": -4305.0,
+            "ties": 0,
+            "wins": 4,
+            "worst_delta": -1500,
+            "worst_regression": 0
+          }
+        },
+        "incumbent": "capacity",
+        "upgrade": true
+      },
+      "churn": {
+        "added": 15943,
+        "changed": 261,
+        "kept": 336,
+        "removed": 15027
+      },
+      "comparisons": {
+        "challenge_a": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -2540915.0,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2298096,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2446449.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2245655,
+            "worst_regression": 0
+          }
+        },
+        "challenge_b": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -2813573.4,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2459527,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2319627.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2010227,
+            "worst_regression": 0
+          }
+        },
+        "challenge_c": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -4173388.6,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -3843660,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -3318079.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2984983,
+            "worst_regression": 0
+          }
+        },
+        "challenge_d": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -2658292.8,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2169472,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2374627.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2104978,
+            "worst_regression": 0
+          }
+        },
+        "development": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -3087546.8,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2871441,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2266301.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -1986976,
+            "worst_regression": 0
+          }
+        },
+        "heldout": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -3239661.8,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -3041404,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2982969.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2628246,
+            "worst_regression": 0
+          }
+        },
+        "stress": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -3253994.8,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -3105066,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -3374088.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -3257253,
+            "worst_regression": 0
+          }
+        }
+      },
+      "crew": {
+        "critical": {
+          "before": 3259,
+          "changed": 13173,
+          "opportunities": 16646,
+          "satisfied": 14489
+        },
+        "development": {
+          "before": 181,
+          "changed": 409,
+          "opportunities": 675,
+          "satisfied": 441
+        }
+      },
+      "cuts": 49,
+      "eligible_aircraft": 1421,
+      "fallback_s": 163.82364,
+      "full_mean": 7904209.77,
+      "held_out": {
+        "full": {
+          "cases": 10,
+          "losses": 0,
+          "mean_delta": -3415840.7,
+          "ties": 0,
+          "wins": 10,
+          "worst_delta": -2169472,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 4,
+          "losses": 0,
+          "mean_delta": -2846353.5,
+          "ties": 0,
+          "wins": 4,
+          "worst_delta": -2104978,
+          "worst_regression": 0
+        }
+      },
+      "initial_s": 123.81451,
+      "max_board_s": 179.24803,
+      "max_forecast_s": 181.99178,
+      "median_board_s": 114.7686,
+      "paired_churn": {
+        "added": 16931,
+        "changed": 1785,
+        "kept": 626,
+        "removed": 16983
+      },
+      "priced_aircraft": 1379,
+      "recovery_s": 150.04498,
+      "selected": {
+        "capacity-2": 1,
+        "closeout": 48
+      },
+      "timed_out": 0,
+      "verified": 49
     },
     "delay": {
       "all_cases": {
         "full": {
-          "cases": 25,
+          "cases": 35,
           "losses": 0,
-          "mean_delta": -2216942.84,
+          "mean_delta": -2397041.57,
           "ties": 0,
-          "wins": 25,
+          "wins": 35,
           "worst_delta": -1219381,
           "worst_regression": 0
         },
         "partial": {
-          "cases": 10,
+          "cases": 14,
           "losses": 0,
-          "mean_delta": -2002265.0,
+          "mean_delta": -2088765.0,
           "ties": 0,
-          "wins": 10,
+          "wins": 14,
           "worst_delta": -1205381,
           "worst_regression": 0
         }
@@ -454,20 +807,20 @@
       "challenge": {
         "all_cases": {
           "full": {
-            "cases": 25,
+            "cases": 35,
             "losses": 0,
-            "mean_delta": -2216942.84,
+            "mean_delta": -2397041.57,
             "ties": 0,
-            "wins": 25,
+            "wins": 35,
             "worst_delta": -1219381,
             "worst_regression": 0
           },
           "partial": {
-            "cases": 10,
+            "cases": 14,
             "losses": 0,
-            "mean_delta": -2002265.0,
+            "mean_delta": -2088765.0,
             "ties": 0,
-            "wins": 10,
+            "wins": 14,
             "worst_delta": -1205381,
             "worst_regression": 0
           }
@@ -476,19 +829,19 @@
           "full": {
             "cases": 10,
             "losses": 0,
-            "mean_delta": -1664040.1,
+            "mean_delta": -2847288.4,
             "ties": 0,
             "wins": 10,
-            "worst_delta": -1219381,
+            "worst_delta": -1566422,
             "worst_regression": 0
           },
           "partial": {
             "cases": 4,
             "losses": 0,
-            "mean_delta": -1571357.25,
+            "mean_delta": -2305015.0,
             "ties": 0,
             "wins": 4,
-            "worst_delta": -1205381,
+            "worst_delta": -1618279,
             "worst_regression": 0
           }
         },
@@ -496,10 +849,10 @@
         "upgrade": true
       },
       "churn": {
-        "added": 11323,
-        "changed": 230,
-        "kept": 241,
-        "removed": 10577
+        "added": 15871,
+        "changed": 337,
+        "kept": 337,
+        "removed": 15056
       },
       "comparisons": {
         "challenge_a": {
@@ -539,6 +892,46 @@
             "ties": 0,
             "wins": 2,
             "worst_delta": -1205381,
+            "worst_regression": 0
+          }
+        },
+        "challenge_c": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -3617321.0,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -3302367,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2842237.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2551650,
+            "worst_regression": 0
+          }
+        },
+        "challenge_d": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -2077255.8,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -1566422,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -1767792.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -1618279,
             "worst_regression": 0
           }
         },
@@ -605,77 +998,347 @@
       },
       "crew": {
         "critical": {
-          "before": 2424,
-          "changed": 9079,
-          "opportunities": 11871,
-          "satisfied": 9989
+          "before": 3351,
+          "changed": 12836,
+          "opportunities": 16617,
+          "satisfied": 14113
         },
         "development": {
-          "before": 152,
-          "changed": 272,
-          "opportunities": 495,
-          "satisfied": 321
+          "before": 204,
+          "changed": 382,
+          "opportunities": 678,
+          "satisfied": 445
         }
       },
-      "cuts": 35,
-      "eligible_aircraft": 1015,
-      "fallback_s": 50.60018,
-      "full_mean": 8310655.32,
+      "cuts": 49,
+      "eligible_aircraft": 1421,
+      "fallback_s": 67.54429,
+      "full_mean": 8616792.94,
       "held_out": {
         "full": {
           "cases": 10,
           "losses": 0,
-          "mean_delta": -1664040.1,
+          "mean_delta": -2847288.4,
           "ties": 0,
           "wins": 10,
-          "worst_delta": -1219381,
+          "worst_delta": -1566422,
           "worst_regression": 0
         },
         "partial": {
           "cases": 4,
           "losses": 0,
-          "mean_delta": -1571357.25,
+          "mean_delta": -2305015.0,
           "ties": 0,
           "wins": 4,
-          "worst_delta": -1205381,
+          "worst_delta": -1618279,
           "worst_regression": 0
         }
       },
-      "initial_s": 41.39712,
-      "max_board_s": 50.60018,
-      "max_forecast_s": 51.90097,
-      "median_board_s": 41.5793,
+      "initial_s": 73.86661,
+      "max_board_s": 96.30226,
+      "max_forecast_s": 98.66336,
+      "median_board_s": 55.9463,
       "paired_churn": {
-        "added": 12722,
-        "changed": 658,
-        "kept": 411,
-        "removed": 12749
+        "added": 17304,
+        "changed": 1425,
+        "kept": 620,
+        "removed": 17349
       },
-      "priced_aircraft": 985,
-      "recovery_s": 46.1691,
+      "priced_aircraft": 1379,
+      "recovery_s": 65.70371,
       "selected": {
-        "delay": 35
+        "delay": 49
       },
       "timed_out": 0,
-      "verified": 35
+      "verified": 49
+    },
+    "restart": {
+      "all_cases": {
+        "full": {
+          "cases": 35,
+          "losses": 0,
+          "mean_delta": -3110862.8,
+          "ties": 0,
+          "wins": 35,
+          "worst_delta": -2169472,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 14,
+          "losses": 0,
+          "mean_delta": -2728054.0,
+          "ties": 0,
+          "wins": 14,
+          "worst_delta": -1986976,
+          "worst_regression": 0
+        }
+      },
+      "challenge": {
+        "all_cases": {
+          "full": {
+            "cases": 35,
+            "losses": 0,
+            "mean_delta": -1238.06,
+            "ties": 22,
+            "wins": 13,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 14,
+            "losses": 0,
+            "mean_delta": -2033.79,
+            "ties": 10,
+            "wins": 4,
+            "worst_delta": 0,
+            "worst_regression": 0
+          }
+        },
+        "held_out": {
+          "full": {
+            "cases": 10,
+            "losses": 0,
+            "mean_delta": -1093.5,
+            "ties": 8,
+            "wins": 2,
+            "worst_delta": 0,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 4,
+            "losses": 0,
+            "mean_delta": -2647.5,
+            "ties": 3,
+            "wins": 1,
+            "worst_delta": 0,
+            "worst_regression": 0
+          }
+        },
+        "incumbent": "closeout",
+        "upgrade": true
+      },
+      "churn": {
+        "added": 15922,
+        "changed": 283,
+        "kept": 336,
+        "removed": 15277
+      },
+      "comparisons": {
+        "challenge_a": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -2541068.0,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2298096,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2446449.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2245655,
+            "worst_regression": 0
+          }
+        },
+        "challenge_b": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -2813860.2,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2459527,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2319627.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2010227,
+            "worst_regression": 0
+          }
+        },
+        "challenge_c": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -4173388.6,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -3843660,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -3318079.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2984983,
+            "worst_regression": 0
+          }
+        },
+        "challenge_d": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -2660479.8,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2169472,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2379922.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2104978,
+            "worst_regression": 0
+          }
+        },
+        "development": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -3088292.0,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -2871441,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2269457.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -1986976,
+            "worst_regression": 0
+          }
+        },
+        "heldout": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -3244230.8,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -3042289,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2988222.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2638752,
+            "worst_regression": 0
+          }
+        },
+        "stress": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -3254720.2,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -3107181,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -3374620.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -3257253,
+            "worst_regression": 0
+          }
+        }
+      },
+      "crew": {
+        "critical": {
+          "before": 3245,
+          "changed": 13185,
+          "opportunities": 16634,
+          "satisfied": 14458
+        },
+        "development": {
+          "before": 182,
+          "changed": 403,
+          "opportunities": 673,
+          "satisfied": 435
+        }
+      },
+      "cuts": 49,
+      "eligible_aircraft": 1421,
+      "fallback_s": 223.88166,
+      "full_mean": 7902971.71,
+      "held_out": {
+        "full": {
+          "cases": 10,
+          "losses": 0,
+          "mean_delta": -3416934.2,
+          "ties": 0,
+          "wins": 10,
+          "worst_delta": -2169472,
+          "worst_regression": 0
+        },
+        "partial": {
+          "cases": 4,
+          "losses": 0,
+          "mean_delta": -2849001.0,
+          "ties": 0,
+          "wins": 4,
+          "worst_delta": -2104978,
+          "worst_regression": 0
+        }
+      },
+      "initial_s": 188.5733,
+      "max_board_s": 223.88166,
+      "max_forecast_s": 225.27692,
+      "median_board_s": 126.1623,
+      "paired_churn": {
+        "added": 16932,
+        "changed": 1789,
+        "kept": 622,
+        "removed": 16983
+      },
+      "priced_aircraft": 1379,
+      "recovery_s": 185.33352,
+      "selected": {
+        "closeout": 32,
+        "restart": 17
+      },
+      "timed_out": 0,
+      "verified": 49
     },
     "search": {
       "all_cases": {
         "full": {
-          "cases": 25,
+          "cases": 35,
           "losses": 0,
-          "mean_delta": -2781825.04,
+          "mean_delta": -2939632.71,
           "ties": 0,
-          "wins": 25,
-          "worst_delta": -2127062,
+          "wins": 35,
+          "worst_delta": -1928217,
           "worst_regression": 0
         },
         "partial": {
-          "cases": 10,
+          "cases": 14,
           "losses": 0,
-          "mean_delta": -2498257.0,
+          "mean_delta": -2586652.5,
           "ties": 0,
-          "wins": 10,
+          "wins": 14,
           "worst_delta": -1764847,
           "worst_regression": 0
         }
@@ -683,20 +1346,20 @@
       "challenge": {
         "all_cases": {
           "full": {
-            "cases": 25,
+            "cases": 35,
             "losses": 0,
-            "mean_delta": -564882.2,
+            "mean_delta": -542591.14,
             "ties": 0,
-            "wins": 25,
+            "wins": 35,
             "worst_delta": -299206,
             "worst_regression": 0
           },
           "partial": {
-            "cases": 10,
+            "cases": 14,
             "losses": 0,
-            "mean_delta": -495992.0,
+            "mean_delta": -497887.5,
             "ties": 0,
-            "wins": 10,
+            "wins": 14,
             "worst_delta": -231703,
             "worst_regression": 0
           }
@@ -705,19 +1368,19 @@
           "full": {
             "cases": 10,
             "losses": 0,
-            "mean_delta": -783601.1,
+            "mean_delta": -486863.5,
             "ties": 0,
             "wins": 10,
-            "worst_delta": -544775,
+            "worst_delta": -361795,
             "worst_regression": 0
           },
           "partial": {
             "cases": 4,
             "losses": 0,
-            "mean_delta": -648519.0,
+            "mean_delta": -502626.25,
             "ties": 0,
             "wins": 4,
-            "worst_delta": -543227,
+            "worst_delta": -430138,
             "worst_regression": 0
           }
         },
@@ -725,10 +1388,10 @@
         "upgrade": true
       },
       "churn": {
-        "added": 11341,
-        "changed": 194,
-        "kept": 241,
-        "removed": 10749
+        "added": 15903,
+        "changed": 311,
+        "kept": 337,
+        "removed": 15259
       },
       "comparisons": {
         "challenge_a": {
@@ -768,6 +1431,46 @@
             "ties": 0,
             "wins": 2,
             "worst_delta": -1764847,
+            "worst_regression": 0
+          }
+        },
+        "challenge_c": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -4158315.0,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -3818880,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -3301304.5,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2981788,
+            "worst_regression": 0
+          }
+        },
+        "challenge_d": {
+          "full": {
+            "cases": 5,
+            "losses": 0,
+            "mean_delta": -2509988.8,
+            "ties": 0,
+            "wins": 5,
+            "worst_delta": -1928217,
+            "worst_regression": 0
+          },
+          "partial": {
+            "cases": 2,
+            "losses": 0,
+            "mean_delta": -2313978.0,
+            "ties": 0,
+            "wins": 2,
+            "worst_delta": -2062892,
             "worst_regression": 0
           }
         },
@@ -834,60 +1537,60 @@
       },
       "crew": {
         "critical": {
-          "before": 2311,
-          "changed": 9389,
-          "opportunities": 11894,
-          "satisfied": 10234
+          "before": 3234,
+          "changed": 13163,
+          "opportunities": 16615,
+          "satisfied": 14406
         },
         "development": {
-          "before": 148,
-          "changed": 278,
-          "opportunities": 495,
-          "satisfied": 330
+          "before": 198,
+          "changed": 398,
+          "opportunities": 681,
+          "satisfied": 454
         }
       },
-      "cuts": 35,
-      "eligible_aircraft": 1015,
-      "fallback_s": 68.68628,
-      "full_mean": 7745773.12,
+      "cuts": 49,
+      "eligible_aircraft": 1421,
+      "fallback_s": 82.32223,
+      "full_mean": 8074201.8,
       "held_out": {
         "full": {
           "cases": 10,
           "losses": 0,
-          "mean_delta": -2447641.2,
+          "mean_delta": -3334151.9,
           "ties": 0,
           "wins": 10,
-          "worst_delta": -2127062,
+          "worst_delta": -1928217,
           "worst_regression": 0
         },
         "partial": {
           "cases": 4,
           "losses": 0,
-          "mean_delta": -2219876.25,
+          "mean_delta": -2807641.25,
           "ties": 0,
           "wins": 4,
-          "worst_delta": -1764847,
+          "worst_delta": -2062892,
           "worst_regression": 0
         }
       },
-      "initial_s": 57.46035,
-      "max_board_s": 68.68628,
-      "max_forecast_s": 69.97352,
-      "median_board_s": 51.1205,
+      "initial_s": 70.96052,
+      "max_board_s": 112.66444,
+      "max_forecast_s": 115.95863,
+      "median_board_s": 68.735,
       "paired_churn": {
-        "added": 12399,
-        "changed": 933,
-        "kept": 429,
-        "removed": 12456
+        "added": 17013,
+        "changed": 1723,
+        "kept": 615,
+        "removed": 17056
       },
-      "priced_aircraft": 985,
-      "recovery_s": 58.06011,
+      "priced_aircraft": 1379,
+      "recovery_s": 82.63586,
       "selected": {
-        "scarce": 12,
-        "scarce-roster": 23
+        "scarce": 15,
+        "scarce-roster": 34
       },
       "timed_out": 0,
-      "verified": 35
+      "verified": 49
     }
   }
 }

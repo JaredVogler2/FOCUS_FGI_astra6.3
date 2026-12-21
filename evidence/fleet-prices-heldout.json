@@ -379,10 +379,19 @@
       "covered_bound": 6525095,
       "cycle_bound": 5979054,
       "eligible": 28,
-      "forecast": "c75bb502939f172931fc0817504bef79add8f04f6e6cf89213cafe3e7b3de9ea",
+      "forecast": "c5b55a9fdba518ca7f1b2a1f299effba052b3407f387f7180f69fd499df1f876",
       "full_bound": 6525095,
+      "limits": {
+        "baseline_total": 9597204,
+        "captured_bp": 9902,
+        "full": true,
+        "lower": 6525095,
+        "reduction": 3042289,
+        "remaining": 29820,
+        "upper_bp": 46
+      },
       "normalized": "a06f0598110d36e154a9a3853c0541b4b749471301b495a81d4b1e449ddac94b",
-      "penalty": 6563720,
+      "penalty": 6554915,
       "priced": [
         "A00",
         "A01",
@@ -449,7 +458,7 @@
       },
       "scene": "initial",
       "signature": "9ec1695835bd8e14ade7ea79d5f09be27fb03556f0576c184ba15a34f5008a60",
-      "subtotal": 6563720,
+      "subtotal": 6554915,
       "suffix": {
         "lower": 6525095,
         "order": [
@@ -486,7 +495,7 @@
         "states": 7584
       },
       "units": 45334,
-      "upper_bp": 60
+      "upper_bp": 46
     },
     {
       "certificate": {
@@ -867,10 +876,19 @@
       "covered_bound": 6678695,
       "cycle_bound": 6148994,
       "eligible": 28,
-      "forecast": "9b16feadcc2bd79e6c429c256f15da5d5586c71a2e586aafb7040ea15d33be44",
+      "forecast": "08a376e45a41b19992387f35045918d7d2d11a5cf4395435e8e409d1570282f8",
       "full_bound": 6678695,
+      "limits": {
+        "baseline_total": 9752799,
+        "captured_bp": 9913,
+        "full": true,
+        "lower": 6678695,
+        "reduction": 3047449,
+        "remaining": 26655,
+        "upper_bp": 40
+      },
       "normalized": "74a1fda68428a3aadc389df1b2f29624b613642eb5b37c22466521ab545a9349",
-      "penalty": 6717800,
+      "penalty": 6705350,
       "priced": [
         "A00",
         "A01",
@@ -937,7 +955,7 @@
       },
       "scene": "quiet",
       "signature": "2289ad675689adc4b98f74d0c3ef8fbc3d19593b0a056ae263dcd993bd0e7041",
-      "subtotal": 6717800,
+      "subtotal": 6705350,
       "suffix": {
         "lower": 6678695,
         "order": [
@@ -974,7 +992,7 @@
         "states": 4979
       },
       "units": 45326,
-      "upper_bp": 59
+      "upper_bp": 40
     },
     {
       "certificate": {
@@ -1352,8 +1370,17 @@
       "covered_bound": 7059574,
       "cycle_bound": 6490932,
       "eligible": 30,
-      "forecast": "bd15f6f58e69aca51d9d98057f7b008c78dedfcac5634ad2a6d7f205f09fc192",
+      "forecast": "b3a45b578c487bbf19b1fe10074a95e9dc4669ebef46d206af578a64e9f44f4c",
       "full_bound": null,
+      "limits": {
+        "baseline_total": null,
+        "captured_bp": null,
+        "full": false,
+        "lower": 7059574,
+        "reduction": null,
+        "remaining": 29293,
+        "upper_bp": 42
+      },
       "normalized": "f7e1d07223d4ada028284e6eeacede311a35fc91c38852d38008ac7f2f8094f6",
       "penalty": null,
       "priced": [
@@ -1422,7 +1449,7 @@
       },
       "scene": "busy",
       "signature": "9534f468b4cc28cc417926a9443a1b8768c57324907044d397a3c792d467f3ae",
-      "subtotal": 7104947,
+      "subtotal": 7088867,
       "suffix": {
         "lower": 7059574,
         "order": [
@@ -1459,7 +1486,7 @@
         "states": 6229
       },
       "units": 44923,
-      "upper_bp": 65
+      "upper_bp": 42
     },
     {
       "certificate": {
@@ -1787,8 +1814,17 @@
       "covered_bound": 5253487,
       "cycle_bound": 4831562,
       "eligible": 28,
-      "forecast": "569d3527280f3dcd0e89a9dbe8d4395ec4c2d6761a18e1a6ed891ec56a127931",
+      "forecast": "29358a863e55f25df371a94200d822b60ecfe3b75b88418d76d1a479c4854189",
       "full_bound": null,
+      "limits": {
+        "baseline_total": null,
+        "captured_bp": null,
+        "full": false,
+        "lower": 5253487,
+        "reduction": null,
+        "remaining": 17205,
+        "upper_bp": 33
+      },
       "normalized": "7a9aaa7438f71deb99d25c0077241ad7321aef47b881824ab328bf824c552134",
       "penalty": null,
       "priced": [
@@ -1849,7 +1885,7 @@
       },
       "scene": "late",
       "signature": "9a612b87c79ba138f1d0aac249437e1324a217a2d57698e2e0cabbabcc89f100",
-      "subtotal": 5284438,
+      "subtotal": 5270692,
       "suffix": {
         "lower": 5253487,
         "order": [
@@ -1882,7 +1918,7 @@
         "states": 2616
       },
       "units": 38776,
-      "upper_bp": 59
+      "upper_bp": 33
     },
     {
       "certificate": {
@@ -2289,10 +2325,19 @@
       "covered_bound": 8302445,
       "cycle_bound": 7718300,
       "eligible": 30,
-      "forecast": "585a46b41f033561cf1ad0e95f0302b09d3045e3cb6dcfa404092ed9a7e878e7",
+      "forecast": "871553054762c905eb048ff4d802b67c9726e637273f9669642328b79279eeb5",
       "full_bound": 8302445,
+      "limits": {
+        "baseline_total": 11723133,
+        "captured_bp": 9883,
+        "full": true,
+        "lower": 8302445,
+        "reduction": 3380688,
+        "remaining": 40000,
+        "upper_bp": 49
+      },
       "normalized": "b33e181fe51923557776dccd8e1667d403eb627b80e0f3d4e3045fe60489eed3",
-      "penalty": 8361345,
+      "penalty": 8342445,
       "priced": [
         "A00",
         "A01",
@@ -2363,7 +2408,7 @@
       },
       "scene": "removal",
       "signature": "6e4746dffc453eb0dff39eb292eea3d517832f02ecf0e4cbac98b3607c6bdde7",
-      "subtotal": 8361345,
+      "subtotal": 8342445,
       "suffix": {
         "lower": 8302445,
         "order": [
@@ -2402,7 +2447,7 @@
         "states": 6951
       },
       "units": 48481,
-      "upper_bp": 71
+      "upper_bp": 49
     },
     {
       "certificate": {
@@ -2809,10 +2854,19 @@
       "covered_bound": 8511750,
       "cycle_bound": 7899978,
       "eligible": 30,
-      "forecast": "f54f5d4482e65f1b6c80d72061a53a7baa6d6da159c77b9c93a23af00f38ada0",
+      "forecast": "369b5eb19204e8797e3b7d1a664e73f8fc800eb1f6f085a6951c2f15e8801f3a",
       "full_bound": 8511750,
+      "limits": {
+        "baseline_total": 11901243,
+        "captured_bp": 9926,
+        "full": true,
+        "lower": 8511750,
+        "reduction": 3364413,
+        "remaining": 25080,
+        "upper_bp": 30
+      },
       "normalized": "9b22384af385b9454c0db9ee5f9c8991dd795d96eedc5b75fd916c7ea4b5e63f",
-      "penalty": 8556375,
+      "penalty": 8536830,
       "priced": [
         "A00",
         "A01",
@@ -2883,7 +2937,7 @@
       },
       "scene": "fallback",
       "signature": "fad29f068f1b183960ac9400a83329ecd8ea2c07ae70bc2db4442b6c88db871a",
-      "subtotal": 8556375,
+      "subtotal": 8536830,
       "suffix": {
         "lower": 8511750,
         "order": [
@@ -2922,7 +2976,7 @@
         "states": 31206
       },
       "units": 48466,
-      "upper_bp": 53
+      "upper_bp": 30
     },
     {
       "certificate": {
@@ -3328,10 +3382,19 @@
       "covered_bound": 8608575,
       "cycle_bound": 8026092,
       "eligible": 29,
-      "forecast": "476a4beb75b3636944e463c7f15652543fc53bb6131b762c79f4dc0f32fb72d3",
+      "forecast": "56e5d4a08dd049ffb26ac381c2ea5b3b4e1165c2db62882fb3ac9a8ba15510c1",
       "full_bound": 8608575,
+      "limits": {
+        "baseline_total": 12009920,
+        "captured_bp": 9955,
+        "full": true,
+        "lower": 8608575,
+        "reduction": 3386315,
+        "remaining": 15030,
+        "upper_bp": 18
+      },
       "normalized": "0399e1a544ee4fdd8ae51852990097123a48918a5223ab478f2737a3d481b8eb",
-      "penalty": 8644875,
+      "penalty": 8623605,
       "priced": [
         "A00",
         "A01",
@@ -3400,7 +3463,7 @@
       },
       "scene": "recovery",
       "signature": "a863aafe7c236efbbb1894e944ace4d31243249aa14d4a3dffdae0ec7c87ed09",
-      "subtotal": 8644875,
+      "subtotal": 8623605,
       "suffix": {
         "lower": 8608575,
         "order": [
@@ -3438,11 +3501,11 @@
         "states": 12215
       },
       "units": 48445,
-      "upper_bp": 43
+      "upper_bp": 18
     }
   ],
-  "method": "capacity",
-  "receipts": "e3e3dd2cdeaa0596e2ca3c9c33eaefcb9d2a07b7ecb9e9f98ce9de7ccccce216",
+  "method": "restart",
+  "receipts": "8565025ab79ac528d60f91a94a400a17043a9e0bf979ed23ac8d228301b909f0",
   "suite": "heldout",
   "trade": "work"
 }

@@ -1,7 +1,7 @@
 # FOCUS FGI
 
 <!-- open-study -->
-> **Development checkpoint.** The two matched 50,000-job studies are running. The final decision reports, full release archives and checks that consume them are pending. Results below for the four-method control belong to the prior release. For interface feedback use the [9,000-job synthetic pilot](https://focus-fgi.vercel.app/). The guide downloads and method checks work independently of the new full-scale results. See [progress and commands](PROGRESS.md).
+> **Development checkpoint.** The arrivals-only study has passed all 315 physical rechecks. The ECD study and final publication checks are still running. For early interface feedback use the [9,000-job synthetic pilot](https://focus-fgi.vercel.app/) and [team reason walkthrough](SHIFT_REVIEW.md). See the [release checklist](PROGRESS.md#release-checklist).
 <!-- /open-study -->
 
 FOCUS FGI builds a verified next-shift work list and a separate fleet forecast using synthetic aircraft, jobs, crews and events. The scheduler minimizes modeled lateness beyond scheduled 744 among the feasible plans it evaluates. This public exercise contains no operational data, production configuration or live connectors. It confers no dispatch authority.
@@ -54,20 +54,22 @@ Six methods run on the same cutoffs. The frozen scheduler is the control. The al
 Start with the [small exact cases](FLEET_EXAMPLES.md), including the 3,600 to 2,925 reversal, and the [decision table](FLEET_DECISION.md) for every fleet comparison. See [how the local search works](CLOSEOUT.md), [why the engine was chosen](ENGINE_DECISION.md), the [reproduction guide](FLEET_SEARCH.md) and the [constraint inventory and unsupported rules](CONSTRAINTS.md).
 
 <!-- fleet-brief -->
-**Capacity search produced the best verified plan found.** On 25 fully priced synthetic cutoffs, the mean fleet penalty was 7,550,845.44 units, 28.28% below the frozen baseline. The selected plan improved on the baseline in 10 of 10 fully priced unseen cutoffs. The largest [verified upper bound on the optimality gap](FLEET_QUALITY.md) was 1.25% across fully priced cutoffs. Global optimality remains unproved.
+**Second start produced the best verified plan found.** On 35 fully priced synthetic cutoffs, the mean fleet penalty was 7,902,971.71 units, 28.25% below the frozen baseline. The selected plan improved on the baseline in 10 of 10 fully priced unseen cutoffs. The largest [verified upper bound on the optimality gap](FLEET_QUALITY.md) was 0.85% across fully priced cutoffs. Even at the cutoff with the most room left, a better plan could save at most 59,650 more units. Across 35 fully priced cutoffs with a positive gap from the frozen baseline to the lower bound, the plan captured at least 98.16% of all possible improvement at every cutoff. Global optimality remains unproved.
 
 |Method|Mean fleet penalty|Full wins / ties / losses vs baseline|Worst full increase|Median / max board (s)|Max forecast (s)|
 |---|---:|---:|---:|---:|---:|
-|Frozen baseline|10,527,598.16|Reference|0|37.16 / 44.73|46.17|
-|Delay dispatch|8,310,655.32|25 / 0 / 0|0|41.58 / 50.60|51.90|
-|Bounded search|7,745,773.12|25 / 0 / 0|0|51.12 / 68.69|69.97|
-|**Capacity search**|7,550,845.44|25 / 0 / 0|0|69.13 / 102.07|103.55|
+|Frozen baseline|11,013,834.51|Reference|0|48.76 / 94.16|96.19|
+|Delay dispatch|8,616,792.94|35 / 0 / 0|0|55.95 / 96.30|98.66|
+|Bounded search|8,074,201.80|35 / 0 / 0|0|68.73 / 112.66|115.96|
+|Capacity search|7,913,281.51|35 / 0 / 0|0|88.20 / 198.33|201.79|
+|Closeout search|7,904,209.77|35 / 0 / 0|0|114.77 / 179.25|181.99|
+|**Second start**|7,902,971.71|35 / 0 / 0|0|126.16 / 223.88|225.28|
 
-The other 10 cutoffs have **unknown fleet totals**. The same aircraft were priced on both sides. Their subtotals showed 10 decreases, 0 ties and 0 increases. Across all shifts, 1,015 eligible aircraft observations yielded 990 finishes and 985 prices. The forecasts overlap. Do not add their differences as realized savings.
+The other 14 cutoffs have **unknown fleet totals**. The same aircraft were priced on both sides. Their subtotals showed 14 decreases, 0 ties and 0 increases. Across all shifts, 1,421 eligible aircraft observations yielded 1,386 finishes and 1,379 prices. The forecasts overlap. Do not add their differences as realized savings.
 
-**15-minute check** — 115 of 115 ordinary runs passed, including 22 in-cycle rebuilds. Across all methods and refresh modes the slowest board took 102.07 s and the slowest forecast took 103.55 s. For capacity search the longest ordinary fallback to a complete board was 102.07 s. Initial and exceptional recovery boards peaked separately at 65.22 and 70.63 s. Full rebuild had the lowest median in the matched [refresh runs](FLEET_DECISION.md#refresh-and-verified-delivery). The clock starts at the earlier of the cutoff or first pull and includes complete desktop and phone readback. It cannot establish production readiness.
+**15-minute check** — 225 of 225 ordinary runs passed, including 44 in-cycle rebuilds. Across all methods and refresh modes the slowest board took 223.88 s and the slowest forecast took 225.28 s. For second start the longest ordinary fallback to a complete board was 223.88 s. Initial and exceptional recovery boards peaked separately at 188.57 and 185.33 s. Full rebuild had the lowest median in the matched [refresh runs](FLEET_DECISION.md#refresh-and-verified-delivery). The clock starts at the earlier of the cutoff or first pull and includes complete desktop and phone readback. It cannot establish production readiness.
 
-**Shift stability** — All 280 protected commitments stayed fixed. Compared with the previous projection for each shift, 240 SOIs were unchanged, 158 moved or changed crew, 11,372 were added and 10,503 dropped out. The crew tie-break met the target on 10,294 of 11,910 (86.4%) critical and 321 of 494 (65.0%) development opportunities. No start, finish or fleet price changed for experience.
+**Shift stability** — All 392 protected commitments stayed fixed. Compared with the previous projection for each shift, 336 SOIs were unchanged, 283 moved or changed crew, 15,922 were added and 15,277 dropped out. The crew tie-break met the target on 14,458 of 16,634 (86.9%) critical and 435 of 673 (64.6%) development opportunities. No start, finish or fleet price changed for experience.
 <!-- end-fleet-brief -->
 
 ### Inspect the decision
@@ -104,7 +106,7 @@ The output includes `shift/lead.html`, `shift/dispatch.json` and a separate `shi
 
 ![Selected fleet costs and aircraft tradeoffs after holds were released](evidence/fleet-decisions.png)
 
-On this release shift, 18 aircraft cost less and 11 cost more than under the baseline. The fleet charge fell by 3,361,788 synthetic units. Compare [the phone layout](evidence/mobile-fleet.png) with [a cutoff where four aircraft cannot be priced](evidence/mobile-unpriced.png).
+On this release shift, 18 aircraft cost less and 11 cost more than under the baseline. The fleet charge fell by 3,380,688 synthetic units. Compare [the phone layout](evidence/mobile-fleet.png) with [a cutoff where four aircraft cannot be priced](evidence/mobile-unpriced.png).
 
 ## Open the workspace
 
@@ -142,6 +144,8 @@ A Shop Order Identifier (SOI) is the job itself. Match team, shift roster, full-
 The app offers a source catalog, OpenAPI, an evidence-based graph assistant, read-only MCP over stdio and a synchronous Agent Communication Protocol subset. Actor selection is a demonstration. There is no sign-in, access enforcement, outbound delivery or production write path. Use only synthetic entries.
 
 ## Plan for findings before they exist
+
+Open [Quality on the 50,000-job plan](https://focus-fgi.vercel.app/?cut=busy&view=inspections#outlook) to follow real findings and the reserved work at each cutoff. Compare [customer visit windows](https://focus-fgi.vercel.app/visits.html?cut=quiet&timeline=outlook) with the same shift’s verified board. Only a frozen appointment is firm. The customer projection omits crew, findings and costs.
 
 Open [Customer inspections](http://127.0.0.1:3000/#inspections). The separate two-aircraft replay starts with nine applicable baselines and 30 expected findings each. With 12 tags written and five resolved on the first baseline, seven actual findings remain open and 18 estimates remain in the forecast. Confirmed completion of the inspection or write-up releases the unused 18. Every actual tag counts even above 30.
 

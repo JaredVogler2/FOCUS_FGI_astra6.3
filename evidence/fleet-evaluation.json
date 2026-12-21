@@ -1,459 +1,555 @@
 {
   "choices": {
-    "capacity-0": 7,
-    "capacity-0-roster": 11,
-    "capacity-2": 6,
-    "capacity-2-roster": 10,
-    "scarce": 1
+    "closeout": 32,
+    "restart": 17
+  },
+  "closeout": {
+    "attempts": 49,
+    "batch_s": {
+      "high": 47.300718,
+      "low": 12.035607,
+      "median": 23.5148
+    },
+    "board_increment": {
+      "high": 82.09033,
+      "low": -56.00797,
+      "median": 22.1959
+    },
+    "changes": 48,
+    "completed": 49,
+    "decisions": {
+      "accepted": 48,
+      "tie": 1
+    },
+    "dispatch": {
+      "added": 1,
+      "changed": 4,
+      "kept": 19337,
+      "removed": 1
+    },
+    "dispositions": {
+      "NO_BETTER_VECTOR": 1752,
+      "NO_IMPROVEMENT_POSSIBLE": 64,
+      "RESTRICTED_OPTIMUM": 305
+    },
+    "impossible": 17647,
+    "moved": 30997,
+    "passes": [
+      {
+        "cases": 35,
+        "lower": 29,
+        "max_decrease": 21405,
+        "mean_decrease": 4480.71,
+        "scope": "full",
+        "step": 1
+      },
+      {
+        "cases": 14,
+        "lower": 13,
+        "max_decrease": 14050,
+        "mean_decrease": 3425.0,
+        "scope": "partial",
+        "step": 1
+      },
+      {
+        "cases": 35,
+        "lower": 32,
+        "max_decrease": 22935,
+        "mean_decrease": 4205.31,
+        "scope": "full",
+        "step": 2
+      },
+      {
+        "cases": 14,
+        "lower": 10,
+        "max_decrease": 12570,
+        "mean_decrease": 2872.5,
+        "scope": "partial",
+        "step": 2
+      },
+      {
+        "cases": 35,
+        "lower": 10,
+        "max_decrease": 2760,
+        "mean_decrease": 385.71,
+        "scope": "full",
+        "step": 3
+      },
+      {
+        "cases": 14,
+        "lower": 2,
+        "max_decrease": 615,
+        "mean_decrease": 53.57,
+        "scope": "partial",
+        "step": 3
+      }
+    ],
+    "peak_nodes": 1,
+    "price_vectors": 18805,
+    "reassigned": 1316,
+    "slots": 2121,
+    "window_s": {
+      "high": 6.57747,
+      "low": 0.00318,
+      "median": 0.1697
+    }
   },
   "controlled_refresh": {
     "delta": {
       "board": {
-        "high": 77.63588,
-        "low": 60.52193,
-        "median": 68.0637
+        "high": 185.90098,
+        "low": 77.1904,
+        "median": 156.0297
       },
       "cycles": 5,
       "display": {
-        "high": 3.08596,
-        "low": 1.96417,
-        "median": 2.3916
+        "high": 4.05305,
+        "low": 2.80261,
+        "median": 3.4187
       },
       "durations": [
         {
-          "high": 6.88319,
-          "low": 1.77395,
-          "median": 2.2444,
+          "high": 8.67778,
+          "low": 2.4587,
+          "median": 4.5371,
           "name": "Pull, validate and reconstruct inputs"
         },
         {
-          "high": 46.66953,
-          "low": 36.41297,
-          "median": 40.582,
+          "high": 147.12776,
+          "low": 48.74429,
+          "median": 108.2425,
           "name": "Schedule and independently verify candidates"
         },
         {
-          "high": 3.94547,
-          "low": 3.27288,
-          "median": 3.3312,
+          "high": 7.89041,
+          "low": 3.08012,
+          "median": 4.6838,
           "name": "Assign qualified crews and verify preferences"
         },
         {
-          "high": 14.60475,
-          "low": 10.61354,
-          "median": 13.4011,
+          "high": 30.23102,
+          "low": 13.59855,
+          "median": 18.306,
           "name": "Recheck full schedules at alternative starts"
         },
         {
-          "high": 4.82331,
-          "low": 3.92369,
-          "median": 4.5002,
+          "high": 8.68416,
+          "low": 4.18532,
+          "median": 4.6648,
           "name": "Prepare and verify the frozen board"
         },
         {
-          "high": 1.61223,
-          "low": 0.92932,
-          "median": 1.1961,
+          "high": 2.00732,
+          "low": 1.22951,
+          "median": 1.6378,
           "name": "Read all desktop cells"
         },
         {
-          "high": 1.47373,
-          "low": 1.03485,
-          "median": 1.1955,
+          "high": 2.18921,
+          "low": 1.29193,
+          "median": 1.8553,
           "name": "Read all phone cells and publish"
         },
         {
-          "high": 1.54222,
-          "low": 0.74046,
-          "median": 0.9989,
+          "high": 3.49774,
+          "low": 0.98829,
+          "median": 1.9099,
           "name": "Publish and recheck the separate forecast"
         }
       ],
       "fallback": {
-        "high": 77.63588,
-        "low": 77.63588,
-        "median": 77.6359
+        "high": 132.25771,
+        "low": 132.25771,
+        "median": 132.2577
       },
       "fallbacks": 1,
       "first_incumbent": {
-        "high": 12.13772,
-        "low": 6.45554,
-        "median": 7.7169
+        "high": 16.58061,
+        "low": 6.83744,
+        "median": 13.9927
       },
       "forecast": {
-        "high": 78.60668,
-        "low": 61.52087,
-        "median": 68.8042
+        "high": 187.32915,
+        "low": 78.17869,
+        "median": 157.9396
       },
       "initial": {
-        "high": 63.00836,
-        "low": 63.00836,
-        "median": 63.0084
+        "high": 206.45752,
+        "low": 206.45752,
+        "median": 206.4575
       },
       "pull": {
-        "high": 6.88319,
-        "low": 1.77395,
-        "median": 2.2444
+        "high": 8.67778,
+        "low": 2.4587,
+        "median": 4.5371
       },
       "recovery": {
-        "high": 67.93862,
-        "low": 67.93862,
-        "median": 67.9386
+        "high": 165.1346,
+        "low": 165.1346,
+        "median": 165.1346
       },
       "slowest": {
-        "plan_id": "06fabdb9e94f06d35053aace8ac5aeec2c2b8c7b0ce42561c225150b4a7e49d4",
-        "scene": "fallback",
-        "source": "9b22384af385b9454c0db9ee5f9c8991dd795d96eedc5b75fd916c7ea4b5e63f",
+        "plan_id": "6bfcb5e72f5ab3fc86ccba7677a38d452879b7a14f26fefffa7d2c7b7d37aed3",
+        "scene": "removal",
+        "source": "b33e181fe51923557776dccd8e1667d403eb627b80e0f3d4e3045fe60489eed3",
         "stages": [
           {
-            "elapsed": 6.88319,
+            "elapsed": 6.58609,
             "name": "Pull, validate and reconstruct inputs",
-            "seconds": 6.88319
+            "seconds": 6.58609
           },
           {
-            "elapsed": 52.72434,
+            "elapsed": 153.71385,
             "name": "Schedule and independently verify candidates",
-            "seconds": 45.84115
+            "seconds": 147.12776
           },
           {
-            "elapsed": 55.99722,
+            "elapsed": 158.39765,
             "name": "Assign qualified crews and verify preferences",
-            "seconds": 3.27288
+            "seconds": 4.6838
           },
           {
-            "elapsed": 70.04975,
+            "elapsed": 176.70365,
             "name": "Recheck full schedules at alternative starts",
-            "seconds": 14.05253
+            "seconds": 18.306
           },
           {
-            "elapsed": 74.54992,
+            "elapsed": 182.60149,
             "name": "Prepare and verify the frozen board",
-            "seconds": 4.50017
+            "seconds": 5.89784
           },
           {
-            "elapsed": 76.16215,
+            "elapsed": 184.23932,
             "name": "Read all desktop cells",
-            "seconds": 1.61223
+            "seconds": 1.63783
           },
           {
-            "elapsed": 77.63588,
+            "elapsed": 185.90098,
             "name": "Read all phone cells and publish",
-            "seconds": 1.47373
+            "seconds": 1.66166
           },
           {
-            "elapsed": 78.60668,
+            "elapsed": 187.32915,
             "name": "Publish and recheck the separate forecast",
-            "seconds": 0.9708
+            "seconds": 1.42817
           }
         ]
       }
     },
     "full": {
       "board": {
-        "high": 69.65909,
-        "low": 62.40296,
-        "median": 64.9744
+        "high": 205.00347,
+        "low": 96.91936,
+        "median": 132.1294
       },
       "cycles": 5,
       "display": {
-        "high": 2.65595,
-        "low": 2.03237,
-        "median": 2.3524
+        "high": 3.11383,
+        "low": 2.28729,
+        "median": 2.6469
       },
       "durations": [
         {
-          "high": 2.89993,
-          "low": 2.16507,
-          "median": 2.3639,
+          "high": 9.27005,
+          "low": 2.34207,
+          "median": 4.6528,
           "name": "Pull, validate and reconstruct inputs"
         },
         {
-          "high": 44.42385,
-          "low": 36.99348,
-          "median": 39.5401,
+          "high": 160.43417,
+          "low": 68.22686,
+          "median": 100.4356,
           "name": "Schedule and independently verify candidates"
         },
         {
-          "high": 3.77365,
-          "low": 3.129,
-          "median": 3.2495,
+          "high": 6.35844,
+          "low": 3.24704,
+          "median": 4.1971,
           "name": "Assign qualified crews and verify preferences"
         },
         {
-          "high": 13.78948,
-          "low": 12.80975,
-          "median": 13.088,
+          "high": 22.08835,
+          "low": 12.00575,
+          "median": 14.1125,
           "name": "Recheck full schedules at alternative starts"
         },
         {
-          "high": 4.97861,
-          "low": 3.97849,
-          "median": 4.1761,
+          "high": 6.54963,
+          "low": 4.19706,
+          "median": 4.7498,
           "name": "Prepare and verify the frozen board"
         },
         {
-          "high": 1.42539,
-          "low": 1.09985,
-          "median": 1.1683,
+          "high": 1.64017,
+          "low": 1.3113,
+          "median": 1.4254,
           "name": "Read all desktop cells"
         },
         {
-          "high": 1.44464,
-          "low": 0.87042,
-          "median": 1.1441,
+          "high": 1.47366,
+          "low": 0.90161,
+          "median": 1.2215,
           "name": "Read all phone cells and publish"
         },
         {
-          "high": 1.17023,
-          "low": 0.68522,
-          "median": 0.8646,
+          "high": 2.16805,
+          "low": 1.08002,
+          "median": 1.1064,
           "name": "Publish and recheck the separate forecast"
         }
       ],
       "fallback": {
-        "high": 69.65909,
-        "low": 69.65909,
-        "median": 69.6591
+        "high": 135.56427,
+        "low": 135.56427,
+        "median": 135.5643
       },
       "fallbacks": 0,
       "first_incumbent": {
-        "high": 8.7051,
-        "low": 7.03317,
-        "median": 7.4912
+        "high": 26.61393,
+        "low": 6.19822,
+        "median": 11.3058
       },
       "forecast": {
-        "high": 70.4054,
-        "low": 63.08818,
-        "median": 65.839
+        "high": 206.1099,
+        "low": 97.99938,
+        "median": 134.2975
       },
       "initial": {
-        "high": 60.94408,
-        "low": 60.94408,
-        "median": 60.9441
+        "high": 129.37026,
+        "low": 129.37026,
+        "median": 129.3703
       },
       "pull": {
-        "high": 2.89993,
-        "low": 2.16507,
-        "median": 2.3639
+        "high": 9.27005,
+        "low": 2.34207,
+        "median": 4.6528
       },
       "recovery": {
-        "high": 72.51625,
-        "low": 72.51625,
-        "median": 72.5162
+        "high": 152.24597,
+        "low": 152.24597,
+        "median": 152.246
       },
       "slowest": {
-        "plan_id": "06fabdb9e94f06d35053aace8ac5aeec2c2b8c7b0ce42561c225150b4a7e49d4",
-        "scene": "fallback",
-        "source": "9b22384af385b9454c0db9ee5f9c8991dd795d96eedc5b75fd916c7ea4b5e63f",
+        "plan_id": "6bfcb5e72f5ab3fc86ccba7677a38d452879b7a14f26fefffa7d2c7b7d37aed3",
+        "scene": "removal",
+        "source": "b33e181fe51923557776dccd8e1667d403eb627b80e0f3d4e3045fe60489eed3",
         "stages": [
           {
-            "elapsed": 2.16507,
+            "elapsed": 9.27005,
             "name": "Pull, validate and reconstruct inputs",
-            "seconds": 2.16507
+            "seconds": 9.27005
           },
           {
-            "elapsed": 46.58892,
+            "elapsed": 169.70422,
             "name": "Schedule and independently verify candidates",
-            "seconds": 44.42385
+            "seconds": 160.43417
           },
           {
-            "elapsed": 50.36257,
+            "elapsed": 174.68113,
             "name": "Assign qualified crews and verify preferences",
-            "seconds": 3.77365
+            "seconds": 4.97691
           },
           {
-            "elapsed": 63.45061,
+            "elapsed": 196.76948,
             "name": "Recheck full schedules at alternative starts",
-            "seconds": 13.08804
+            "seconds": 22.08835
           },
           {
-            "elapsed": 67.62672,
+            "elapsed": 202.47874,
             "name": "Prepare and verify the frozen board",
-            "seconds": 4.17611
+            "seconds": 5.70926
           },
           {
-            "elapsed": 68.78867,
+            "elapsed": 203.79004,
             "name": "Read all desktop cells",
-            "seconds": 1.16195
+            "seconds": 1.3113
           },
           {
-            "elapsed": 69.65909,
+            "elapsed": 205.00347,
             "name": "Read all phone cells and publish",
-            "seconds": 0.87042
+            "seconds": 1.21343
           },
           {
-            "elapsed": 70.4054,
+            "elapsed": 206.1099,
             "name": "Publish and recheck the separate forecast",
-            "seconds": 0.74631
+            "seconds": 1.10643
           }
         ]
       }
     },
     "reuse": {
       "board": {
-        "high": 77.51257,
-        "low": 61.33194,
-        "median": 68.3138
+        "high": 180.11631,
+        "low": 108.24021,
+        "median": 132.5711
       },
       "cycles": 5,
       "display": {
-        "high": 2.3739,
-        "low": 2.0962,
-        "median": 2.233
+        "high": 6.67786,
+        "low": 2.25553,
+        "median": 3.863
       },
       "durations": [
         {
-          "high": 6.2078,
-          "low": 1.90096,
-          "median": 2.2268,
+          "high": 8.32921,
+          "low": 2.99655,
+          "median": 5.6212,
           "name": "Pull, validate and reconstruct inputs"
         },
         {
-          "high": 46.45295,
-          "low": 37.07618,
-          "median": 40.5774,
+          "high": 123.67935,
+          "low": 55.49327,
+          "median": 96.8057,
           "name": "Schedule and independently verify candidates"
         },
         {
-          "high": 4.22474,
-          "low": 3.20895,
-          "median": 3.6258,
+          "high": 7.25635,
+          "low": 2.82287,
+          "median": 4.2386,
           "name": "Assign qualified crews and verify preferences"
         },
         {
-          "high": 17.4192,
-          "low": 12.85465,
-          "median": 12.9324,
+          "high": 30.15725,
+          "low": 13.1744,
+          "median": 18.7721,
           "name": "Recheck full schedules at alternative starts"
         },
         {
-          "high": 5.04268,
-          "low": 3.98095,
-          "median": 4.3951,
+          "high": 11.22641,
+          "low": 5.17936,
+          "median": 8.7117,
           "name": "Prepare and verify the frozen board"
         },
         {
-          "high": 1.19547,
-          "low": 1.00194,
-          "median": 1.1736,
+          "high": 3.06762,
+          "low": 1.28016,
+          "median": 1.7872,
           "name": "Read all desktop cells"
         },
         {
-          "high": 1.23111,
-          "low": 0.99275,
-          "median": 1.1363,
+          "high": 3.61024,
+          "low": 0.97537,
+          "median": 1.8874,
           "name": "Read all phone cells and publish"
         },
         {
-          "high": 1.30505,
-          "low": 0.74953,
-          "median": 1.0392,
+          "high": 2.8512,
+          "low": 0.9868,
+          "median": 2.3724,
           "name": "Publish and recheck the separate forecast"
         }
       ],
       "fallback": {
-        "high": 77.51257,
-        "low": 77.51257,
-        "median": 77.5126
+        "high": 132.57108,
+        "low": 132.57108,
+        "median": 132.5711
       },
       "fallbacks": 1,
       "first_incumbent": {
-        "high": 11.72491,
-        "low": 6.54267,
-        "median": 7.5432
+        "high": 13.75145,
+        "low": 9.39338,
+        "median": 10.9372
       },
       "forecast": {
-        "high": 78.81762,
-        "low": 62.28263,
-        "median": 69.0633
+        "high": 182.48873,
+        "low": 109.22701,
+        "median": 134.1219
       },
       "initial": {
-        "high": 67.69811,
-        "low": 67.69811,
-        "median": 67.6981
+        "high": 118.60974,
+        "low": 118.60974,
+        "median": 118.6097
       },
       "pull": {
-        "high": 6.2078,
-        "low": 1.90096,
-        "median": 2.2268
+        "high": 8.32921,
+        "low": 2.99655,
+        "median": 5.6212
       },
       "recovery": {
-        "high": 65.67263,
-        "low": 65.67263,
-        "median": 65.6726
+        "high": 160.2521,
+        "low": 160.2521,
+        "median": 160.2521
       },
       "slowest": {
-        "plan_id": "06fabdb9e94f06d35053aace8ac5aeec2c2b8c7b0ce42561c225150b4a7e49d4",
-        "scene": "fallback",
-        "source": "9b22384af385b9454c0db9ee5f9c8991dd795d96eedc5b75fd916c7ea4b5e63f",
+        "plan_id": "5449b986357b810d240115199c02074c7fc420cd9ff9906f225b25bde4066a81",
+        "scene": "quiet",
+        "source": "74a1fda68428a3aadc389df1b2f29624b613642eb5b37c22466521ab545a9349",
         "stages": [
           {
-            "elapsed": 6.2078,
+            "elapsed": 3.64434,
             "name": "Pull, validate and reconstruct inputs",
-            "seconds": 6.2078
+            "seconds": 3.64434
           },
           {
-            "elapsed": 52.66075,
+            "elapsed": 127.32369,
             "name": "Schedule and independently verify candidates",
-            "seconds": 46.45295
+            "seconds": 123.67935
           },
           {
-            "elapsed": 56.28651,
+            "elapsed": 134.58004,
             "name": "Assign qualified crews and verify preferences",
-            "seconds": 3.62576
+            "seconds": 7.25635
           },
           {
-            "elapsed": 70.13814,
+            "elapsed": 164.73729,
             "name": "Recheck full schedules at alternative starts",
-            "seconds": 13.85163
+            "seconds": 30.15725
           },
           {
-            "elapsed": 75.18082,
+            "elapsed": 175.9637,
             "name": "Prepare and verify the frozen board",
-            "seconds": 5.04268
+            "seconds": 11.22641
           },
           {
-            "elapsed": 76.37629,
+            "elapsed": 177.34317,
             "name": "Read all desktop cells",
-            "seconds": 1.19547
+            "seconds": 1.37947
           },
           {
-            "elapsed": 77.51257,
+            "elapsed": 180.11631,
             "name": "Read all phone cells and publish",
-            "seconds": 1.13628
+            "seconds": 2.77314
           },
           {
-            "elapsed": 78.81762,
+            "elapsed": 182.48873,
             "name": "Publish and recheck the separate forecast",
-            "seconds": 1.30505
+            "seconds": 2.37242
           }
         ]
       }
     }
   },
   "coverage": {
-    "assigned": 13757,
+    "assigned": 19343,
     "duties": 194,
-    "eligible": 1015,
-    "finished": 990,
-    "priced": 985,
-    "protected": 280
+    "eligible": 1421,
+    "finished": 1386,
+    "priced": 1379,
+    "protected": 392
   },
   "delivery_summary": {
-    "fallbacks": 22,
-    "max_forecast_s": 103.55465,
-    "max_ordinary_s": 102.06844,
-    "ordinary": 115,
-    "paths": 161
+    "fallbacks": 44,
+    "max_forecast_s": 225.27692,
+    "max_ordinary_s": 223.88166,
+    "ordinary": 225,
+    "paths": 315
   },
-  "full_change_pct": -28.276,
-  "matched_shifts": 35,
-  "max_gap_pct": 9.779,
-  "paired_fully_priced": 25,
+  "full_change_pct": -28.245,
+  "joint_duties": {
+    "mixed_runs": 42,
+    "restricted_runs": 18,
+    "witnessed": {
+      "OVERLAP": 84,
+      "SAME": 84
+    }
+  },
+  "matched_shifts": 49,
+  "max_gap_pct": 9.631,
+  "paired_fully_priced": 35,
   "peak_credited_jobs": {
     "high": 1214,
-    "low": 1176,
-    "median": 1186
+    "low": 1177,
+    "median": 1187
   },
   "per_active_day": {
     "high": 1138.0,
@@ -462,304 +558,1032 @@
   },
   "preferred_path": {
     "board": {
-      "high": 102.06844,
-      "low": 52.968,
-      "median": 69.1286
+      "high": 223.88166,
+      "low": 91.04617,
+      "median": 126.1623
     },
-    "cycles": 25,
+    "cycles": 35,
     "display": {
-      "high": 2.9709,
-      "low": 1.83894,
-      "median": 2.514
+      "high": 6.94185,
+      "low": 1.79069,
+      "median": 2.7801
     },
     "durations": [
       {
-        "high": 7.17536,
-        "low": 1.58971,
-        "median": 2.4989,
+        "high": 12.93726,
+        "low": 2.28658,
+        "median": 4.0099,
         "name": "Pull, validate and reconstruct inputs"
       },
       {
-        "high": 67.87214,
-        "low": 26.7798,
-        "median": 41.8214,
+        "high": 155.83671,
+        "low": 53.22344,
+        "median": 88.151,
         "name": "Schedule and independently verify candidates"
       },
       {
-        "high": 5.61541,
-        "low": 3.16237,
-        "median": 3.4736,
+        "high": 12.76988,
+        "low": 2.59065,
+        "median": 4.3919,
         "name": "Assign qualified crews and verify preferences"
       },
       {
-        "high": 19.3737,
-        "low": 11.09975,
-        "median": 13.7906,
+        "high": 35.8483,
+        "low": 11.97516,
+        "median": 17.7791,
         "name": "Recheck full schedules at alternative starts"
       },
       {
-        "high": 6.47343,
-        "low": 3.16939,
-        "median": 4.5022,
+        "high": 14.91483,
+        "low": 3.3365,
+        "median": 5.9783,
         "name": "Prepare and verify the frozen board"
       },
       {
-        "high": 1.72545,
-        "low": 0.76526,
-        "median": 1.1809,
+        "high": 2.75826,
+        "low": 0.91372,
+        "median": 1.4524,
         "name": "Read all desktop cells"
       },
       {
-        "high": 1.64451,
-        "low": 0.80693,
-        "median": 1.26,
+        "high": 4.18359,
+        "low": 0.83759,
+        "median": 1.4223,
         "name": "Read all phone cells and publish"
       },
       {
-        "high": 1.64556,
-        "low": 0.76704,
-        "median": 1.0649,
+        "high": 3.87717,
+        "low": 0.80823,
+        "median": 1.7006,
         "name": "Publish and recheck the separate forecast"
       }
     ],
     "fallback": {
-      "high": 102.06844,
-      "low": 70.43506,
-      "median": 75.1849
+      "high": 223.88166,
+      "low": 129.3305,
+      "median": 139.8579
     },
-    "fallbacks": 5,
+    "fallbacks": 7,
     "first_incumbent": {
-      "high": 13.51892,
-      "low": 5.43534,
-      "median": 7.493
+      "high": 31.91675,
+      "low": 6.49089,
+      "median": 10.1785
     },
     "forecast": {
-      "high": 103.55465,
-      "low": 54.18242,
-      "median": 70.0942
+      "high": 225.27692,
+      "low": 92.5663,
+      "median": 128.3446
     },
     "initial": {
-      "high": 65.21891,
-      "low": 58.29391,
-      "median": 62.8953
+      "high": 188.5733,
+      "low": 84.99803,
+      "median": 138.0403
     },
     "pull": {
-      "high": 7.17536,
-      "low": 1.58971,
-      "median": 2.4989
+      "high": 12.93726,
+      "low": 2.28658,
+      "median": 4.0099
     },
     "recovery": {
-      "high": 70.62834,
-      "low": 60.89404,
-      "median": 68.9156
+      "high": 185.33352,
+      "low": 99.26077,
+      "median": 140.2589
     },
     "slowest": {
-      "plan_id": "06fabdb9e94f06d35053aace8ac5aeec2c2b8c7b0ce42561c225150b4a7e49d4",
+      "plan_id": "abc5baf8a84c3ff7498f2a8692d88aabf3c03188892185076419c66845cad19b",
       "scene": "fallback",
-      "source": "9b22384af385b9454c0db9ee5f9c8991dd795d96eedc5b75fd916c7ea4b5e63f",
+      "source": "f2856b43a3e79e41d251741947e302fa26eba1d989561f43c0607a4b1c6a3a80",
       "stages": [
         {
-          "elapsed": 5.82626,
+          "elapsed": 7.03137,
           "name": "Pull, validate and reconstruct inputs",
-          "seconds": 5.82626
+          "seconds": 7.03137
         },
         {
-          "elapsed": 73.6984,
+          "elapsed": 162.86808,
           "name": "Schedule and independently verify candidates",
-          "seconds": 67.87214
+          "seconds": 155.83671
         },
         {
-          "elapsed": 79.31381,
+          "elapsed": 175.63796,
           "name": "Assign qualified crews and verify preferences",
-          "seconds": 5.61541
+          "seconds": 12.76988
         },
         {
-          "elapsed": 94.50851,
+          "elapsed": 211.48626,
           "name": "Recheck full schedules at alternative starts",
-          "seconds": 15.1947
+          "seconds": 35.8483
         },
         {
-          "elapsed": 99.23158,
+          "elapsed": 219.22871,
           "name": "Prepare and verify the frozen board",
-          "seconds": 4.72307
+          "seconds": 7.74245
         },
         {
-          "elapsed": 100.62938,
+          "elapsed": 221.47666,
           "name": "Read all desktop cells",
-          "seconds": 1.3978
+          "seconds": 2.24795
         },
         {
-          "elapsed": 102.06844,
+          "elapsed": 223.88166,
           "name": "Read all phone cells and publish",
-          "seconds": 1.43906
+          "seconds": 2.405
         },
         {
-          "elapsed": 103.55465,
+          "elapsed": 225.27692,
           "name": "Publish and recheck the separate forecast",
-          "seconds": 1.48621
+          "seconds": 1.39526
         }
       ]
     }
   },
   "refresh_choice": "full",
-  "selected": "capacity",
+  "restart": {
+    "attempts": 49,
+    "board_increment": {
+      "high": 110.02836,
+      "low": -67.56381,
+      "median": 7.0338
+    },
+    "costlier_winners": 17,
+    "decisions": {
+      "accepted": 17,
+      "duplicate": 20,
+      "more expensive": 11,
+      "tie": 1
+    },
+    "pairs": [
+      {
+        "accepted_difference": 0,
+        "board_increment": 36.54842,
+        "common": 28,
+        "decision": "more expensive",
+        "full": true,
+        "initial_difference": 8462,
+        "ordinary": false,
+        "proposed_difference": 1877,
+        "scene": "initial",
+        "suite": "development",
+        "trial_s": 31.782023,
+        "windows": 43
+      },
+      {
+        "accepted_difference": -3726,
+        "board_increment": 37.29935,
+        "common": 28,
+        "decision": "accepted",
+        "full": true,
+        "initial_difference": 9754,
+        "ordinary": true,
+        "proposed_difference": -3726,
+        "scene": "quiet",
+        "suite": "development",
+        "trial_s": 28.543175,
+        "windows": 43
+      },
+      {
+        "accepted_difference": -6312,
+        "board_increment": 28.20038,
+        "common": 28,
+        "decision": "accepted",
+        "full": false,
+        "initial_difference": 4723,
+        "ordinary": true,
+        "proposed_difference": -6312,
+        "scene": "busy",
+        "suite": "development",
+        "trial_s": 22.810701,
+        "windows": 43
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 19.23972,
+        "common": 24,
+        "decision": "more expensive",
+        "full": false,
+        "initial_difference": 3576,
+        "ordinary": true,
+        "proposed_difference": 681,
+        "scene": "late",
+        "suite": "development",
+        "trial_s": 19.323707,
+        "windows": 37
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 22.46417,
+        "common": 30,
+        "decision": "more expensive",
+        "full": true,
+        "initial_difference": 15703,
+        "ordinary": true,
+        "proposed_difference": 5113,
+        "scene": "removal",
+        "suite": "development",
+        "trial_s": 24.420794,
+        "windows": 46
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": -20.99504,
+        "common": 30,
+        "decision": "more expensive",
+        "full": true,
+        "initial_difference": 4896,
+        "ordinary": true,
+        "proposed_difference": 1551,
+        "scene": "fallback",
+        "suite": "development",
+        "trial_s": 25.589361,
+        "windows": 46
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 35.28854,
+        "common": 29,
+        "decision": "duplicate",
+        "full": true,
+        "initial_difference": null,
+        "ordinary": false,
+        "proposed_difference": null,
+        "scene": "recovery",
+        "suite": "development",
+        "trial_s": 4e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": -885,
+        "board_increment": 34.69521,
+        "common": 28,
+        "decision": "accepted",
+        "full": true,
+        "initial_difference": 8430,
+        "ordinary": false,
+        "proposed_difference": -885,
+        "scene": "initial",
+        "suite": "heldout",
+        "trial_s": 32.157284,
+        "windows": 43
+      },
+      {
+        "accepted_difference": -4350,
+        "board_increment": 11.07398,
+        "common": 28,
+        "decision": "accepted",
+        "full": true,
+        "initial_difference": 3315,
+        "ordinary": true,
+        "proposed_difference": -4350,
+        "scene": "quiet",
+        "suite": "heldout",
+        "trial_s": 19.25218,
+        "windows": 43
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 1.57557,
+        "common": 28,
+        "decision": "duplicate",
+        "full": false,
+        "initial_difference": null,
+        "ordinary": true,
+        "proposed_difference": null,
+        "scene": "busy",
+        "suite": "heldout",
+        "trial_s": 3e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": -10506,
+        "board_increment": 38.32855,
+        "common": 24,
+        "decision": "accepted",
+        "full": false,
+        "initial_difference": 7224,
+        "ordinary": true,
+        "proposed_difference": -10506,
+        "scene": "late",
+        "suite": "heldout",
+        "trial_s": 19.75792,
+        "windows": 37
+      },
+      {
+        "accepted_difference": -4680,
+        "board_increment": 61.29475,
+        "common": 30,
+        "decision": "accepted",
+        "full": true,
+        "initial_difference": 6780,
+        "ordinary": true,
+        "proposed_difference": -4680,
+        "scene": "removal",
+        "suite": "heldout",
+        "trial_s": 38.779582,
+        "windows": 46
+      },
+      {
+        "accepted_difference": -4230,
+        "board_increment": -7.57436,
+        "common": 30,
+        "decision": "accepted",
+        "full": true,
+        "initial_difference": 285,
+        "ordinary": true,
+        "proposed_difference": -4230,
+        "scene": "fallback",
+        "suite": "heldout",
+        "trial_s": 23.657698,
+        "windows": 46
+      },
+      {
+        "accepted_difference": -8700,
+        "board_increment": 56.28428,
+        "common": 29,
+        "decision": "accepted",
+        "full": true,
+        "initial_difference": 2625,
+        "ordinary": false,
+        "proposed_difference": -8700,
+        "scene": "recovery",
+        "suite": "heldout",
+        "trial_s": 45.689551,
+        "windows": 45
+      },
+      {
+        "accepted_difference": -2115,
+        "board_increment": 79.78187,
+        "common": 28,
+        "decision": "accepted",
+        "full": true,
+        "initial_difference": 9072,
+        "ordinary": false,
+        "proposed_difference": -2115,
+        "scene": "initial",
+        "suite": "stress",
+        "trial_s": 44.101745,
+        "windows": 43
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 9.66195,
+        "common": 28,
+        "decision": "duplicate",
+        "full": true,
+        "initial_difference": null,
+        "ordinary": true,
+        "proposed_difference": null,
+        "scene": "quiet",
+        "suite": "stress",
+        "trial_s": 3e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": -1065,
+        "board_increment": 14.25094,
+        "common": 28,
+        "decision": "accepted",
+        "full": false,
+        "initial_difference": 7335,
+        "ordinary": true,
+        "proposed_difference": -1065,
+        "scene": "busy",
+        "suite": "stress",
+        "trial_s": 18.769529,
+        "windows": 43
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 49.52582,
+        "common": 24,
+        "decision": "more expensive",
+        "full": false,
+        "initial_difference": 14067,
+        "ordinary": true,
+        "proposed_difference": 459,
+        "scene": "late",
+        "suite": "stress",
+        "trial_s": 27.726604,
+        "windows": 37
+      },
+      {
+        "accepted_difference": -315,
+        "board_increment": 11.29404,
+        "common": 30,
+        "decision": "accepted",
+        "full": true,
+        "initial_difference": 9720,
+        "ordinary": true,
+        "proposed_difference": -315,
+        "scene": "removal",
+        "suite": "stress",
+        "trial_s": 21.811895,
+        "windows": 46
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 0.01359,
+        "common": 30,
+        "decision": "tie",
+        "full": true,
+        "initial_difference": 5775,
+        "ordinary": true,
+        "proposed_difference": 0,
+        "scene": "fallback",
+        "suite": "stress",
+        "trial_s": 18.925239,
+        "windows": 46
+      },
+      {
+        "accepted_difference": -1197,
+        "board_increment": 26.64656,
+        "common": 29,
+        "decision": "accepted",
+        "full": true,
+        "initial_difference": 5673,
+        "ordinary": false,
+        "proposed_difference": -1197,
+        "scene": "recovery",
+        "suite": "stress",
+        "trial_s": 21.698737,
+        "windows": 45
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 9.42016,
+        "common": 28,
+        "decision": "duplicate",
+        "full": true,
+        "initial_difference": null,
+        "ordinary": false,
+        "proposed_difference": null,
+        "scene": "initial",
+        "suite": "challenge_a",
+        "trial_s": 3e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": -8.21514,
+        "common": 28,
+        "decision": "duplicate",
+        "full": true,
+        "initial_difference": null,
+        "ordinary": true,
+        "proposed_difference": null,
+        "scene": "quiet",
+        "suite": "challenge_a",
+        "trial_s": 2e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": -29.55533,
+        "common": 28,
+        "decision": "more expensive",
+        "full": false,
+        "initial_difference": 5980,
+        "ordinary": true,
+        "proposed_difference": 5980,
+        "scene": "busy",
+        "suite": "challenge_a",
+        "trial_s": 16.005038,
+        "windows": 43
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": -67.56381,
+        "common": 24,
+        "decision": "duplicate",
+        "full": false,
+        "initial_difference": null,
+        "ordinary": true,
+        "proposed_difference": null,
+        "scene": "late",
+        "suite": "challenge_a",
+        "trial_s": 4e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": -29.16762,
+        "common": 30,
+        "decision": "duplicate",
+        "full": true,
+        "initial_difference": null,
+        "ordinary": true,
+        "proposed_difference": null,
+        "scene": "removal",
+        "suite": "challenge_a",
+        "trial_s": 4e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": -765,
+        "board_increment": 110.02836,
+        "common": 30,
+        "decision": "accepted",
+        "full": true,
+        "initial_difference": 4680,
+        "ordinary": true,
+        "proposed_difference": -765,
+        "scene": "fallback",
+        "suite": "challenge_a",
+        "trial_s": 39.32388,
+        "windows": 46
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 46.79194,
+        "common": 29,
+        "decision": "more expensive",
+        "full": true,
+        "initial_difference": 3150,
+        "ordinary": false,
+        "proposed_difference": 3150,
+        "scene": "recovery",
+        "suite": "challenge_a",
+        "trial_s": 27.944951,
+        "windows": 45
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": -31.94278,
+        "common": 28,
+        "decision": "duplicate",
+        "full": true,
+        "initial_difference": null,
+        "ordinary": false,
+        "proposed_difference": null,
+        "scene": "initial",
+        "suite": "challenge_b",
+        "trial_s": 3e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": -58.69781,
+        "common": 28,
+        "decision": "duplicate",
+        "full": true,
+        "initial_difference": null,
+        "ordinary": true,
+        "proposed_difference": null,
+        "scene": "quiet",
+        "suite": "challenge_b",
+        "trial_s": 3e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 7.03382,
+        "common": 28,
+        "decision": "duplicate",
+        "full": false,
+        "initial_difference": null,
+        "ordinary": true,
+        "proposed_difference": null,
+        "scene": "busy",
+        "suite": "challenge_b",
+        "trial_s": 3e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 15.97784,
+        "common": 24,
+        "decision": "more expensive",
+        "full": false,
+        "initial_difference": 820,
+        "ordinary": true,
+        "proposed_difference": 820,
+        "scene": "late",
+        "suite": "challenge_b",
+        "trial_s": 21.030088,
+        "windows": 37
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": -30.29888,
+        "common": 30,
+        "decision": "duplicate",
+        "full": true,
+        "initial_difference": null,
+        "ordinary": true,
+        "proposed_difference": null,
+        "scene": "removal",
+        "suite": "challenge_b",
+        "trial_s": 3e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": -1434,
+        "board_increment": -0.01057,
+        "common": 30,
+        "decision": "accepted",
+        "full": true,
+        "initial_difference": 4311,
+        "ordinary": true,
+        "proposed_difference": -1434,
+        "scene": "fallback",
+        "suite": "challenge_b",
+        "trial_s": 29.532677,
+        "windows": 46
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 5.62023,
+        "common": 29,
+        "decision": "duplicate",
+        "full": true,
+        "initial_difference": null,
+        "ordinary": false,
+        "proposed_difference": null,
+        "scene": "recovery",
+        "suite": "challenge_b",
+        "trial_s": 3e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 37.00822,
+        "common": 28,
+        "decision": "more expensive",
+        "full": true,
+        "initial_difference": 3819,
+        "ordinary": false,
+        "proposed_difference": 1959,
+        "scene": "initial",
+        "suite": "challenge_c",
+        "trial_s": 22.479459,
+        "windows": 43
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": -12.11994,
+        "common": 28,
+        "decision": "duplicate",
+        "full": true,
+        "initial_difference": null,
+        "ordinary": true,
+        "proposed_difference": null,
+        "scene": "quiet",
+        "suite": "challenge_c",
+        "trial_s": 3e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": -0.09937,
+        "common": 28,
+        "decision": "duplicate",
+        "full": false,
+        "initial_difference": null,
+        "ordinary": true,
+        "proposed_difference": null,
+        "scene": "busy",
+        "suite": "challenge_c",
+        "trial_s": 3e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 17.20283,
+        "common": 24,
+        "decision": "more expensive",
+        "full": false,
+        "initial_difference": 1763,
+        "ordinary": true,
+        "proposed_difference": 1763,
+        "scene": "late",
+        "suite": "challenge_c",
+        "trial_s": 12.316078,
+        "windows": 37
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": -2.43876,
+        "common": 30,
+        "decision": "duplicate",
+        "full": true,
+        "initial_difference": null,
+        "ordinary": true,
+        "proposed_difference": null,
+        "scene": "removal",
+        "suite": "challenge_c",
+        "trial_s": 3e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 42.3722,
+        "common": 30,
+        "decision": "duplicate",
+        "full": true,
+        "initial_difference": null,
+        "ordinary": true,
+        "proposed_difference": null,
+        "scene": "fallback",
+        "suite": "challenge_c",
+        "trial_s": 4e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 7.5428,
+        "common": 29,
+        "decision": "duplicate",
+        "full": true,
+        "initial_difference": null,
+        "ordinary": false,
+        "proposed_difference": null,
+        "scene": "recovery",
+        "suite": "challenge_c",
+        "trial_s": 3e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 76.43319,
+        "common": 28,
+        "decision": "more expensive",
+        "full": true,
+        "initial_difference": 4641,
+        "ordinary": false,
+        "proposed_difference": 4536,
+        "scene": "initial",
+        "suite": "challenge_d",
+        "trial_s": 37.636709,
+        "windows": 43
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 0.81013,
+        "common": 28,
+        "decision": "duplicate",
+        "full": true,
+        "initial_difference": null,
+        "ordinary": true,
+        "proposed_difference": null,
+        "scene": "quiet",
+        "suite": "challenge_d",
+        "trial_s": 3e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": -10590,
+        "board_increment": 28.79858,
+        "common": 28,
+        "decision": "accepted",
+        "full": false,
+        "initial_difference": 2070,
+        "ordinary": true,
+        "proposed_difference": -10590,
+        "scene": "busy",
+        "suite": "challenge_d",
+        "trial_s": 24.317927,
+        "windows": 43
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": -3.00175,
+        "common": 24,
+        "decision": "duplicate",
+        "full": false,
+        "initial_difference": null,
+        "ordinary": true,
+        "proposed_difference": null,
+        "scene": "late",
+        "suite": "challenge_d",
+        "trial_s": 4e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": -4560,
+        "board_increment": 19.50036,
+        "common": 30,
+        "decision": "accepted",
+        "full": true,
+        "initial_difference": 5760,
+        "ordinary": true,
+        "proposed_difference": -4560,
+        "scene": "removal",
+        "suite": "challenge_d",
+        "trial_s": 26.029192,
+        "windows": 46
+      },
+      {
+        "accepted_difference": 0,
+        "board_increment": 2.40349,
+        "common": 30,
+        "decision": "duplicate",
+        "full": true,
+        "initial_difference": null,
+        "ordinary": true,
+        "proposed_difference": null,
+        "scene": "fallback",
+        "suite": "challenge_d",
+        "trial_s": 3e-06,
+        "windows": 0
+      },
+      {
+        "accepted_difference": -6375,
+        "board_increment": 31.22102,
+        "common": 29,
+        "decision": "accepted",
+        "full": true,
+        "initial_difference": 8910,
+        "ordinary": false,
+        "proposed_difference": -6375,
+        "scene": "recovery",
+        "suite": "challenge_d",
+        "trial_s": 26.986743,
+        "windows": 45
+      }
+    ],
+    "slots": 1252
+  },
+  "selected": "restart",
   "skipped": {
-    "missing approved assessment": 740,
-    "no distinct assessed alternative": 16,
-    "outside configured roles": 684,
-    "protected": 280,
-    "required lead or mentor": 79
+    "missing approved assessment": 1091,
+    "no distinct assessed alternative": 26,
+    "outside configured roles": 978,
+    "protected": 392,
+    "required lead or mentor": 114
   },
   "steps": {
     "assignment": {
-      "attempted": 35,
+      "attempted": 49,
       "decisions": {
-        "tie": 35
+        "tie": 49
       },
       "full_improvements": 0,
       "mean_full_improvement": null,
-      "median_seconds": 0.0336,
+      "median_seconds": 0.0509,
       "retained": 0
     },
     "baseline": {
-      "attempted": 35,
+      "attempted": 49,
       "decisions": {
-        "incumbent": 35
+        "incumbent": 49
       },
       "full_improvements": 0,
       "mean_full_improvement": null,
-      "median_seconds": 10.5675,
+      "median_seconds": 13.9181,
       "retained": 0
     },
     "capacity-0": {
-      "attempted": 35,
+      "attempted": 49,
       "decisions": {
-        "accepted": 28,
+        "accepted": 39,
         "duplicate": 1,
-        "more expensive": 6
+        "more expensive": 9
       },
-      "full_improvements": 20,
-      "mean_full_improvement": 237515.5,
-      "median_seconds": 3.7182,
-      "retained": 7
+      "full_improvements": 28,
+      "mean_full_improvement": 194659.04,
+      "median_seconds": 4.1703,
+      "retained": 0
     },
     "capacity-0-roster": {
-      "attempted": 35,
+      "attempted": 49,
       "decisions": {
-        "accepted": 17,
+        "accepted": 26,
         "duplicate": 1,
-        "more expensive": 17
+        "more expensive": 22
       },
-      "full_improvements": 11,
-      "mean_full_improvement": 8050.82,
-      "median_seconds": 3.5366,
-      "retained": 11
+      "full_improvements": 18,
+      "mean_full_improvement": 7932.94,
+      "median_seconds": 4.1967,
+      "retained": 0
     },
     "capacity-2": {
-      "attempted": 35,
+      "attempted": 49,
       "decisions": {
-        "accepted": 6,
-        "duplicate": 4,
-        "more expensive": 25
+        "accepted": 7,
+        "duplicate": 7,
+        "more expensive": 35
       },
       "full_improvements": 4,
       "mean_full_improvement": 2563.5,
-      "median_seconds": 3.6215,
-      "retained": 6
+      "median_seconds": 4.3807,
+      "retained": 0
     },
     "capacity-2-roster": {
-      "attempted": 35,
+      "attempted": 49,
       "decisions": {
-        "accepted": 10,
-        "duplicate": 4,
-        "more expensive": 20,
+        "accepted": 12,
+        "duplicate": 7,
+        "more expensive": 29,
         "tie": 1
       },
-      "full_improvements": 6,
-      "mean_full_improvement": 4011.5,
-      "median_seconds": 3.5287,
-      "retained": 10
+      "full_improvements": 7,
+      "mean_full_improvement": 4101.43,
+      "median_seconds": 3.9592,
+      "retained": 0
+    },
+    "closeout": {
+      "attempted": 49,
+      "decisions": {
+        "accepted": 48,
+        "tie": 1
+      },
+      "full_improvements": 34,
+      "mean_full_improvement": 9338.56,
+      "median_seconds": 21.8032,
+      "retained": 32
     },
     "delay": {
-      "attempted": 35,
+      "attempted": 49,
       "decisions": {
-        "accepted": 35
+        "accepted": 49
       },
-      "full_improvements": 25,
-      "mean_full_improvement": 2216942.84,
-      "median_seconds": 3.5791,
+      "full_improvements": 35,
+      "mean_full_improvement": 2397041.57,
+      "median_seconds": 4.35,
       "retained": 0
     },
     "order-0": {
-      "attempted": 35,
+      "attempted": 49,
       "decisions": {
-        "ranking": 35
+        "ranking": 49
       },
       "full_improvements": 0,
       "mean_full_improvement": null,
-      "median_seconds": 1.402,
+      "median_seconds": 1.9825,
       "retained": 0
     },
     "order-2": {
-      "attempted": 35,
+      "attempted": 49,
       "decisions": {
-        "ranking": 35
+        "ranking": 49
       },
       "full_improvements": 0,
       "mean_full_improvement": null,
-      "median_seconds": 0.5527,
+      "median_seconds": 0.6459,
       "retained": 0
     },
     "rank-dp": {
-      "attempted": 35,
+      "attempted": 49,
       "decisions": {
-        "accepted": 32,
+        "accepted": 46,
         "more expensive": 2,
         "tie": 1
       },
-      "full_improvements": 23,
-      "mean_full_improvement": 323057.83,
-      "median_seconds": 3.4271,
+      "full_improvements": 33,
+      "mean_full_improvement": 284243.03,
+      "median_seconds": 4.0388,
       "retained": 0
     },
-    "scarce": {
-      "attempted": 35,
+    "restart": {
+      "attempted": 49,
       "decisions": {
-        "accepted": 35
-      },
-      "full_improvements": 25,
-      "mean_full_improvement": 259549.2,
-      "median_seconds": 3.7617,
-      "retained": 1
-    },
-    "scarce-roster": {
-      "attempted": 35,
-      "decisions": {
-        "accepted": 23,
+        "accepted": 17,
+        "duplicate": 20,
         "more expensive": 11,
         "tie": 1
       },
-      "full_improvements": 17,
-      "mean_full_improvement": 11940.88,
-      "median_seconds": 3.3832,
+      "full_improvements": 13,
+      "mean_full_improvement": 3333.23,
+      "median_seconds": 19.2522,
+      "retained": 17
+    },
+    "scarce": {
+      "attempted": 49,
+      "decisions": {
+        "accepted": 49
+      },
+      "full_improvements": 35,
+      "mean_full_improvement": 266391.8,
+      "median_seconds": 4.3998,
+      "retained": 0
+    },
+    "scarce-roster": {
+      "attempted": 49,
+      "decisions": {
+        "accepted": 34,
+        "more expensive": 14,
+        "tie": 1
+      },
+      "full_improvements": 26,
+      "mean_full_improvement": 11036.81,
+      "median_seconds": 4.2801,
       "retained": 0
     }
   },
-  "training_witnesses": 494,
+  "training_witnesses": 673,
   "unmet": {
-    "competing assignments or activation limit": 1778,
-    "preferred crew unavailable, fixed or duty limited": 11
+    "competing assignments or activation limit": 2395,
+    "preferred crew unavailable, fixed or duty limited": 19
   },
   "unmet_by_shift": {
     "high": 90,
     "low": 22,
-    "median": 51
+    "median": 48
   },
   "views": {
     "challenge_a": {
       "busy": {
         "assigned": 388,
-        "bound_gap_pct": 6.641,
+        "bound_gap_pct": 6.637,
         "churn": {
           "added": 380,
           "changed": 0,
@@ -772,13 +1596,13 @@
           "kept": 13,
           "removed": 356
         },
-        "covered_change": -2646988,
-        "decreases": -3579807,
+        "covered_change": -2647243,
+        "decreases": -3578982,
         "duties": 0,
         "eligible": 30,
         "finished": 28,
         "higher": 12,
-        "increases": 932819,
+        "increases": 931739,
         "lower": 15,
         "no_finish": [
           "A13",
@@ -802,7 +1626,7 @@
       },
       "fallback": {
         "assigned": 387,
-        "bound_gap_pct": 4.995,
+        "bound_gap_pct": 4.934,
         "churn": {
           "added": 378,
           "changed": 1,
@@ -815,13 +1639,13 @@
           "kept": 14,
           "removed": 358
         },
-        "covered_change": -2686745,
-        "decreases": -3865942,
+        "covered_change": -2691980,
+        "decreases": -3867337,
         "duties": 2,
         "eligible": 30,
         "finished": 30,
         "higher": 14,
-        "increases": 1179197,
+        "increases": 1175357,
         "lower": 15,
         "no_finish": [],
         "no_price": [],
@@ -838,11 +1662,11 @@
         "projected": 384,
         "protected": 8,
         "same": 1,
-        "total_change": -2686745
+        "total_change": -2691980
       },
       "initial": {
         "assigned": 399,
-        "bound_gap_pct": 7.461,
+        "bound_gap_pct": 7.359,
         "churn": null,
         "compared_with_control": {
           "added": 361,
@@ -850,13 +1674,13 @@
           "kept": 15,
           "removed": 371
         },
-        "covered_change": -2291166,
-        "decreases": -3395268,
+        "covered_change": -2298096,
+        "decreases": -3399888,
         "duties": 9,
         "eligible": 28,
         "finished": 28,
         "higher": 12,
-        "increases": 1104102,
+        "increases": 1101792,
         "lower": 15,
         "no_finish": [],
         "no_price": [],
@@ -866,11 +1690,11 @@
         "projected": 406,
         "protected": 8,
         "same": 1,
-        "total_change": -2291166
+        "total_change": -2298096
       },
       "late": {
         "assigned": 388,
-        "bound_gap_pct": 7.407,
+        "bound_gap_pct": 7.343,
         "churn": {
           "added": 379,
           "changed": 1,
@@ -883,13 +1707,13 @@
           "kept": 12,
           "removed": 354
         },
-        "covered_change": -2241935,
-        "decreases": -2919925,
+        "covered_change": -2245655,
+        "decreases": -2922400,
         "duties": 0,
         "eligible": 28,
         "finished": 25,
         "higher": 9,
-        "increases": 677990,
+        "increases": 676745,
         "lower": 14,
         "no_finish": [
           "A01",
@@ -916,7 +1740,7 @@
       },
       "quiet": {
         "assigned": 400,
-        "bound_gap_pct": 7.041,
+        "bound_gap_pct": 7.029,
         "churn": {
           "added": 390,
           "changed": 2,
@@ -929,13 +1753,13 @@
           "kept": 12,
           "removed": 370
         },
-        "covered_change": -2327234,
+        "covered_change": -2328044,
         "decreases": -3368396,
         "duties": 9,
         "eligible": 28,
         "finished": 28,
         "higher": 11,
-        "increases": 1041162,
+        "increases": 1040352,
         "lower": 16,
         "no_finish": [],
         "no_price": [],
@@ -952,11 +1776,11 @@
         "projected": 405,
         "protected": 8,
         "same": 1,
-        "total_change": -2327234
+        "total_change": -2328044
       },
       "recovery": {
         "assigned": 401,
-        "bound_gap_pct": 4.778,
+        "bound_gap_pct": 4.742,
         "churn": {
           "added": 393,
           "changed": 0,
@@ -969,8 +1793,8 @@
           "kept": 10,
           "removed": 385
         },
-        "covered_change": -2699687,
-        "decreases": -3768761,
+        "covered_change": -2702792,
+        "decreases": -3771866,
         "duties": 9,
         "eligible": 29,
         "finished": 29,
@@ -992,11 +1816,11 @@
         "projected": 404,
         "protected": 8,
         "same": 0,
-        "total_change": -2699687
+        "total_change": -2702792
       },
       "removal": {
         "assigned": 400,
-        "bound_gap_pct": 5.205,
+        "bound_gap_pct": 5.103,
         "churn": {
           "added": 391,
           "changed": 1,
@@ -1009,13 +1833,13 @@
           "kept": 13,
           "removed": 370
         },
-        "covered_change": -2675833,
-        "decreases": -3794721,
+        "covered_change": -2684428,
+        "decreases": -3802836,
         "duties": 9,
         "eligible": 30,
         "finished": 30,
         "higher": 13,
-        "increases": 1118888,
+        "increases": 1118408,
         "lower": 16,
         "no_finish": [],
         "no_price": [],
@@ -1032,13 +1856,13 @@
         "projected": 405,
         "protected": 8,
         "same": 1,
-        "total_change": -2675833
+        "total_change": -2684428
       }
     },
     "challenge_b": {
       "busy": {
         "assigned": 387,
-        "bound_gap_pct": 9.08,
+        "bound_gap_pct": 9.047,
         "churn": {
           "added": 378,
           "changed": 1,
@@ -1051,13 +1875,13 @@
           "kept": 12,
           "removed": 355
         },
-        "covered_change": -2626643,
+        "covered_change": -2629028,
         "decreases": -4051092,
         "duties": 0,
         "eligible": 30,
         "finished": 28,
         "higher": 15,
-        "increases": 1424449,
+        "increases": 1422064,
         "lower": 12,
         "no_finish": [
           "A13",
@@ -1081,7 +1905,7 @@
       },
       "fallback": {
         "assigned": 387,
-        "bound_gap_pct": 8.066,
+        "bound_gap_pct": 8.006,
         "churn": {
           "added": 379,
           "changed": 0,
@@ -1094,13 +1918,13 @@
           "kept": 10,
           "removed": 357
         },
-        "covered_change": -3034448,
-        "decreases": -4450881,
+        "covered_change": -3039572,
+        "decreases": -4506989,
         "duties": 0,
         "eligible": 30,
         "finished": 30,
         "higher": 13,
-        "increases": 1416433,
+        "increases": 1467417,
         "lower": 16,
         "no_finish": [],
         "no_price": [],
@@ -1117,11 +1941,11 @@
         "projected": 387,
         "protected": 8,
         "same": 1,
-        "total_change": -3034448
+        "total_change": -3039572
       },
       "initial": {
         "assigned": 409,
-        "bound_gap_pct": 9.017,
+        "bound_gap_pct": 8.962,
         "churn": null,
         "compared_with_control": {
           "added": 373,
@@ -1129,13 +1953,13 @@
           "kept": 10,
           "removed": 373
         },
-        "covered_change": -2455687,
-        "decreases": -3719859,
+        "covered_change": -2459527,
+        "decreases": -3721539,
         "duties": 0,
         "eligible": 28,
         "finished": 28,
         "higher": 12,
-        "increases": 1264172,
+        "increases": 1262012,
         "lower": 15,
         "no_finish": [],
         "no_price": [],
@@ -1145,11 +1969,11 @@
         "projected": 405,
         "protected": 8,
         "same": 1,
-        "total_change": -2455687
+        "total_change": -2459527
       },
       "late": {
         "assigned": 387,
-        "bound_gap_pct": 8.794,
+        "bound_gap_pct": 8.723,
         "churn": {
           "added": 374,
           "changed": 5,
@@ -1162,13 +1986,13 @@
           "kept": 11,
           "removed": 355
         },
-        "covered_change": -2006252,
-        "decreases": -3097840,
+        "covered_change": -2010227,
+        "decreases": -3099655,
         "duties": 0,
         "eligible": 28,
         "finished": 25,
         "higher": 11,
-        "increases": 1091588,
+        "increases": 1089428,
         "lower": 12,
         "no_finish": [
           "A01",
@@ -1195,7 +2019,7 @@
       },
       "quiet": {
         "assigned": 409,
-        "bound_gap_pct": 8.803,
+        "bound_gap_pct": 8.724,
         "churn": {
           "added": 401,
           "changed": 0,
@@ -1208,13 +2032,13 @@
           "kept": 14,
           "removed": 373
         },
-        "covered_change": -2462008,
-        "decreases": -3742605,
+        "covered_change": -2467663,
+        "decreases": -3746100,
         "duties": 0,
         "eligible": 28,
         "finished": 28,
         "higher": 11,
-        "increases": 1280597,
+        "increases": 1278437,
         "lower": 16,
         "no_finish": [],
         "no_price": [],
@@ -1231,11 +2055,11 @@
         "projected": 405,
         "protected": 8,
         "same": 1,
-        "total_change": -2462008
+        "total_change": -2467663
       },
       "recovery": {
         "assigned": 409,
-        "bound_gap_pct": 7.792,
+        "bound_gap_pct": 7.654,
         "churn": {
           "added": 385,
           "changed": 16,
@@ -1248,20 +2072,20 @@
           "kept": 11,
           "removed": 384
         },
-        "covered_change": -3044896,
-        "decreases": -4386311,
+        "covered_change": -3056791,
+        "decreases": -4393736,
         "duties": 0,
         "eligible": 29,
         "finished": 29,
         "higher": 13,
-        "increases": 1341415,
+        "increases": 1336945,
         "lower": 16,
         "no_finish": [],
         "no_price": [],
         "peak": 1199,
         "previous": {
           "earned": 20,
-          "plan_id": "43a3ebc60f65a87971c7b15daf7fa698eee9e226815f44ec604b98d6cfc3e787",
+          "plan_id": "315cf89ec1cf6a10383cbcb1c34ecdb2d5b2f6a9af743c0848cc92097cda51d2",
           "planned": 387,
           "score": 5.4,
           "still_open": 367,
@@ -1271,11 +2095,11 @@
         "projected": 408,
         "protected": 8,
         "same": 0,
-        "total_change": -3044896
+        "total_change": -3056791
       },
       "removal": {
         "assigned": 408,
-        "bound_gap_pct": 8.317,
+        "bound_gap_pct": 8.251,
         "churn": {
           "added": 399,
           "changed": 1,
@@ -1288,13 +2112,13 @@
           "kept": 13,
           "removed": 370
         },
-        "covered_change": -3040228,
-        "decreases": -4448380,
+        "covered_change": -3045748,
+        "decreases": -4450360,
         "duties": 0,
         "eligible": 30,
         "finished": 30,
         "higher": 13,
-        "increases": 1408152,
+        "increases": 1404612,
         "lower": 16,
         "no_finish": [],
         "no_price": [],
@@ -1311,42 +2135,600 @@
         "projected": 408,
         "protected": 8,
         "same": 1,
-        "total_change": -3040228
+        "total_change": -3045748
       }
     },
-    "development": {
+    "challenge_c": {
       "busy": {
-        "assigned": 379,
-        "bound_gap_pct": 6.646,
+        "assigned": 388,
+        "bound_gap_pct": 4.796,
         "churn": {
-          "added": 346,
-          "changed": 25,
+          "added": 356,
+          "changed": 24,
           "kept": 8,
-          "removed": 343
+          "removed": 373
         },
         "compared_with_control": {
-          "added": 350,
-          "changed": 18,
-          "kept": 11,
-          "removed": 351
+          "added": 359,
+          "changed": 19,
+          "kept": 10,
+          "removed": 358
         },
-        "covered_change": -2529051,
-        "decreases": -3467191,
-        "duties": 9,
+        "covered_change": -3651176,
+        "decreases": -5256164,
+        "duties": 0,
         "eligible": 30,
         "finished": 28,
-        "higher": 14,
-        "increases": 938140,
-        "lower": 14,
+        "higher": 12,
+        "increases": 1604988,
+        "lower": 15,
         "no_finish": [
           "A13",
           "A29"
         ],
         "no_price": [],
-        "peak": 1186,
+        "peak": 1185,
+        "previous": {
+          "earned": 20,
+          "plan_id": "373524a7c371b899d637a2a7289e46fb37a37358899b90404bd292d9230e810d",
+          "planned": 409,
+          "score": 5.0,
+          "still_open": 389,
+          "unresolved": 0
+        },
+        "priced": 28,
+        "projected": 384,
+        "protected": 8,
+        "same": 1,
+        "total_change": null
+      },
+      "fallback": {
+        "assigned": 388,
+        "bound_gap_pct": 4.432,
+        "churn": {
+          "added": 380,
+          "changed": 0,
+          "kept": 8,
+          "removed": 398
+        },
+        "compared_with_control": {
+          "added": 358,
+          "changed": 21,
+          "kept": 9,
+          "removed": 357
+        },
+        "covered_change": -4378541,
+        "decreases": -6249055,
+        "duties": 0,
+        "eligible": 30,
+        "finished": 30,
+        "higher": 13,
+        "increases": 1870514,
+        "lower": 16,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1185,
+        "previous": {
+          "earned": 8,
+          "plan_id": "19a96fc8da1b17c4ed373a980ef4e21e2613610b83c78bd2dea5e7f674f6b03c",
+          "planned": 409,
+          "score": 2.0,
+          "still_open": 401,
+          "unresolved": 0
+        },
+        "priced": 30,
+        "projected": 385,
+        "protected": 8,
+        "same": 1,
+        "total_change": -4378541
+      },
+      "initial": {
+        "assigned": 409,
+        "bound_gap_pct": 4.875,
+        "churn": null,
+        "compared_with_control": {
+          "added": 370,
+          "changed": 31,
+          "kept": 8,
+          "removed": 369
+        },
+        "covered_change": -3876804,
+        "decreases": -5371465,
+        "duties": 0,
+        "eligible": 28,
+        "finished": 28,
+        "higher": 14,
+        "increases": 1494661,
+        "lower": 13,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1197,
+        "previous": null,
+        "priced": 28,
+        "projected": 405,
+        "protected": 8,
+        "same": 1,
+        "total_change": -3876804
+      },
+      "late": {
+        "assigned": 388,
+        "bound_gap_pct": 4.782,
+        "churn": {
+          "added": 367,
+          "changed": 13,
+          "kept": 8,
+          "removed": 363
+        },
+        "compared_with_control": {
+          "added": 104,
+          "changed": 254,
+          "kept": 30,
+          "removed": 103
+        },
+        "covered_change": -2984983,
+        "decreases": -4108422,
+        "duties": 0,
+        "eligible": 28,
+        "finished": 25,
+        "higher": 9,
+        "increases": 1123439,
+        "lower": 13,
+        "no_finish": [
+          "A01",
+          "A13",
+          "A29"
+        ],
+        "no_price": [
+          "A26"
+        ],
+        "peak": 1185,
+        "previous": {
+          "earned": 8,
+          "plan_id": "99f44d80f9046fdbf5de9b1cc487eb1363364dee0dda48a6054f3e38fa4ec611",
+          "planned": 388,
+          "score": 2.0,
+          "still_open": 380,
+          "unresolved": 0
+        },
+        "priced": 24,
+        "projected": 381,
+        "protected": 8,
+        "same": 2,
+        "total_change": null
+      },
+      "quiet": {
+        "assigned": 409,
+        "bound_gap_pct": 4.708,
+        "churn": {
+          "added": 401,
+          "changed": 0,
+          "kept": 8,
+          "removed": 397
+        },
+        "compared_with_control": {
+          "added": 370,
+          "changed": 28,
+          "kept": 11,
+          "removed": 369
+        },
+        "covered_change": -3843660,
+        "decreases": -5394734,
+        "duties": 0,
+        "eligible": 28,
+        "finished": 28,
+        "higher": 14,
+        "increases": 1551074,
+        "lower": 13,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1213,
+        "previous": {
+          "earned": 8,
+          "plan_id": "4eb9beaa9f058a6a3f582d655043f32c8e79edca1877e561a220017904925f1e",
+          "planned": 409,
+          "score": 2.0,
+          "still_open": 401,
+          "unresolved": 0
+        },
+        "priced": 28,
+        "projected": 405,
+        "protected": 8,
+        "same": 1,
+        "total_change": -3843660
+      },
+      "recovery": {
+        "assigned": 410,
+        "bound_gap_pct": 4.204,
+        "churn": {
+          "added": 386,
+          "changed": 16,
+          "kept": 8,
+          "removed": 361
+        },
+        "compared_with_control": {
+          "added": 390,
+          "changed": 12,
+          "kept": 8,
+          "removed": 383
+        },
+        "covered_change": -4422624,
+        "decreases": -6394133,
+        "duties": 0,
+        "eligible": 29,
+        "finished": 29,
+        "higher": 13,
+        "increases": 1971509,
+        "lower": 16,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1199,
+        "previous": {
+          "earned": 20,
+          "plan_id": "e09506100b75eebdfd0d66455e9c398160a729d4e56e0d65a10e66ed464d6227",
+          "planned": 388,
+          "score": 5.4,
+          "still_open": 368,
+          "unresolved": 0
+        },
+        "priced": 29,
+        "projected": 406,
+        "protected": 8,
+        "same": 0,
+        "total_change": -4422624
+      },
+      "removal": {
+        "assigned": 409,
+        "bound_gap_pct": 4.545,
+        "churn": {
+          "added": 399,
+          "changed": 2,
+          "kept": 8,
+          "removed": 371
+        },
+        "compared_with_control": {
+          "added": 374,
+          "changed": 24,
+          "kept": 11,
+          "removed": 370
+        },
+        "covered_change": -4345314,
+        "decreases": -6238077,
+        "duties": 0,
+        "eligible": 30,
+        "finished": 30,
+        "higher": 13,
+        "increases": 1892763,
+        "lower": 16,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1214,
+        "previous": {
+          "earned": 8,
+          "plan_id": "c5b68a3a63e815a04217f978d07064665bc87a746a94ebf460e5a6542c7dbe7b",
+          "planned": 388,
+          "score": 2.0,
+          "still_open": 380,
+          "unresolved": 0
+        },
+        "priced": 30,
+        "projected": 406,
+        "protected": 8,
+        "same": 1,
+        "total_change": -4345314
+      }
+    },
+    "challenge_d": {
+      "busy": {
+        "assigned": 385,
+        "bound_gap_pct": 8.637,
+        "churn": {
+          "added": 349,
+          "changed": 28,
+          "kept": 8,
+          "removed": 368
+        },
+        "compared_with_control": {
+          "added": 357,
+          "changed": 17,
+          "kept": 11,
+          "removed": 360
+        },
+        "covered_change": -2654867,
+        "decreases": -4186114,
+        "duties": 0,
+        "eligible": 30,
+        "finished": 28,
+        "higher": 14,
+        "increases": 1531247,
+        "lower": 13,
+        "no_finish": [
+          "A13",
+          "A29"
+        ],
+        "no_price": [],
+        "peak": 1184,
+        "previous": {
+          "earned": 21,
+          "plan_id": "c5dbe420fe6cdd7b4bc20a34650ddd992cf1f3a35a1a862c7cd3b3450536c1b4",
+          "planned": 406,
+          "score": 5.2,
+          "still_open": 385,
+          "unresolved": 0
+        },
+        "priced": 28,
+        "projected": 382,
+        "protected": 8,
+        "same": 1,
+        "total_change": null
+      },
+      "fallback": {
+        "assigned": 385,
+        "bound_gap_pct": 9.148,
+        "churn": {
+          "added": 374,
+          "changed": 3,
+          "kept": 8,
+          "removed": 392
+        },
+        "compared_with_control": {
+          "added": 357,
+          "changed": 18,
+          "kept": 10,
+          "removed": 360
+        },
+        "covered_change": -2934391,
+        "decreases": -4717172,
+        "duties": 0,
+        "eligible": 30,
+        "finished": 30,
+        "higher": 14,
+        "increases": 1782781,
+        "lower": 15,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1185,
+        "previous": {
+          "earned": 8,
+          "plan_id": "d29d23274dd7d89f83b5acc4275668e544b15c0064f0df7c1f3e6852d2cda25a",
+          "planned": 406,
+          "score": 2.0,
+          "still_open": 398,
+          "unresolved": 0
+        },
+        "priced": 30,
+        "projected": 382,
+        "protected": 8,
+        "same": 1,
+        "total_change": -2934391
+      },
+      "initial": {
+        "assigned": 406,
+        "bound_gap_pct": 9.181,
+        "churn": null,
+        "compared_with_control": {
+          "added": 359,
+          "changed": 37,
+          "kept": 10,
+          "removed": 362
+        },
+        "covered_change": -2169472,
+        "decreases": -3997444,
+        "duties": 0,
+        "eligible": 28,
+        "finished": 28,
+        "higher": 14,
+        "increases": 1827972,
+        "lower": 13,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1194,
+        "previous": null,
+        "priced": 28,
+        "projected": 404,
+        "protected": 8,
+        "same": 1,
+        "total_change": -2169472
+      },
+      "late": {
+        "assigned": 385,
+        "bound_gap_pct": 8.196,
+        "churn": {
+          "added": 366,
+          "changed": 11,
+          "kept": 8,
+          "removed": 363
+        },
+        "compared_with_control": {
+          "added": 100,
+          "changed": 258,
+          "kept": 27,
+          "removed": 101
+        },
+        "covered_change": -2104978,
+        "decreases": -3204375,
+        "duties": 0,
+        "eligible": 28,
+        "finished": 25,
+        "higher": 12,
+        "increases": 1099397,
+        "lower": 11,
+        "no_finish": [
+          "A01",
+          "A13",
+          "A29"
+        ],
+        "no_price": [
+          "A26"
+        ],
+        "peak": 1185,
+        "previous": {
+          "earned": 8,
+          "plan_id": "d69ff4e7bd0ce17dad8c46b8381ee98f0e31f2034142501032f43ffccbeed19f",
+          "planned": 385,
+          "score": 2.0,
+          "still_open": 377,
+          "unresolved": 0
+        },
+        "priced": 24,
+        "projected": 382,
+        "protected": 8,
+        "same": 1,
+        "total_change": null
+      },
+      "quiet": {
+        "assigned": 406,
+        "bound_gap_pct": 8.679,
+        "churn": {
+          "added": 398,
+          "changed": 0,
+          "kept": 8,
+          "removed": 396
+        },
+        "compared_with_control": {
+          "added": 358,
+          "changed": 37,
+          "kept": 11,
+          "removed": 361
+        },
+        "covered_change": -2222071,
+        "decreases": -4044199,
+        "duties": 0,
+        "eligible": 28,
+        "finished": 28,
+        "higher": 14,
+        "increases": 1822128,
+        "lower": 13,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1205,
+        "previous": {
+          "earned": 8,
+          "plan_id": "068026e25f9bac5b26edb44126705a83b81072451081cfc0b78d13ab48f10151",
+          "planned": 406,
+          "score": 2.0,
+          "still_open": 398,
+          "unresolved": 0
+        },
+        "priced": 28,
+        "projected": 404,
+        "protected": 8,
+        "same": 1,
+        "total_change": -2222071
+      },
+      "recovery": {
+        "assigned": 411,
+        "bound_gap_pct": 8.325,
+        "churn": {
+          "added": 401,
+          "changed": 2,
+          "kept": 8,
+          "removed": 372
+        },
+        "compared_with_control": {
+          "added": 382,
+          "changed": 19,
+          "kept": 10,
+          "removed": 375
+        },
+        "covered_change": -3025639,
+        "decreases": -5082960,
+        "duties": 0,
+        "eligible": 29,
+        "finished": 29,
+        "higher": 13,
+        "increases": 2057321,
+        "lower": 16,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1198,
+        "previous": {
+          "earned": 20,
+          "plan_id": "a0749fe9a167fafbe70286db70628947ce314772d9ee54234d22da8ccdb64a04",
+          "planned": 385,
+          "score": 5.4,
+          "still_open": 365,
+          "unresolved": 0
+        },
+        "priced": 29,
+        "projected": 404,
+        "protected": 8,
+        "same": 0,
+        "total_change": -3025639
+      },
+      "removal": {
+        "assigned": 406,
+        "bound_gap_pct": 9.057,
+        "churn": {
+          "added": 395,
+          "changed": 3,
+          "kept": 8,
+          "removed": 371
+        },
+        "compared_with_control": {
+          "added": 364,
+          "changed": 30,
+          "kept": 12,
+          "removed": 365
+        },
+        "covered_change": -2950826,
+        "decreases": -4785081,
+        "duties": 0,
+        "eligible": 30,
+        "finished": 30,
+        "higher": 14,
+        "increases": 1834255,
+        "lower": 15,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1211,
+        "previous": {
+          "earned": 8,
+          "plan_id": "f4a9d1535f96eeced549e894f2d924e7b6ecd996fd050e34dd626d31f76d8404",
+          "planned": 385,
+          "score": 2.0,
+          "still_open": 377,
+          "unresolved": 0
+        },
+        "priced": 30,
+        "projected": 403,
+        "protected": 8,
+        "same": 1,
+        "total_change": -2950826
+      }
+    },
+    "development": {
+      "busy": {
+        "assigned": 379,
+        "bound_gap_pct": 6.229,
+        "churn": {
+          "added": 345,
+          "changed": 26,
+          "kept": 8,
+          "removed": 342
+        },
+        "compared_with_control": {
+          "added": 350,
+          "changed": 17,
+          "kept": 12,
+          "removed": 351
+        },
+        "covered_change": -2551938,
+        "decreases": -3411508,
+        "duties": 9,
+        "eligible": 30,
+        "finished": 28,
+        "higher": 11,
+        "increases": 859570,
+        "lower": 16,
+        "no_finish": [
+          "A13",
+          "A29"
+        ],
+        "no_price": [],
+        "peak": 1187,
         "previous": {
           "earned": 24,
-          "plan_id": "3d0f08adb4801564906863ecad0215f08dbe50bd5382941c1f83c0ee914c2de9",
+          "plan_id": "89074503db60c66ab535fb14ddef67d4b692f645566a8dc0e18d556706e29275",
           "planned": 379,
           "score": 6.2,
           "still_open": 355,
@@ -1355,12 +2737,12 @@
         "priced": 28,
         "projected": 376,
         "protected": 8,
-        "same": 0,
+        "same": 1,
         "total_change": null
       },
       "fallback": {
         "assigned": 379,
-        "bound_gap_pct": 7.117,
+        "bound_gap_pct": 6.741,
         "churn": {
           "added": 371,
           "changed": 0,
@@ -1373,17 +2755,17 @@
           "kept": 10,
           "removed": 350
         },
-        "covered_change": -3190762,
-        "decreases": -4833823,
+        "covered_change": -3216727,
+        "decreases": -4846573,
         "duties": 9,
         "eligible": 30,
         "finished": 30,
         "higher": 15,
-        "increases": 1643061,
+        "increases": 1629846,
         "lower": 14,
         "no_finish": [],
         "no_price": [],
-        "peak": 1185,
+        "peak": 1186,
         "previous": {
           "earned": 8,
           "plan_id": "e3fd1d6133c4c89c7192aa6b6e7f33e2fb8a971d6844bac9f073ea5bd6bf0f62",
@@ -1396,11 +2778,11 @@
         "projected": 377,
         "protected": 8,
         "same": 1,
-        "total_change": -3190762
+        "total_change": -3216727
       },
       "initial": {
         "assigned": 379,
-        "bound_gap_pct": 7.073,
+        "bound_gap_pct": 6.657,
         "churn": null,
         "compared_with_control": {
           "added": 347,
@@ -1408,13 +2790,13 @@
           "kept": 11,
           "removed": 347
         },
-        "covered_change": -2849601,
-        "decreases": -3553805,
+        "covered_change": -2871441,
+        "decreases": -3569915,
         "duties": 18,
         "eligible": 28,
         "finished": 28,
         "higher": 8,
-        "increases": 704204,
+        "increases": 698474,
         "lower": 19,
         "no_finish": [],
         "no_price": [],
@@ -1424,11 +2806,11 @@
         "projected": 376,
         "protected": 8,
         "same": 1,
-        "total_change": -2849601
+        "total_change": -2871441
       },
       "late": {
         "assigned": 379,
-        "bound_gap_pct": 5.746,
+        "bound_gap_pct": 5.246,
         "churn": {
           "added": 368,
           "changed": 3,
@@ -1441,13 +2823,13 @@
           "kept": 38,
           "removed": 22
         },
-        "covered_change": -1966071,
-        "decreases": -2480301,
+        "covered_change": -1986976,
+        "decreases": -2496316,
         "duties": 9,
         "eligible": 28,
         "finished": 25,
-        "higher": 10,
-        "increases": 514230,
+        "higher": 8,
+        "increases": 509340,
         "lower": 13,
         "no_finish": [
           "A01",
@@ -1460,7 +2842,7 @@
         "peak": 1177,
         "previous": {
           "earned": 8,
-          "plan_id": "2d8f2c2b33c4327c59bf063f22c0c12e7b7e4cafe86f1a87fb6ce5d14b564729",
+          "plan_id": "7f1bf1bed7024c17ba9f03c6496ead546eb25280e234c13b4cdc4958b73895e9",
           "planned": 379,
           "score": 2.1,
           "still_open": 371,
@@ -1469,12 +2851,12 @@
         "priced": 24,
         "projected": 373,
         "protected": 8,
-        "same": 1,
+        "same": 3,
         "total_change": null
       },
       "quiet": {
         "assigned": 379,
-        "bound_gap_pct": 6.735,
+        "bound_gap_pct": 6.311,
         "churn": {
           "added": 371,
           "changed": 0,
@@ -1487,17 +2869,17 @@
           "kept": 14,
           "removed": 347
         },
-        "covered_change": -2890711,
-        "decreases": -3642741,
+        "covered_change": -2913583,
+        "decreases": -3616287,
         "duties": 17,
         "eligible": 28,
         "finished": 28,
-        "higher": 7,
-        "increases": 752030,
-        "lower": 20,
+        "higher": 8,
+        "increases": 702704,
+        "lower": 19,
         "no_finish": [],
         "no_price": [],
-        "peak": 1186,
+        "peak": 1187,
         "previous": {
           "earned": 8,
           "plan_id": "5004d560e3ff12d6d8fbcd14a1634d0a3e0dde943d5d2999a1398932c7c28f24",
@@ -1510,11 +2892,11 @@
         "projected": 376,
         "protected": 8,
         "same": 1,
-        "total_change": -2890711
+        "total_change": -2913583
       },
       "recovery": {
         "assigned": 380,
-        "bound_gap_pct": 7.182,
+        "bound_gap_pct": 6.55,
         "churn": {
           "added": 359,
           "changed": 13,
@@ -1527,13 +2909,13 @@
           "kept": 9,
           "removed": 363
         },
-        "covered_change": -3197737,
-        "decreases": -4872729,
+        "covered_change": -3242077,
+        "decreases": -4891824,
         "duties": 17,
         "eligible": 29,
         "finished": 29,
         "higher": 15,
-        "increases": 1674992,
+        "increases": 1649747,
         "lower": 14,
         "no_finish": [],
         "no_price": [],
@@ -1550,11 +2932,11 @@
         "projected": 377,
         "protected": 8,
         "same": 0,
-        "total_change": -3197737
+        "total_change": -3242077
       },
       "removal": {
         "assigned": 379,
-        "bound_gap_pct": 7.535,
+        "bound_gap_pct": 7.166,
         "churn": {
           "added": 370,
           "changed": 1,
@@ -1567,13 +2949,13 @@
           "kept": 11,
           "removed": 350
         },
-        "covered_change": -3172732,
-        "decreases": -4822558,
+        "covered_change": -3197632,
+        "decreases": -4833238,
         "duties": 17,
         "eligible": 30,
         "finished": 30,
         "higher": 15,
-        "increases": 1649826,
+        "increases": 1635606,
         "lower": 14,
         "no_finish": [],
         "no_price": [],
@@ -1590,18 +2972,18 @@
         "projected": 377,
         "protected": 8,
         "same": 1,
-        "total_change": -3172732
+        "total_change": -3197632
       }
     },
     "heldout": {
       "busy": {
         "assigned": 390,
-        "bound_gap_pct": 9.46,
+        "bound_gap_pct": 9.212,
         "churn": {
-          "added": 381,
-          "changed": 1,
+          "added": 358,
+          "changed": 24,
           "kept": 8,
-          "removed": 122
+          "removed": 371
         },
         "compared_with_control": {
           "added": 358,
@@ -1609,13 +2991,13 @@
           "kept": 14,
           "removed": 357
         },
-        "covered_change": -3321612,
-        "decreases": -4674998,
+        "covered_change": -3337692,
+        "decreases": -4687028,
         "duties": 0,
         "eligible": 30,
         "finished": 28,
         "higher": 9,
-        "increases": 1353386,
+        "increases": 1349336,
         "lower": 18,
         "no_finish": [
           "A13",
@@ -1625,10 +3007,10 @@
         "peak": 1178,
         "previous": {
           "earned": 19,
-          "plan_id": "f726d8676ba647e901bce4bf7d6ad6641c041e96cc6c5af83f05c79cb3feb72a",
-          "planned": 401,
+          "plan_id": "5449b986357b810d240115199c02074c7fc420cd9ff9906f225b25bde4066a81",
+          "planned": 402,
           "score": 4.8,
-          "still_open": 382,
+          "still_open": 383,
           "unresolved": 0
         },
         "priced": 28,
@@ -1639,33 +3021,33 @@
       },
       "fallback": {
         "assigned": 389,
-        "bound_gap_pct": 8.309,
+        "bound_gap_pct": 8.061,
         "churn": {
-          "added": 381,
-          "changed": 0,
+          "added": 380,
+          "changed": 1,
           "kept": 8,
-          "removed": 396
+          "removed": 395
         },
         "compared_with_control": {
           "added": 357,
-          "changed": 22,
-          "kept": 10,
+          "changed": 21,
+          "kept": 11,
           "removed": 357
         },
-        "covered_change": -3344868,
-        "decreases": -4638641,
+        "covered_change": -3364413,
+        "decreases": -4578806,
         "duties": 0,
         "eligible": 30,
         "finished": 30,
-        "higher": 12,
-        "increases": 1293773,
-        "lower": 17,
+        "higher": 11,
+        "increases": 1214393,
+        "lower": 18,
         "no_finish": [],
         "no_price": [],
         "peak": 1186,
         "previous": {
           "earned": 8,
-          "plan_id": "6268bc65a2d150a4e4076475f598e4eb379bcb0e08ff65ebd7af7b7ea5f4cd90",
+          "plan_id": "6bfcb5e72f5ab3fc86ccba7677a38d452879b7a14f26fefffa7d2c7b7d37aed3",
           "planned": 411,
           "score": 2.0,
           "still_open": 403,
@@ -1675,11 +3057,11 @@
         "projected": 384,
         "protected": 8,
         "same": 1,
-        "total_change": -3344868
+        "total_change": -3364413
       },
       "initial": {
         "assigned": 401,
-        "bound_gap_pct": 9.779,
+        "bound_gap_pct": 9.631,
         "churn": null,
         "compared_with_control": {
           "added": 367,
@@ -1687,27 +3069,27 @@
           "kept": 13,
           "removed": 370
         },
-        "covered_change": -3033484,
-        "decreases": -4239953,
+        "covered_change": -3042289,
+        "decreases": -4244603,
         "duties": 9,
         "eligible": 28,
         "finished": 28,
         "higher": 10,
-        "increases": 1206469,
+        "increases": 1202314,
         "lower": 17,
         "no_finish": [],
         "no_price": [],
-        "peak": 1176,
+        "peak": 1179,
         "previous": null,
         "priced": 28,
         "projected": 131,
         "protected": 8,
         "same": 1,
-        "total_change": -3033484
+        "total_change": -3042289
       },
       "late": {
         "assigned": 380,
-        "bound_gap_pct": 9.373,
+        "bound_gap_pct": 9.089,
         "churn": {
           "added": 369,
           "changed": 3,
@@ -1720,13 +3102,13 @@
           "kept": 11,
           "removed": 356
         },
-        "covered_change": -2625006,
-        "decreases": -3738368,
+        "covered_change": -2638752,
+        "decreases": -3862160,
         "duties": 9,
         "eligible": 28,
         "finished": 25,
         "higher": 9,
-        "increases": 1113362,
+        "increases": 1223408,
         "lower": 14,
         "no_finish": [
           "A01",
@@ -1752,53 +3134,53 @@
         "total_change": null
       },
       "quiet": {
-        "assigned": 401,
-        "bound_gap_pct": 9.25,
+        "assigned": 402,
+        "bound_gap_pct": 9.048,
         "churn": {
-          "added": 393,
+          "added": 394,
           "changed": 0,
           "kept": 8,
           "removed": 123
         },
         "compared_with_control": {
-          "added": 367,
-          "changed": 21,
-          "kept": 13,
+          "added": 368,
+          "changed": 22,
+          "kept": 12,
           "removed": 370
         },
-        "covered_change": -3034999,
-        "decreases": -4259633,
+        "covered_change": -3047449,
+        "decreases": -4268108,
         "duties": 9,
         "eligible": 28,
         "finished": 28,
         "higher": 9,
-        "increases": 1224634,
+        "increases": 1220659,
         "lower": 18,
         "no_finish": [],
         "no_price": [],
-        "peak": 1186,
+        "peak": 1203,
         "previous": {
           "earned": 8,
-          "plan_id": "6c49ca8f6065b5f8c0fba8d6878ba6fc1136a20a60d25a30e80a021e76c5a68d",
+          "plan_id": "f5dc3e1a0b7374b3d8e0b36ae1004a437e539b8c97de7c91803dd17d57376cba",
           "planned": 401,
           "score": 2.0,
           "still_open": 393,
           "unresolved": 0
         },
         "priced": 28,
-        "projected": 131,
+        "projected": 403,
         "protected": 8,
         "same": 1,
-        "total_change": -3034999
+        "total_change": -3047449
       },
       "recovery": {
         "assigned": 411,
-        "bound_gap_pct": 7.71,
+        "bound_gap_pct": 7.445,
         "churn": {
-          "added": 388,
-          "changed": 15,
+          "added": 387,
+          "changed": 16,
           "kept": 8,
-          "removed": 361
+          "removed": 360
         },
         "compared_with_control": {
           "added": 386,
@@ -1806,20 +3188,20 @@
           "kept": 9,
           "removed": 384
         },
-        "covered_change": -3365045,
-        "decreases": -4666759,
+        "covered_change": -3386315,
+        "decreases": -4682689,
         "duties": 0,
         "eligible": 29,
         "finished": 29,
         "higher": 11,
-        "increases": 1301714,
+        "increases": 1296374,
         "lower": 18,
         "no_finish": [],
         "no_price": [],
         "peak": 1199,
         "previous": {
           "earned": 20,
-          "plan_id": "06fabdb9e94f06d35053aace8ac5aeec2c2b8c7b0ce42561c225150b4a7e49d4",
+          "plan_id": "c1e713cc003d886e59d6fee6ddff14466769dedbf1e3b7efd8436feb56905fda",
           "planned": 389,
           "score": 5.4,
           "still_open": 369,
@@ -1829,11 +3211,11 @@
         "projected": 405,
         "protected": 8,
         "same": 0,
-        "total_change": -3365045
+        "total_change": -3386315
       },
       "removal": {
         "assigned": 411,
-        "bound_gap_pct": 8.331,
+        "bound_gap_pct": 8.087,
         "churn": {
           "added": 403,
           "changed": 0,
@@ -1846,20 +3228,20 @@
           "kept": 11,
           "removed": 373
         },
-        "covered_change": -3361788,
-        "decreases": -4754159,
+        "covered_change": -3380688,
+        "decreases": -4764599,
         "duties": 0,
         "eligible": 30,
         "finished": 30,
         "higher": 11,
-        "increases": 1392371,
+        "increases": 1383911,
         "lower": 18,
         "no_finish": [],
         "no_price": [],
         "peak": 1214,
         "previous": {
           "earned": 8,
-          "plan_id": "f46a4f1a633585b84da5f7565ae49c2cf76d1db4e50504e9aaa33dd4fae18bc8",
+          "plan_id": "27f6f6f832a1f92b488dc2c67f12265afbb2e1913c8f2718d71766eb65f2efed",
           "planned": 380,
           "score": 2.1,
           "still_open": 372,
@@ -1869,32 +3251,32 @@
         "projected": 404,
         "protected": 8,
         "same": 1,
-        "total_change": -3361788
+        "total_change": -3380688
       }
     },
     "stress": {
       "busy": {
         "assigned": 387,
-        "bound_gap_pct": 9.08,
+        "bound_gap_pct": 9.008,
         "churn": {
-          "added": 349,
-          "changed": 30,
+          "added": 352,
+          "changed": 27,
           "kept": 8,
-          "removed": 367
+          "removed": 370
         },
         "compared_with_control": {
           "added": 358,
-          "changed": 15,
-          "kept": 14,
+          "changed": 17,
+          "kept": 12,
           "removed": 359
         },
-        "covered_change": -3488283,
-        "decreases": -4673248,
+        "covered_change": -3491988,
+        "decreases": -4675918,
         "duties": 0,
         "eligible": 30,
         "finished": 28,
         "higher": 12,
-        "increases": 1184965,
+        "increases": 1183930,
         "lower": 15,
         "no_finish": [
           "A13",
@@ -1918,7 +3300,7 @@
       },
       "fallback": {
         "assigned": 387,
-        "bound_gap_pct": 7.946,
+        "bound_gap_pct": 7.911,
         "churn": {
           "added": 376,
           "changed": 3,
@@ -1931,20 +3313,20 @@
           "kept": 13,
           "removed": 359
         },
-        "covered_change": -3344086,
+        "covered_change": -3346291,
         "decreases": -4769576,
         "duties": 0,
         "eligible": 30,
         "finished": 30,
         "higher": 15,
-        "increases": 1425490,
+        "increases": 1423285,
         "lower": 14,
         "no_finish": [],
         "no_price": [],
         "peak": 1186,
         "previous": {
           "earned": 8,
-          "plan_id": "9eafc9cd0288fe6555034b71d0bd9e6ac8f5ac85c455cba1d495cabef34749ca",
+          "plan_id": "c56cd7d977d3496f5cb5f1db04b3ef517ef1ca72424b92ecbc737cf830aca18f",
           "planned": 400,
           "score": 2.0,
           "still_open": 392,
@@ -1954,25 +3336,25 @@
         "projected": 385,
         "protected": 8,
         "same": 1,
-        "total_change": -3344086
+        "total_change": -3346291
       },
       "initial": {
         "assigned": 399,
-        "bound_gap_pct": 9.219,
+        "bound_gap_pct": 9.141,
         "churn": null,
         "compared_with_control": {
           "added": 364,
-          "changed": 20,
-          "kept": 15,
+          "changed": 21,
+          "kept": 14,
           "removed": 365
         },
-        "covered_change": -3103311,
-        "decreases": -4208992,
+        "covered_change": -3107181,
+        "decreases": -4209592,
         "duties": 9,
         "eligible": 28,
         "finished": 28,
         "higher": 14,
-        "increases": 1105681,
+        "increases": 1102411,
         "lower": 13,
         "no_finish": [],
         "no_price": [],
@@ -1982,11 +3364,11 @@
         "projected": 405,
         "protected": 8,
         "same": 1,
-        "total_change": -3103311
+        "total_change": -3107181
       },
       "late": {
         "assigned": 387,
-        "bound_gap_pct": 8.97,
+        "bound_gap_pct": 8.92,
         "churn": {
           "added": 367,
           "changed": 12,
@@ -1999,8 +3381,8 @@
           "kept": 13,
           "removed": 357
         },
-        "covered_change": -3255333,
-        "decreases": -4128424,
+        "covered_change": -3257253,
+        "decreases": -4130344,
         "duties": 0,
         "eligible": 28,
         "finished": 25,
@@ -2018,7 +3400,7 @@
         "peak": 1185,
         "previous": {
           "earned": 8,
-          "plan_id": "b344279352829f299309f8694d6c56f7cea64a88242e6192a2d8f0cc4b6ee632",
+          "plan_id": "084953935269e0bacdc8647336da89e1c35310cc55c9443584c5e19bf0f6383f",
           "planned": 387,
           "score": 2.0,
           "still_open": 379,
@@ -2032,7 +3414,7 @@
       },
       "quiet": {
         "assigned": 400,
-        "bound_gap_pct": 8.545,
+        "bound_gap_pct": 8.465,
         "churn": {
           "added": 388,
           "changed": 4,
@@ -2045,8 +3427,8 @@
           "kept": 14,
           "removed": 369
         },
-        "covered_change": -3116688,
-        "decreases": -4340773,
+        "covered_change": -3120813,
+        "decreases": -4344898,
         "duties": 8,
         "eligible": 28,
         "finished": 28,
@@ -2058,7 +3440,7 @@
         "peak": 1204,
         "previous": {
           "earned": 8,
-          "plan_id": "43208bac864c371a2f5e372c3c276065874e5676c5d23148d13408a6528183c9",
+          "plan_id": "508e80f898d5b10d521e7e8a7f277a4287b7b78310350c9fdf780ab27178b61d",
           "planned": 399,
           "score": 2.0,
           "still_open": 391,
@@ -2068,11 +3450,11 @@
         "projected": 405,
         "protected": 8,
         "same": 1,
-        "total_change": -3116688
+        "total_change": -3120813
       },
       "recovery": {
         "assigned": 401,
-        "bound_gap_pct": 7.709,
+        "bound_gap_pct": 7.69,
         "churn": {
           "added": 376,
           "changed": 17,
@@ -2085,13 +3467,13 @@
           "kept": 8,
           "removed": 384
         },
-        "covered_change": -3322509,
-        "decreases": -4876583,
+        "covered_change": -3323706,
+        "decreases": -4807325,
         "duties": 8,
         "eligible": 29,
         "finished": 29,
         "higher": 15,
-        "increases": 1554074,
+        "increases": 1483619,
         "lower": 14,
         "no_finish": [],
         "no_price": [],
@@ -2108,11 +3490,11 @@
         "projected": 406,
         "protected": 8,
         "same": 0,
-        "total_change": -3322509
+        "total_change": -3323706
       },
       "removal": {
         "assigned": 400,
-        "bound_gap_pct": 7.974,
+        "bound_gap_pct": 7.926,
         "churn": {
           "added": 389,
           "changed": 3,
@@ -2125,17 +3507,17 @@
           "kept": 14,
           "removed": 369
         },
-        "covered_change": -3372565,
-        "decreases": -4842371,
+        "covered_change": -3375610,
+        "decreases": -4845281,
         "duties": 8,
         "eligible": 30,
         "finished": 30,
         "higher": 15,
-        "increases": 1469806,
+        "increases": 1469671,
         "lower": 14,
         "no_finish": [],
         "no_price": [],
-        "peak": 1205,
+        "peak": 1206,
         "previous": {
           "earned": 8,
           "plan_id": "44050c802f0d89e600b5693ac8ebc38163c0c074b2b2d62bbf8caf46acbd6a17",
@@ -2148,7 +3530,7 @@
         "projected": 406,
         "protected": 8,
         "same": 1,
-        "total_change": -3372565
+        "total_change": -3375610
       }
     }
   }
