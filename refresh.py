@@ -1,8 +1,9 @@
 """Local content-addressed pull with conservative per-aircraft invalidation."""
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from fgi_scope import Event, evaluate
 from workload import Calendar, assemble, digest, encode, normalize
@@ -42,13 +43,17 @@ def seal(entry):
 
 
 class Store:
-    def __init__(self, calendar=Calendar.CONTROL):
+    def __init__(self, calendar=Calendar.CONTROL, *, zone="UTC"):
         self.calendar = calendar
+        self.zone = zone
         self.entries = {}
         self.seals = {}
 
     def pull(self, root, scene, mode, locks=()):
         cut, manifest = json.loads((root / scene).read_bytes())
+        # Eligibility is a site-day fact. A UTC-midnight transition or the
+        # night shift's reporting label is not a substitute for local midnight.
+        day = datetime.fromtimestamp(cut * 60, ZoneInfo(self.zone)).date().toordinal()
         if set(manifest) != {f"A{i:02}" for i in range(30)}:
             raise ValueError("incomplete manifest")
         new, jobs, completed, rows, seen = {}, {}, {}, [], set()
@@ -77,7 +82,7 @@ class Store:
             if (
                 mode == "reuse"
                 and entry
-                and entry.day == cut // 1440
+                and entry.day == day
                 and entry.through <= cut
                 and not any(entry.through < t <= cut for t, *_ in events)
             ):
@@ -88,7 +93,7 @@ class Store:
                     return datetime.fromtimestamp(t * 60, timezone.utc)
 
                 history = [Event(utc(t), seq, a, kind, v) for t, seq, kind, v in events]
-                (row,) = evaluate(history, utc(cut), "UTC")
+                (row,) = evaluate(history, utc(cut), self.zone)
                 anchors = {}
                 for t, seq, kind, k in sorted(events):
                     if t > cut:
@@ -97,14 +102,17 @@ class Store:
                         anchors[k] = (t - batch[k].minutes, t)
                     elif kind == "open_job":
                         anchors.pop(k, None)
-                entry = Entry(raw, row, tuple(anchors.items()), cut // 1440, cut)
+                entry = Entry(raw, row, tuple(anchors.items()), day, cut)
             new[a] = entry
             rows.append(entry.row)
             completed.update(entry.anchors)
         self.entries = new
         self.seals = {a: seal(e) for a, e in new.items()}
         return (
-            assemble(cut, tuple(rows), jobs, completed, locks, self.calendar),
+            replace(
+                assemble(cut, tuple(rows), jobs, completed, locks, self.calendar),
+                zone=self.zone,
+            ),
             fetched,
             reused,
         )
