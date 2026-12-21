@@ -629,8 +629,13 @@ def improve(
                 lo, hi, radius, deadline=deadline, nodes=nodes, seconds=seconds
             )
             info.append(receipt)
-            if receipt.status == "LIMIT":
-                status = "LIMIT"
+            if receipt.status not in (
+                "RESTRICTED_OPTIMUM",
+                "NO_BETTER_VECTOR",
+                "NO_IMPROVEMENT_POSSIBLE",
+            ):
+                # Never return a mixture of solved and unsupported slices.
+                status = "LIMIT" if receipt.status == "LIMIT" else "UNSUPPORTED"
                 break
             work.update(updates)
         remaining(deadline)

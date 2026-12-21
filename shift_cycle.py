@@ -61,7 +61,9 @@ class Appointment:
 @dataclass(frozen=True)
 class Completion:
     job: str
-    aircraft: str
+    # A prerequisite can be a time anchor without an aircraft mapping.
+    # Retain that fact, but never award performance credit for it.
+    aircraft: str | None
     finished: int
     observed: int
 
@@ -359,7 +361,9 @@ def compare(frozen, closing):
         unplanned=sorted(
             c.job
             for c in closing.done
-            if c.job not in assigned and opening.at < c.finished <= closing.at
+            if c.aircraft is not None
+            and c.job not in assigned
+            and opening.at < c.finished <= closing.at
         ),
     )
 

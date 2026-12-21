@@ -1,0 +1,50 @@
+# Searching around fleet completion times
+
+A crew slot can sit on the critical path of several aircraft. Finishing one of them earlier may require pushing back another. The decision needs the **net change on the entire eligible fleet**. Saving 40 minutes at one late tier can be worth less than a 15-minute slip at another.
+
+## How a move is valued
+
+For a fully known forecast the only price comparison is
+
+```text
+change = sum over all aircraft a of
+         (penalty_a(new finish_a) − penalty_a(old finish_a))
+```
+
+For example, try `python fleet_oracle.py`. In the six-aircraft reconstruction, swapping A and B makes A 75 units more expensive and B 750 cheaper. The other four charges stay fixed. The fleet goes from 3,600 to 2,925. The independent enumeration checks 720 feasible orders. In the paired two-aircraft fixtures only the second tier changes, and the preferred order reverses.
+
+A missing forecast or missing price withholds the fleet total. An alternative must preserve both sets of identified aircraft with known finishes and known prices. Added unplaced operations also prevent adoption. On an incomplete forecast, an improvement applies only to the identical priced set. This search fixes the unpriced aircraft's work. An aircraft from another planning day can still constrain the current schedule through prior completion or reserved workers. A completion with only a time anchor remains visible in the source. It earns no shift credit without an aircraft identity.
+
+## From a verified forecast to a small integer problem
+
+`fleet_search.optimize` retains a verified incumbent through every step. The closeout method starts from the whole capacity search. Each candidate search considers windows near one or more forecast releases. The policy configures their width, grouping, look-ahead, move radius, solver time and node allowance. On a small calendar there is room to use every slot.
+
+1. **Freeze sensitive work.** Keep named appointments, real and provisional customer inspection sequences, protected bookings, mixed roles, mandatory leads or mentors, unpriced work and both endpoints of timing relations other than ordinary zero-lag finish-to-start or directed after-completion. Keep people with outside work or insufficient travel or shift-budget headroom fixed. Maintain a roster per shift within each activation ceiling. These restrictions can forego improvements.
+2. **Build possible placements.** Each remaining SOI must stay inside its window and legal calendar, after its fixed predecessors and before its fixed successors. Require the right team, pool, task credentials valid for the entire duty, actual availability and transfer allowance. Equipment counts subtract fixed uses. Mandatory receipts and holds are unchanged. No condition is cleared by this step.
+3. **Compress only interchangeable paths.** Disconnected blocks may share variables when they have identical resource needs, feasible starts, aircraft, initial times and internal edges. Each integer variable counts how many copies run in one slot. Require the total number of copies at every step. For each internal edge, the number of children through time t can be no larger than the number of parents strictly before t. Consequently the i-th earliest child follows the i-th earliest parent. The same ordering restores named operations across all arcs, including joins.
+4. **Count qualified workers without guessing names.** For each crew set that can be formed by the union of task eligibility lists in a slot, total the required seats whose eligible names lie wholly inside this set. Demand cannot exceed the size of the set. Any failed matching would violate such an inequality by Hall's theorem. A multi-person operation counts once per seat. After solving, construct a distinct-name matching by augmenting paths. An unsupported number of credential combinations withholds that window. The experimental acceptance check rejects unsupported windows.
+5. **Use actual contract prices.** For small products, enumerate the strictly cheaper joint price vectors of the aircraft that can finish in the window. A flat price tier uses its last possible end as the latest permissible release. Propagate each candidate's deadlines upstream. If all work forced into any interval exceeds even the optimistic available crew or tool seats, that vector is impossible. The remaining vectors are embedded in the integer model. For a large product of prices, use binary variables that charge a tier if any required end crosses it. Handoff lag enters the price in either formulation. A final tie-break minimizes how many tasks have to change time.
+6. **Recover and independently verify the entire fleet.** A solver success needs integral, in-bounds quantities, every original inequality, an objective that agrees after rounding and a closing integer bound. The actual value comes from independently verified physical operations. Reprice every aircraft and check each contribution. A partial solve or a missed deadline earns no economic credit. A numerical fault returns the earlier verified proposal with an explicit failure status and disqualifies the experiment. An unchanged incumbent can still supply a verified board. Absolute timeouts must be counted even when using fallback.
+
+All slot windows are disjoint within a pass. A movement across their boundaries is forbidden. Compatible finish-to-start chains remain ordered and any job outside a release window cannot become that aircraft's last operation merely by moving inside an earlier window. The final audit compares actual pre-preference assignments, verifies the claimed scope of each window, and reconciles price changes, time changes, same-time reassignments and the next-shift dispatch difference. Experience preferences then act only on ties with every start and finish fixed.
+
+**A restricted optimum does not prove a fleet optimum.** The pool of workers, slot grid, move radius, resource assumptions, locked operations and decomposed windows restrict the search. Report a verified plan and a separate lower bound. Only the exhaustive small oracle certifies the best feasible total for those cases.
+
+## Reproduce the development checks
+
+Run on Python 3.12 with SciPy 1.17.0 and NumPy 2.3.5. HiGHS runs in one thread. For the comparison commands in this section use only the four-method **development** outputs. The complete measurement must start from source again.
+
+```sh
+export PYTHONPATH=. OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python -m unittest -q test_fleet_neighborhood test_fleet_deadlines test_fleet_intervals test_fleet_closeout test_fleet_observation
+python experiments/turns.py --local-only | cmp - evidence/fleet-turns-local.json
+python experiments/turns.py | cmp - evidence/fleet-turns-dev.json
+python experiments/intervals.py --no-profiles
+python experiments/intervals.py
+python experiments/intervals.py --tight
+python experiments/local_search.py --passes 3 initial busy removal
+```
+
+`--local-only` reproduces the narrow development search on six-aircraft calendars beyond both built-in enumeration shortcuts. On nine full and three incomplete examples it missed every optimum. The whole small calendar matched every proved full optimum and every minimum comparable subtotal. Those development results justify testing the idea on new fixtures. They confer no guarantee at 50,000 jobs.
+
+`experiments/intervals.py` compares individual bottlenecks outside the readiness measurements. The `--tight` experiment propagates fully occupied intervals along the precedence graph. `experiments/local_search.py` supports the same extra filter and optional redundant balance equations for fully loaded roles. Each setting is a development experiment. Any gain must survive an end-to-end comparison with the same time budget and held-out workload rules.

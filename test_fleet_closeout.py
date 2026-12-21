@@ -91,6 +91,137 @@ class CloseoutTests(unittest.TestCase):
         self.assertIsNone(p.trials[-1].delta)
         receipt(record(c, starting.plan, p), asdict(policy))
 
+    def test_solver_failure_cannot_claim_credit_or_erase_the_schedule(self):
+        from experiments.turns import draw
+        from fleet_neighborhood import Outside, Neighborhood
+
+        c = draw(711)
+        policy = SearchPolicy(exact_jobs=0)
+        incumbent = optimize(c, "capacity", policy=policy)
+        for target, exc, status in (
+            (
+                patch.object(
+                    Model, "solve", side_effect=RuntimeError("solver offline")
+                ),
+                RuntimeError,
+                "FAILED",
+            ),
+            (
+                patch.object(
+                    Model, "solve", side_effect=ValueError("bad integer result")
+                ),
+                ValueError,
+                "FAILED",
+            ),
+            (
+                patch.object(
+                    Neighborhood, "positions", side_effect=Outside("credential limit")
+                ),
+                Outside,
+                "UNSUPPORTED",
+            ),
+        ):
+            with self.subTest(error=exc.__name__), target as failing:
+                seen = []
+                result = optimize(
+                    c,
+                    "closeout",
+                    policy=policy,
+                    on_verified=lambda k, p: seen.append((k, p)),
+                )
+                failing.assert_called_once()
+                self.assertEqual(result.plan, incumbent.plan)
+                self.assertEqual((result.selected, result.plan), seen[-1])
+                self.assertEqual(result.status, status)
+                self.assertTrue(verify(c, result.plan))
+                self.assertIsNone(result.trials[-1].delta)
+                self.assertEqual(
+                    result.trials[-1].decision,
+                    "solver failure"
+                    if status == "FAILED"
+                    else "unsupported neighborhood",
+                )
+                with self.assertRaises(ValueError):
+                    receipt(record(c, incumbent.plan, result), asdict(policy))
+
+    def test_fault_falls_back_through_verification_and_local_publication(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from benchmark import restore
+        from experiments.turns import draw
+        from fleet_crew import Evidence
+        from fleet_cycle import run_cycle
+        from fleet_intake import Input
+        from shift_cycle import Cut, Completion, compare as close, restore as thaw
+        from verify import verify_board
+
+        # The oracle's abstract minute zero is midnight UTC. This site is
+        # at 22:00, with exactly the same physical liability anchor.
+        c = draw(711)
+        c = replace(
+            c,
+            zone="Etc/GMT+2",
+            rules={
+                a: replace(v, clock=replace(v.clock, day_offset=0, minute_of_day=1320))
+                for a, v in c.rules.items()
+            },
+        )
+        case = Input(
+            c,
+            Evidence(c.cutoff, ()),
+            dict(fallback=False, normalized="a" * 64, assumptions="b" * 64),
+        )
+        reference = optimize(c, "capacity").plan
+        devices = []
+
+        def readback(path, device):
+            # A serialization unit test. Browser readiness is measured separately.
+            devices.append(device)
+            return verify_board(c, reference, path.read_bytes(), three_shift=True)
+
+        with (
+            TemporaryDirectory() as root,
+            patch("fleet_cycle.read", return_value=case),
+            patch.object(
+                Model, "solve", side_effect=RuntimeError("synthetic solver fault")
+            ) as unused,
+        ):
+            path = Path(root) / "output"
+            report, _, plan, _ = run_cycle(
+                None, path, None, "quiet", "closeout", "full", "", None, readback
+            )
+            unused.assert_called_once()
+            self.assertEqual(devices, ["desktop", "phone"])
+            self.assertEqual(report["status"], "FAILED")
+            self.assertEqual(report["trials"][-1]["decision"], "solver failure")
+            self.assertEqual(
+                report["trials"][-1]["details"]["error"], "synthetic solver fault"
+            )
+            self.assertTrue(verify(c, plan))
+            self.assertEqual(plan.work, reference.work)
+            self.assertEqual(
+                restore((path / "forecast.json").read_bytes()).work, reference.work
+            )
+            frozen = thaw((path / "dispatch.json").read_bytes())
+            self.assertEqual(frozen.id, report["plan_id"])
+            self.assertEqual(report["credit"]["shift_number"], 3)
+            self.assertEqual(
+                frozen.source.done,
+                (Completion("earlier", None, c.cutoff - 15, c.cutoff),),
+            )
+            key = frozen.assignments[0].job
+            at = frozen.until
+            observed = Cut(
+                at,
+                (),
+                (Completion(key, None, at, at), Completion("outside", None, at, at)),
+            )
+            closed = close(frozen, observed)
+            self.assertEqual(closed["earned"], 0)
+            self.assertIsNone(closed["score"])
+            self.assertEqual(closed["unplanned"], [])
+            self.assertEqual(closed["unresolved"], len(frozen.assignments))
+
     def test_invalid_plan_cannot_replace_incumbent(self):
         c = reversal()
         policy = SearchPolicy(exact_jobs=0)

@@ -35,6 +35,12 @@ def receipt(row, policy):
             "credited an incomplete restricted solve",
         )
         return
+    require(
+        row["status"] == "VERIFIED"
+        and trial["decision"] in ("accepted", "tie")
+        and "slices" in trial["details"],
+        "cannot accept an unavailable, failed or incomplete restricted solve",
+    )
     details = trial["details"]
     slices = details["slices"]
     require(

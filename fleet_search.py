@@ -420,14 +420,29 @@ def optimize(
                 status = "LIMIT"
                 snapshot(name, t0, "solver unavailable", dependency=exc.name)
                 return result()
+            except (ValueError, RuntimeError, ArithmeticError) as exc:
+                # The earlier plan is still a verified dispatch candidate.
+                # The study must fail its acceptance check on this path.
+                status = "FAILED"
+                snapshot(
+                    name, t0, "solver failure", kind=type(exc).__name__, error=str(exc)
+                )
+                return result()
             details = dict(
                 status=refined_plan.status,
                 compact=compact,
                 slices=[asdict(s) for s in refined_plan.slices],
             )
             if refined_plan.status != "COMPLETE":
-                status = "LIMIT"
-                snapshot(name, t0, "search cutoff", **details)
+                status = refined_plan.status
+                snapshot(
+                    name,
+                    t0,
+                    "search cutoff"
+                    if status == "LIMIT"
+                    else "unsupported neighborhood",
+                    **details,
+                )
                 return result()
             remaining(deadline)
             candidate = refined_plan.plan

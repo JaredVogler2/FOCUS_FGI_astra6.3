@@ -199,7 +199,9 @@ def capture_reference(c, plan, span, source_hash, labor_hash=None):
                 if tag.state == "resolved":
                     posted[tag.key] = tag.recorded
     confirmations = [
-        Completion(k, c.jobs[k].aircraft, end, posted.get(k, c.cutoff))
+        Completion(
+            k, c.jobs[k].aircraft if k in c.jobs else None, end, posted.get(k, c.cutoff)
+        )
         for k, (_, end) in c.completed.items()
         if c.cutoff - span < end <= c.cutoff
     ]
