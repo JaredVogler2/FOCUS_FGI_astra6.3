@@ -431,6 +431,12 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - Added the exact source SOI catalog and connected it to the four-shift exercise. Local `python inspection_demo.py` and `python -m unittest test_inspection_catalog test_inspection_events test_inspection_edges test_inspection_planner test_inspection_view -q` passed (26 tests). Tested 27 exact matches, lookalike rejection, a single signoff on one of three lines, and invariance to source order. Added the walkthrough and the updated rule inventory.
 - Next preserve this branch as the starting point for the requested fleet optimization experiments and finish the ongoing CI evidence checks separately.
 
+## Completed CI delivery 678e917405775d509b774cfe48cc772b424ed5dc and catalog 96ecfd6a26b09792db259154fc0093c2ff654c1f
+
+- PASS `python check_delivery.py --inspections --out results/ci-delivery` including the final independent full-file audit. 21 paths, two clients, 14 complete application boards and both sorts of exports. 759.0972 s charged serial batch. Max ordinary 28.4321 s to both verified boards and 30.2021 s to forecast. Full, delta and verified reuse agreed, including both ordinary fallbacks. No live timing claim. High changes to unlocked forecasts remain visible.
+- PASS `python -m unittest test_inspection_scale -q` (4) and `python check_contracts.py` (149 serialized responses) on the local evidence addition. Reject changes to released reserve, tag counts, board identity, credit date, time and unknown penalty. Recheck locally with `python audit_delivery.py results/ci-delivery/report.json results/ci-delivery/delivery.json --files`.
+- Next integrate these receipts into the fleet search branch. The control keeps its historical preference and pricing rules for reproducibility.
+
 ## Economic search baseline 96ecfd6a26b09792db259154fc0093c2ff654c1f
 
 - Created `feature/fgi-fleet-search` in a separate worktree from the latest implementation. PASS `python -m unittest -q` (140). Pinned the original scheduler at this revision and check its pricing integrator, resource ledger, ordering, packing and selection logic by content before baseline experiments. Use identical economic inputs and hard rules for every method.
@@ -442,3 +448,8 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python fleet_oracle.py | cmp - evidence/oracle.json` and `python -m unittest test_fleet_oracle -v`. Six-aircraft control 3,600, exhaustive 2,925 across 720 feasible leaves. Reversing the time-sensitive costs reverses the decision. In the held case 2,385 covers only priced aircraft and the fleet total stays unknown.
 - The clock edit passed `python -m unittest test_fleet_clock test_fleet_oracle test_benchmark test_fgi_scope test_plan -q` (47). Local physical cutoffs, first scheduled goal, current admission date, explicit rebase, fixed and unconfirmed clocks, and ambiguous local minutes have separate semantics. Archived control workloads explicitly select their historical current-date basis. The new experiments use first scheduled date by default.
 - Next rerun the entire suite, retain the independent inspection delivery outcome, and compare economic dispatch, bounded search and restricted exact neighborhoods against the frozen scheduler.
+
+## Matched starting point d2d8d84441e59e4a94c754056d6aae1ab7eddcca
+
+- PASS `python -m unittest -q` (150) before adding the four inspection evidence tests. Incorporated published CI receipts from 1b0543fbc88cc55969864b34dffb154a4109538f. Resolved the concurrent progress log append by preserving both checkpoints.
+- Next repeat the offline inspection audit with the new clock defaults, and try integrated-delay ordering against the oracle.

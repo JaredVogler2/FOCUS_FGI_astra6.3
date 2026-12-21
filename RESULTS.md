@@ -194,3 +194,19 @@ Each cell gives **verified board / verified forecast** from the same origin. Ini
 |recovery|7.158 / 7.767|6.104 / 6.967|8.354 / 9.428|0|
 
 All 15 ordinary measurements passed the local 900-second test. The slowest board took 10.8570 seconds and the slowest forecast took 11.8535 seconds. A single trial per cell cannot establish a speed advantage or a service-level guarantee. Reuse avoids some history replay. All paths still rebuild the resource model, optimize and independently verify the plan. Source generation, remote transport, browser paint and live acceptance are outside this offline benchmark.
+
+## Customer inspection delivery
+
+[Each measured path](evidence/inspection-scale.json) and [both application receipts](evidence/inspection-delivery.json) were checked against original full-board cells, real work, unscored appointments, exported dispatch and protected assignments. The matched exercise started with 50,000 SOIs plus 8,100 conditional estimates on 270 baseline inspections. Issuing 312 real tags consumed 312 estimates. Explicit write-up completion released 468 unused estimates. Resolving a tag alone released none.
+
+|Cut|Real open|Reserve|Priced / eligible|Fleet penalty|Priced subtotal|Max board s|Max forecast s|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|Initial|50,000|8,100|30/30|5,661,645|5,661,645|31.63|33.51|
+|Quiet|49,992|8,100|29/30|Unknown|5,456,160|26.53|27.56|
+|Heavy|49,832|7,788|29/30|Unknown|5,490,690|28.43|30.20|
+|Late|49,694|7,788|28/30|Unknown|5,367,300|24.55|25.51|
+|Release|49,686|7,320|30/30|5,913,465|5,913,465|27.54|28.35|
+|Ordinary fallback|49,496|7,320|29/30|Unknown|5,554,785|24.73|26.10|
+|Cold recovery|49,488|7,320|29/30|Unknown|5,633,505|26.17|27.78|
+
+The slowest of 15 ordinary paths reached both displays in 28.4321 seconds and the slowest forecast took 30.2021 seconds. The entire additional application exercise took 759.0972 seconds including the 21 serial paths, two sets of exports and 14 dashboard loads. This last number measures a batch of experiments. Each lead board contained 365 SOIs and 30 appointments. Eight protected assignments held on every cut. Of the prior look-ahead SOIs, only 8–10 stayed identical per adjacent shift. Review this high forecast churn before using such a policy for staffing. All elapsed times are local synthetic measurements. No live integration or operating guarantee is implied.

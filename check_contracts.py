@@ -74,6 +74,7 @@ def check(app):
             ("etracs", dict(elapsed=359)),
             ("inspections", dict(elapsed=360)),
             ("reference", dict(sample="current", scene="quiet")),
+            ("reference", dict(sample="inspections", scene="removal")),
         ):
             inspect("get", route, active.read("/api/v1/" + route, q))
     if app.reference.home:
