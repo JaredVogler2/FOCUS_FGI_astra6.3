@@ -1330,3 +1330,9 @@ PY
 ```
 
 **Next in private Kiro.** Match the [source import checklist](https://focus-fgi.vercel.app/guide/handoff.html#import) to the exact downloaded revision, including any final log-only change. Check the trusted checker hash first. Verify the full source fingerprint before opening the tree for edits. Start with one read-only, time-bounded source mapping and compare it to the approved synthetic contract. The live source columns, shared authenticated feedback store, scoring authority, contract rules and production time budget still require site evidence. Vercel and the offline Connect bundle keep reports in one tab. No operational connection or Posit publication was made.
+
+## Verified history reads after e4a8b8ac6602ad944a700986f8811645b43f7113
+
+- FAIL on the original caches with the new regression `python -B -S -m unittest test_fleet_views.OpeningViewTests.test_history_reuses_verified_openings_and_evicts_across_timelines`. Visiting all seven outlook cuts twice raised the miss counts from 7 to 14 in all three caches. The previous matched read study across seven cuts had a median p95 of 9,063.22 ms. In a separate experiment keeping those seven openings available, it was 896.54 ms. Both sets of three trials used eight readers and 84 requests per trial. These numbers are local service times.
+- PASS the same test after replacing the previous capacities of two, three and four with one shared size equal to the number of saved cutoffs. The second pass had no new misses. Crossing into the control timeline evicted an older entry, and reading it again recovered the correct ECD plan. PASS `python -B -S build_openings.py --decisions` with both published decision fingerprints unchanged.
+- Next run the [reproducible history check](HOSTING.md#switching-between-saved-plans) on staged releases, verify isolation, source changes and fallback, then publish the synthetic release and compare all saved responses against the live alias.

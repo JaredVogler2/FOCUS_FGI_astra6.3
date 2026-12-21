@@ -14,8 +14,12 @@ import logging
 import zlib
 
 from fleet_intake import require
-from workload import digest, encode
+from workload import SCENES, digest, encode
 
+
+# Keep one timeline's worth of verified openings per worker. Both timelines
+# share this LRU budget. It has no bearing on the scheduling horizon.
+RECENT_CUTS = len(SCENES)
 
 # Updated only after building and checking the release from the source replay.
 INVENTORY = "48d2b09aea399030b2747b3881c70047ab454fef09b3745420f3fa6c8b7405b1"
@@ -56,7 +60,7 @@ class Opening:
     preferences: dict
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=RECENT_CUTS)
 def unpack(compressed, expected, source):
     """Validate the entire projection, including facts outside the query."""
     with gzip.GzipFile(fileobj=BytesIO(compressed)) as stream:

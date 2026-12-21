@@ -15,6 +15,7 @@ from benchmark import capture_reference, restore as forecast
 from etrac import Operation, materialize, stamp
 from fleet_intake import require, read
 from fleet_source import CAL, IMPACT, SCENES, ZONE, capture
+from fleet_views import RECENT_CUTS
 from model import Case, Plan
 from refresh import Store
 from shift_cycle import Frozen, compare, grade, track
@@ -81,7 +82,7 @@ def index(c, p, frozen, materials=(), *, conditional=frozenset()):
     )
 
 
-@lru_cache(maxsize=3)
+@lru_cache(maxsize=RECENT_CUTS)
 def opening(replay, scene):
     from fleet_release import checked_dispatch
 

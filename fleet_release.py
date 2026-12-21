@@ -18,7 +18,7 @@ from fleet_decision import decision
 from fleet_evaluation import stages
 from fleet_intake import require
 from fleet_organization import directory, select as select_org
-from fleet_views import published_choice, read as opening_view
+from fleet_views import RECENT_CUTS, published_choice, read as opening_view
 from fleet_source import (
     CAL,
     IMPACT,
@@ -170,7 +170,7 @@ def verified_read(reader, *args):
         raise ArtifactError(UNVERIFIED) from exc
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=RECENT_CUTS)
 def checked_dispatch(data):
     """Reuse only identical, canonical opening bytes. Check the row on every read."""
     frozen = dispatch(data)

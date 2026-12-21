@@ -82,6 +82,26 @@ On first opening a published shift, the reader compares the complete source repo
 
 For a new synthetic study run `python -B -S build_openings.py --build results/new-openings` with a new destination. Review the decisions and independent file replays before copying the output to `evidence/shift-views/`. After a successful review update `STUDIES` and `INVENTORY` in `fleet_views.py` from the verified fingerprints. Rerun the verification and browser tests from the new commit.
 
+### Switching between saved plans
+
+Each warm Python worker keeps up to seven entries in each of three read caches. These cover the verified team and SOI view, the frozen opening, and the checked dispatch bytes. The two timelines share the budget. The least recently used entry is evicted when a new one needs space. An evicted shift can always be read and checked again. Seven is the number of saved synthetic cutoffs, independent of the forecast horizon.
+
+The caches fill on demand. They keep their original keys and verification checks. The tracker still computes the selected minute and organization on each request. A new worker starts cold. No shared session, journal, user-specific response or new permission is introduced.
+
+Run three independent trials from a checked stage in a fresh directory. To compare another revision, stage its checkout separately and point the same benchmark script at that stage.
+
+```sh
+python -B -S package_connect.py --stage results/history-review
+python -B -S package_connect.py --check results/history-review
+script="$PWD/experiments/history_reads.py"
+(cd results/history-review/fgi-review && for run in 1 2 3
+do
+    python -I -S -B "$script" || exit 1
+done)
+```
+
+The benchmark opens 21 distinct responses across seven ECD snapshots. Those responses must match the original release fingerprint. Eight concurrent readers then make 84 interleaved dispatch, protected-work and Assembly tracker requests. Every response must match its reference body and release header. Compare the median of the three per-trial `p95_ms` values. Keep `warmup_s` and peak worker memory separate. These local WSGI measurements exclude network and browser time. They do not measure solving a shift or a hosted service guarantee.
+
 ## Kiro transfer and Posit Connect rehearsal
 
 The integration guide starts at `/guide/index.html`. The standalone HTTP, MCP and ACP reference is `/api-docs/index.html`. `python -S build_guide.py` renders the shared templates and data dictionary from the declared records, SQLite DDL, checked-in constraints and OpenAPI schema. Use `--check` to detect stale exports or unexpected public files. The build process reads only repository-owned synthetic contracts.

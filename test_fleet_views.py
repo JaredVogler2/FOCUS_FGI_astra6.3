@@ -13,10 +13,39 @@ import fleet_follow
 import fleet_release
 import fleet_views
 import forward_release
-from workload import digest, encode
+from workload import SCENES, digest, encode
 
 
 class OpeningViewTests(TestCase):
+    def test_history_reuses_verified_openings_and_evicts_across_timelines(self):
+        caches = (fleet_views.unpack, fleet_follow.opening, fleet_release.checked_dispatch)
+        for cache in caches:
+            cache.cache_clear()
+            self.addCleanup(cache.cache_clear)
+
+        def visit(replay, scene):
+            view = fleet_views.read(replay, scene)
+            self.assertIsNotNone(view)
+            opening = fleet_follow.opening(replay, scene)
+            frozen = replay.frozen(scene)
+            self.assertEqual(opening.id, replay.row(scene)["plan_id"])
+            self.assertEqual(frozen["id"], opening.id)
+            return opening.id
+
+        outlook = forward_release.replay()
+        first = {cut: visit(outlook, cut) for cut in SCENES}
+        misses = [cache.cache_info().misses for cache in caches]
+        self.assertEqual(first, {cut: visit(outlook, cut) for cut in SCENES})
+        self.assertEqual(misses, [cache.cache_info().misses for cache in caches])
+        # A different timeline at the same cutoff must displace the least
+        # recently used entry. Returning to the original rechecks its data.
+        cut = SCENES[0]
+        self.assertNotEqual(visit(fleet_release.replay(), cut), first[cut])
+        self.assertEqual(visit(outlook, cut), first[cut])
+        for cache, before in zip(caches, misses):
+            self.assertEqual(cache.cache_info().currsize, len(SCENES))
+            self.assertEqual(cache.cache_info().misses, before + 2)
+
     def test_verified_selection_binds_all_suites_and_refresh(self):
         for policy, home, forward in [
             ("economics", fleet_release.ROOT, False),
