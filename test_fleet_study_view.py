@@ -46,6 +46,43 @@ class StudyPairs(unittest.TestCase):
             self.assertEqual(method["full"]["cases"], 5)
             self.assertEqual(method["partial"]["cases"], 2)
 
+    def test_extreme_aircraft_and_remainder_use_only_paired_prices(self):
+        d = compare(self.docs, "capacity", "all", "baseline")
+        seen = 0
+        for item in d["cases"]:
+            proof = item["contributors"]
+            data = next(s for s in self.docs if s["suite"] == item["suite"])
+            rows = {r["method"]: r for r in data["rows"] if r["scene"] == item["scene"]}
+            old, new = rows["baseline"], rows["capacity"]
+            costs = {
+                a: new["prices"][a] - old["prices"][a] for a in new["known_priced"]
+            }
+            picks = proof["largest"]
+            self.assertEqual(proof["other_priced"] + len(picks), item["priced"])
+            self.assertEqual(
+                [p["change"] for p in picks],
+                [v for v in (max(0, *costs.values()), min(0, *costs.values())) if v],
+            )
+            seen += len(picks) == 2
+            for entry in picks:
+                a = entry["aircraft"]
+                self.assertEqual(entry["after"] - entry["before"], costs.pop(a))
+                self.assertEqual(
+                    entry["minutes"], new["finishes"][a] - old["finishes"][a]
+                )
+                self.assertGreater(entry["minutes"] * entry["change"], 0)
+            self.assertEqual(proof["other_change"], sum(costs.values()))
+            self.assertEqual(
+                proof["other_change"] + sum(p["change"] for p in picks),
+                item["selected_subtotal"] - item["reference_subtotal"],
+            )
+        self.assertGreater(seen, 0)
+        for item in compare(self.docs, "capacity", "all", "capacity")["cases"]:
+            self.assertEqual(
+                item["contributors"],
+                dict(largest=[], other_priced=item["priced"], other_change=0),
+            )
+
     def test_incomparable_receipts_cannot_be_displayed_as_savings(self):
         for field in ("known_finished", "known_priced", "prices"):
             data = deepcopy(self.docs)

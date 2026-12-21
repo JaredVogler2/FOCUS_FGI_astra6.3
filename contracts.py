@@ -698,6 +698,22 @@ def fleet_contracts():
         higher=count,
         decreases=number,
         increases=count,
+        contributors=record(
+            largest={
+                **array(
+                    record(
+                        aircraft=identifier,
+                        minutes=number,
+                        before=count,
+                        after=count,
+                        change=number,
+                    )
+                ),
+                "maxItems": 2,
+            },
+            other_priced=count,
+            other_change=number,
+        ),
         reference=units,
         selected=units,
         total_change=units,

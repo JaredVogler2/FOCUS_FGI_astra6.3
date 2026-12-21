@@ -179,6 +179,36 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
       ])}<p>Changes compare each new shift with the earlier forecast. Only the protected subset was committed. Crew preferences cannot move work or increase fleet cost.</p></section>
       </div>`;
   }
+  function contributors(t) {
+    const details = t.contributors;
+    if (!details.largest.length)
+      return '<div class="stContributions"><strong>All paired aircraft charges are unchanged.</strong></div>';
+    const unit = (m) => {
+      const n = Math.abs(m);
+      const days = Math.floor(n / 1440);
+      const hrs = Math.floor(n / 60) % 24;
+      const parts = [
+        days && fmt(days) + "d",
+        hrs && hrs + "h",
+        n % 60 && (n % 60) + "m",
+      ].filter(Boolean);
+      return parts.join(" ") + (m < 0 ? " earlier" : " later");
+    };
+    return `<div class="stContributions">
+      <strong>Largest changes in aircraft charges</strong>
+      <small>From ${esc(methods[record.against])} to ${esc(methods[record.method])} · synthetic units</small>
+      ${details.largest
+        .map(
+          (x) => `<div class="stContribution">
+      <div><b>${esc(x.aircraft)}</b> · ${unit(x.minutes)}<small>${fmt(x.before)} → ${fmt(x.after)} units</small></div>
+      <b class="${tone(x.change)}">${sign(x.change)}</b></div>`,
+        )
+        .join("")}
+      <div class="stContribution"><span>Other ${details.other_priced} priced aircraft</span>
+      <b class="${tone(details.other_change)}">${sign(details.other_change)}</b></div>
+      <div class="stContribution stNet"><strong>${t.total_change === null ? "Net subtotal change" : "Net fleet change"}</strong><b class="${tone(t.total_change ?? t.partial_change)}">${sign(t.total_change ?? t.partial_change)}</b></div>
+    </div>`;
+  }
   function examples() {
     const visible = record.cases.filter(
       (t) =>
@@ -224,6 +254,7 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
             ],
             ["Frozen plan", t.plan_id.slice(0, 12)],
           ])}</div></div>
+          ${contributors(t)}
           ${t.suite === "heldout" ? `<a class="plain" href="/?cut=${encodeURIComponent(t.scene)}#economics">Inspect this shift ${ico("arrow", 14)}</a>` : ""}
         </details>`;
       })
@@ -283,6 +314,7 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
        <h3>Read the comparison</h3><p>The selected method must improve fully priced development and unseen cases without a matched loss or timeout. Hard constraints, covered aircraft and protected jobs must be preserved. A local 900-second delivery limit applies to every ordinary shift.</p>
        <h3>Change the reference</h3><p>Choose a workload and compare any method with the reference. A negative change costs fewer synthetic units. Wins, ties and losses refer to individual cutoffs. A worst increase of zero means there was no regression.</p>
        <h3>Keep partial cases separate</h3><p>Use Partial only under Paired cutoffs for missing finishes or prices. Each subtotal covers exactly the same aircraft on each side.</p>
+       <h3>Read the tradeoff</h3><p>Open a paired cutoff for the largest increase and decrease, plus the combined change across all other priced aircraft. These values compare two complete plans. They cannot isolate the effect of changing one job.</p>
        <h3>Trace the decision</h3><p>Unseen workloads were held out for this comparison. The earlier fixtures are repeat measurements. Open a Replication A cutoff to inspect its verified board, crew and supporting evidence. Study JSON contains the full measurement revision.</p></div>`,
     );
   }

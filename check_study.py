@@ -36,7 +36,7 @@ def exercise(browser, engine, width, url):
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (
             page.url
         )
-        overflow = page.evaluate("""()=>[...document.querySelectorAll('#top,.evPanel,.stMethod,.stHero,.stOptions,.stHero>div,.stCut,.stBody,.stChange')]
+        overflow = page.evaluate("""()=>[...document.querySelectorAll('#top,.evPanel,.stMethod,.stHero,.stOptions,.stHero>div,.stCut,.stBody,.stChange,.stContributions,.stContribution')]
         .filter(n=>n.clientWidth && n.scrollWidth>n.clientWidth+1)
         .map(n=>[n.className,n.id,n.scrollWidth,n.clientWidth])""")
         assert not overflow, (width, page.url, overflow)
@@ -86,6 +86,17 @@ def exercise(browser, engine, width, url):
         expect(loc(".stCut[open]")).to_contain_text("Unknown")
         expect(loc(".stCut[open]")).to_contain_text("Subtotal only")
         expect(loc(".stCut[open]")).to_contain_text("A13")
+        item = next(t for t in raw["cases"] if t["total_change"] is None)
+        figures = loc(".stCut[open] .stContributions")
+        expect(figures).to_have_count(1)
+        for entry in item["contributors"]["largest"]:
+            expect(figures).to_contain_text(entry["aircraft"])
+            expect(figures).to_contain_text(f"{entry['before']:,} → {entry['after']:,}")
+        if item["contributors"]["largest"]:
+            expect(figures).to_contain_text("Net subtotal change")
+        else:
+            expect(figures).to_contain_text("charges are unchanged")
+        expect(figures).not_to_contain_text("A13")
         fit()
         click("#studyRefresh summary")
         expect(loc("#studyRefresh tr")).to_have_count(4)
@@ -97,6 +108,20 @@ def exercise(browser, engine, width, url):
         page.keyboard.press("Escape")
         loc("#studyFilter").select_option("all")
         loc("#studyCohort").select_option("heldout")
+        verify("heldout", "search")
+        loc("#studyAgainst").select_option("baseline")
+        raw = verify("heldout", "baseline")
+        click(".stCut summary")
+        first = raw["cases"][0]
+        assert first["contributors"]["largest"]
+        box = loc(".stCut[open] .stContributions")
+        expect(box).to_contain_text("Net fleet change")
+        expect(box).to_contain_text(f"{abs(first['total_change']):,}")
+        fit()
+        if target and engine == "chromium":
+            box.scroll_into_view_if_needed()
+            box.screenshot(path=directory / f"study-pair-{width}.png")
+        loc("#studyAgainst").select_option("search")
         verify("heldout", "search")
         click(".stCut summary")
         click(".stCut[open] a")

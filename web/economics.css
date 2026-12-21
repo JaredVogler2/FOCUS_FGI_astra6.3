@@ -1239,3 +1239,40 @@
     font-size: 13px;
   }
 }
+
+.stContributions {
+  margin: 12px 22px 18px;
+  background: #f6f9fd;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px 4px;
+  font-size: 14px;
+}
+.stContributions > strong:only-child {
+  display: block;
+  padding-bottom: 10px;
+}
+.stContribution {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.stContribution + .stContribution {
+  border-top: 1px solid var(--line);
+}
+.stContribution > b {
+  white-space: nowrap;
+}
+.stNet {
+  padding-top: 13px;
+}
+@media (max-width: 680px) {
+  .stContributions {
+    margin-inline: 12px;
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}

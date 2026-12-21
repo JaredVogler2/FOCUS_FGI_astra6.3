@@ -84,6 +84,33 @@ def aggregate(items, reference, method):
     )
 
 
+def contributors(before, after, priced):
+    """Largest increase, largest decrease and the exact remaining change."""
+    by_name = {a: after["prices"][a] - before["prices"][a] for a in priced}
+    picks = []
+    for direction in (1, -1):
+        names = (a for a, delta in by_name.items() if direction * delta > 0)
+        key = min(names, key=lambda a: (-abs(by_name[a]), a), default=None)
+        if key is None:
+            continue
+        delta = by_name.pop(key)
+        minutes = after["finishes"][key] - before["finishes"][key]
+        # Prices from a shared nondecreasing curve at a fixed cutoff.
+        check(delta * minutes > 0, "Finish movement inconsistent with tariff")
+        picks.append(
+            dict(
+                aircraft=key,
+                minutes=minutes,
+                before=before["prices"][key],
+                after=after["prices"][key],
+                change=delta,
+            )
+        )
+    return dict(
+        largest=picks, other_priced=len(by_name), other_change=sum(by_name.values())
+    )
+
+
 def pair(suite, g, selected, reference):
     before, after = g[reference], g[selected]
     total, partial = change(before, after)
@@ -106,6 +133,7 @@ def pair(suite, g, selected, reference):
         higher=sum(x > 0 for x in individual),
         decreases=sum(x for x in individual if x < 0),
         increases=sum(x for x in individual if x > 0),
+        contributors=contributors(before, after, priced),
         reference=before["penalty"],
         selected=after["penalty"],
         total_change=total,
