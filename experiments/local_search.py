@@ -77,7 +77,7 @@ def windows(n, width, group, after, skip):
 
 
 def screen(home, scene, width, radius, group, after, passes, balanced, seconds):
-    c, base, row = source(home, scene)
+    c, base, row = source(home, scene, before_crew=True)
     start = perf_counter()
     for turn in range(passes):
         tick = perf_counter()
@@ -114,6 +114,7 @@ def screen(home, scene, width, radius, group, after, passes, balanced, seconds):
             balanced=balanced,
             seconds_cap=seconds,
             starting_forecast=row["forecast"],
+            undo_preference=row["crew_id"],
             before=known_subtotal(base),
             after_subtotal=known_subtotal(proposed),
             total=proposed.total,

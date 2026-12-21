@@ -4,7 +4,7 @@ These are separate offline probes. They do not replace or retime any lead list.
 """
 
 import argparse
-from dataclasses import asdict
+from dataclasses import asdict, replace
 import json
 from pathlib import Path
 from time import perf_counter
@@ -23,7 +23,12 @@ from verify import verify
 from workload import digest
 
 
-def source(home, scene):
+def source(home, scene, *, before_crew=False):
+    """Reconstruct four-method development output for an offline experiment.
+
+    Pre-staffing screens recover the original, verified economic assignments
+    so approved experience can have no effect on the next economic search.
+    """
     settings = json.loads((home / "settings.json").read_bytes())
     require(settings["suite"] == "development", "Development fixtures only")
     sample = read(
@@ -39,6 +44,17 @@ def source(home, scene):
     )
     base = restore(raw)
     verify(sample.case, base)
+    if before_crew:
+        from audit_fleet import audit_seats
+
+        details = (root / "crew.json").read_bytes()
+        require(digest(details) == receipt["crew_id"], "Mismatched staffing source")
+        base = audit_seats(
+            sample.case,
+            replace(base, crew_choices=json.loads(details)),
+            sample.evidence,
+            receipt,
+        )
     return sample.case, base, receipt
 
 

@@ -436,12 +436,15 @@ def read(root, store, scene, checksum, mode="reuse"):
         inspectors=sum(bool(p.holdings) for p in s.roster.values() if p.pool == "qa"),
         forecast_only=len(c.inspections.estimates),
         locked=len(c.locks),
-        mixed=sum(j.roles == ("work", "specialist") for j in real.values()),
-        restricted_slots=sum("A15" not in s.allowed for s in c.slots),
         anchor={
             r.aircraft: [str(r.first_scheduled_date), str(r.scheduled_date)]
             for r in c.rows
         },
         holds=dict(Counter(x for r in c.rows for x in r.active_constraints)),
     )
+    if c.required_pairs:
+        report.update(
+            mixed=sum(j.roles == ("work", "specialist") for j in real.values()),
+            restricted_slots=sum("A15" not in s.allowed for s in c.slots),
+        )
     return Input(c, approval, report)

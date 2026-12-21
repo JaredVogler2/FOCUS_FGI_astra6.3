@@ -290,10 +290,12 @@ def evaluate(docs, refresh):
                 )
             ),
             "restricted_runs": sum(
-                r["inputs"]["restricted_slots"] > 0 for d in docs for r in d["rows"]
+                r["inputs"].get("restricted_slots", 0) > 0
+                for d in docs
+                for r in d["rows"]
             ),
             "mixed_runs": sum(
-                r["inputs"]["mixed"] > 0 for d in docs for r in d["rows"]
+                r["inputs"].get("mixed", 0) > 0 for d in docs for r in d["rows"]
             ),
         },
         coverage=coverage,

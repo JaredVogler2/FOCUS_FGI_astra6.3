@@ -112,8 +112,13 @@ def check_observations(suite, row, i, c=None, plan=None):
     restricted = suite == "challenge_d"
     facts = row["inputs"]
     check(
-        facts["restricted_slots"] == (max(0, 3 - i) * 3 if restricted else 0)
-        and (facts["mixed"] >= 50 if restricted else facts["mixed"] == 0),
+        (
+            facts.get("restricted_slots") == (max(0, 3 - i) * 3 if restricted else 0)
+            and natural(facts.get("mixed"))
+            and (facts["mixed"] >= 50 if restricted else facts["mixed"] == 0)
+        )
+        if pairs
+        else not ({"mixed", "restricted_slots"} & facts.keys()),
         "staffing or station scenario",
     )
     check(set(row["observations"]) == set(pairs), "observation census")
@@ -149,6 +154,26 @@ def check_observations(suite, row, i, c=None, plan=None):
             for s in c.slots
         ),
         "wrong observation calendar",
+    )
+    active = {
+        k
+        for r in c.rows
+        if r.status == "in_scope"
+        for k in r.open_jobs
+        if c.is_operation(k)
+    }
+    expected = {
+        k
+        for k in active
+        if restricted
+        and "added" not in k
+        and k.endswith("45")
+        and int(k[-4:]) % 97 != 4
+    }
+    check(
+        {k for k in active if c.jobs[k].roles == ("work", "specialist")} == expected
+        and len(expected) == facts["mixed"],
+        "different mixed-role duties",
     )
     work = {b.key: b for b in plan.work}
     for key, (parent, mode) in pairs.items():

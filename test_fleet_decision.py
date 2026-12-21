@@ -32,7 +32,7 @@ class DecisionTests(unittest.TestCase):
             tables(self.docs, current, study), (ROOT / "FLEET_DECISION.md").read_text()
         )
         winner = current["table"][current["selected"]]
-        self.assertEqual(len(self.docs), 5)
+        self.assertEqual(len(self.docs), 7)
         self.assertEqual(winner["verified"], 49)
         self.assertEqual(winner["all_cases"]["full"]["cases"], 35)
         self.assertEqual(winner["all_cases"]["partial"]["cases"], 14)
