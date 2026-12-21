@@ -14,6 +14,7 @@ from uuid import uuid4
 import contracts
 import etrac
 import fleet_release
+from fleet_results import FILTERS as PERFORMANCE_FILTERS
 import inspection_view
 import workforce
 from demo_shifts import SHIFTS, SPAN
@@ -41,6 +42,7 @@ AGENT = dict(
 ECONOMICS = {
     "economics": ["scene"],
     "economics/study": ["cohort", "against"],
+    "economics/performance": ["scene", *PERFORMANCE_FILTERS],
     "economics/board": ["scene"],
     "economics/dispatch": ["scene"],
     "economics/job": ["scene", "key"],
@@ -189,6 +191,11 @@ def schema():
                     if key == "scene":
                         param["schema"].update(
                             enum=list(fleet_release.SCENES), default="removal"
+                        )
+                    if key == "opening":
+                        param["schema"].update(enum=list(fleet_release.SCENES[:-1]))
+                        param["description"] = (
+                            "For a single shift, choose a frozen plan closed by the selected cutoff. Defaults to the latest closed plan."
                         )
                     if key == "key":
                         param["required"] = True
@@ -608,6 +615,8 @@ class Handler(BaseHTTPRequestHandler):
                 "/icons.js",
                 "/management.js",
                 "/inspections.js",
+                "/fleet-results.js",
+                "/fleet-results.css",
                 "/fleet-follow.js",
                 "/fleet-study.js",
                 "/economics.js",

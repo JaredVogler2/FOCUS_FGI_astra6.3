@@ -32,7 +32,12 @@ function fleetFollow({ current, button, time, opts, facts, partDetail }) {
     if (current().scene !== lastCut) {
       team = state = search = "";
       offset = 0;
-      elapsed = 360;
+      const url = new URL(location.href);
+      elapsed =
+        url.searchParams.get("at") === "close" &&
+        url.searchParams.get("cut") === current().scene
+          ? 480
+          : 360;
       lastCut = current().scene;
     }
     queueMicrotask(read);

@@ -23,6 +23,7 @@ const fleetView = (() => {
     planes: "Aircraft",
     work: "Work list",
     tracker: "Tracker",
+    results: "Results",
     people: "Crew",
     evidence: "Evidence",
   };
@@ -37,10 +38,12 @@ const fleetView = (() => {
     no_open_work: "No open work",
     unknown_date: "Missing 744",
   };
-  const requested = new URLSearchParams(location.search).get("cut");
+  const request = new URLSearchParams(location.search),
+    requested = request.get("cut"),
+    requestedView = request.get("view");
   let scene = Object.hasOwn(cuts, requested) ? requested : "removal",
     data = null,
-    view = "planes",
+    view = Object.hasOwn(views, requestedView) ? requestedView : "planes",
     planeFilter = "",
     reference = "baseline",
     queryText = "",
@@ -100,6 +103,7 @@ const fleetView = (() => {
     facts,
     partDetail,
   });
+  const results = fleetResults({ current: () => data, time, opts });
   const study = fleetStudy({
     methods,
     cuts,
@@ -204,7 +208,7 @@ const fleetView = (() => {
       <div><h1>Fleet decisions</h1><p>${ico("calendar", 15)} ${time(d.cutoff)} ET · Credited ${date(d.credit_date)} · Shift ${d.shift_number}</p></div>
       <div class="evActions"><select id="evCut" aria-label="Planning cutoff">${opts(cuts, scene)}</select>${board()}</div>
     </div>
-    ${headline()}${tiles()}
+    <div class="evOverview">${headline()}${tiles()}</div>
     <div class="evViews" role="group" aria-label="Fleet sections">${Object.entries(
       views,
     )
@@ -223,9 +227,20 @@ const fleetView = (() => {
     sequence++;
     for (const b of document.querySelectorAll(".evViews button"))
       b.setAttribute("aria-pressed", b.dataset.action === "econ:" + view);
-    box.innerHTML = { planes, work, tracker: follow.tracker, people, evidence }[
-      view
-    ]();
+    $("#ev").dataset.view = view;
+    const url = new URL(location.href);
+    if (view !== "tracker") url.searchParams.delete("at");
+    if (view === "planes") url.searchParams.delete("view");
+    else url.searchParams.set("view", view);
+    history.replaceState(null, "", url);
+    box.innerHTML = {
+      planes,
+      work,
+      tracker: follow.tracker,
+      results,
+      people,
+      evidence,
+    }[view]();
     labelTables();
     if (scroll) $(".evViews").scrollIntoView({ block: "nearest" });
   }
@@ -649,6 +664,7 @@ const fleetView = (() => {
       <h3>Check delay exposure</h3><p>Choose 8h delay exposure under Aircraft to price a slip in one release or handoff. Each row is a separate scenario. To review current work, open an aircraft and choose Limited slack. Use the Work list to check Protected and Unknown slack separately.</p>
       <h3>Find an assignment</h3><p>Open the verified lead board to see the frozen SOIs, appointments, assigned crews and protections. In the work list, future bookings are provisional. Use the slash key to search.</p>
       <h3>Follow a shift</h3><p>Open Tracker to review the frozen list by team, BEMSID or SOI. Choose an observation time to see only reports available then. At Close, compare the same commitments to the next snapshot. Standard confirmations arrive together in this fixture.</p>
+      <h3>Read closed results</h3><p>Results compares each earlier frozen list against its next available snapshot. Group shifts by credited day, position, team or MBU. A partial period has no final score. Choose a shift to inspect the original tracker or board. These sparse synthetic postings cannot measure actual team productivity.</p>
       <h3>Trace a dependency</h3><p>Choose an SOI in Work list or Tracker. Each linked predecessor or successor shows the relation, required crew, tool and parts at the planning cutoff.</p>
       <h3>Check the evidence</h3><p>Review the matched methods, projection changes, crew opportunities and timing under Evidence. The other role views use a separate UTC exercise.</p>
     </div>`,
@@ -744,7 +760,7 @@ const fleetView = (() => {
       scene = e.target.value;
       reference = "baseline";
       reset();
-      view = "planes";
+      if (view !== "results") view = "planes";
       chat = [];
       context = "";
       data = null;
