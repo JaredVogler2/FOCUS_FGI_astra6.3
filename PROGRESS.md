@@ -3,7 +3,7 @@
 <!-- release-checklist -->
 ## Release checklist
 
-Updated 2026-12-21 at 22:08 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
+Updated 2026-12-21 at 22:19 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
 
 **Phone examples** · [Opening plan](evidence/mobile-outlook.png) · [Lead intervention](evidence/mobile-intervention.png) · [Training needs](evidence/mobile-training.png) · [Scheduling study](evidence/mobile-study.png)
 
@@ -11,11 +11,11 @@ Updated 2026-12-21 at 22:08 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or
 - [x] Measure the arrivals-only control. 315 of 315 paths recorded.
 - [x] Reopen the control files and validate each shift group. 56 of 56 reconstructed in the fresh full audit.
 - [x] Measure projected arrivals and the 21-day cap. 135 of 135 paths recorded.
-- [ ] Rebuild all forward inputs and recheck every saved plan. 19 of 26 shift groups reconstructed.
+- [ ] Rebuild all forward inputs and recheck every saved plan. 24 of 26 shift groups reconstructed.
 - [ ] Verify the release archive, browsers, APIs, Kiro source import and Posit Connect packages.
 - [ ] Publish main and validate the synthetic Vercel site.
 
-All 450 timing paths are recorded. The corrected contract check passed 298 responses and 21 rejection checks. All 14 published dashboard projections matched independent reconstruction in the release workspace. The shift-by-shift file audit and browser rechecks continue. Main and the public site still have their earlier versions.
+The single-shift command reproduced the verified heavy board, crew, frozen plan, availability and forecast byte for byte. The API, protocol and cross-browser phone checks passed after the fixes below. The last workload family and clean release checks remain. Main and the public review still have their earlier versions.
 <!-- /release-checklist -->
 
 Each entry pins the tested revision before the log update. Run from the checkout with Python 3.12 and system tzdata.
@@ -1249,3 +1249,11 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH=.
 - FAIL while the full studies, projection rebuild and browser suites were sharing four cores. `python check_mcp.py` reached the 60 second overall limit, `python check_acp.py` hit a 10 second request limit on a closed shift query, `FGI_REFERENCE=results/render-verified python check_ui.py` exceeded 15 seconds reopening the initial historical reference and `ENGINES=chromium,webkit,firefox python check_mobile.py` exceeded five seconds computing If missed. PASS `ENGINES=chromium,webkit,firefox python check_inspections.py` (9 layouts).
 - FAIL with `ENGINES=chromium,webkit,firefox WIDTHS=390,1440,320,768` on `python check_blockers.py` at 320 pixels in Chromium (opening the unresolved list), `python check_hosted.py --connect` at 390 pixels (opening the long part) and `python check_economics.py` at 390 pixels (first Ask FOCUS lower bound). The full response had not arrived at five seconds. No browser or protocol limit was extended.
 - Next finish direct reconstruction from the registered forward inputs. Repeat API, browser and protocol checks with the final evidence, test a single 50,000-SOI shift and reconcile the offline transfer package.
+
+## Mobile integration links and protocol rechecks at 82dc7432b8e26e17ccd2f356d00cb800c67beb36
+
+- FAIL rechecking `FGI_REFERENCE=results/render-verified python check_ui.py`. The historical reference loaded, but at 320 pixels the API reference link reached pixel 340. A dedicated link group now stacks the three guides on narrow screens. The page explains whether the service shares team reports or keeps a tab-only trial. The test also verifies that all five links fit and remain usable. PASS the same command on all 18 views at seven widths, including local feedback, customer isolation, export and chat. Separate rendered checks in Chromium, WebKit and Firefox at widths 320, 360, 390, 768 and 1024 all fit.
+- PASS `ENGINES=chromium,webkit,firefox python check_mobile.py` at 320 and 390 (6), `ENGINES=chromium,webkit,firefox python check_fleet_board.py` (9) and `ENGINES=chromium,webkit,firefox WIDTHS=390 python check_blockers.py --shared` against the pending forward archive (three-client and role exercise in all engines). A report reached the second reader, the stale writer was refused and a refresh retained the report. PASS `python check_acp.py` including both fleet policies and credit dates.
+- FAIL a second `python check_mcp.py` during competing browser tests. All payloads arrived, but shutdown ran past the 60-second check. A restricted diagnostic also timed out on initialization. Rechecked with local communication available and reduced simultaneous browser load. PASS `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python check_mcp.py` unchanged in 39.3 s including startup, with 18 read tools, two resources and five templates. PASS `python -B -S -m unittest -v test_fleet_views test_fleet_study_view test_forward_study_view test_fleet_explain test_fleet_brief` (31 with the pending read code).
+- PASS `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python fleet_plan.py --scene busy --out results/ecd-single` using the forward release inputs. Under concurrent validation the complete verified board took 257.9592 s and the forecast 268.87291 s on the same clock. All 30 aircraft were priced, 50,000 SOIs placed, 390 firm assignments, 8 protected, 1,673 conditional and 7,983,336 modeled units. PASS `for f in lead.html dispatch.json crew.json availability.json forecast.json; do cmp results/ecd-single/shift/$f results/forward-study/heldout/busy/closeout/$f || exit 1; done`. This additional run does not enter the registered averages.
+- Next finish the last physical reconstruction, publish the exact release inputs on this branch and repeat the controller, archive and interface checks at the recorded commit.
