@@ -26,7 +26,9 @@ def write_feed(root):
     for i in range(30):
         a = f"A{i:02}"
         for n in range(9):
-            key = f"{a}-{700 + 10 * n:04}"
+            # The busy cut completes ordinary roots through 710 on the pinned aircraft.
+            # Select a disjoint set so none can close without a CI acceptance record.
+            key = f"{a}-{800 + 10 * n:04}"
             links.append([a, f"{9000 + i}", f"CHECK-{n + 1:02}", key, 30])
         if not 3 <= i <= 28:
             continue

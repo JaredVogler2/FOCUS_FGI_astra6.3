@@ -378,3 +378,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python -m unittest test_inspection_events test_inspection_planner test_shift_cycle test_plan test_delivery -q` (58), `python -m unittest -q` (125) and `ruff check *.py`. The mismatched cutoff and the independent appointment label mutation are both rejected.
 - Added a separate reference exercise with nine generic customer inspections per aircraft and 30 estimated findings per baseline. The base 50,000 jobs remain in the input. The measured interval includes reading and reconciling the inspection source, assigning from the same crews, independently checking the result, and probing the full lead board on two screen sizes.
 - Next measure all three paths at seven cuts including the forced fallback. Retain incomplete forecasts and unknown penalties explicitly.
+
+## CI fleet trial d5f6070d1335ac8711e6c86370258bec33fe756a
+
+- FAIL `python check_inspection_scale.py --out results/ci-scale --files` on the first busy cut with `ValueError: Baseline closed without inspection acceptance evidence`. Initial and quiet paths ran. Their six receipts are preserved in `evidence/inspection-trial.json` and are not passing evidence.
+- The busy simulator had completed independent ordinary roots through 710 on the pinned aircraft, overlapping two inspection bindings. Kept the rejection and moved only the synthetic bindings to distinct baseline roots 800 through 880. A full-census scan of all seven source cuts found 270 disjoint, uncompleted, unprotected roots each.
+- Next rerun the entire experiment from a fresh capture and independently verify the published artifacts.
