@@ -2,7 +2,16 @@
 
 Run `python workspace.py` with Python 3.12 and open [the local workspace](http://127.0.0.1:3000/). The default listener is local. This exercise uses only synthetic inputs. No live ETRAC, labor-clock, HR, maintenance or customer source is connected. Do not enter operational or personal data. A role view and an actor selector demonstrate workflows. There is no authentication, production authorization or external delivery.
 
-## Inspect the fleet scheduler
+## Use the fleet plan
+
+Choose [Fleet plan](http://127.0.0.1:3000/?cut=busy#outlook) for the Eastern replay with projected material and hold dates. The [Parts view](http://127.0.0.1:3000/?cut=busy&view=parts#outlook) shows the original ECD alongside the scheduling date, affected SOI, line, supplier history, conditional successors and date needed for the booked slot. A **3-week cap** flag marks every shortened ECD. [Trace the example](FORWARD.md) across a revised estimate and an actual arrival.
+
+- **Leads and mechanics** can open the frozen board and filter the work list to committed work. A conditional booking in the forecast cannot trigger a dispatch. Crew eligibility, certification, tool and dependency checks apply to both.
+- **Supply chain** can follow a part to its exact SOI and the jobs it affects. The difference between the supplier date and the booking indicates where delivery needs attention. The separate aircraft penalty warning is a floor under the stated assumptions.
+- **Managers** can open the [tracker](http://127.0.0.1:3000/?cut=busy&view=tracker#outlook) or [closed results](http://127.0.0.1:3000/?cut=recovery&view=results#outlook). Compare observations with the frozen opening list. During the shift, new estimates and completions are provisional. The next snapshot closes performance. Changes to forecast appointments never count as completed work.
+- **Ask FOCUS** about `Fleet plan busy ECD cap`, `Fleet plan late SIM-VALVE` or `Fleet plan removal part 0029`. The account of what was known belongs to the selected cutoff. No live ETRAC connection or production action is involved.
+
+## Inspect the arrivals-only control
 
 Open [Fleet decisions](http://127.0.0.1:3000/?cut=removal#economics) for the independent Eastern workload. Each of seven synthetic cutoffs has a complete board, frozen SOIs and appointments, and a separate forecast. Select **Open lead board** for the full measured HTML. The source-backed role exercises below have their own UTC timeline. A common date or SOI label cannot join these two experiments.
 
@@ -152,7 +161,7 @@ Bookmark a replay time with `?shift=night&elapsed=0#tracker`. Priority links acc
 
 OpenAPI is served at `/openapi.json`. All paths in the table use the `/api/v1` prefix. The four selectable role snapshots are `?shift=day` (default), `second`, `night` and `following`. The lookup key is a replay selector. Use the returned `shift_number` and `credit_date` for reporting. Match responses by revision and frozen plan ID before combining facts. Send JSON bodies for writes. Writes are confined to the exercise journal.
 
-The OpenAPI 3.1 document describes the success payloads for all 38 versioned operations. `contracts.catalog` supplies the same source manifest over REST and MCP. Match `plan_id` and `revisions.opening`, `revisions.materials` and `revisions.labor` to the frozen plan. Check the reporting date against `credit_date`. The catalog names the authority for each fact and the keys used to join records. A source revision is evidence of which synthetic inputs were used. Real systems must also establish freshness and authorization.
+The OpenAPI 3.1 document describes the success payloads for all 46 versioned operations. `contracts.catalog` supplies the same source manifest over REST and MCP. Match `plan_id` and `revisions.opening`, `revisions.materials` and `revisions.labor` to the frozen plan. Check the reporting date against `credit_date`. The catalog names the authority for each fact and the keys used to join records. A source revision is evidence of which synthetic inputs were used. Real systems must also establish freshness and authorization.
 
 |Path|Contract|
 |---|---|
@@ -173,6 +182,12 @@ The OpenAPI 3.1 document describes the success payloads for all 38 versioned ope
 |GET /economics|The archive of the selected method on the independent Eastern workload. Supply `scene` of `initial`, `quiet`, `busy`, `late`, `removal` (default), `fallback` or `recovery`. The cutoff routes use this selector and reject `shift`. Check the full penalty, priced subtotal, coverage and any null change.|
 |GET /economics/study|Read-only evidence across matched cutoffs. Use `cohort=all`, `unseen` or an individual workload key from `options`. Choose a method key in `against` (default `baseline`). Full and partial differences are mutually exclusive. `bounds` gives fleet limits for fully priced cutoffs only. Each case includes `quality`. A partial case has no baseline total, fleet improvement or captured share. Values ending in `_bp` are integer hundredths of a percentage point. No shift or scene parameter.|
 |GET /economics/dispatch|Frozen assignments with crew, BEMSID, SOI, timing, protection and separate quality appointments. Match `plan_id` and `revision`.|
+|GET /outlook|The separate ECD-based synthetic plan for `scene`. Includes timing, firm plan ID, selectable economic comparisons, conditional counts and source dates.|
+|GET /outlook/parts|Part, line, SOI, original ECD, date used, cap, overdue status, actual arrival, revision history and separate hold estimates for a scene.|
+|GET /outlook/dispatch, /outlook/board|The firm opening plan as structured data or verified complete HTML.|
+|GET /outlook/forecast|Same filters as the arrivals-only forecast, plus `status=Conditional`. The conditional rows are outside the accepted dispatch list.|
+|GET /outlook/job|Trace one `key` across the expected schedule with associated material and hold dates.|
+|GET /outlook/tracker, /outlook/performance|Intrashift evidence and closed results against firm work, with the same time and organization filters as their respective economics endpoints.|
 |GET /economics/board|The complete verified interactive HTML for the shift, including all rows and controls.|
 |GET /economics/forecast|Pages of up to 50 real SOIs, including blocked reasons. Optional `aircraft`, `q`, `status` (Committed, Forecast, Blocked) and `offset`. Use `focus` (critical, protected, unknown, development) alone or with Committed for the same review filters as the app. Follow `next_offset` while checking both `plan_id` and `forecast_revision`. The `job` key is unique within a cut. Use aircraft, line and SOI together for recurring inspections.|
 |GET /economics/tracker|Use `elapsed` 0–479 for provisional reports or 480 to request a verified close when the next snapshot exists. The default is 360. Optional `team` applies before aggregation. Source revisions, projected slack, due work, unconfirmed work and earned minutes refer to the same frozen assignments.|
@@ -211,11 +226,20 @@ curl -s "$base/rollup?shift=following&period=day&date=2031-03-18&level=mbu&unit=
 curl -s "$base/ask" -H 'Content-Type: application/json' -d '{"question":"Which SOI is impacted by PN-8613?","elapsed":360}'
 ```
 
+### Example material lookups
+
+```sh
+curl -s 'http://127.0.0.1:3000/api/v1/outlook/parts?scene=busy'
+curl -s 'http://127.0.0.1:3000/api/v1/outlook/job?scene=busy&key=A29-0141'
+curl -s 'http://127.0.0.1:3000/api/v1/outlook/forecast?scene=busy&status=Conditional'
+curl -s 'http://127.0.0.1:3000/api/v1/outlook/tracker?scene=busy&elapsed=465'
+```
+
 ### Agent clients
 
 Ask FOCUS uses deterministic graph traversal and keyword matching. For the measured replay, try `Fleet replay busy · What is blocking A13-0141?`, `Fleet replay busy tracker at minute 120` and `Fleet replay busy shift close`. Ask `Fleet replay recovery performance 2031-01-02 shift 3` for the overnight score. `Fleet replay busy performance 2031-01-02` withholds the daily grade at the earlier cutoff. `Fleet replay recovery performance 2031-01-02 through 2031-01-03 for team work` shows range coverage. Use `Fleet replay removal lower bound` to see the maximum possible reduction for that exact measured schedule. Try `What if WO-4120 slips?`, `Why WO-4111?`, `Which part?`, `Touches for SIM-M004 on WO-4120`, `FGI score 2031-03-18` or `Sunday 10pm credit date`. It has no external model, arbitrary query execution or authority to change evidence.
 
-- **Model Context Protocol** uses stdio. With `mcp==1.29.0`, configure a client to run `python /absolute/path/to/agent_stdio.py`. The thirteen read-only tools are `trace_job`, `lead_assignments`, `ask_focus`, `mechanic_history`, `closed_performance`, `priority_work`, `fleet_economics`, `fleet_work`, `fleet_job`, `fleet_tracker`, `fleet_performance`, `fleet_study` and `customer_inspections`. Use `fleet_performance` with `scene` and the performance filters above to pool closed shifts. Use `fleet_study` with `cohort` and `against` for the read-only comparison. The other economic tools use `scene` for the independent fleet replay. A request for `fleet_performance` on the initial snapshot with no filters returns a null result until the first close. `fleet_work` supports the committed `focus` filters. `fleet_economics` supplies each aircraft’s `delay_480` sensitivity and the current part impact. The last tool serves the internal synthetic inspection exercise. Ask about CHECK-01 or CI-01-012 with elapsed minute 360 for the first partial write-up. Tools support structured objects and text. Set `include_miss=true` on `trace_job` to inspect an assigned job’s cutoff sensitivity. Resources include `fgi://snapshot/customer`, `fgi://snapshot/sources`, `fgi://shift/{shift}/baseline`, `fgi://shift/{shift}/closure`, `fgi://shift/{shift}/tracker/{elapsed}` and `fgi://fleet/{scene}/dispatch`. This process rebuilds the synthetic cutoffs independently and excludes local journal writes.
+- **Model Context Protocol** uses stdio. With `mcp==1.29.0`, configure a client to run `python /absolute/path/to/agent_stdio.py`. The fifteen read-only tools are `trace_job`, `lead_assignments`, `ask_focus`, `mechanic_history`, `closed_performance`, `priority_work`, `fleet_plan`, `planning_dates`, `fleet_economics`, `fleet_work`, `fleet_job`, `fleet_tracker`, `fleet_performance`, `fleet_study` and `customer_inspections`. Use `fleet_plan` and `planning_dates` to start a projected visit. Pass `timeline=outlook` to `fleet_work`, `fleet_job`, `fleet_tracker` and `fleet_performance` for the same scene. Their default timeline is the arrivals-only control for existing clients. Match the plan ID on every response. Use `fleet_performance` with `scene` and the performance filters above to pool closed shifts. Use `fleet_study` with `cohort` and `against` for the read-only comparison. The other economic tools use `scene` for the independent fleet replay. A request for `fleet_performance` on the initial snapshot with no filters returns a null result until the first close. `fleet_work` supports the committed `focus` filters. `fleet_economics` supplies each aircraft’s `delay_480` sensitivity and the current part impact. The last tool serves the internal synthetic inspection exercise. Ask about CHECK-01 or CI-01-012 with elapsed minute 360 for the first partial write-up. Tools support structured objects and text. Set `include_miss=true` on `trace_job` to inspect an assigned job’s cutoff sensitivity. Resources include `fgi://snapshot/customer`, `fgi://snapshot/sources`, `fgi://shift/{shift}/baseline`, `fgi://shift/{shift}/closure`, `fgi://shift/{shift}/tracker/{elapsed}`, `fgi://fleet/{scene}/dispatch` and `fgi://outlook/{scene}/dispatch`. This process rebuilds the synthetic cutoffs independently and excludes local journal writes.
 - **ACP** means Agent Communication Protocol in this exercise. The service supports GET `/ping`, `/agents`, `/agents/fgi-guide` and synchronous POST `/runs` with one plain-text question. Streaming, stored runs, cancellation, sessions and other ACP variants are outside this subset. No external agent endpoint is contacted.
 
 ```sh

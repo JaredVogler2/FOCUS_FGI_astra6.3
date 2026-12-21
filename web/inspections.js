@@ -263,8 +263,8 @@ const inspection = (() => {
         .map(
           (
             p,
-          ) => `<div class="ciPart ${p.active ? "waiting" : "received"}">${ico("box")}<div><b>${esc(p.soi)} · ${esc(p.part_number)} · ${p.active ? "Awaiting receipt" : "Received"}</b>
-          <div>ETRAC ${esc(p.etrac_id)} · ECD ${date(p.ecd, true)} UTC${p.active ? " · Verify receipt before release." : " · Posted " + date(p.recorded_at, true) + " UTC"}</div></div></div>`,
+          ) => `<div class="ciPart ${p.active ? "waiting" : "received"}">${ico("box")}<div><b>${esc(p.soi)} · ${esc(p.part_number)} · ${p.active ? "Awaiting arrival" : "Received"}</b>
+          <div>ETRAC ${esc(p.etrac_id)} · ECD ${date(p.ecd, true)} UTC${p.active ? " · Confirm arrival before release." : " · Posted " + date(p.recorded_at, true) + " UTC"}</div></div></div>`,
         )
         .join("")}
       <div class="between ciDetailFooter">

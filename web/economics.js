@@ -372,7 +372,7 @@ const fleetView = (() => {
         ["Status", p.ecd_state],
         ["Last recorded", time(p.recorded_at)],
       ])}
-      <p>${p.active ? "Blocked until receipt. The ECD is an estimate." : "The receipt has cleared this shortage."}</p>
+      <p>${p.active ? "Blocked until actual arrival in this control. See Fleet plan for the ECD forecast." : "The actual arrival has cleared this shortage."}</p>
       ${p.active ? button("Find blocked SOI", "impact", "btn", "box") : ""}`;
   }
   function inspect(key) {

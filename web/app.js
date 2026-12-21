@@ -100,7 +100,7 @@ const next = () => D.jobs.filter((j) => j.status === "This shift");
 const root = (j) => j.reason === "parts" || j.reason === "hold";
 const why = (j) =>
   ({
-    parts: "Missing receipt",
+    parts: "Awaiting arrival",
     hold: "Active hold",
     "unresolved dependency or cycle": "Predecessor",
   })[j.reason] || j.reason;
@@ -662,7 +662,7 @@ function reportImpact(p) {
   report(p.soi);
   $("#report [name=kind]").value = "Material";
   $("#report textarea").value =
-    `${withObservations() ? clockText(elapsed) : clockText(0)} · ${p.id} · ${p.name} · ${materialText(p)}. Please verify arrival and receipt.`;
+    `${withObservations() ? clockText(elapsed) : clockText(0)} · ${p.id} · ${p.name} · ${materialText(p)}. Please confirm when the part is in hand.`;
   updateRoute();
 }
 function scoreDetails() {
@@ -803,7 +803,7 @@ function observationCard(j, t) {
     ${r && alerts ? act("Intervene", "intervene:" + j.soi, "plain", "flag") : ""}</section>`;
 }
 function partDetail(p) {
-  return `<div class="issue"><h3>${ico("box")} ${p.id} · ${p.name}</h3><p>${p.part_number} · Line ${p.line_number} · SOI ${p.soi}<br>At cutoff · ${needText(p)}. ECD ${estimateText(p)} · ${p.ecd_state}. Receipt unconfirmed at cutoff.</p>${act("Simulate receipt at cutoff", "scenario:" + p.id, "btn", "trend")}</div>`;
+  return `<div class="issue"><h3>${ico("box")} ${p.id} · ${p.name}</h3><p>${p.part_number} · Line ${p.line_number} · SOI ${p.soi}<br>At cutoff · ${needText(p)}. ECD ${estimateText(p)} · ${p.ecd_state}. No actual arrival at cutoff.</p>${act("Simulate arrival at cutoff", "scenario:" + p.id, "btn", "trend")}</div>`;
 }
 async function inspect(k) {
   const j = job(k);

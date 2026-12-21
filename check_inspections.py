@@ -98,7 +98,7 @@ def exercise(browser, engine, url, width, captures):
         expect(loc("#ciWritten")).to_have_text("12 written · 30 expected")
         for key, n in [("addressed", 5), ("open", 7), ("reserve", 18), ("released", 0)]:
             quantity(key, n)
-        expect(loc(".ciPart")).to_contain_text("Awaiting receipt")
+        expect(loc(".ciPart")).to_contain_text("Awaiting arrival")
         expect(loc("#ciResults")).to_contain_text("Unscored duty")
         verify_rows(d)
         shot("partial")
@@ -155,7 +155,7 @@ def exercise(browser, engine, url, width, captures):
             "CSV plan or identity",
         )
         minute("second", 89)
-        expect(loc(".ciPart")).to_contain_text("Awaiting receipt")
+        expect(loc(".ciPart")).to_contain_text("Awaiting arrival")
         quantity("reserve", 18)
         minute("second", 90)
         quantity("reserve", 0)
@@ -222,7 +222,7 @@ def exercise(browser, engine, url, width, captures):
             "internal customer data",
         )
         print(
-            f"PASS {engine} {width} • gates, crew, tags, receipts, guide, CSV, customer isolation",
+            f"PASS {engine} {width} • gates, crew, tags, arrivals, guide, CSV, customer isolation",
             flush=True,
         )
     except Exception:

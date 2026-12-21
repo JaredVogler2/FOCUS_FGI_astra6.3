@@ -280,7 +280,7 @@ function fleetFollow({
           ? "In hand"
           : r.conditions
             ? "Awaiting actual arrival"
-            : "Missing receipt",
+            : "Awaiting arrival",
       ]),
     ];
     return `<div class="evDetail" id="evNetwork">${facts(evidence)}
