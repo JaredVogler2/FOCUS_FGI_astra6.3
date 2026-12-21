@@ -43,6 +43,7 @@ ECONOMICS = {
     "economics": ["scene"],
     "economics/study": ["cohort", "against"],
     "economics/performance": ["scene", *PERFORMANCE_FILTERS],
+    "economics/runtime": ["scene"],
     "economics/board": ["scene"],
     "economics/dispatch": ["scene"],
     "economics/job": ["scene", "key"],
@@ -198,7 +199,11 @@ def schema():
                     if key == "scene":
                         param["schema"].update(
                             enum=list(fleet_release.SCENES),
-                            default="busy" if name in OUTLOOK else "removal",
+                            default="recovery"
+                            if name.endswith("/runtime")
+                            else "busy"
+                            if name in OUTLOOK
+                            else "removal",
                         )
                     if key == "opening":
                         param["schema"].update(enum=list(fleet_release.SCENES[:-1]))
@@ -634,6 +639,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(b"", 204, "image/x-icon")
             if path == "/customer":
                 path = "/"
+            if path == "/analytics":
+                path = "/analytics.html"
             if path in (
                 "/",
                 "/app.js",
@@ -650,6 +657,9 @@ class Handler(BaseHTTPRequestHandler):
                 "/economics.css",
                 "/outlook.js",
                 "/outlook.css",
+                "/analytics.html",
+                "/analytics.css",
+                "/analytics.js",
             ):
                 f = WEB / (path[1:] or "index.html")
                 return self.send(

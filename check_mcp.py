@@ -30,6 +30,7 @@ async def check():
             "fleet_study",
             "fleet_work",
             "fleet_tracker",
+            "fleet_runtime",
             "fleet_performance",
             "fleet_job",
         }
@@ -209,6 +210,12 @@ async def check():
         assert {r["job"] for r in assembly["items"]} == {
             r["job"] for r in tracking["items"] if r["team"] == "work"
         }
+        timers = await tool("fleet_runtime", scene="busy", timeline="outlook")
+        assert timers["runs"][-1]["plan_id"] == firm["plan_id"]
+        assert (
+            timers["ordinary_count"] == 2
+            and timers["runs"][-1]["board_s"] == forward["board_s"]
+        )
         scores = await tool("fleet_performance", timeline="outlook", scene="late")
         assert scores["closed_through"] == "busy"
         answer = await tool("ask_focus", question="Fleet plan busy ECD cap")

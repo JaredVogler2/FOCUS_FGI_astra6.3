@@ -44,6 +44,7 @@ def catalog(data):
             "through_completion": "outlook/forecast",
             "outlook_dependencies": "outlook/job",
             "outlook_provisional": "outlook/tracker",
+            "planning_runtime": "outlook/runtime",
             "outlook_closed_results": "outlook/performance",
         },
         "identity": {
@@ -867,6 +868,60 @@ def fleet_contracts():
             reason=maybe(identifier),
             predecessors=array(linked),
             successors=array(linked),
+        ),
+        "economics/runtime": record(
+            **keys,
+            commit={"type": "string", "pattern": "^[0-9a-f]{40}$"},
+            implementation=digest,
+            display={"const": "complete-chromium-1440-390"},
+            origin={"const": "earlier_of_first_pull_or_cutoff"},
+            size=count,
+            limit_s={"const": 900},
+            verify_reserve_s=count,
+            publication_reserve_s=count,
+            ordinary_count=count,
+            passed_count=count,
+            fallback_count=count,
+            median_board_s=maybe(number),
+            worst_board_s=maybe(number),
+            worst_scene=maybe(keys["scene"]),
+            runs=array(
+                record(
+                    **credit,
+                    scene=keys["scene"],
+                    cutoff=instant,
+                    plan_id=digest,
+                    forecast_revision=digest,
+                    revision=digest,
+                    ordinary=boolean,
+                    fallback=boolean,
+                    mode=identifier,
+                    passed=maybe(boolean),
+                    pre_pull_s=number,
+                    board_s=number,
+                    forecast_s=number,
+                    first_incumbent_s=number,
+                    display_rows=count,
+                    open=count,
+                    fetched=count,
+                    reused=count,
+                    phases=array(
+                        record(
+                            key=identifier,
+                            name=identifier,
+                            seconds=number | {"minimum": 0},
+                            elapsed=number | {"minimum": 0},
+                        )
+                    )
+                    | {"minItems": 8, "maxItems": 8},
+                )
+                | {
+                    "if": record(ordinary={"const": True}),
+                    "then": record(passed=boolean),
+                    "else": record(passed={"type": "null"}),
+                }
+            )
+            | {"minItems": 1, "maxItems": 7},
         ),
         "economics/performance": record(
             **keys,

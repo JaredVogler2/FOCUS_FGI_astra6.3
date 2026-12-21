@@ -375,12 +375,13 @@ def query(question, context):
             "Only approved task assessments break ties."
         )
     elif re.search(
-        r"\b(ready|time|clock|minutes|speed|seconds|fallback)\b", question, re.I
-    ) and not re.search(r"\b(penalty|cost|total)\b", question, re.I):
-        text = (
-            f"The complete verified board took {view['board_s']:.2f} seconds. The verified forecast took {view['forecast_s']:.2f} seconds from the same origin. "
-            f"This was {'an ordinary cycle' if view['ordinary'] else 'a separate cold or recovery cycle'}. Timing covers a synthetic local replay."
-        )
+        r"\b(ready|time|clock|minutes|speed|seconds|fallback|run times?|runtime|timing|how long|rendering|solver time)\b",
+        question,
+        re.I,
+    ) and not re.search(r"\b(penalty|cost|total cost)\b", question, re.I):
+        from run_times import explain
+
+        text = explain(model, scene)
     elif re.search(
         r"\b(blocked|unknown|scope|eligibility|missing|coverage)\b", question, re.I
     ):

@@ -46,6 +46,9 @@ class ForwardReplay(Replay):
 
     def _open(self, home, doc, method, max_time):
         self.home = home / ARCHIVE
+        import run_times
+
+        self.run_info = run_times.describe(doc)
         self.size = doc["size"]
         self.suite = doc["suite"]
         self.source = doc["source"]

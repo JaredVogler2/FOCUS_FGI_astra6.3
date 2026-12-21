@@ -261,6 +261,9 @@ class Replay:
     def __init__(self, home=ROOT):
         verdict, doc = load_decision(home)
         self.home = home / ARCHIVE
+        import run_times
+
+        self.run_info = run_times.describe(doc)
         self.size = doc["size"]
         self.suite = doc["suite"]
         self.source = doc["source"]
@@ -605,6 +608,11 @@ def serve(model, namespace, name, params, default):
     """Both experiments are immutable. Never combine artifacts between them."""
     scene = params.get("scene", default)
     options = {k: v for k, v in params.items() if k != "scene"}
+    if name == namespace + "/runtime":
+        from run_times import history
+
+        require(not options, "Only a through-cutoff is supported")
+        return history(model, params.get("scene", SCENES[-1]))
     if name == namespace + "/performance":
         from fleet_results import performance
 
