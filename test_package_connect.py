@@ -1,0 +1,186 @@
+"""Exercise the release transfer safeguards without a Connect server or full replay."""
+
+from hashlib import md5, sha256
+from io import BytesIO
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+import fleet_benchmark
+import package_connect as transfer
+
+
+class Inventory(unittest.TestCase):
+    def test_application_inventory(self):
+        selected = transfer.allowlist()
+        self.assertTrue(set(fleet_benchmark.COMPONENTS) <= set(transfer.MODULES))
+        self.assertIn("forward_benchmark.py", selected)
+        self.assertIn("connect_review.py", selected)
+        for folder in ("web", "web/guide", "web/api-docs"):
+            root = transfer.HERE / folder
+            self.assertEqual(
+                {
+                    str(p.relative_to(transfer.HERE))
+                    for p in root.iterdir()
+                    if p.is_file() and not p.name.startswith(".")
+                },
+                {name for name in selected if Path(name).parent == Path(folder)},
+            )
+        self.assertEqual(len([f for f in selected if "fleet-artifacts/" in f]), 14)
+        self.assertEqual(len([f for f in selected if f.endswith(".jsonl.gz")]), 7)
+        self.assertFalse(
+            any(
+                name.startswith((".git", "results/", "/", "migration/"))
+                or ".." in Path(name).parts
+                for name in selected
+            )
+        )
+
+    def test_incomplete_tree(self):
+        with patch.object(transfer, "git", return_value=b"connect_review.py\0"):
+            with self.assertRaisesRegex(ValueError, "Release incomplete"):
+                transfer.committed("a" * 40, transfer.allowlist())
+
+    def test_archive_inventory(self):
+        payload = BytesIO()
+        with ZipFile(payload, "w") as zipfile:
+            zipfile.writestr("../index.html", "wrong directory")
+            zipfile.writestr("index.html", "correct")
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            transfer.unpack(payload.getvalue(), {"index.html"})
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            transfer.unpack(payload.getvalue(), {"style.css", "index.html"})
+
+    def test_bundle_separation(self):
+        source = {"connect_review.py": b"example"}
+        for key in transfer.STATIC.values():
+            source["web/" + key] = (transfer.HERE / "web" / key).read_bytes()
+        with patch.object(transfer, "committed", return_value=source):
+            files = transfer.contents("b" * 40)
+        info = json.loads(files.pop("review-inventory.json"))
+        self.assertEqual(info["commit"], "b" * 40)
+        self.assertEqual(
+            info["sha256"], {n: sha256(d).hexdigest() for n, d in files.items()}
+        )
+        self.assertTrue(info["synthetic"])
+        self.assertEqual(
+            files[transfer.APP + "/requirements.txt"], transfer.REQUIREMENTS
+        )
+        self.assertIn("fgi-api-docs/index.html", files)
+        self.assertIn("fgi-guide/catalog.json", files)
+        self.assertNotIn("fgi-api-docs/catalog.json", files)
+        self.assertNotIn("fgi-api-docs/kiro-kit.zip", files)
+        self.assertFalse(
+            any(
+                name.endswith(".py") and not name.startswith(transfer.APP + "/")
+                for name in files
+            )
+        )
+
+
+class Staging(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.stage = Path(tmp.name) / "review"
+        self.service = self.stage / transfer.APP
+        self.manifest = self.service / "manifest.json"
+        self.files = {
+            transfer.APP + "/connect_review.py": b"test",
+            transfer.APP + "/requirements.txt": transfer.REQUIREMENTS,
+            "fgi-guide/index.html": b"guide",
+        }
+        transfer.stage(self.stage, self.files)
+
+    def cli(self):
+        return dict(
+            version=1,
+            locale="C.UTF-8",
+            metadata=dict(appmode="python-api", entrypoint="connect_review:app"),
+            python=dict(
+                version="3.12.14",
+                package_manager=dict(
+                    name="pip", version="26.2.2", package_file="requirements.txt"
+                ),
+            ),
+            environment={"python": {"requires": "~=3.12.0"}},
+            files={
+                name.split("/", 1)[1]: {
+                    "checksum": md5(data, usedforsecurity=False).hexdigest()
+                }
+                for name, data in self.files.items()
+                if name.startswith(transfer.APP + "/")
+            },
+        )
+
+    def verify(self):
+        transfer.inspect(self.stage, self.files)
+
+    def test_exact_inventory_before_and_after_manifest(self):
+        self.verify()
+        with self.assertRaisesRegex(ValueError, "new staging"):
+            transfer.stage(self.stage, self.files)
+        self.manifest.write_text(json.dumps(self.cli()))
+        self.verify()
+
+    def test_extra_files_and_directories(self):
+        extra = self.service / "journal.sqlite"
+        extra.write_bytes(b"example")
+        with self.assertRaisesRegex(ValueError, "unexpected files"):
+            self.verify()
+        extra.unlink()
+        (self.service / "__pycache__").mkdir()
+        with self.assertRaisesRegex(ValueError, "Unexpected directory"):
+            self.verify()
+
+    def test_changed_or_missing(self):
+        page = self.stage / "fgi-guide/index.html"
+        page.write_text("edited")
+        with self.assertRaisesRegex(ValueError, "differs"):
+            self.verify()
+        page.unlink()
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            self.verify()
+
+    def test_linked_content(self):
+        linked = self.service / "alias"
+        linked.symlink_to(self.service / "requirements.txt")
+        with self.assertRaisesRegex(ValueError, "Symlink"):
+            self.verify()
+
+    def test_manifest_tampering(self):
+        for group, key, value in (
+            ("metadata", "entrypoint", "alternate:app"),
+            ("metadata", "appmode", "static"),
+            ("python", "version", "3.13.1"),
+            ("files", "connect_review.py", {"checksum": "wrong"}),
+            ("files", "unexpected.txt", {"checksum": ""}),
+            ("environment", "other", {}),
+        ):
+            with self.subTest(group=group, key=key):
+                m = self.cli()
+                m[group][key] = value
+                self.manifest.write_text(json.dumps(m))
+                with self.assertRaises(ValueError):
+                    self.verify()
+        m = self.cli()
+        del m["files"]["requirements.txt"]
+        self.manifest.write_text(json.dumps(m))
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            self.verify()
+        self.manifest.write_text('{"files":{},"files":{}}')
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            self.verify()
+
+    def test_smoke_only_uses_isolated_runtime(self):
+        with patch.object(transfer.subprocess, "run") as run:
+            transfer.smoke(self.stage)
+        self.assertEqual(run.call_args.args[0][1:4], ["-I", "-S", "-B"])
+        self.assertEqual(run.call_args.kwargs, {"cwd": self.service, "check": True})
+
+
+if __name__ == "__main__":
+    unittest.main()

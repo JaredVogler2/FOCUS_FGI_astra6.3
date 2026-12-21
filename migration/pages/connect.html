@@ -22,10 +22,30 @@ posit connect deploy html -n approvedServer fgi-api-docs/</code></pre></div>
 python -S -m unittest test_connect_review
 python -S connect_review.py --prefix /content/demo-fgi --port 3081</code></pre></div>
 <p>Open <code>http://127.0.0.1:3081/content/demo-fgi/</code>. Check the role views, a job drilldown, a customer page, the complete board, the run-time chart, CSV export, the API docs and the guide. Reload a deep link. Inspect the network log for requests escaping <code>/content/demo-fgi/</code>.</p>
-<div class="example"><div><span>Administrator template · reviewed application staging directory only</span><button type="button" data-copy>Copy</button></div>
-<pre tabindex="0"><code>posit connect deploy api --help
-posit connect deploy api -n approvedServer --entrypoint connect_review:app fgi-review/</code></pre></div>
-<p>Use a clean, reviewed staging directory with the required application modules, web assets and matching synthetic evidence. Exclude <code>.git</code>, results, personal folders, temporary journals, local environments, MCP settings and connection configuration. Provision the approved Python version, package manifest and IANA time-zone data. Record the content identifier, owner, Git SHA and bundle fingerprint. Verify the entry point imports from a clean working directory before publishing.</p>
+<h3 id="stage">Build and verify the exact release offline</h3>
+<p>Run these steps on a reviewed release of the complete FGI Git repository. The standalone documentation and 9,000-job interface pilot do not contain the full benchmark. Use CPython 3.12 with an IANA time zone database, Git and a fresh destination. The standard-library staging tool reads an explicit file list from the commit at <code>HEAD</code>. Uncommitted changes, local logs, connection settings and the repository itself are excluded.</p>
+<div class="example"><div><span>Local transfer check · no server access</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>git rev-parse HEAD
+python -S build_guide.py --check
+python -S -m unittest -q test_package_connect test_connect_review
+python -S package_connect.py --stage results/posit
+python -S package_connect.py --check results/posit</code></pre></div>
+<p>Both commands import the staged WSGI application with an isolated interpreter. They compare the OpenAPI copies, two seven-shift histories, every published board hash, forecast coverage on the ECD timeline and team counts on the 50,000-job shift. The checker rejects a release missing evidence, additional files, linked directories or byte changes. The command never publishes anything.</p>
+<table><thead><tr><th>Under <code>results/posit/</code></th><th>Use</th></tr></thead><tbody>
+<tr><th><code>fgi-review/</code></th><td>Read-only synthetic application and API. It contains the role pages, evidence and both documentation sites. Use the Python API content type.</td></tr>
+<tr><th><code>fgi-guide/</code></th><td>Static handoff and training site with downloads. Use the first HTML command above from inside <code>results/posit/</code>.</td></tr>
+<tr><th><code>fgi-api-docs/</code></th><td>Static developer reference with OpenAPI. Use the second HTML command if it needs a separate address.</td></tr>
+<tr><th><code>review-inventory.json</code></th><td>Retain with the change record. Check the source commit and recorded SHA-256 against the trusted checkout. Keep the containing directory out of the upload.</td></tr>
+</tbody></table>
+<p>Generate the Python manifest locally only if the approved client supports the commands below. This example uses Posit CLI 0.3.0 with rsconnect-python 1.34.1 and a POSIX shell. On Windows, replace <code>"$(command -v python)"</code> with the absolute path to the approved Python 3.12 executable. Static HTML folders use the HTML publishing flow.</p>
+<div class="example"><div><span>Local Python manifest · verify before transfer</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>posit connect write-manifest api --entrypoint connect_review:app --python "$(command -v python)" results/posit/fgi-review
+python -S package_connect.py --check results/posit</code></pre></div>
+<p>Recheck after transfer from a checkout at the same commit. This also checks the CLI manifest’s content type, Python requirements, entry point, file set and transfer checksums. A newer CLI may change the format. Review any difference with your administrator. Keep new files, including bytecode caches and credentials, outside the verified folders. Use a new directory for each build.</p>
+<div class="example"><div><span>Administrator template · after internal approval and manifest verification</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>posit connect deploy manifest --help
+posit connect deploy manifest -n approvedServer results/posit/fgi-review/manifest.json</code></pre></div>
+<p>Confirm the target content identifier and role groups before any update. Connect clients may store deployment metadata locally. Preserve the pre-publish inventory and record the owner, Git SHA, application content identifier, bundle version and previous working version. Verify the direct content URL under a restricted test identity before wider access.</p>
 <div class="alert"><h3>Do not deploy the demo as a live service</h3>
 <p>Its synthetic workers cache immutable fixture data, and acknowledgments are local to a simulation. It has no production authentication, shared feedback database, real source access or acceptance authority. A separate private implementation must supply those controls.</p></div>
 <h2 id="private">3. Design the private deployment</h2>
