@@ -187,6 +187,10 @@
       "destination": "/api/index?__fgi_path=api/v1/sources"
     },
     {
+      "source": "/api/v1/blocker-review",
+      "destination": "/api/index?__fgi_path=api/v1/blocker-review"
+    },
+    {
       "source": "/api/v1/reviews",
       "destination": "/api/index?__fgi_path=api/v1/reviews"
     },

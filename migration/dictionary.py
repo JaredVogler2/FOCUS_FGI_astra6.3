@@ -33,9 +33,9 @@ RUN = "Run times & lineage"
 
 
 def sqlite_layouts():
-    """Inspect only literal table definitions in the two local journals."""
+    """Inspect only literal table definitions in the local journals."""
     with sqlite3.connect(":memory:") as db:
-        for filename in ["worklog.py", "shift_cycle.py"]:
+        for filename in ["worklog.py", "shift_cycle.py", "fleet_claims.py"]:
             tree = ast.parse((ROOT / filename).read_text())
             for node in ast.walk(tree):
                 if isinstance(node, ast.Constant) and isinstance(node.value, str):
@@ -925,8 +925,48 @@ define(
     minutes integer|Standard job duration used to compare the observed duration.
     parents list|Direct dependencies when the report opened.
     downstream list|Affected downstream operations when the report opened.
+    related_work object?|Related SOI, aircraft, line, team, position and MBU when a precedence report was created. Earlier threads can lack this capture.
     """,
     source="worklog.py · Log._capture",
+)
+define(
+    "blocker_events",
+    LOCAL,
+    FEED,
+    "Blocking conditions and relief decisions",
+    "One append-only event in a local synthetic fleet review. A hosted tab only replays its own temporary events.",
+    "Key by timeline, study and serial. Interpret payload as blocker_event. Join a response to the serial of its original report in the same timeline and study.",
+    "Require gap-free order, independent technical confirmations and a final decision after close. Never change actual completions, priorities or assignments.",
+    """
+    timeline|Separate ECD and arrivals-only studies. Do not join claims between them.
+    study|Frozen scheduler, method and synthetic source binding for the journal.
+    serial|One-based event sequence within the experiment.
+    recorded_utc|Physical journal insertion time in UTC. The cutoff under review is in the payload.
+    payload|Canonical JSON for one reported cause, acknowledgment, technical review, decision or reversal.
+    """,
+    source="fleet_claims.py · serve",
+)
+define(
+    "blocker_event",
+    DERIVED,
+    FEED,
+    "Blocker review event fields",
+    "One event per simulated author and decision at a chosen review horizon.",
+    "Bind report plan and job to an opening assignment. Action responses identify one report by serial. Validate the adjacent closing snapshot independently.",
+    "Record a real authenticated principal and independent entitlement in private adapters. Never accept a client-provided owner, score, field correction or number of excused minutes.",
+    """
+    at string|Evidence horizon of this event. The service stamps it. Earlier views cannot see future actions.
+    action string|Report, acknowledge, confirm, decline, approve, deny or reverse. An acknowledgment does not certify causality.
+    by string|Synthetic desk or role. In private use resolve the actor from authenticated identity.
+    note string|One short synthetic observation or review rationale. Keep private references inside authorized systems.
+    opening string?|Opening scene on the initial report, linked to the accepted shift.
+    plan string?|Original frozen dispatch identifier on the report.
+    job string?|Impacted job instance. Its team and standard effort are derived from the opening roster.
+    cause string?|Controlled cause key. Missing precedence and unfinished predecessors each route to both engineering groups.
+    reference string?|Exact proposed predecessor job key or supporting evidence ID. An unresolved task is retained for engineering review.
+    id integer?|Report serial for each subsequent response in the same study.
+    """,
+    source="fleet_claims.py · Review",
 )
 define(
     "handoffs",

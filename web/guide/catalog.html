@@ -24,7 +24,7 @@
   <a href="catalog.csv" download>Field list CSV ↓</a>
   <a href="catalog.json" download>Catalog JSON ↓</a>
 </div>
-<p><strong>70 records · 444 fields.</strong> The SQLite tables hold the small workspace journal and frozen plans. Most planning facts enter as typed Python records. Nested lists and maps may require several source tables. One row in the worksheet represents one target field.</p>
+<p><strong>72 records · 460 fields.</strong> The SQLite tables hold the small workspace journal and frozen plans. Most planning facts enter as typed Python records. Nested lists and maps may require several source tables. One row in the worksheet represents one target field.</p>
 <div class="pills" aria-label="Quick filters">
   <button type="button" data-pick="Input">Required inputs</button>
   <button type="button" data-pick="SQLite">SQLite tables</button>
@@ -735,7 +735,7 @@
 <details class="record" id="review-context" data-domain="Engineering feedback" data-layer="Derived">
 <summary><span class="badge derived">Derived</span>
 <span class="name">Fields inside review_facts.evidence<small>review_context</small></span>
-<span class="number">12 fields</span></summary>
+<span class="number">13 fields</span></summary>
 <div class="inside"><div class="src"><span>Engineering feedback · worklog.py · Log._capture</span><a href="#review-context">Link to record</a></div>
 <dl class="info"><dt>One row</dt><dd>One embedded JSON object per feedback ticket.</dd><dt>How to link</dt><dd>Use the ticket revision, plan ID and original job key to interpret these historical values.</dd>
 <dt>Validate</dt><dd>Treat local priority and rate as evidence of the historical display. Do not reuse them as finance-approved penalty terms.</dd></dl>
@@ -751,6 +751,40 @@
 <tr><th scope="row"><code>minutes</code><small>integer</small></th><td>Standard job duration used to compare the observed duration.</td></tr>
 <tr><th scope="row"><code>parents</code><small>list</small></th><td>Direct dependencies when the report opened.</td></tr>
 <tr><th scope="row"><code>downstream</code><small>list</small></th><td>Affected downstream operations when the report opened.</td></tr>
+<tr><th scope="row"><code>related_work</code><small>object?</small></th><td>Related SOI, aircraft, line, team, position and MBU when a precedence report was created. Earlier threads can lack this capture.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="blocker-events" data-domain="Engineering feedback" data-layer="SQLite">
+<summary><span class="badge sqlite">SQLite</span>
+<span class="name">Blocking conditions and relief decisions<small>blocker_events</small></span>
+<span class="number">5 fields</span></summary>
+<div class="inside"><div class="src"><span>Engineering feedback · fleet_claims.py · serve</span><a href="#blocker-events">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One append-only event in a local synthetic fleet review. A hosted tab only replays its own temporary events.</dd><dt>How to link</dt><dd>Key by timeline, study and serial. Interpret payload as blocker_event. Join a response to the serial of its original report in the same timeline and study.</dd>
+<dt>Validate</dt><dd>Require gap-free order, independent technical confirmations and a final decision after close. Never change actual completions, priorities or assignments.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>timeline</code><small>TEXT PK</small></th><td>Separate ECD and arrivals-only studies. Do not join claims between them.</td></tr>
+<tr><th scope="row"><code>study</code><small>TEXT PK</small></th><td>Frozen scheduler, method and synthetic source binding for the journal.</td></tr>
+<tr><th scope="row"><code>serial</code><small>INTEGER PK</small></th><td>One-based event sequence within the experiment.</td></tr>
+<tr><th scope="row"><code>recorded_utc</code><small>TEXT required</small></th><td>Physical journal insertion time in UTC. The cutoff under review is in the payload.</td></tr>
+<tr><th scope="row"><code>payload</code><small>TEXT required</small></th><td>Canonical JSON for one reported cause, acknowledgment, technical review, decision or reversal.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="blocker-event" data-domain="Engineering feedback" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Blocker review event fields<small>blocker_event</small></span>
+<span class="number">10 fields</span></summary>
+<div class="inside"><div class="src"><span>Engineering feedback · fleet_claims.py · Review</span><a href="#blocker-event">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One event per simulated author and decision at a chosen review horizon.</dd><dt>How to link</dt><dd>Bind report plan and job to an opening assignment. Action responses identify one report by serial. Validate the adjacent closing snapshot independently.</dd>
+<dt>Validate</dt><dd>Record a real authenticated principal and independent entitlement in private adapters. Never accept a client-provided owner, score, field correction or number of excused minutes.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>at</code><small>string</small></th><td>Evidence horizon of this event. The service stamps it. Earlier views cannot see future actions.</td></tr>
+<tr><th scope="row"><code>action</code><small>string</small></th><td>Report, acknowledge, confirm, decline, approve, deny or reverse. An acknowledgment does not certify causality.</td></tr>
+<tr><th scope="row"><code>by</code><small>string</small></th><td>Synthetic desk or role. In private use resolve the actor from authenticated identity.</td></tr>
+<tr><th scope="row"><code>note</code><small>string</small></th><td>One short synthetic observation or review rationale. Keep private references inside authorized systems.</td></tr>
+<tr><th scope="row"><code>opening</code><small>string?</small></th><td>Opening scene on the initial report, linked to the accepted shift.</td></tr>
+<tr><th scope="row"><code>plan</code><small>string?</small></th><td>Original frozen dispatch identifier on the report.</td></tr>
+<tr><th scope="row"><code>job</code><small>string?</small></th><td>Impacted job instance. Its team and standard effort are derived from the opening roster.</td></tr>
+<tr><th scope="row"><code>cause</code><small>string?</small></th><td>Controlled cause key. Missing precedence and unfinished predecessors each route to both engineering groups.</td></tr>
+<tr><th scope="row"><code>reference</code><small>string?</small></th><td>Exact proposed predecessor job key or supporting evidence ID. An unresolved task is retained for engineering review.</td></tr>
+<tr><th scope="row"><code>id</code><small>integer?</small></th><td>Report serial for each subsequent response in the same study.</td></tr>
 </tbody></table></div>
 </details>
 <details class="record" id="handoffs" data-domain="Shift operations" data-layer="SQLite">

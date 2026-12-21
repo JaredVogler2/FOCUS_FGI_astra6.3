@@ -1,0 +1,375 @@
+/* Shared mobile review layout. Every action is available without hover. */
+.br,
+.brCompare,
+.brThread,
+.brForm {
+  --edge: #d9e2ee;
+  --quiet: #506580;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.br,
+.brThread,
+.brForm,
+.brCard,
+.brCompare {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.br h2,
+.br h3,
+.brCompare h3,
+.brThread h3 {
+  margin: 0;
+  letter-spacing: -0.3px;
+}
+.br h2 {
+  font-size: 21px;
+}
+.br h3,
+.brCompare h3,
+.brThread h3 {
+  font-size: 17px;
+}
+.br p,
+.brCompare p,
+.brForm p,
+.brThread p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--quiet);
+  margin: 0;
+}
+.brTitle,
+.brFoot,
+.brPager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brTitle p {
+  margin-top: 5px;
+}
+.brTitle b {
+  color: #102c54;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.brFilters,
+.brColumns,
+.brMetrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.brColumns {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+}
+.brFilters {
+  max-width: 740px;
+}
+.brCard,
+.brCompare {
+  padding: 19px;
+  min-width: 0;
+}
+.brCompare {
+  margin-block: 14px;
+  gap: 8px;
+}
+.br label,
+.brForm label {
+  display: grid;
+  gap: 6px;
+  align-items: start;
+  min-width: 0;
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 600;
+}
+.br select,
+.brForm select,
+.brForm input,
+.br input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 44px;
+  padding-inline: 11px;
+  font: inherit;
+  color: #152f53;
+  background: #fff;
+  border: 1px solid #beccde;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.br select,
+.brForm select {
+  padding-right: 30px;
+  appearance: auto;
+}
+.brMetrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  padding: 16px 0;
+}
+.brMetrics > div {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  padding-inline: 19px;
+}
+.brMetrics > div + div {
+  border-left: 1px solid var(--edge);
+}
+.brMetrics span,
+.brMetrics small,
+.brIssue small,
+.brEvent small,
+.brFoot,
+.brPager,
+.brChanges {
+  font-size: 13px;
+  color: var(--quiet);
+  line-height: 1.45;
+}
+.brMetrics strong {
+  font-size: clamp(22px, 2.2vw, 29px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.7px;
+}
+.brMetrics > div:nth-child(2) strong {
+  color: #1752c8;
+}
+.brIssue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  gap: 4px;
+  padding: 14px 6px;
+  text-align: left;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  border-top: 1px solid var(--edge);
+  font-size: 14px;
+}
+.brIssue:hover,
+.brIssue:focus-visible {
+  background: #eff6ff;
+}
+.brIssue > span,
+.brThread li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.brIssue > span b,
+.brIssue svg {
+  color: #1555c5;
+}
+.brBlank {
+  border: 1px dashed #b9c9de;
+  padding: 22px;
+  text-align: center;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.brPager {
+  padding-block: 10px 0;
+}
+.br .plain,
+.brCompare .plain,
+.br .btn,
+.brCompare button,
+.brForm button {
+  min-height: 44px;
+}
+.br .plain {
+  text-align: left;
+  justify-self: start;
+}
+.brCard summary,
+.brMath summary {
+  cursor: pointer;
+  line-height: 1.4;
+  color: #1a487e;
+  font-size: 14px;
+  font-weight: 600;
+  padding-block: 9px;
+}
+.brMath {
+  padding-inline: 3px;
+  margin-block: -5px;
+}
+.brMath p,
+.brCard summary ~ p {
+  max-width: 86ch;
+  margin: 5px 0;
+}
+.brChanges {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.brChanges span {
+  border-radius: 8px;
+  background: #edf4ff;
+  padding: 6px 11px;
+}
+.brThread {
+  margin-top: 16px;
+}
+.brForm {
+  margin-block: 12px;
+}
+.brForm .error {
+  color: #9b291d;
+}
+.brForm .error:empty {
+  display: none;
+}
+.brThread ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 14px;
+}
+.brThread li,
+.brEvent {
+  border-top: 1px solid var(--edge);
+  padding: 12px 0;
+}
+.brThread li {
+  gap: 10px;
+}
+.brEvent {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+}
+.brRoute {
+  background: #eef5ff;
+  border: 1px solid #ccddf6;
+  border-radius: 9px;
+  color: #103f85;
+  line-height: 1.5;
+  font-size: 14px;
+  padding: 12px;
+}
+.brRoute p {
+  margin-top: 5px;
+}
+#ev .evViews {
+  gap: clamp(8px, 1.4vw, 20px);
+  flex-wrap: wrap;
+}
+#ev .evViews button {
+  white-space: nowrap;
+}
+@media (max-width: 1040px) {
+  #ev .evViews {
+    justify-content: flex-start;
+    gap: 7px 14px;
+  }
+}
+@media (max-width: 825px) {
+  .brColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .brCard,
+  .brCompare {
+    padding: 15px;
+  }
+  .brTitle p {
+    max-width: 55ch;
+  }
+  .brMetrics > div {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 720px) {
+  #ev .evViews,
+  #ev.fp .evViews {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    overflow: visible;
+    border: 0;
+  }
+  #ev .evViews button,
+  #ev.fp .evViews button {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    white-space: normal;
+    min-height: 44px;
+    padding: 4px 2px;
+    line-height: 1.2;
+    font-size: 13px;
+    border: 0;
+    border-radius: 8px;
+    background: #e5ecf5;
+    color: #324969;
+  }
+  #ev .evViews [aria-pressed="true"],
+  #ev.fp .evViews [aria-pressed="true"] {
+    background: #1c5ad7;
+    color: #fff;
+  }
+  .brMetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 0;
+  }
+  .brMetrics > div:nth-child(odd) {
+    border: 0;
+  }
+  .br select,
+  .brForm select,
+  .brForm input,
+  .br input {
+    font-size: 16px;
+  }
+  .brForm label {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .brTitle .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .brFoot {
+    gap: 5px 12px;
+  }
+}
+@media (max-width: 530px) {
+  .brFilters {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .brCard,
+  .brCompare {
+    padding: 13px;
+  }
+  .brIssue {
+    padding-inline: 0;
+  }
+}
+@media (max-width: 355px) {
+  #ev .evViews button,
+  #ev.fp .evViews button {
+    font-size: 12px;
+  }
+  .brMetrics > div {
+    padding-inline: 10px;
+  }
+  .brMetrics small {
+    font-size: 12px;
+  }
+}

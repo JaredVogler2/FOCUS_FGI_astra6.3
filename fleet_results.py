@@ -134,6 +134,12 @@ def pair(replay, name):
 
 
 def performance(replay, scene, **options):
+    return summarize(replay, scene, {}, options)
+
+
+def summarize(replay, scene, relief, query):
+    """Pool approved relief by opening and team on copies of the verified ledger."""
+    options = dict(query)
     identity = replay.identity(scene)
     require(
         not options.keys() - set(FILTERS)
@@ -154,7 +160,9 @@ def performance(replay, scene, **options):
     history, trend = [], []
     for name in SCENES[: SCENES.index(scene)]:
         teams, stamp = pair(replay, name)
-        history.extend(teams)
+        for team in teams:
+            minutes = relief.get((name, team["team"]), 0)
+            history.append(team | {"E": team["E"] + minutes})
         trend.append(stamp)
     choices = reporting_units(history)
     base = identity | dict(

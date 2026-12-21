@@ -170,7 +170,11 @@ class HostedApp(TestCase):
 
         config = json.loads(Path(__file__).with_name("vercel.json").read_bytes())
         targets = [r for r in config["rewrites"] if r["source"].startswith("/api/v1/")]
-        names = {p.replace("{id}", ":job") for p in PATHS} | {"ask", "demo-journal"}
+        names = {p.replace("{id}", ":job") for p in PATHS} | {
+            "ask",
+            "blocker-review",
+            "demo-journal",
+        }
         self.assertEqual(len(targets), len(names))
         self.assertEqual(
             {r["source"] for r in targets}, {"/api/v1/" + k for k in names}

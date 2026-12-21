@@ -36,7 +36,8 @@ USES = {
     "priorities": "Read support priorities with optional team hierarchy and provisional observation time.",
     "miss-impact": "Explain the modeled consequence of missing a selected operation under the demonstration assumptions.",
     "sources": "List the synthetic source-of-truth manifest, revisions and routes.",
-    "reviews": "Read the engineering review queue with historical context.",
+    "blocker-review": "Read the synthetic queue with a current plan ID. Supply version and one event to append. Approvals require a closed miss, group confirmations and an independent decision. Hosted examples use a separate tab journal.",
+    "reviews": "Read one shared precedence thread in both engineering queues. Use recipients for routing and owner for the legacy primary desk.",
     "events": "Read appended feedback events after a numeric event cursor.",
     "handoffs": "Read crew acknowledgments and provisional completion reports.",
     "ask": "Ask one evidence question. Supply the timeline and cutoff in context to avoid ambiguous scope.",
@@ -59,6 +60,12 @@ WRITE = {
 }
 
 EXAMPLES = {
+    "blocker-review": {
+        "timeline": "outlook",
+        "scene": "busy",
+        "plan_id": "<busy plan ID>",
+        "opening": "quiet",
+    },
     "ask": {"question": "Run times for this shift", "context": "outlook:busy"},
     "reviews": {
         "revision": "<current revision>",
@@ -110,6 +117,7 @@ def domain(path):
         "reference": "Reference replay",
         "ask": "Feedback & help",
         "reviews": "Feedback & help",
+        "blocker-review": "Feedback & help",
         "handoffs": "Feedback & help",
         "events": "Feedback & help",
     }.get(group, "Shift workspace")

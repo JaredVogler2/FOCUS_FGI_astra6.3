@@ -18,7 +18,7 @@ function fleetScopeOptions(units) {
   }
   return scopes;
 }
-function fleetResults({ current, time, opts, namespace, selection }) {
+function fleetResults({ current, time, opts, namespace, selection, reviews }) {
   const groups = fleetGroups,
     name = fleetUnitName;
   const shiftName = (t) => date(t.credit_date) + " · Shift " + t.shift_number;
@@ -214,11 +214,12 @@ function fleetResults({ current, time, opts, namespace, selection }) {
     box.innerHTML = `<div class="frTitle"><h2>Closed shift results</h2><span>Evidence through ${time(data.cutoff)} ET</span></div>
       ${headline(r)}
       ${controls(data)}
+      <section class="brCompare evPanel" aria-label="Reviewed plan attainment"><p role="status">Checking approved relief…</p></section>
       <p class="frNote">Synthetic postings are sparse. Review missing confirmations and constraints before interpreting the score. Position and MBU are illustrative groups.</p>
       <div class="frColumns">${breakdown(r)}${trail(r)}</div>
       <details class="evPanel frGuide"><summary>How do I read these results?</summary><div>${scoreDetails()}
       <p>Compare the assignments frozen at the start with confirmations visible at the next snapshot. Temporary progress reports never change the list. An unconfirmed job earns no credit, and a disappearance alone does not prove completion. Inspection estimates earn no SOI credit.</p>
-      <p>For the selected closed shifts, verified relief is ${fmt(r.summary.E)} minutes, eligible extra work is ${fmt(r.summary.X)} and out-of-sequence work is ${fmt(r.summary.S)}. The gap uses minutes of planned work only. A missing score is never entered as zero.</p>
+      <p>On the original close, relief is ${fmt(r.summary.E)} minutes, eligible extra work is ${fmt(r.summary.X)} and out-of-sequence work is ${fmt(r.summary.S)}. The gap uses minutes of planned work only. A missing score is never entered as zero.</p>
       <p>Each synthetic team belongs to one MBU. Each shift number has an illustrative superintendent position. There is no connection to an employee record. Third shift at 22:00 Eastern earns the following day’s credit. Its planning date still uses the physical cutoff.</p></div></details>`;
     box
       .querySelector("#frCriteria")
@@ -289,6 +290,7 @@ function fleetResults({ current, time, opts, namespace, selection }) {
       )
         throw Error("Result scope changed during refresh.");
       present(box, data);
+      if (r) reviews.scores(box, r, { ...filters });
       if (focus)
         box.querySelector(`[name="${focus}"]`)?.focus({ preventScroll: true });
     } catch (e) {

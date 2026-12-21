@@ -171,6 +171,11 @@ class WorkspaceTest(unittest.TestCase):
             )
         ticket = self.app.log.tickets()[0]
         self.assertEqual(ticket["owner"], "Manufacturing engineering")
+        self.assertEqual(
+            ticket["recipients"],
+            ["Manufacturing engineering", "Industrial engineering"],
+        )
+        self.assertEqual(ticket["evidence"]["related_work"]["soi"], p["related"])
         self.assertEqual(len(ticket["history"]), 7)
         self.assertEqual(self.app.log.events(current["version"]), [])
         self.app.log.append(dict(p, kind="Duration"))

@@ -126,9 +126,14 @@ def exercise(browser, url):
     loc("#report textarea").fill("Please check order <demo>")
     click("#report button")
     expect(loc("#drawer")).to_contain_text("Manufacturing engineering")
+    expect(loc("#drawer")).to_contain_text("Industrial engineering")
+    expect(loc("#drawer")).to_contain_text("Related SOI WO-4111")
     expect(loc(".entry p")).to_have_text("Please check order <demo>")
     page.keyboard.press("Escape")
     go("engineering")
+    for discipline in ("Manufacturing engineering", "Industrial engineering", ""):
+        loc('[data-select="Discipline"]').select_option(discipline)
+        expect(loc('.reviewPanel [data-action="ticket:1"]')).to_have_count(1)
     click('[data-action="ticket:1"]')
     for msg, state in [
         ("Checking network", "In review"),

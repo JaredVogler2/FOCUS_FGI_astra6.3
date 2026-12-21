@@ -12,6 +12,11 @@ ROUTES = {
     "Inspection": "Quality",
     "Access": "Production support",
 }
+# Preserve the primary routing label for existing clients. Queue membership
+# uses the complete set. One event and one discussion appear in both queues.
+RECIPIENTS = {name: [owner] for name, owner in ROUTES.items()}
+RECIPIENTS["Precedence"].append(ROUTES["Duration"])
+
 TRANSITIONS = {
     "Reported": {"In review"},
     "In review": {"Accepted", "Declined", "Needs detail"},
@@ -78,7 +83,7 @@ class Log:
                 self._capture(db, ticket, job)
             db.commit()
 
-    def _capture(self, db, ticket, job):
+    def _capture(self, db, ticket, job, related=None):
         # Save the proposed change's context before the SOI leaves the open census.
         keys = (
             "soi",
@@ -95,6 +100,18 @@ class Log:
             "downstream",
         )
         facts = {k: self.jobs[job][k] for k in keys}
+        if related:
+            facts["related_work"] = {
+                k: self.jobs[related][k]
+                for k in (
+                    "soi",
+                    "aircraft",
+                    "line_number",
+                    "team",
+                    "superintendent",
+                    "mbu",
+                )
+            }
         db.execute(
             "INSERT INTO review_facts VALUES (?,?)",
             (ticket, json.dumps(facts, sort_keys=True)),
@@ -125,6 +142,7 @@ class Log:
                     kind=e["kind"],
                     related=e["related"],
                     owner=ROUTES.get(e["kind"], "Shift lead"),
+                    recipients=list(RECIPIENTS[e["kind"]]),
                     carried=e["plan_id"] != self.data["frozen"]["id"],
                     origin=dict(
                         plan_id=e["plan_id"],
@@ -238,7 +256,7 @@ class Log:
                         "INSERT INTO proposals VALUES(?,?,?)",
                         (ticket, relation, observed),
                     )
-                self._capture(db, ticket, job)
+                self._capture(db, ticket, job, related)
             cur = db.execute(
                 "INSERT INTO events VALUES(NULL,?,?,?,?,?,?,?,?,?)",
                 (

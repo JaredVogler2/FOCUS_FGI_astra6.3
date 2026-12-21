@@ -23,7 +23,8 @@ class SourceHandoff(unittest.TestCase):
         self.assertEqual(
             set(SCHEMAS), {d["contract"] for d in catalog if d["layer"] == "SQLite"}
         )
-        self.assertEqual(len(SCHEMAS), 7)
+        self.assertIn("blocker_events", SCHEMAS)
+        self.assertEqual(len(SCHEMAS), 8)
         modules = set()
         typed = set()
         for record in catalog:

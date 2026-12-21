@@ -80,6 +80,14 @@ curl -fsS "$ROOT/economics/study?cohort=unseen&amp;against=baseline"</code></pre
     "parts": [{"content_type": "text/plain", "content": "Fleet plan busy ECD cap"}]
   }]
 }</code></pre></div>
+<h2 id="blockers">Blocker review and scoring</h2>
+<p>Use <code>POST /api/v1/blocker-review</code> with <code>timeline</code>, <code>scene</code> and the snapshot’s <code>plan_id</code>. A read without an event returns the checked queue. Choose one visible <code>opening</code> to inspect duties and the opening ID. The local service persists an append-only log. The hosted trial replays a separate bounded <code>journal</code> per timeline in the current tab.</p>
+<ol>
+<li>To report, include the returned <code>version</code> and an <code>event</code> containing <code>action: report</code>, <code>by</code>, <code>opening</code>, <code>plan</code> (the opening ID), exact frozen <code>job</code>, <code>cause</code>, <code>reference</code> and a short <code>note</code>. Use the response’s roles and cause keys. The service stamps the horizon.</li>
+<li>A reply uses the next version and an event with report <code>id</code>, <code>by</code>, <code>note</code> and <code>action</code>. A predecessor team may acknowledge. Both engineering desks must confirm a precedence issue. A technical decline bars relief. Only the independent desk may approve or deny a confirmed miss, or reverse an active approval.</li>
+<li>A read with <code>performance</code> containing the period and organization filters returns <code>raw</code> and <code>adjusted</code>. Pool person-minutes before scoring. A shift can earn relief for each still-open assignment once, across all its reports. An unverified, incomplete or fully excused denominator has no overall score.</li>
+</ol>
+<p>Local and hosted roles are simulated. A private deployment must enforce identity, independent reviews, time-stamped evidence, owner validation and permission checks on the server. Never load client-supplied journals into a production ledger.</p>
 <h2 id="safety">Service boundaries and failures</h2>
 <ul>
 <li><strong>400</strong> · Inspect the field type, supported parameter combination, time, key or revision. URL-encode values. Avoid repeated query parameters. JSON bodies are limited to 16 KiB on the demonstration HTTP handler.</li>

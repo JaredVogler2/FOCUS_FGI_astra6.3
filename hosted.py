@@ -148,6 +148,10 @@ class Review:
     def write(self, path, body):
         if path == SIMULATION:
             return trial(self.app, body)
+        if path == PREFIX + "blocker-review":
+            from fleet_claims import serve as review
+
+            return review(body)
         if path in {PREFIX + "reviews", PREFIX + "handoffs"}:
             raise Conflict(
                 "Hosted feedback is a tab-local simulation. Use the demo interface."

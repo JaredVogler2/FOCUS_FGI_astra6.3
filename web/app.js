@@ -718,8 +718,8 @@ function ticketPanel(scope) {
         : scope === "Support"
           ? true
           : scope === "Engineering"
-            ? t.owner.endsWith("engineering")
-            : t.owner === scope,
+            ? t.recipients.some((x) => x.endsWith("engineering"))
+            : t.recipients.includes(scope),
     );
   const rows = available
     .filter((t) => {
@@ -749,7 +749,7 @@ function ticketPanel(scope) {
           ["Issue", "SOI", "Original rate", "Owner", "Status", "Last response"],
           rows.map(
             (t) =>
-              `<tr><td>${act("#" + t.id + " · " + esc(t.kind), "ticket:" + t.id, "plain")}<small>${creditLabel(t.origin)}</small></td><td>${esc(t.job)}<small>${D.completed[t.job] ? "Completed" : esc(job(t.job)?.status || "Outside current work")}</small></td><td>${t.evidence.rate == null ? "Unknown" : fmt(t.evidence.rate) + " u/h"}</td><td>${esc(t.owner)}</td><td>${badge(t.state, t.state === "Closed" ? "green" : "orange")}</td><td>${esc(t.history.at(-1).note.slice(0, 44))}</td></tr>`,
+              `<tr><td>${act("#" + t.id + " · " + esc(t.kind), "ticket:" + t.id, "plain")}<small>${creditLabel(t.origin)}</small></td><td>${esc(t.job)}<small>${D.completed[t.job] ? "Completed" : esc(job(t.job)?.status || "Outside current work")}</small></td><td>${t.evidence.rate == null ? "Unknown" : fmt(t.evidence.rate) + " u/h"}</td><td>${t.recipients.map(esc).join("<br>")}</td><td>${badge(t.state, t.state === "Closed" ? "green" : "orange")}</td><td>${esc(t.history.at(-1).note.slice(0, 44))}</td></tr>`,
           ),
         )
       : `<div class="empty">${available.length ? "No matching reviews. Try another status." : "No reports in this queue yet. Submit a job issue to start a review."}</div>`) +
@@ -763,7 +763,7 @@ function engineering() {
       "Mechanic observations · Manufacturing and industrial engineering",
       act("Report issue", "report", "btn primary", "flag"),
     ) +
-    `<div class="notice">${ico("network")} Precedence reports route to manufacturing engineering. Duration discrepancies route to industrial engineering. Reviews never overwrite approved dependencies.</div>
+    `<div class="notice">${ico("network")} Manufacturing engineering and Industrial engineering both review precedence reports. Industrial engineering also reviews durations. Reviews never overwrite approved dependencies.</div>
  <div class="filters">${organizationControl()}${choose("Discipline", ["Manufacturing engineering", "Industrial engineering"], team, "All disciplines")}</div>` +
     ticketPanel(team || "Engineering") +
     `<section class="panel mt"><div class="between"><h2>Explore the precedence network</h2>${act("Find operation", "search", "btn", "search")}</div><p class="muted mt">Select an operation to inspect the release path and planned duration.</p>${chain(["WO-4101", "WO-4104", "WO-4107", "WO-4109", "WO-4111"])}</section>`
@@ -1012,7 +1012,8 @@ function report(k) {
 }
 function updateRoute() {
   const kind = $("#report [name=kind]").value;
-  $("#route").textContent = "Goes to " + D.routes[kind];
+  $("#route").textContent =
+    "Goes to " + D.review_recipients[kind].join(" and ");
   $("#related").hidden = kind !== "Precedence";
   $("#related select").required = !$("#related").hidden;
   $("#relation").hidden = kind !== "Precedence";
@@ -1037,7 +1038,8 @@ function ticket(id) {
     original = t.evidence;
   openPanel(
     "Issue #" + t.id + " · " + t.kind,
-    `<div class="between mt">${badge(t.state, "blue")}<strong>${t.owner}</strong></div>
+    `<div class="between mt">${badge(t.state, "blue")}<strong>${t.recipients.map(esc).join(" · ")}</strong></div>
+ ${original.related_work ? `<p class="muted mt">Related SOI ${esc(original.related_work.soi)} · ${esc(original.related_work.team)} · ${esc(original.related_work.mbu)} · ${esc(original.related_work.superintendent)}</p>` : ""}
  <div class="notice mt">${ico("calendar")}<span>${t.carried ? "Carried over from " : "Reported in "}${creditLabel(t.origin)} · Plan ${esc(t.origin.plan_id.slice(0, 8))}<br>Line ${esc(original.line_number)} · ${esc(original.team)} · ${esc(original.title)}</span></div>
  ${t.relation ? details({ Change: t.relation, "Related → target": t.related + " → " + t.job, "Original parents": esc(original.parents.join(", ") || "None"), "Original downstream jobs": original.downstream.length }) : ""}
  ${t.observed ? details({ Planned: original.minutes + " min", Observed: t.observed + " min", Difference: (t.variance > 0 ? "+" : "") + t.variance + " min" }) : ""}
@@ -1047,7 +1049,7 @@ function ticket(id) {
    steps.length
      ? `<form id="reply"><input type="hidden" name="ticket" value="${t.id}"><input type="hidden" name="version" value="${t.version}">
  <label>Respond as<select name="actor">${unique([
-   t.owner,
+   ...t.recipients,
    t.history[0].actor,
    "Shift lead",
  ])

@@ -219,6 +219,21 @@ def check(app):
     assigned["items"][0]["conditional"] = True
     if validator("get", "outlook/forecast").is_valid(assigned):
         raise ValueError("A conditional firm assignment passed")
+    view = app.read("/api/v1/outlook", dict(scene="busy"))
+    packet = dict(timeline="outlook", scene="busy", plan_id=view["plan_id"])
+    review = inspect(
+        "post", "blocker-review", app.write("/api/v1/blocker-review", packet)
+    )
+    inspect(
+        "post",
+        "blocker-review",
+        app.write(
+            "/api/v1/blocker-review", packet | dict(performance={"period": "shift"})
+        ),
+    )
+    del review["duties"][0]["minutes"]
+    if validator("post", "blocker-review").is_valid(review):
+        raise ValueError("Missing frozen review effort")
     for key in ("A13-0142", "A29-0141"):
         inspect("get", "outlook/job", app.read("/api/v1/outlook/job", dict(key=key)))
     for minute in (0, 464, 465, 480):
@@ -246,7 +261,7 @@ def check(app):
     if validator("get", "inspections/customer").is_valid(inspections):
         raise ValueError("Customer inspection projection leaked a crew")
     print(
-        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and seventeen rejected mutations"
+        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and eighteen rejected mutations"
     )
 
 

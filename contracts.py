@@ -472,6 +472,7 @@ def shapes():
             kind=identifier,
             state=identifier,
             owner=identifier,
+            recipients=names,
             origin=record(**source),
             carried=boolean,
             evidence=record(soi=identifier, parents=names, minutes=count),
@@ -1455,10 +1456,164 @@ def envelopes():
     }
 
 
+def claim_event():
+    evidence = dict(by=identifier, note=identifier | {"maxLength": 240})
+    return {
+        "oneOf": [
+            record(
+                **evidence,
+                action={"const": "report"},
+                opening=identifier,
+                plan=digest,
+                job=identifier,
+                cause={
+                    "enum": [
+                        "missing",
+                        "delay",
+                        "material",
+                        "inspection",
+                        "tool",
+                        "access",
+                    ]
+                },
+                reference=identifier | {"maxLength": 80},
+            ),
+            record(
+                **evidence,
+                action={
+                    "enum": [
+                        "confirm",
+                        "decline",
+                        "acknowledge",
+                        "approve",
+                        "deny",
+                        "reverse",
+                    ]
+                },
+                id={"type": "integer", "minimum": 1},
+            ),
+        ]
+    }
+
+
+def review_endpoint():
+    body = record(
+        timeline={"enum": ["outlook", "economics"]}, scene=identifier, plan_id=digest
+    )
+    body["properties"].update(
+        opening=identifier
+        | {"description": "Opening to inspect, no later than scene."},
+        level=identifier,
+        unit=text,
+        performance={
+            "type": "object",
+            "additionalProperties": text,
+            "description": "For a score read, supply the same period and scope filters as the performance endpoint.",
+        },
+        event=claim_event(),
+        version=count | {"description": "Current visible version, required to append."},
+        journal=array({"allOf": [claim_event(), record(at=identifier)]})
+        | {
+            "maxItems": 48,
+            "description": "Hosted synthetic tab only. Never send to a local journal.",
+        },
+    )
+    return {
+        "post": {
+            "summary": "Review a blocker or request a comparison with approved relief",
+            "requestBody": {
+                "required": True,
+                "content": {
+                    "application/json": {
+                        "schema": body | {"additionalProperties": False}
+                    }
+                },
+            },
+            "responses": {
+                "200": {"description": "Synthetic review queue or reviewed results"}
+            },
+        }
+    }
+
+
+def review_reply():
+    event = {"allOf": [claim_event(), record(at=identifier)]}
+    desk = record(
+        aircraft=identifier,
+        team=maybe(identifier),
+        mbu=maybe(identifier),
+        superintendent=maybe(identifier),
+    )
+    case = record(
+        id=count,
+        job=identifier,
+        soi=identifier,
+        opening=identifier,
+        plan=digest,
+        affected=desk,
+        source=maybe(desk),
+        minutes=count,
+        relieved=count,
+        cause=identifier,
+        reference=identifier,
+        routed_to=names,
+        pending=names,
+        history=array(event),
+        outcome=identifier,
+        status=identifier,
+        reason=text,
+        seen=boolean,
+        decisions={"type": "object", "additionalProperties": identifier},
+        resolution=maybe(identifier),
+    )
+    task = record(
+        job=identifier,
+        soi=identifier,
+        aircraft=identifier,
+        team=identifier,
+        minutes=count,
+        protected=boolean,
+        outcome=identifier,
+        start=instant,
+        delayed=array(record(job=identifier, team=identifier)),
+    )
+    period = maybe({"allOf": [ref("Period"), record(score=score)]})
+    return record(
+        synthetic={"const": True},
+        timeline=identifier,
+        scene=identifier,
+        plan_id=digest,
+        version=count,
+        policy=identifier,
+        storage={"enum": ["tab", "local"]},
+        appended=maybe(event),
+    ) | {
+        "oneOf": [
+            record(
+                cases=array(case),
+                duties=array(task),
+                closed=boolean,
+                opening=identifier,
+                opening_id=digest,
+                level=identifier,
+                unit=text,
+                score=maybe(
+                    record(raw=record(score=score), adjusted=record(score=score))
+                ),
+                routes={"type": "object", "additionalProperties": names},
+                reporters=names,
+                openings=array(record(scene=identifier, **credit)),
+            ),
+            record(raw=period, adjusted=period),
+        ]
+    }
+
+
 def describe(paths):
     """Attach typed success and error responses to the documented REST surface."""
     gets = envelopes()
     posts = {
+        "blocker-review": review_reply(),
         "ask": record(
             answer=identifier,
             context=text,

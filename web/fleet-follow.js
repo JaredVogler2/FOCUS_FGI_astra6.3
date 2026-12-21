@@ -150,7 +150,7 @@ function fleetFollow({
         <label>Find assignment<input type="search" id="evLook" maxlength="120" value="${esc(search)}" placeholder="SOI, line, BEMSID"></label>
       </div>
       <dl class="evTotals">
-        <div><dt>Shift score ${info("The closed score here is 100 times completed standard minutes divided by frozen standard minutes. The fixture has no excused minutes, extra work credit or deductions.")}</dt><dd id="evClosedScore">${score}</dd></div>
+        <div><dt>Shift score ${info("The closed score here is 100 times completed standard minutes divided by frozen standard minutes. This is the original close. See Results for approved relief. The original fixture has no excused minutes, extra work credit or deductions.")}</dt><dd id="evClosedScore">${score}</dd></div>
         <div><dt>Confirmed</dt><dd>${fmt(r.confirmed)} <small>of ${fmt(r.planned)}</small></dd></div>
         <div><dt>${r.closed ? "Unconfirmed" : "Due unconfirmed"}</dt><dd>${fmt(r.due_unconfirmed)} <small>of ${fmt(r.due)} due</small></dd></div>
         <div><dt>Earned min</dt><dd>${fmt(r.earned_minutes)} <small>of ${fmt(r.planned_minutes)}</small></dd></div>
@@ -335,6 +335,7 @@ function fleetFollow({
       ]),
     ];
     return `<div class="evDetail" id="evNetwork">${facts(evidence)}
+      ${x.state === "Committed" && !x.phase ? button("Report a blocker", "report-" + encodeURIComponent(x.job), "btn", "flag") : ""}
       ${x.phase === "estimate" ? "<p>This reserve is forecast work. A real tag must be written before dispatch.</p>" : ""}
       ${r.conditions ? outlook.detail(null, r.conditions) : x.job === d.impact?.soi ? partDetail() : ""}
       <p>Dependencies at the planning cutoff. Follow a linked SOI to inspect its own requirements. Times after the frozen shift are forecasts.</p>

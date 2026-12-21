@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 MODULES = """
 audit_fleet audit_report benchmark check_inspection_scale check_readiness
 connect_review contracts demo_shifts etrac experience experience_benchmark fgi_scope
-fleet_baseline fleet_beam fleet_benchmark fleet_board fleet_bound fleet_cases
+fleet_baseline fleet_beam fleet_benchmark fleet_board fleet_bound fleet_cases fleet_claims
 fleet_certificate fleet_closeout_audit fleet_cost fleet_crew fleet_cycle fleet_deadlines
 fleet_decision fleet_dispatch fleet_evaluation fleet_exchange fleet_explain fleet_follow
 fleet_global fleet_intake fleet_limits fleet_neighborhood fleet_oracle fleet_order_check
@@ -39,6 +39,7 @@ shift_cycle verify workforce workload worklog workspace
 WEB = """
 analytics.css analytics.html analytics.js app.js economics.css economics.js
 fleet-board.css fleet-board.js fleet-follow.js fleet-results.css fleet-results.js
+fleet-reviews.css fleet-reviews.js
 fleet-study.js icons.js index.html inspections.js management.js outlook.css outlook.js
 preview.js style.css
 """.split()

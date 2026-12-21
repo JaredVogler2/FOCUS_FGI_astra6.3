@@ -30,7 +30,7 @@ from operations import customer, observe, snapshot
 from reference_view import ReferenceView
 from shift_calendar import describe
 from shift_cycle import Archive
-from worklog import ROUTES, TRANSITIONS, Conflict, Log
+from worklog import RECIPIENTS, ROUTES, TRANSITIONS, Conflict, Log
 
 WEB = Path(__file__).parent / "web"
 DOC_MIME = {
@@ -363,10 +363,11 @@ def schema():
                     "content": {"application/json": {"schema": body}},
                 },
             }
+    paths["/api/v1/blocker-review"] = contracts.review_endpoint()
     contracts.describe(paths)
     return {
         "openapi": "3.1.0",
-        "info": {"title": "Synthetic FGI", "version": "1.3.0"},
+        "info": {"title": "Synthetic FGI", "version": "1.4.0"},
         "components": {"schemas": contracts.shapes()},
         "paths": paths,
     }
@@ -515,6 +516,7 @@ class App:
             return {
                 **d,
                 "routes": ROUTES,
+                "review_recipients": RECIPIENTS,
                 "steps": {k: sorted(v) for k, v in TRANSITIONS.items()},
             }
         if name.startswith("jobs/"):
@@ -563,6 +565,10 @@ class App:
         )
 
     def write(self, path, p):
+        if path == "/api/v1/blocker-review":
+            from fleet_claims import serve as review
+
+            return review(p, self.path)
         if path == "/api/v1/ask":
             progress = (
                 observe(self.data, self.frozen, p["elapsed"])
@@ -706,6 +712,8 @@ class Handler(BaseHTTPRequestHandler):
                 "/management.js",
                 "/inspections.js",
                 "/fleet-results.js",
+                "/fleet-reviews.js",
+                "/fleet-reviews.css",
                 "/fleet-results.css",
                 "/fleet-follow.js",
                 "/fleet-study.js",
