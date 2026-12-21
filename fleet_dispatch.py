@@ -13,6 +13,7 @@ from statistics import median
 from time import perf_counter
 
 from fleet_oracle import candidate, forced
+from fleet_ranks import reverse_targets
 from model import Booking, eligible, goal
 from planner import Ledger, price, respects
 
@@ -226,13 +227,18 @@ class Network:
     def ranks(self, order, mode):
         if set(order) != set(self.rows) or len(order) != len(self.rows):
             raise ValueError("Missing aircraft in dispatch order")
-        if mode not in ("critical", "flow", "serial"):
+        if mode not in ("critical", "flow", "serial", "scarce", "reverse", "overlap"):
             raise ValueError("Unknown priority")
         target = {}
         elapsed = 0
         for a in order:
             elapsed += self.service[a]
             target[a] = elapsed
+        guides = (
+            reverse_targets(self, order, all_roles=mode == "reverse")
+            if mode in ("scarce", "reverse")
+            else {}
+        )
         rank = {}
         for k in reversed(self.topo):
             j = self.jobs[k]
@@ -258,6 +264,13 @@ class Network:
             )
         if mode == "flow":
             rank = {k: (*p[:3], p[4], p[3], *p[5:]) for k, p in rank.items()}
+        if mode == "overlap":
+            rank = {
+                k: (*p[:3], p[3] - 2 * (self.critical[k] - 1) * self.step, *p[3:])
+                for k, p in rank.items()
+            }
+        if guides:
+            rank = {k: (*p[:3], guides[k], *p[3:]) for k, p in rank.items()}
         return {k: i for i, k in enumerate(sorted(rank, key=rank.get))}
 
     def generate(self, order, *, mode="critical", conserve=False, deadline=None):

@@ -24,6 +24,7 @@ class SearchPolicy:
     exact_nodes: int = 50000
     exchange: bool = True
     flow: bool = True
+    guides: tuple[str, ...] = ("scarce", "reverse", "overlap")
     control_order: bool = True
 
     def __post_init__(self):
@@ -254,6 +255,9 @@ def optimize(
         generate(name, refined, conserve=True, begin=t0)
         if policy.flow:
             generate("flow", refined, mode="flow", conserve=True)
+        for mode in policy.guides:
+            generate(mode, refined, mode=mode, conserve=True)
+            generate(mode + "-roster", refined, mode=mode, conserve=False)
         for i in range(policy.perturbations):
             generate(
                 f"bottleneck-{i + 1}",
