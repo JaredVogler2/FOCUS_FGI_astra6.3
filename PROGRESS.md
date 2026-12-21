@@ -724,3 +724,9 @@ Reproduce from the four-method development forecasts with `export PYTHONPATH=. O
 
 - Review of the prior entry found an overstatement. The contract required six entries and checked their labels, but the same label could occupy two places. Added an exact per-label count while keeping presentation order free. A separate test compares the API roster to the independent auditor and scheduler. PASS `python -m unittest -q test_method_contract test_engine_review` (5) including 18 invalid comparison lists. PASS `ruff check *.py experiments`.
 - Next apply the same exact census to the cohort comparison on integration, then validate the complete API on the new receipts.
+
+## Station variants on seed 107
+
+- FAIL first `PYTHONPATH=. python experiments/paired_duties.py` from the worktree based on `d84edb802a7396541e41b3e787426d5de2d75a34`. The diagnostic passed a dictionary where its test helper expected the search policy dataclass. That first run exited with TypeError and earned no result. Called the actual auditors directly for both closeout and restart and retained all checks.
+- PASS `PYTHONPATH=. OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python experiments/paired_duties.py` on the 9,000-job busy development revision only, with each artificial station variant. The three methods accounted for all 28 priced aircraft and both unknown finishes, two witnessed pairs, five protected bookings and 14 independent alternate starts on each run. Capacity subtotal was 1,643,083, both refinements 1,641,253. The alternative order never changed that result. These six runs use no display timer and do not enter promotion. See `evidence/fleet-paired-duties.jsonl`.
+- Next finish physical verification of the ordinary pilot and generate the small development and previous replication comparisons.
