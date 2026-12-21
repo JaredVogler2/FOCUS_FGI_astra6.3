@@ -9,6 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 import forward_release
@@ -74,7 +75,10 @@ def exercise(browser, engine, width, url, timeline, release=None):
         expect(loc("#detail .stage")).to_have_count(8)
         expect(loc("#detail .ready")).to_contain_text(f"{r['display_rows']:,} rows")
         expect(loc("#lineage")).to_contain_text(r["plan_id"])
-        assert "cut=" + scene in page.url
+        address = urlsplit(page.url)
+        assert address.path == urlsplit(url).path + "/analytics", address
+        assert parse_qs(address.query) == {"cut": [scene], "timeline": [timeline]}
+        expect(loc("#back")).to_have_attribute("href", f"./?cut={scene}#{timeline}")
         fit()
 
     try:
@@ -83,7 +87,8 @@ def exercise(browser, engine, width, url, timeline, release=None):
             click('[data-action="econ:timing"]')
         else:
             click('[data-action="econ:evidence"]')
-            click('#evBody a[href^="/analytics"]')
+            timing = urlsplit(url).path + "/analytics?cut=busy&timeline=economics"
+            click(f'#evBody a[href="{timing}"]')
         expect(loc("h1")).to_have_text("Run times", timeout=40000)
         chosen("busy")
         expect(loc("#service")).to_contain_text("5 of 5")
@@ -153,6 +158,7 @@ def exercise(browser, engine, width, url, timeline, release=None):
                 )
         click("#back")
         expect(loc("#evCut")).to_have_value("removal", timeout=30000)
+        assert page.url == url + "/?cut=removal#" + timeline
         click("#evAsk")
         click('[data-action="query:Run times for this shift"]')
         expect(loc("#conversation")).to_contain_text(
@@ -184,11 +190,19 @@ def main():
         "--timeline", choices=("outlook", "economics"), default="outlook"
     )
     parser.add_argument("--pilot", type=Path)
-    parser.add_argument("--url")
+    host = parser.add_mutually_exclusive_group()
+    host.add_argument("--url")
+    host.add_argument(
+        "--connect",
+        action="store_true",
+        help="Check the nested Connect gateway with a synthetic bundle marker",
+    )
     parser.add_argument(
         "--release", help="Expected source/commit reported by this deployment"
     )
     args = parser.parse_args()
+    if args.connect and args.release:
+        parser.error("The Connect rehearsal provides its own synthetic build marker")
     with ExitStack() as ctx:
         if args.pilot:
             from experiments.outlook_pilot import pilot
@@ -201,13 +215,25 @@ def main():
             assert args.url.startswith("https://")
             url = args.url.rstrip("/")
         else:
-            tmp = ctx.enter_context(TemporaryDirectory())
-            server = ctx.enter_context(serve("127.0.0.1", 0, Path(tmp) / "app.sqlite"))
+            mount = "/content/demo-fgi" if args.connect else ""
+            if mount:
+                import connect_review
+
+                args.release = "connect-bundle/" + "bd" * 20
+                ctx.enter_context(
+                    patch.object(connect_review, "BUNDLE_RELEASE", args.release)
+                )
+                server = ctx.enter_context(connect_review.serve(port=0, prefix=mount))
+            else:
+                tmp = ctx.enter_context(TemporaryDirectory())
+                server = ctx.enter_context(
+                    serve("127.0.0.1", 0, Path(tmp) / "app.sqlite")
+                )
             thread = Thread(target=server.serve_forever, daemon=True)
             thread.start()
             ctx.callback(thread.join)
             ctx.callback(server.shutdown)
-            url = f"http://127.0.0.1:{server.server_port}"
+            url = f"http://127.0.0.1:{server.server_port}{mount}"
         pw = ctx.enter_context(sync_playwright())
         for engine in os.getenv("ENGINES", "chromium").split(","):
             exe = os.getenv(

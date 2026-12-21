@@ -46,9 +46,11 @@ ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_blockers.py
 ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_training.py
 ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_fleet_inspections.py --connect
 ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_fleet_navigation.py --connect
+ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_run_times.py --connect
+ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_run_times.py --connect --timeline economics
 ```
 
-The second command starts a loopback-only instance of the same handler with Vercel-style rewrites. To validate the actual release, run `python check_hosted.py --url https://your-fgi-origin` with the deployed origin. This checks the root, original and applied date, full board identity, preview isolation, customer view, handoff, feedback and reset. Use the deployment's exact Git revision, verify that the selected project is FGI, and retain the prior ready deployment before any later release.
+The second command starts a loopback-only instance of the same handler with Vercel-style rewrites. The Run times rehearsals follow the complete trip from each fleet through the nested Connect path, CSV export and back to the same shift. They inject a synthetic release marker so the test can check the separation between the application revision and the recorded solver revision. To validate the actual release, run `python check_hosted.py --url https://your-fgi-origin` with the deployed origin. This checks the root, original and applied date, full board identity, preview isolation, customer view, handoff, feedback and reset. Use the deployment's exact Git revision, verify that the selected project is FGI, and retain the prior ready deployment before any later release.
 
 ## Source checks for job drill-downs
 
