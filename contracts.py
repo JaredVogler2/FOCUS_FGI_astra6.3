@@ -769,7 +769,7 @@ def fleet_contracts():
             first_incumbent_s=number,
             terms_revision=digest,
             aircraft=array(plane),
-            comparison=array(peer) | {"minItems": 4, "maxItems": 4},
+            comparison=array(peer) | {"minItems": 6, "maxItems": 6},
         )
         | {
             "if": {"properties": {"penalty": {"type": "null"}}},

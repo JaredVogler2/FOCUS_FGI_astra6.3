@@ -30,6 +30,12 @@ The first pass considers successive groups of forecast releases. The next starts
 
 All slot windows are disjoint within a pass. A movement across their boundaries is forbidden. Compatible finish-to-start chains remain ordered and any job outside a release window cannot become that aircraft's last operation merely by moving inside an earlier window. The final audit compares actual pre-preference assignments, verifies the claimed scope of each window, and reconciles price changes, time changes, same-time reassignments and the next-shift dispatch difference. A compact list of the changed bookings reconstructs each intermediate schedule from its predecessor. The auditor independently checks these schedules and distinguishes bookings visited again from those restored to the original state. It compares the net result with the full saved forecast. A failure on any pass discards the batch and leaves the original verified plan in place. The refresh comparison requires an identical search path apart from elapsed times. Experience preferences then act only on ties with every start and finish fixed.
 
+## Second starting order
+
+The sixth method finishes the first five steps and preserves their checked incumbent. It also holds the physical candidate from the unbuffered capacity order with the ordinary roster. That order can be a poor answer by itself and still expose a different release grouping. If it was already the incumbent or unavailable, record the skip. Otherwise require the same finishes and prices by **identity**, and the same blocked operation keys. The second order may be worse at the beginning. Only the final, fully verified difference from the first winner matters. A timeout, failed check, tie or increase leaves the first winner in place.
+
+For a second start, the final proposal may be discarded. Keep the last booking changes even then. The audit regenerates the seed from the recorded order, checks the assignment checksum and full hard rules, reconstructs and reprices all subsequent bookings and compares the actually published schedule with the lower-cost verified option. This allows inspection of losing alternatives without rerunning any integer solve. When both proposals tie, the one obtained first remains selected.
+
 **A restricted optimum does not prove a fleet optimum.** The pool of workers, slot grid, move radius, resource assumptions, locked operations and decomposed windows restrict the search. Report a verified plan and a separate lower bound. Only the exhaustive small oracle certifies the best feasible total for those cases.
 
 ## Reproduce the development checks
@@ -38,7 +44,7 @@ Run on Python 3.12 with SciPy 1.17.0 and NumPy 2.3.5. HiGHS runs in one thread. 
 
 ```sh
 export PYTHONPATH=. OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-python -m unittest -q test_fleet_neighborhood test_fleet_deadlines test_fleet_intervals test_fleet_closeout test_fleet_passes test_fleet_observation
+python -m unittest -q test_fleet_neighborhood test_fleet_deadlines test_fleet_intervals test_fleet_closeout test_fleet_passes test_fleet_restart test_engine_review test_fleet_observation
 python experiments/turns.py --local-only | cmp - evidence/fleet-turns-local.json
 python experiments/turns.py | cmp - evidence/fleet-turns-dev.json
 python experiments/intervals.py --no-profiles
@@ -50,3 +56,31 @@ python experiments/local_search.py --passes 3 initial busy removal
 `--local-only` reproduces the narrow development search on six-aircraft calendars beyond both built-in enumeration shortcuts. On nine full and three incomplete examples it missed every optimum. The whole small calendar matched every proved full optimum and every minimum comparable subtotal. Those development results justify testing the idea on new fixtures. They confer no guarantee at 50,000 jobs.
 
 `experiments/intervals.py` compares individual bottlenecks outside the readiness measurements. The `--tight` experiment propagates fully occupied intervals along the precedence graph. `experiments/local_search.py` first reconstructs and verifies the economic assignments before the crew preference pass. It supports the same extra filter and optional redundant balance equations for fully loaded roles. Each setting is a development experiment. Any gain must survive an end-to-end comparison with the same time budget and held-out workload rules.
+
+## Engine, window and restart experiments
+
+See the [development decision table](ENGINE_DECISION.md) for every matched engine result, the two wider-window failures and the alternate starts. To reconstruct the starting physical files, run the development benchmark in a clean copy of the [four-method version](evidence/second-study/README.md) with output in a new directory. From the current checkout each development diagnostic accepts `--home` with that directory, defaulting to `results/capacity-study/development`. The measurement command below assumes local Chromium is already available through Playwright.
+
+```sh
+export PYTHONPATH=. OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+# Only this command runs in the four-method checkout.
+python fleet_benchmark.py --suite development --out /tmp/fgi-prior-development
+# Run the commands below in the current checkout.
+home=/tmp/fgi-prior-development
+python experiments/review.py | cmp - ENGINE_DECISION.md
+python experiments/local_search.py --home "$home" --tight --passes 3 initial busy removal
+python experiments/local_search.py --home "$home" --tight --passes 4 quiet late fallback recovery
+python experiments/local_search.py --home "$home" --tight --balanced --passes 3 initial busy removal
+python experiments/local_search.py --home "$home" --domains --passes 3 initial busy removal
+python experiments/local_search.py --home "$home" --tight --passes 3 --width 36 initial busy removal
+python experiments/local_search.py --home "$home" --tight --passes 3 --advance 0 initial busy removal
+python experiments/local_search.py --home "$home" --radius 2 --passes 2 --width 16 --group 1 initial busy removal
+python experiments/local_search.py --home "$home" --radius 2 --passes 2 --width 24 --tight initial busy removal
+python experiments/local_search.py --home "$home" --radius 2 --passes 2 --width 24 --domains initial busy removal
+python experiments/restart.py --home "$home" --count 2 initial busy removal quiet late fallback recovery
+# Optional CP-SAT comparison with ortools==9.15.6755 installed.
+python experiments/solver_comparison.py --home "$home" --repeats 2
+python experiments/solver_comparison.py --home "$home" --full-lp --repeats 2
+```
+
+Record new timing and status separately. Local solver limits, shared host load and library versions can change completion rates. The final method uses neither OR-Tools nor a live factory integration. Just one SciPy worker is needed for the restricted search. Both the overnight branch and ordinary planning use the same 900-second limit starting at the earlier of the first pull and cutoff. The 20-second allowance is per integer solve, and the overall search must leave 120 seconds for verification and 45 for publication. An ordinary recovery during the cycle is charged to that same clock.
