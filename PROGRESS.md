@@ -3,17 +3,17 @@
 <!-- release-checklist -->
 ## Release checklist
 
-Updated 2026-12-21 at 18:23 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
+Updated 2026-12-21 at 19:16 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
 
 - [x] Test the scope, exact small cases, full SOI finish rule, team reports, engineering and Fulfillment queues, training, Quality, phone and desktop navigation.
 - [x] Measure the arrivals-only control. 315 of 315 paths recorded.
-- [ ] Reopen the control files and validate each shift group. 33 of 56 reconstructed.
-- [ ] Measure projected arrivals and the 21-day cap. 54 of 135 paths recorded.
+- [ ] Reopen the control files and validate each shift group. 0 of 56 reconstructed in the fresh full audit.
+- [ ] Measure projected arrivals and the 21-day cap. 80 of 135 paths recorded.
 - [ ] Rebuild all forward inputs and recheck every saved plan. Starts after measurement.
 - [ ] Verify the release archive, browsers, APIs, Kiro source import and Posit Connect packages.
 - [ ] Publish main and validate the synthetic Vercel site.
 
-All seven ECD shifts in the held-out sequence have completed their timed comparisons. Other workloads and independent checks are running. Wait for the verified release commit before a one-way Kiro transfer.
+An interrupted run left 10 measurements from an unfinished family. The repeat starts that whole family over. The control already completed 48 of 56 independent shift checks before interruption. The fresh audit reopens all files from the beginning. Wait for the verified release commit before transferring to Kiro.
 <!-- /release-checklist -->
 
 Each entry pins the tested revision before the log update. Run from the checkout with Python 3.12 and system tzdata.
@@ -1172,3 +1172,21 @@ This entry fixes the study before generating the new validation or challenge inp
 - PASS `python -B -S -c 'import json,forward_audit;forward_audit.audit(json.load(open("results/forward-study/heldout/report.json")))'`. All 42 held-out comparisons had complete forecast placement. Of the 30 ordinary measurements the median board took 78.20 seconds and the slowest took 167.85 seconds. The slowest of the six ordinary fallback boards took 153.30 seconds with a verified full rebuild inside its clock. The slowest ordinary verified forecast took 172.02 seconds.
 - The second-start search under heavy changes placed 50,000 jobs with 390 frozen SOIs. Supplier and hold estimates affected 1,673 SOIs. Its modeled cost was 7,983,336 versus 11,364,423 for the frozen baseline on the same 30 aircraft. On the late correction all 28 aircraft had placements but only 27 were priced. Keep that subtotal separate. These results cover one family. The selection gate still requires the full registered experiment.
 - PASS at `87760377a1658c57e493a091f546e46d800276ec` with `python -B -S check_finish_links.py results/forward-study/{development,heldout}` in Bash. Reconstructed 2,338,398 forecast and 11,656 dispatch finish links across 54 plans, 21,290 frozen SOIs and 223 on-board visit duties. Next verify the other five families, the three refresh paths per cutoff and the selected archive.
+
+## Suite-boundary recovery after an interrupted session
+
+- INTERRUPTED around 19:13 UTC. The 315 control times were on disk. Its independent replay at `379db7b9a2a15094b7723d1b1e09b052be0324e1` had reconstructed 48 of 56 shift groups. The serial ECD study at `3e32406b4e1898da8e78a06752fca612b6cc459e` had 78 complete measurements across four full families plus ten records of an incomplete Challenge B. No verdict or release was made. Preserved the two original logs and incomplete tree separately in the working environment.
+- EXCLUDED all ten Challenge B measurements from selection and timing. `evidence/forward-interrupted.json` SHA-256 `9ee9f5b513e4603af002f3d841f2ea6c204a2dd15de99d688423fb8928925164` records them at `eac3d2dbc5590280f36691dd135432c5721383e0`. Restart the entire interrupted family, including all six heavy and six late paths. The original experiments have no cross-family cache, assignments or rolling state. Earlier complete families retained identical recorded settings and completion files, passing the original auditor. No solver, fixture, clock, selection, staffing or proof rule changed.
+- The recovery checks at `04756a38cbe39a218ee1b8738af7f3279f81bafb` pass `python -B -S -m unittest -q test_forward_driver test_study_recovery` (10 tests). They reject missing earlier suites, partial families, mismatched commits, changed reports, differing files, previous failures and missing rows. For a fresh study use the registered commands. For this recovery the following commands run with Bash, absolute shell variables pointing to the release tools, the two original clean checkouts and the existing local results directory. Move the incomplete family outside its study directory first. Only independent offline families run concurrently. The original per-family auditors replay all shifts, methods, files and staffing witnesses in sequence.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH=.
+# Use the original 3e32406 checkout, after moving the incomplete Challenge B aside.
+(cd "$ECD_CHECKOUT" && python -Bu "$TOOLS/experiments/continue_forward.py" "$RESULTS/forward-study")
+# Recheck the entire control from the original 379db7b checkout.
+(cd "$CONTROL_CHECKOUT" && python -Bu "$TOOLS/experiments/recheck_study.py" "$RESULTS/window-study" --workers 2)
+# Only after all 135 ECD measurements have completed.
+(cd "$ECD_CHECKOUT" && python -Bu "$TOOLS/experiments/recheck_study.py" "$RESULTS/forward-study" --forward --workers 2)
+```
+
+- The offline driver at `614fdd1f57ef5d667ae9e40916b9caabe5ce9d6c` fingerprints all original files before and after the replay. It requires all 315 or 135 paths, the original revision and matching reports. It regenerates the decisions in registered order. Next compare the rejected observations to the fresh family and compare both output sets to the independently generated release tables.
