@@ -331,6 +331,10 @@ class Neighborhood:
             if i >= len(ends):
                 break
 
+    def bounds(self, key, radius):
+        """Inclusive candidate range. Calendar and physical limits still apply."""
+        return self.at[key] - radius, self.at[key] + radius
+
     def families(self, lo, hi, radius):
         """Only aggregate identical, disconnected, ordered copies of a DAG.
 
@@ -367,9 +371,10 @@ class Neighborhood:
                     stop = self.booked[child].start
                     upper = stop if upper is None else min(upper, stop)
             here = self.at[k]
+            left, right = self.bounds(k, radius)
             domain = tuple(
                 t
-                for t in range(max(lo, here - radius), min(hi, here + radius + 1))
+                for t in range(max(lo, left), min(hi, right + 1))
                 if c.slots[t].start >= lower
                 and (upper is None or c.slots[t].start + j.minutes <= upper)
                 and self.options(k, t)

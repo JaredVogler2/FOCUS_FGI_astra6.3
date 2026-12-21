@@ -51,6 +51,33 @@ def balance(n, m, x):
     return len(shifts)
 
 
+class Advance(Neighborhood):
+    """Give only the last chains extra displacement toward earlier slots."""
+
+    def positions(self, lo, hi, radius, m):
+        # Traverse zero-gap predecessors in the current placement. A job that
+        # is two turns ahead of its successor should only need to advance one
+        # turn when the latter moves up by two. All limits are restrictions.
+        extend = set()
+        for t in reversed(range(lo, hi)):
+            for k in self.by_slot[t]:
+                a = self.c.jobs[k].aircraft
+                if a in self.due and (
+                    self.ends[a] == t
+                    or any(
+                        child in extend and self.at[child] == t + 1
+                        for child in self.followers[k]
+                    )
+                ):
+                    extend.add(k)
+        self.advance = extend
+        return super().positions(lo, hi, radius, m)
+
+    def bounds(self, key, radius):
+        left, right = super().bounds(key, radius)
+        return left - int(key in self.advance), right
+
+
 class Balanced(Neighborhood):
     def positions(self, lo, hi, radius, m):
         x = super().positions(lo, hi, radius, m)
@@ -76,12 +103,16 @@ def windows(n, width, group, after, skip):
             break
 
 
-def screen(home, scene, width, radius, group, after, passes, balanced, seconds):
+def screen(
+    home, scene, width, radius, group, after, passes, balanced, seconds, advance=None
+):
     c, base, row = source(home, scene, before_crew=True)
     start = perf_counter()
     for turn in range(passes):
         tick = perf_counter()
-        n = (Balanced if balanced else Neighborhood)(c, base)
+        extra = advance is not None and turn >= advance
+        solver = Advance if extra else Balanced if balanced else Neighborhood
+        n = solver(c, base)
         working = n.booked.copy()
         slices = []
         ok = True
@@ -104,6 +135,7 @@ def screen(home, scene, width, radius, group, after, passes, balanced, seconds):
         if ok and diff.covered_change != -sum(s["improvement"] for s in slices):
             raise ValueError("Different fleet cost")
         yield dict(
+            **({"advance": extra} if advance is not None else {}),
             scene=scene,
             pass_number=turn + 1,
             width=width,
@@ -135,7 +167,14 @@ if __name__ == "__main__":
     cli.add_argument(
         "--home", type=Path, default=Path("results/capacity-study/development")
     )
-    cli.add_argument("--balanced", action="store_true")
+    shapes = cli.add_mutually_exclusive_group()
+    shapes.add_argument("--balanced", action="store_true")
+    shapes.add_argument(
+        "--advance",
+        type=int,
+        choices=range(0, 6),
+        help="Use an additional earlier slot for tight chains after N ordinary passes",
+    )
     cli.add_argument("--passes", type=int, choices=range(1, 7), default=1)
     cli.add_argument("--group", type=int, choices=(1, 2, 3), default=2)
     cli.add_argument("--width", type=int, default=30)
