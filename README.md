@@ -8,6 +8,12 @@ FOCUS FGI builds a verified next-shift work list and a separate fleet forecast u
 
 Open [Run times](http://127.0.0.1:3000/analytics) to compare each shift from collection through crew checks, rendering and publication. Download the timing CSV or select the Board ready tile in Fleet plan. The 15-minute gate applies to a normal pre-shift run, including fallback. The multi-method research study is offline.
 
+### What to check on a phone
+
+[Follow a missed SOI through the shift](SHIFT_REVIEW.md) or open [Team reasons](https://focus-fgi.vercel.app/?cut=busy&view=blockers#outlook). Mechanics, leads and managers can log observations against the frozen assignment. A missing network link goes to Manufacturing Engineering and Industrial Engineering. A missing part or time spent searching goes to Fulfillment. These reports leave the score unchanged. A partial release stays in the log. Every finish-to-start link still requires the full predecessor SOI.
+
+Try the [training opportunities](https://focus-fgi.vercel.app/?cut=busy&view=training#outlook) and [Quality and customer inspections](https://focus-fgi.vercel.app/?cut=busy&view=inspections#outlook) for the same opening shift. The hosted exercise keeps entries in one tab. Use [the shared local test](SHIFT_REVIEW.md#run-the-shared-test) to verify that teammates can see one another’s reports.
+
 ## Integration and transfer
 
 Start with the [Kiro handoff](https://focus-fgi.vercel.app/guide/handoff.html), [data dictionary](https://focus-fgi.vercel.app/guide/catalog.html), [Ask FOCUS plan](https://focus-fgi.vercel.app/guide/ask-focus.html), [Posit Connect guide](https://focus-fgi.vercel.app/guide/connect.html) and [API reference](https://focus-fgi.vercel.app/api-docs/index.html). The [downloadable kit](https://focus-fgi.vercel.app/guide/kiro-kit.zip) contains offline HTML, a blank mapping worksheet, read-only metadata templates, disconnected checks and private work prompts. The documentation also ships in `web/guide` and `web/api-docs` for the exact checked-out revision.
