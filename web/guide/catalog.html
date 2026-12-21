@@ -20,11 +20,12 @@
 <details class="mobile"><summary>Contents <span>Chapter 03 / 09</span></summary><nav aria-label="Mobile chapters"><a href="index.html"><span>01</span>Start here</a><a href="handoff.html"><span>02</span>Codex to Kiro</a><a href="catalog.html" aria-current="page"><span>03</span>Data dictionary</a><a href="discovery.html"><span>04</span>Database discovery</a><a href="integration.html"><span>05</span>Replace the replay</a><a href="ask-focus.html"><span>06</span>Ask FOCUS</a><a href="connect.html"><span>07</span>Posit Connect</a><a href="cutover.html"><span>08</span>Acceptance tests</a><a href="api.html"><span>09</span>API reference</a></nav></details>
 <main id="main"><div class="eyebrow">Chapter 03 / 09</div><h1>Tables, records and field intent</h1><p class="lede">See which facts must come from a source, which records FGI builds and which fields only exist in the synthetic replay.</p>
 <div class="actions">
-  <a class="primary" href="mapping.csv" download>Blank mapping sheet ↓</a>
+  <a class="primary" href="mapping.csv" download>Mapping worksheet ↓</a>
   <a href="catalog.csv" download>Field list CSV ↓</a>
   <a href="catalog.json" download>Catalog JSON ↓</a>
 </div>
 <p><strong>74 records · 482 fields.</strong> The SQLite tables hold the small workspace journal and frozen plans. Most planning facts enter as typed Python records. Nested lists and maps may require several source tables. One row in the worksheet represents one target field.</p>
+<p>Column C, <code>suggested_table_name</code>, groups fields by proposed FGI destination. For example, search for <code>WEB_APP.FOCUS_FGI_ETRAC_PART_IMPACTS</code> to find the fields for an ETRAC impact. A suggestion describes a logical record. You can implement it as a table, a view or a calculation.</p>
 <div class="pills" aria-label="Quick filters">
   <button type="button" data-pick="Input">Required inputs</button>
   <button type="button" data-pick="SQLite">SQLite tables</button>
@@ -47,7 +48,8 @@
 <span class="name">744, job and constraint history<small>fgi_scope.Event</small></span>
 <span class="number">5 fields</span></summary>
 <div class="inside"><div class="src"><span>Scope &amp; identity · fgi_scope.py</span><a href="#fgi-scope-event">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One known change on one aircraft. Order by UTC instant and sequence.</dd><dt>How to link</dt><dd>Attach the aircraft key to each job or constraint event. Apply the recorded-time filter before calling evaluate.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_AIRCRAFT_EVENTS</code></dd>
+<dt>One row</dt><dd>One known change on one aircraft. Order by UTC instant and sequence.</dd><dt>How to link</dt><dd>Attach the aircraft key to each job or constraint event. Apply the recorded-time filter before calling evaluate.</dd>
 <dt>Validate</dt><dd>Reject ambiguous ordering. Replay history before 744. A later goal revision can change entry without changing the economic baseline.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>at</code><small>datetime.datetime</small></th><td>Timezone-aware event instant used for replay. Select only revisions actually available by cutoff.<small>Search words · effective change history</small></td></tr>
 <tr><th scope="row"><code>sequence</code><small>int</small></th><td>Stable global tie order for equal instants. Unique with at, even across aircraft.<small>Search words · event sequence change ordinal</small></td></tr>
@@ -61,7 +63,8 @@
 <span class="name">Eligibility at cutoff<small>fgi_scope.Result</small></span>
 <span class="number">6 fields</span></summary>
 <div class="inside"><div class="src"><span>Scope &amp; identity · fgi_scope.py</span><a href="#fgi-scope-result">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One aircraft at one physical cutoff.</dd><dt>How to link</dt><dd>Join open_jobs to Case.jobs by normalized key and aircraft. Keep pre-gate rows for dependency facts.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_AIRCRAFT_ELIGIBILITY</code></dd>
+<dt>One row</dt><dd>One aircraft at one physical cutoff.</dd><dt>How to link</dt><dd>Join open_jobs to Case.jobs by normalized key and aircraft. Keep pre-gate rows for dependency facts.</dd>
 <dt>Validate</dt><dd>Compare sets to an independent open-work and goal census. Count unknown dates explicitly.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>aircraft</code><small>str</small></th><td>Stable aircraft identifier after identity resolution.</td></tr>
 <tr><th scope="row"><code>scheduled_date</code><small>datetime.date | None</small></th><td>Current scheduled 744 unload date in the site calendar. Null means the goal is missing.<small>Search words · planned target unload milestone</small></td></tr>
@@ -76,7 +79,8 @@
 <span class="name">Private operation key registry<small>operation_identity</small></span>
 <span class="number">7 fields</span></summary>
 <div class="inside"><div class="src"><span>Scope &amp; identity · model.py · Case.jobs / shift_cycle.py · Assignment</span><a href="#operation-identity">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One stable operation instance per source and site, with a separate revision history.</dd><dt>How to link</dt><dd>Resolve all incoming SOIs, predecessor references, ETRAC impacts, clock entries, tags and assignments through the same approved registry.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SOI_IDENTITIES</code></dd>
+<dt>One row</dt><dd>One stable operation instance per source and site, with a separate revision history.</dd><dt>How to link</dt><dd>Resolve all incoming SOIs, predecessor references, ETRAC impacts, clock entries, tags and assignments through the same approved registry.</dd>
 <dt>Validate</dt><dd>Round trip leading zeros and test SOI reuse on two lines. Reject collisions or one-to-many links. Keep the private crosswalk outside the public checkout.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>site</code><small>string</small></th><td>Site namespace used to select the calendar and source system.<small>Search words · plant facility</small></td></tr>
 <tr><th scope="row"><code>system</code><small>string</small></th><td>Origin of the durable source key. Prevents merging unrelated records with equal printed IDs.<small>Search words · source system</small></td></tr>
@@ -92,7 +96,8 @@
 <span class="name">As-known revision envelope<small>revision_envelope</small></span>
 <span class="number">10 fields</span></summary>
 <div class="inside"><div class="src"><span>Scope &amp; identity · Integration proposal · precedes fgi_scope.evaluate</span><a href="#revision-envelope">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One version of one source event, including corrections and withdrawals.</dd><dt>How to link</dt><dd>Wrap each source fact before converting to Python rows. Reconcile source key and version against the pull manifest.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SOURCE_REVISIONS</code></dd>
+<dt>One row</dt><dd>One version of one source event, including corrections and withdrawals.</dd><dt>How to link</dt><dd>Wrap each source fact before converting to Python rows. Reconcile source key and version against the pull manifest.</dd>
 <dt>Validate</dt><dd>A later recording cannot alter an earlier frozen board. Detect equal versions with conflicting payloads and deleted facts before replay.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>source_id</code><small>string</small></th><td>Namespaced source and stream, including site. Store private identifiers only internally.<small>Search words · source feed</small></td></tr>
 <tr><th scope="row"><code>event_id</code><small>string</small></th><td>Durable logical event key shared by superseding revisions. Separate from the entity ID.<small>Search words · change document id</small></td></tr>
@@ -111,7 +116,8 @@
 <span class="name">Normalized solve input<small>model.Case</small></span>
 <span class="number">11 fields</span></summary>
 <div class="inside"><div class="src"><span>Jobs &amp; dependencies · model.py</span><a href="#model-case">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One internally consistent, validated fleet snapshot for one cutoff.</dd><dt>How to link</dt><dd>Assemble all aircraft and shared constraints before selecting eligible jobs. Run model.admit and independent scope checks.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_FLEET_SNAPSHOTS</code></dd>
+<dt>One row</dt><dd>One internally consistent, validated fleet snapshot for one cutoff.</dd><dt>How to link</dt><dd>Assemble all aircraft and shared constraints before selecting eligible jobs. Run model.admit and independent scope checks.</dd>
 <dt>Validate</dt><dd>Check row-to-job ownership, all required references, complete calendars and versioned policy. Missing material, lock or roster evidence must not imply clearance.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>rows</code><small>tuple[fgi_scope.Result, ...]</small></th><td>All evaluated aircraft rows, including pre-gate and unknown-date aircraft.</td></tr>
 <tr><th scope="row"><code>jobs</code><small>dict[str, model.Job]</small></th><td>Normalized operation key to Job facts. Keys are separate from Job fields.</td></tr>
@@ -131,7 +137,8 @@
 <span class="name">Job requirements<small>model.Job</small></span>
 <span class="number">12 fields</span></summary>
 <div class="inside"><div class="src"><span>Jobs &amp; dependencies · model.py</span><a href="#model-job">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One operation per unique Case.jobs key. An SOI denotes a job task.</dd><dt>How to link</dt><dd>Join by normalized operation key. Resolve child-to-parent edges, impact tokens, certifications and required seats in separate child collections before assembling this record.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SOI_REQUIREMENTS</code></dd>
+<dt>One row</dt><dd>One operation per unique Case.jobs key. An SOI denotes a job task.</dd><dt>How to link</dt><dd>Join by normalized operation key. Resolve child-to-parent edges, impact tokens, certifications and required seats in separate child collections before assembling this record.</dd>
 <dt>Validate</dt><dd>One missing requirement census blocks execution. Reconcile baseline and rework counts separately. Never multiply duration through a many-to-many join.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>aircraft</code><small>str</small></th><td>Owning aircraft key. Must agree with open-work and inspection history.<small>Search words · airplane serial unit</small></td></tr>
 <tr><th scope="row"><code>minutes</code><small>int</small></th><td>Positive elapsed job duration in minutes. Labor effort also depends on seat count.<small>Search words · standard duration hours estimate</small></td></tr>
@@ -152,7 +159,8 @@
 <span class="name">Precedence and concurrency<small>model.Edge</small></span>
 <span class="number">3 fields</span></summary>
 <div class="inside"><div class="src"><span>Jobs &amp; dependencies · model.py</span><a href="#model-edge">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One directed parent relationship in a child Job.parents collection.</dd><dt>How to link</dt><dd>Resolve both endpoints to operation instances. A parent may reside on another aircraft or in Case.completed.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SOI_DEPENDENCIES</code></dd>
+<dt>One row</dt><dd>One directed parent relationship in a child Job.parents collection.</dd><dt>How to link</dt><dd>Resolve both endpoints to operation instances. A parent may reside on another aircraft or in Case.completed.</dd>
 <dt>Validate</dt><dd>Reject cycles, unmapped predecessors, unsupported types and ambiguous lag units. Do not convert concurrency to finish-to-start.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>parent</code><small>str</small></th><td>Predecessor job key. The child key comes from the enclosing Job.<small>Search words · predecessor upstream operation</small></td></tr>
 <tr><th scope="row"><code>kind</code><small>str</small></th><td>FS, SS, FF or SF select parent and child endpoints. SAME requires equal starts. OVERLAP puts the child start inside the parent interval. AFTER requires parent finish first.<small>Search words · dependency relation type simultaneity</small></td></tr>
@@ -164,7 +172,8 @@
 <span class="name">Protected or proposed booking<small>model.Booking</small></span>
 <span class="number">3 fields</span></summary>
 <div class="inside"><div class="src"><span>Jobs &amp; dependencies · model.py</span><a href="#model-booking">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One job in a booking set. Source locks and solver proposals use the same shape.</dd><dt>How to link</dt><dd>Join key to Case.jobs. Align crew to Job.roles in order. Compare every lock against the verified plan.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SOI_BOOKINGS</code></dd>
+<dt>One row</dt><dd>One job in a booking set. Source locks and solver proposals use the same shape.</dd><dt>How to link</dt><dd>Join key to Case.jobs. Align crew to Job.roles in order. Compare every lock against the verified plan.</dd>
 <dt>Validate</dt><dd>Check exact start and names, qualifications and capacity. Fail on a conflicting lock. A prior forecast alone creates no lock.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>key</code><small>str</small></th><td>Normalized job key in this case.<small>Search words · work order operation id</small></td></tr>
 <tr><th scope="row"><code>start</code><small>int</small></th><td>Exact slot start, integer epoch minutes. End is start plus Job.minutes.<small>Search words · locked scheduled start</small></td></tr>
@@ -176,7 +185,8 @@
 <span class="name">Physical slot and resource supply<small>model.Slot</small></span>
 <span class="number">8 fields</span></summary>
 <div class="inside"><div class="src"><span>Staffing &amp; skills · model.py</span><a href="#model-slot">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One discrete eligible start window in the site calendar.</dd><dt>How to link</dt><dd>Map approved calendar intervals and breaks to nonoverlapping slots. Each shift has a consistent roster. Reference people by roster key.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_RESOURCE_WINDOWS</code></dd>
+<dt>One row</dt><dd>One discrete eligible start window in the site calendar.</dd><dt>How to link</dt><dd>Map approved calendar intervals and breaks to nonoverlapping slots. Each shift has a consistent roster. Reference people by roster key.</dd>
 <dt>Validate</dt><dd>The current verifier books at the slot start, charges external duties to the slot and counts tools per slot. Stop if real interval semantics cannot be expressed safely.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>start</code><small>int</small></th><td>Inclusive allowed booking start, epoch minutes. Use the instant as the slot key.<small>Search words · calendar interval shift start</small></td></tr>
 <tr><th scope="row"><code>end</code><small>int</small></th><td>Boundary by which work in the slot must finish. Duration must fit inside.<small>Search words · availability end break start</small></td></tr>
@@ -193,7 +203,8 @@
 <span class="name">Mechanic or inspector on shift<small>model.Person</small></span>
 <span class="number">7 fields</span></summary>
 <div class="inside"><div class="src"><span>Staffing &amp; skills · model.py</span><a href="#model-person">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One roster key for a shift. Each roster record represents one person.</dd><dt>How to link</dt><dd>Use a restricted effective-dated employee crosswalk. Resolve team and pool as of that shift. Match BEMSID to authorized assessment and clock history.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SHIFT_ROSTER</code></dd>
+<dt>One row</dt><dd>One roster key for a shift. Each roster record represents one person.</dd><dt>How to link</dt><dd>Use a restricted effective-dated employee crosswalk. Resolve team and pool as of that shift. Match BEMSID to authorized assessment and clock history.</dd>
 <dt>Validate</dt><dd>Verify identical person facts within the shift and one-to-one roster identity. Enforce matching team, seat role, shift and certification for every minute.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>pool</code><small>str</small></th><td>Eligible staffing pool or seat role. Activation limits apply separately in each shift and pool.<small>Search words · trade craft skill class</small></td></tr>
 <tr><th scope="row"><code>valid_from</code><small>int</small></th><td>Availability start, inclusive epoch minutes. Resolve approved attendance and leave.<small>Search words · available start attendance</small></td></tr>
@@ -209,7 +220,8 @@
 <span class="name">Certification interval<small>model.Holding</small></span>
 <span class="number">4 fields</span></summary>
 <div class="inside"><div class="src"><span>Staffing &amp; skills · model.py</span><a href="#model-holding">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One person&#x27;s qualification for a named certification during one intact interval.</dd><dt>How to link</dt><dd>Join through Person.holdings. Match the approved certification identity and alternatives in Job.requirements.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_CREW_CERTIFICATIONS</code></dd>
+<dt>One row</dt><dd>One person&#x27;s qualification for a named certification during one intact interval.</dd><dt>How to link</dt><dd>Join through Person.holdings. Match the approved certification identity and alternatives in Job.requirements.</dd>
 <dt>Validate</dt><dd>A certificate expiring partway through a task fails. Two adjacent short intervals cannot be stitched across one job by this verifier.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>name</code><small>str</small></th><td>Authorized qualification identifier for an allowed task requirement.<small>Search words · certificate skill authorization code</small></td></tr>
 <tr><th scope="row"><code>start</code><small>int</small></th><td>Physical minute when the entitlement begins.<small>Search words · effective valid from</small></td></tr>
@@ -222,7 +234,8 @@
 <span class="name">Training coverage at a booked time<small>fleet_training.Seat</small></span>
 <span class="number">11 fields</span></summary>
 <div class="inside"><div class="src"><span>Staffing &amp; skills · fleet_training.py</span><a href="#fleet-training-seat">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One position in a crew on a synthetic booked SOI. Each alternative is evaluated independently.</dd><dt>How to link</dt><dd>Use the exact forecast revision, job instance and zero-based role position. Reconcile to the roster for that same shift, team and role.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_CERT_COVERAGE</code></dd>
+<dt>One row</dt><dd>One position in a crew on a synthetic booked SOI. Each alternative is evaluated independently.</dd><dt>How to link</dt><dd>Use the exact forecast revision, job instance and zero-based role position. Reconcile to the roster for that same shift, team and role.</dd>
 <dt>Validate</dt><dd>Only one additional certificate may be assumed. Check every other requirement, protection, budget, transfer and exchange duty. Never grant a credential through this projection.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>key</code><small>str</small></th><td>Unique operation key within the selected forecast.</td></tr>
 <tr><th scope="row"><code>position</code><small>int</small></th><td>Zero-based seat in the crew. Distinct from the superintendent position.</td></tr>
@@ -242,7 +255,8 @@
 <span class="name">Private course eligibility and work package<small>training_eligibility</small></span>
 <span class="number">8 fields</span></summary>
 <div class="inside"><div class="src"><span>Staffing &amp; skills · Private handoff · proposed eligibility view</span><a href="#training-eligibility">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One worker, authorized work package and course version in a validity interval.</dd><dt>How to link</dt><dd>Identify approved job-to-package and course-to-credential crosswalks before joining roster, skills and training calendars.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_TRAINING_ELIGIBILITY</code></dd>
+<dt>One row</dt><dd>One worker, authorized work package and course version in a validity interval.</dd><dt>How to link</dt><dd>Identify approved job-to-package and course-to-credential crosswalks before joining roster, skills and training calendars.</dd>
 <dt>Validate</dt><dd>This is a proposed private contract. The synthetic screen only tests future coverage. Require course eligibility, release time and authorization before enrollment or dispatch.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>bemsid</code><small>string</small></th><td>Approved personnel key joining the protected shift roster and learning records.<small>Search words · employee worker staff</small></td></tr>
 <tr><th scope="row"><code>package</code><small>string</small></th><td>Authoritative work package for the task at the applicable source revision.<small>Search words · assignment job family package</small></td></tr>
@@ -259,7 +273,8 @@
 <span class="name">Team and position history<small>organization_history</small></span>
 <span class="number">7 fields</span></summary>
 <div class="inside"><div class="src"><span>Staffing &amp; skills · Proposed replacement for fleet_results.organization</span><a href="#organization-history">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One team-to-position assignment over a validity interval within a site.</dd><dt>How to link</dt><dd>Attach at the plan cutoff to Assignment. Store the assignment with the frozen plan so later reorganizations cannot change history.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_TEAM_HISTORY</code></dd>
+<dt>One row</dt><dd>One team-to-position assignment over a validity interval within a site.</dd><dt>How to link</dt><dd>Attach at the plan cutoff to Assignment. Store the assignment with the frozen plan so later reorganizations cannot change history.</dd>
 <dt>Validate</dt><dd>Require one resolved team path at the cutoff. Access checks must use current permissions independently of historical reporting attribution.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>site</code><small>string</small></th><td>Site namespace matching the plan.<small>Search words · facility plant</small></td></tr>
 <tr><th scope="row"><code>team</code><small>string</small></th><td>Canonical group on the shift roster and work requirement.<small>Search words · work center crew</small></td></tr>
@@ -275,7 +290,8 @@
 <span class="name">Labor clock transaction revision<small>experience.Clock</small></span>
 <span class="number">7 fields</span></summary>
 <div class="inside"><div class="src"><span>Staffing &amp; skills · experience.py</span><a href="#experience-clock">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One posted or void version of a labor interval, keyed by transaction and recorded minute.</dd><dt>How to link</dt><dd>Join BEMSID to the mechanic census and SOI to the approved task grain. Choose the latest known revision per transaction.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_LABOR_TRANSACTIONS</code></dd>
+<dt>One row</dt><dd>One posted or void version of a labor interval, keyed by transaction and recorded minute.</dd><dt>How to link</dt><dd>Join BEMSID to the mechanic census and SOI to the approved task grain. Choose the latest known revision per transaction.</dd>
 <dt>Validate</dt><dd>Reject changed identity, equal-version conflicts and open intervals. Include only posted completed intervals. A missing coverage census means unknown history.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>transaction</code><small>str</small></th><td>Durable transaction ID through corrections. One live transaction contributes one touch.<small>Search words · labor posting clock punch id</small></td></tr>
 <tr><th scope="row"><code>bemsid</code><small>str</small></th><td>Employee identity, held stable through the transaction revisions.<small>Search words · employee person number</small></td></tr>
@@ -291,7 +307,8 @@
 <span class="name">Mechanic × SOI touch history<small>mechanic_touches</small></span>
 <span class="number">5 fields</span></summary>
 <div class="inside"><div class="src"><span>Staffing &amp; skills · experience.py · History.summary</span><a href="#mechanic-touches">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One covered mechanic and task combination at a cutoff. Summary lists positive counts.</dd><dt>How to link</dt><dd>Aggregate Clock after deduplication. Keep the census of covered employees and SOIs to distinguish zero from unknown.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_MECHANIC_SOI_TOUCHES</code></dd>
+<dt>One row</dt><dd>One covered mechanic and task combination at a cutoff. Summary lists positive counts.</dd><dt>How to link</dt><dd>Aggregate Clock after deduplication. Keep the census of covered employees and SOIs to distinguish zero from unknown.</dd>
 <dt>Validate</dt><dd>A corrected transaction counts once. A void counts zero. Neither tenure nor touch count proves proficiency or grants a certification.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>bemsid</code><small>string</small></th><td>Restricted mechanic key.</td></tr>
 <tr><th scope="row"><code>soi</code><small>string</small></th><td>Task identity within the covered history.</td></tr>
@@ -305,7 +322,8 @@
 <span class="name">Approved task experience<small>fleet_crew.Approval</small></span>
 <span class="number">8 fields</span></summary>
 <div class="inside"><div class="src"><span>Staffing &amp; skills · fleet_crew.py</span><a href="#fleet-crew-approval">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One assessment version per BEMSID, task and seat role.</dd><dt>How to link</dt><dd>Join to explicitly approved task or task-family membership. The default is the exact SOI. Use effective then recorded order.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_TASK_PROFICIENCY</code></dd>
+<dt>One row</dt><dd>One assessment version per BEMSID, task and seat role.</dd><dt>How to link</dt><dd>Join to explicitly approved task or task-family membership. The default is the exact SOI. Use effective then recorded order.</dd>
 <dt>Validate</dt><dd>Unknown or expired evidence leaves proficiency unknown. Hard qualifications and dedicated lead or mentor coverage are evaluated separately.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>bemsid</code><small>str</small></th><td>Employee assessed for the specific task and role.<small>Search words · employee personnel</small></td></tr>
 <tr><th scope="row"><code>task</code><small>str</small></th><td>Exact SOI or approved comparable task family.<small>Search words · task family operation competency</small></td></tr>
@@ -322,7 +340,8 @@
 <span class="name">Schedule-preserving assignment policy<small>fleet_crew.CrewPolicy</small></span>
 <span class="number">3 fields</span></summary>
 <div class="inside"><div class="src"><span>Staffing &amp; skills · fleet_crew.py</span><a href="#fleet-crew-crewpolicy">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One versioned preference policy for the run.</dd><dt>How to link</dt><dd>Apply to eligible seats after obtaining a verified economic plan. Keep protected names, times, downstream bookings and cost unchanged.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_CREW_POLICY</code></dd>
+<dt>One row</dt><dd>One versioned preference policy for the run.</dd><dt>How to link</dt><dd>Apply to eligible seats after obtaining a verified economic plan. Keep protected names, times, downstream bookings and cost unchanged.</dd>
 <dt>Validate</dt><dd>Confirm threshold and task families with owners. Compare verified fleet results before and after reassignment. Record reasons when no safe change exists.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>training_minutes</code><small>int</small></th><td>Minimum verified delay margin for a development opportunity. Fleet replay uses 150 minutes. Smaller known margins prefer more experience.</td></tr>
 <tr><th scope="row"><code>roles</code><small>frozenset[str]</small></th><td>Set of seat roles eligible for preference. Dedicated lead and mentor seats are excluded.</td></tr>
@@ -334,7 +353,8 @@
 <span class="name">Legacy exposure demonstration<small>experience.TouchPolicy</small></span>
 <span class="number">2 fields</span></summary>
 <div class="inside"><div class="src"><span>Staffing &amp; skills · experience.py</span><a href="#experience-touchpolicy">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One policy for the separate small touch-history demonstration.</dd><dt>How to link</dt><dd>Consumed by experience.History in the local demonstration. The economic fleet uses CrewPolicy and task approvals.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_DEMO_TOUCH_POLICY</code></dd>
+<dt>One row</dt><dd>One policy for the separate small touch-history demonstration.</dd><dt>How to link</dt><dd>Consumed by experience.History in the local demonstration. The economic fleet uses CrewPolicy and task approvals.</dd>
 <dt>Validate</dt><dd>Do not silently promote this older demonstration to the qualification or proficiency policy.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>critical_minutes</code><small>int</small></th><td>Earlier configurable free-slack threshold. Its example value of 90 minutes does not set the fleet policy.</td></tr>
 <tr><th scope="row"><code>pools</code><small>frozenset[str]</small></th><td>Named demonstration pools that can use the exposure preference.</td></tr>
@@ -345,7 +365,8 @@
 <span class="name">Verified opportunity to delay<small>fleet_slack.Margin</small></span>
 <span class="number">2 fields</span></summary>
 <div class="inside"><div class="src"><span>Staffing &amp; skills · fleet_slack.py</span><a href="#fleet-slack-margin">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One tested booking at the proposed schedule.</dd><dt>How to link</dt><dd>Join to Booking and its fixed neighbors, shared resources and aircraft finish.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_VERIFIED_SOI_SLACK</code></dd>
+<dt>One row</dt><dd>One tested booking at the proposed schedule.</dd><dt>How to link</dt><dd>Join to Booking and its fixed neighbors, shared resources and aircraft finish.</dd>
 <dt>Validate</dt><dd>Only a verified feasible delay counts as training slack. Missing proof never creates an opportunity.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>minutes</code><small>int | None</small></th><td>Proven feasible delay in minutes under the modeled finish and fixed other work. Null means unknown.</td></tr>
 <tr><th scope="row"><code>witness</code><small>model.Booking | None</small></th><td>Alternative booking that demonstrates the delay when available. It never moves the frozen assignment.</td></tr>
@@ -356,7 +377,8 @@
 <span class="name">Part impact locator<small>etrac.Operation</small></span>
 <span class="number">2 fields</span></summary>
 <div class="inside"><div class="src"><span>Supply &amp; holds · etrac.py</span><a href="#etrac-operation">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One operation lookup entry for a line and SOI pair.</dd><dt>How to link</dt><dd>Match exactly to ETRAC line_number and soi. The existing index expects its key to equal soi and the locator to be unique.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_ETRAC_SOI_LINKS</code></dd>
+<dt>One row</dt><dd>One operation lookup entry for a line and SOI pair.</dd><dt>How to link</dt><dd>Match exactly to ETRAC line_number and soi. The existing index expects its key to equal soi and the locator to be unique.</dd>
 <dt>Validate</dt><dd>Duplicate SOIs across lines require a tested adapter to namespace IDs on both sides and preserve original display values. Reject unresolved duplicates.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>line_number</code><small>str</small></th><td>Line identifier as source text. Preserve significant zero padding.<small>Search words · aircraft unit line number</small></td></tr>
 <tr><th scope="row"><code>soi</code><small>str</small></th><td>Shop order identifier for the affected job task at this line.<small>Search words · operation task shop order</small></td></tr>
@@ -367,7 +389,8 @@
 <span class="name">ETRAC part impact history<small>etrac_impact</small></span>
 <span class="number">11 fields</span></summary>
 <div class="inside"><div class="src"><span>Supply &amp; holds · forward_supply.py · arrivals / etrac.py · materialize</span><a href="#etrac-impact">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One revision of one part impact on one line and SOI. A job may have several impacts.</dd><dt>How to link</dt><dd>Resolve the operation using both line_number and soi. Join by etrac_id through revisions, keeping impact identity separate from part identity.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_ETRAC_PART_IMPACTS</code></dd>
+<dt>One row</dt><dd>One revision of one part impact on one line and SOI. A job may have several impacts.</dd><dt>How to link</dt><dd>Resolve the operation using both line_number and soi. Join by etrac_id through revisions, keeping impact identity separate from part identity.</dd>
 <dt>Validate</dt><dd>Use only effective and recorded facts known by cutoff. A future estimate can drive the forecast. Only actual arrival or explicit removal clears the physical gate.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>etrac_id</code><small>string</small></th><td>Stable unique impact identity. If a native case has several impacted jobs, obtain a durable per-impact key.<small>Search words · shortage exception ticket id</small></td></tr>
 <tr><th scope="row"><code>part_number</code><small>string</small></th><td>Impacted part identifier, separate from its summary label.<small>Search words · material part item number</small></td></tr>
@@ -387,7 +410,8 @@
 <span class="name">ECD interpretation<small>forward_supply.ArrivalPolicy</small></span>
 <span class="number">2 fields</span></summary>
 <div class="inside"><div class="src"><span>Supply &amp; holds · forward_supply.py</span><a href="#forward-supply-arrivalpolicy">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One versioned site forecast policy.</dd><dt>How to link</dt><dd>Use with forward_supply.estimate and the physical cutoff zone. Keep the three-week planning cap and the original source date.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_PART_ECD_POLICY</code></dd>
+<dt>One row</dt><dd>One versioned site forecast policy.</dd><dt>How to link</dt><dd>Use with forward_supply.estimate and the physical cutoff zone. Keep the three-week planning cap and the original source date.</dd>
 <dt>Validate</dt><dd>Test past, missing, date-only, offset-bearing and daylight-saving cases. A capped date never supplies in-hand evidence.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>date_minute</code><small>int</small></th><td>Local minute of day used for a date-only ECD. Midnight is the demonstration assumption.</td></tr>
 <tr><th scope="row"><code>overdue_minutes</code><small>int | None</small></th><td>Delay from cutoff for an overdue estimate. Zero provisionally uses cutoff, None withholds the projection. Neither authorizes dispatch.</td></tr>
@@ -398,7 +422,8 @@
 <span class="name">Part date used in planning<small>forward_supply.Arrival</small></span>
 <span class="number">12 fields</span></summary>
 <div class="inside"><div class="src"><span>Supply &amp; holds · forward_supply.py</span><a href="#forward-supply-arrival">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One latest known ETRAC impact per cutoff.</dd><dt>How to link</dt><dd>Join impact to etrac_id, then line and soi to the operation. All active impacts must be respected.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_PART_ARRIVAL_DATES</code></dd>
+<dt>One row</dt><dd>One latest known ETRAC impact per cutoff.</dd><dt>How to link</dt><dd>Join impact to etrac_id, then line and soi to the operation. All active impacts must be respected.</dd>
 <dt>Validate</dt><dd>A missing estimate blocks projection for the unresolved gate. Recompute the cap at each cutoff. Keep used separate from actual_arrival.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>impact</code><small>str</small></th><td>Stable impact token used in material checks.</td></tr>
 <tr><th scope="row"><code>part</code><small>str</small></th><td>Impacted part number.</td></tr>
@@ -419,7 +444,8 @@
 <span class="name">Expected release of a named hold<small>forward_supply.Release</small></span>
 <span class="number">4 fields</span></summary>
 <div class="inside"><div class="src"><span>Supply &amp; holds · forward_supply.py</span><a href="#forward-supply-release">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One version of an estimate per aircraft and active stop token.</dd><dt>How to link</dt><dd>Match hold exactly to Result.active_constraints. Use the newest version known by the cutoff.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_HOLD_RELEASE_DATES</code></dd>
+<dt>One row</dt><dd>One version of an estimate per aircraft and active stop token.</dd><dt>How to link</dt><dd>Match hold exactly to Result.active_constraints. Use the newest version known by the cutoff.</dd>
 <dt>Validate</dt><dd>Only a true removal event clears the physical stop. An unrelated estimate cannot clear another hold. The ECD cap is specific to parts.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>aircraft</code><small>str</small></th><td>Canonical owner of the hold.<small>Search words · airframe unit airplane</small></td></tr>
 <tr><th scope="row"><code>hold</code><small>str</small></th><td>Exact name or durable token of the active aircraft stop.<small>Search words · quality hold review suspension</small></td></tr>
@@ -432,7 +458,8 @@
 <span class="name">Physical and expected inputs<small>forward_projection.Projection</small></span>
 <span class="number">5 fields</span></summary>
 <div class="inside"><div class="src"><span>Supply &amp; holds · forward_projection.py</span><a href="#forward-projection-projection">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One paired view of the same fleet snapshot.</dd><dt>How to link</dt><dd>Project only dated restrictions. Propagate unresolved dependencies and required pairs through the verified schedule.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_FORECAST_INPUTS</code></dd>
+<dt>One row</dt><dd>One paired view of the same fleet snapshot.</dd><dt>How to link</dt><dd>Project only dated restrictions. Propagate unresolved dependencies and required pairs through the verified schedule.</dd>
 <dt>Validate</dt><dd>Independently recheck every conditional job and all firm bookings. Reconcile changes in eligibility back to the original physical case.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>physical</code><small>model.Case</small></th><td>Original Case with only confirmed clearances for actual work.</td></tr>
 <tr><th scope="row"><code>expected</code><small>model.Case</small></th><td>Forecast Case with modeled earliest starts for dated gates and projected availability.</td></tr>
@@ -446,7 +473,8 @@
 <span class="name">Verified conditional forecast<small>forward_projection.Checked</small></span>
 <span class="number">4 fields</span></summary>
 <div class="inside"><div class="src"><span>Supply &amp; holds · forward_projection.py</span><a href="#forward-projection-checked">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One reconciled result at a cutoff.</dd><dt>How to link</dt><dd>Link by cutoff and immutable input fingerprint to the published plan. Use firm for freezing the next shift.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_VERIFIED_FORECASTS</code></dd>
+<dt>One row</dt><dd>One reconciled result at a cutoff.</dd><dt>How to link</dt><dd>Link by cutoff and immutable input fingerprint to the published plan. Use firm for freezing the next shift.</dd>
 <dt>Validate</dt><dd>Require independent forward_verify.audit_projection. A forecast finishing all aircraft may still lack a complete economic price.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>projection</code><small>forward_projection.Projection</small></th><td>Source physical and conditional cases.</td></tr>
 <tr><th scope="row"><code>forecast</code><small>model.Plan</small></th><td>Through-completion plan, including work gated on estimates.</td></tr>
@@ -459,7 +487,8 @@
 <span class="name">Customer inspection identity<small>inspection_events.Link</small></span>
 <span class="number">3 fields</span></summary>
 <div class="inside"><div class="src"><span>Customer inspection · inspection_events.py</span><a href="#inspection-events-link">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One exact baseline locator.</dd><dt>How to link</dt><dd>Resolve all three fields to a single normalized baseline operation. Keep the customer inspection registry private.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_CI_BASELINE_LINKS</code></dd>
+<dt>One row</dt><dd>One exact baseline locator.</dd><dt>How to link</dt><dd>Resolve all three fields to a single normalized baseline operation. Keep the customer inspection registry private.</dd>
 <dt>Validate</dt><dd>A matching display SOI on another line cannot receive the tag.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>aircraft</code><small>str</small></th><td>Aircraft owning the baseline.<small>Search words · aircraft serial</small></td></tr>
 <tr><th scope="row"><code>line_number</code><small>str</small></th><td>Exact aircraft line as text.<small>Search words · line number unit</small></td></tr>
@@ -471,7 +500,8 @@
 <span class="name">Baseline inspection requirement<small>inspection_events.Inspection</small></span>
 <span class="number">6 fields</span></summary>
 <div class="inside"><div class="src"><span>Customer inspection · inspection_events.py</span><a href="#inspection-events-inspection">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One designated baseline instance and its approved demand templates.</dd><dt>How to link</dt><dd>Join link to Link and key to Job. Load the effective set of designated baselines from an owner-approved private reference.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_CI_REQUIREMENTS</code></dd>
+<dt>One row</dt><dd>One designated baseline instance and its approved demand templates.</dd><dt>How to link</dt><dd>Join link to Link and key to Job. Load the effective set of designated baselines from an owner-approved private reference.</dd>
 <dt>Validate</dt><dd>Exercise nine synthetic designations with about thirty expected tags each. Do not issue a placeholder as a real rework SOI.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>link</code><small>inspection_events.Link</small></th><td>Exact aircraft, line and baseline SOI identity.<small>Search words · baseline locator</small></td></tr>
 <tr><th scope="row"><code>key</code><small>str</small></th><td>Unique planning key for the baseline instance.<small>Search words · inspection operation key</small></td></tr>
@@ -486,7 +516,8 @@
 <span class="name">Inspection event ledger<small>inspection_events.Fact</small></span>
 <span class="number">8 fields</span></summary>
 <div class="inside"><div class="src"><span>Customer inspection · inspection_events.py</span><a href="#inspection-events-fact">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One recorded revision of one inspection event.</dd><dt>How to link</dt><dd>Join link to the baseline, tag to its unique normalized rework job when applicable, and event_id through corrections.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_CI_EVENTS</code></dd>
+<dt>One row</dt><dd>One recorded revision of one inspection event.</dd><dt>How to link</dt><dd>Join link to the baseline, tag to its unique normalized rework job when applicable, and event_id through corrections.</dd>
 <dt>Validate</dt><dd>Require an explicit inspection_complete or writeup_complete event. No inferred closure from quiet time, an estimate or a particular tag count.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>event_id</code><small>str</small></th><td>Persistent event identity for revisions or retraction.<small>Search words · inspection history transaction</small></td></tr>
 <tr><th scope="row"><code>link</code><small>inspection_events.Link</small></th><td>Aircraft, line and baseline SOI to which the event belongs.<small>Search words · parent inspection reference</small></td></tr>
@@ -503,7 +534,8 @@
 <span class="name">Actual CI rework<small>inspection_events.Tag</small></span>
 <span class="number">6 fields</span></summary>
 <div class="inside"><div class="src"><span>Customer inspection · inspection_events.py</span><a href="#inspection-events-tag">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One distinct finding after replay at cutoff.</dd><dt>How to link</dt><dd>Link tag key to the baseline balance and the actual rework job.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_CI_REWORK_TAGS</code></dd>
+<dt>One row</dt><dd>One distinct finding after replay at cutoff.</dd><dt>How to link</dt><dd>Link tag key to the baseline balance and the actual rework job.</dd>
 <dt>Validate</dt><dd>A resolved or cancelled finding still consumes one expected finding. A reopened finding blocks validation again.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>key</code><small>str</small></th><td>Normalized rework identity.</td></tr>
 <tr><th scope="row"><code>work</code><small>model.Job</small></th><td>Latest complete job facts for the actual finding.</td></tr>
@@ -518,7 +550,8 @@
 <span class="name">Baseline inspection state<small>inspection_events.Balance</small></span>
 <span class="number">8 fields</span></summary>
 <div class="inside"><div class="src"><span>Customer inspection · inspection_events.py</span><a href="#inspection-events-balance">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One reconstructed baseline at cutoff.</dd><dt>How to link</dt><dd>Combine the inspection specification with visible event versions and the current set of tags.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_CI_BASELINE_STATUS</code></dd>
+<dt>One row</dt><dd>One reconstructed baseline at cutoff.</dd><dt>How to link</dt><dd>Combine the inspection specification with visible event versions and the current set of tags.</dd>
 <dt>Validate</dt><dd>Before write-up closes, remaining is max(0, expected minus distinct findings) on the initial pass. A failed validation does not create another full reserve.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>spec</code><small>inspection_events.Inspection</small></th><td>Approved baseline and demand templates.</td></tr>
 <tr><th scope="row"><code>started</code><small>int | None</small></th><td>Actual opening minute. A plan to start is insufficient evidence.</td></tr>
@@ -535,7 +568,8 @@
 <span class="name">Compiled inspection duty<small>inspections.Activity</small></span>
 <span class="number">2 fields</span></summary>
 <div class="inside"><div class="src"><span>Customer inspection · inspections.py</span><a href="#inspections-activity">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One generated activity key attached to a baseline.</dd><dt>How to link</dt><dd>Resolve to the parent SOI so appointment IDs cannot be mistaken for new jobs.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_CI_ACTIVITIES</code></dd>
+<dt>One row</dt><dd>One generated activity key attached to a baseline.</dd><dt>How to link</dt><dd>Resolve to the parent SOI so appointment IDs cannot be mistaken for new jobs.</dd>
 <dt>Validate</dt><dd>Only eligible real duties can appear as appointments. The estimated portion stays in the outlook.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>baseline</code><small>str</small></th><td>Unique baseline operation key.</td></tr>
 <tr><th scope="row"><code>phase</code><small>str</small></th><td>Inspection duty phase distinguishing opening, forecast allowance and validation.</td></tr>
@@ -546,7 +580,8 @@
 <span class="name">Compiled inspection network<small>inspections.InspectionGraph</small></span>
 <span class="number">6 fields</span></summary>
 <div class="inside"><div class="src"><span>Customer inspection · inspections.py</span><a href="#inspections-inspectiongraph">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One resource-constrained inspection graph per cutoff.</dd><dt>How to link</dt><dd>Join revision to Plan and Frozen. Retain original job facts for independent verification.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_CI_NETWORKS</code></dd>
+<dt>One row</dt><dd>One resource-constrained inspection graph per cutoff.</dd><dt>How to link</dt><dd>Join revision to Plan and Frozen. Retain original job facts for independent verification.</dd>
 <dt>Validate</dt><dd>Never dispatch estimated SOIs. Do not close the baseline until the verified validation and completion sequence permits it.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>revision</code><small>str</small></th><td>Digest binding the cutoff, specifications and visible facts.</td></tr>
 <tr><th scope="row"><code>balances</code><small>dict[str, inspection_events.Balance]</small></th><td>Reconstructed inspection state by baseline.</td></tr>
@@ -561,7 +596,8 @@
 <span class="name">Penalty start clock<small>model.PenaltyClock</small></span>
 <span class="number">4 fields</span></summary>
 <div class="inside"><div class="src"><span>Fleet economics · model.py</span><a href="#model-penaltyclock">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One clock definition per applicable aircraft term.</dd><dt>How to link</dt><dd>Join through Rule.clock to the aircraft goal history. Store policy version and approval outside the public app.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_PENALTY_CLOCKS</code></dd>
+<dt>One row</dt><dd>One clock definition per applicable aircraft term.</dd><dt>How to link</dt><dd>Join through Rule.clock to the aircraft goal history. Store policy version and approval outside the public app.</dd>
 <dt>Validate</dt><dd>The code can fall back to the current date if no original was supplied. A migration must prove the initial history or use unconfirmed. Reject ambiguous or missing local minutes.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>basis</code><small>str</small></th><td>original_744, current_744, fixed or unconfirmed. The default keeps the original scheduled date.<small>Search words · contract baseline original commitment</small></td></tr>
 <tr><th scope="row"><code>day_offset</code><small>int</small></th><td>Signed site calendar days from the chosen date. The example default is one day.<small>Search words · grace period days</small></td></tr>
@@ -574,7 +610,8 @@
 <span class="name">Aircraft penalty terms<small>model.Rule</small></span>
 <span class="number">4 fields</span></summary>
 <div class="inside"><div class="src"><span>Fleet economics · model.py</span><a href="#model-rule">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One active rule per aircraft with ordered marginal price tiers.</dd><dt>How to link</dt><dd>Use Case.rules keyed by aircraft. Require a controlled version for each curve, unit, clock and stop milestone.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_PENALTY_TERMS</code></dd>
+<dt>One row</dt><dd>One active rule per aircraft with ordered marginal price tiers.</dd><dt>How to link</dt><dd>Use Case.rules keyed by aircraft. Require a controlled version for each curve, unit, clock and stop milestone.</dd>
 <dt>Validate</dt><dd>Check threshold ordering and rate units. Independently integrate elapsed minutes in each tier. Compare plans only with identical economic scope and pricing coverage.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>curve</code><small>tuple[tuple[int, int], ...]</small></th><td>Pairs of lateness offset in minutes and synthetic marginal units per elapsed minute. The first offset is zero. Rates may change between tiers.<small>Search words · penalty damages escalation rate schedule</small></td></tr>
 <tr><th scope="row"><code>milestone</code><small>str</small></th><td>release uses the last required finish. handoff adds the configured lag. Confirm the actual contractual stop condition.<small>Search words · delivery handover completion</small></td></tr>
@@ -587,7 +624,8 @@
 <span class="name">Verified plan or forecast<small>model.Plan</small></span>
 <span class="number">6 fields</span></summary>
 <div class="inside"><div class="src"><span>Fleet economics · model.py</span><a href="#model-plan">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One candidate at one cutoff. Treat as accepted only after verification and publication.</dd><dt>How to link</dt><dd>Match every eligible job to either work or blocked. Join finish and penalties by aircraft, preserving nulls.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_FLEET_PLANS</code></dd>
+<dt>One row</dt><dd>One candidate at one cutoff. Treat as accepted only after verification and publication.</dd><dt>How to link</dt><dd>Match every eligible job to either work or blocked. Join finish and penalties by aircraft, preserving nulls.</dd>
 <dt>Validate</dt><dd>The total is unknown if any cost is unknown. Always report the priced set, blocked reasons and finish coverage alongside any known subtotal.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>work</code><small>list[model.Booking]</small></th><td>List of Booking records with proposed start and crew.</td></tr>
 <tr><th scope="row"><code>blocked</code><small>dict[str, str]</small></th><td>Unassigned job key to explicit blocking reason.</td></tr>
@@ -602,7 +640,8 @@
 <span class="name">Actual completion evidence<small>shift_cycle.Completion</small></span>
 <span class="number">4 fields</span></summary>
 <div class="inside"><div class="src"><span>Shift operations · shift_cycle.py</span><a href="#shift-cycle-completion">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One accepted completion per closed operation in the snapshot.</dd><dt>How to link</dt><dd>Match both job and aircraft against the original assignment. Map source timestamps to physical minutes under a signed-off precision policy.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SOI_COMPLETIONS</code></dd>
+<dt>One row</dt><dd>One accepted completion per closed operation in the snapshot.</dd><dt>How to link</dt><dd>Match both job and aircraft against the original assignment. Map source timestamps to physical minutes under a signed-off precision policy.</dd>
 <dt>Validate</dt><dd>Require finished ≤ observed ≤ closing cutoff. An unmapped aircraft can supply an external timing anchor only. A missing row cannot earn completion.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>job</code><small>str</small></th><td>Normalized operation key, stable through assignment and completion.<small>Search words · shop order task completion</small></td></tr>
 <tr><th scope="row"><code>aircraft</code><small>str | None</small></th><td>Owning aircraft. Null for an external time anchor without a proven mapping.<small>Search words · unit serial</small></td></tr>
@@ -615,7 +654,8 @@
 <span class="name">Open and completed census<small>shift_cycle.Cut</small></span>
 <span class="number">3 fields</span></summary>
 <div class="inside"><div class="src"><span>Shift operations · shift_cycle.py</span><a href="#shift-cycle-cut">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One versioned source snapshot at a physical cutoff.</dd><dt>How to link</dt><dd>Hash at, open_work and done together. Join adjacent cuts to close a frozen shift.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SHIFT_SNAPSHOTS</code></dd>
+<dt>One row</dt><dd>One versioned source snapshot at a physical cutoff.</dd><dt>How to link</dt><dd>Hash at, open_work and done together. Join adjacent cuts to close a frozen shift.</dd>
 <dt>Validate</dt><dd>A key cannot be simultaneously open and done. Detect duplicates and late reports explicitly.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>at</code><small>int</small></th><td>Physical cutoff minute. Use the actual site instant for eligibility.</td></tr>
 <tr><th scope="row"><code>open_work</code><small>tuple[tuple[str, str], ...]</small></th><td>Pairs of normalized job key and owning aircraft still open at cutoff.</td></tr>
@@ -627,7 +667,8 @@
 <span class="name">Frozen dispatch line<small>shift_cycle.Assignment</small></span>
 <span class="number">12 fields</span></summary>
 <div class="inside"><div class="src"><span>Shift operations · shift_cycle.py</span><a href="#shift-cycle-assignment">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One firm operation per assigned job in the accepted shift.</dd><dt>How to link</dt><dd>Join through the frozen plan ID and job. Keep crew, organization, time and original display identifiers as accepted.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SHIFT_ASSIGNMENTS</code></dd>
+<dt>One row</dt><dd>One firm operation per assigned job in the accepted shift.</dd><dt>How to link</dt><dd>Join through the frozen plan ID and job. Keep crew, organization, time and original display identifiers as accepted.</dd>
 <dt>Validate</dt><dd>Do not rewrite history from a new roster. Effort equals elapsed duration multiplied by crew size. Preserve the exact protected flag.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>job</code><small>str</small></th><td>Internal job key for assignment and closure matching.</td></tr>
 <tr><th scope="row"><code>aircraft</code><small>str</small></th><td>Aircraft receiving the work.</td></tr>
@@ -648,7 +689,8 @@
 <span class="name">Real inspection appointment<small>shift_cycle.Appointment</small></span>
 <span class="number">3 fields</span></summary>
 <div class="inside"><div class="src"><span>Shift operations · shift_cycle.py</span><a href="#shift-cycle-appointment">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One unscored inspection duty on a real baseline.</dd><dt>How to link</dt><dd>Attach the assignment to the existing SOI and phase. Include appointments in board row counts.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_CI_APPOINTMENTS</code></dd>
+<dt>One row</dt><dd>One unscored inspection duty on a real baseline.</dd><dt>How to link</dt><dd>Attach the assignment to the existing SOI and phase. Include appointments in board row counts.</dd>
 <dt>Validate</dt><dd>Keep separate from scored baseline completion and from unissued forecast estimates.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>phase</code><small>str</small></th><td>Opening or validation phase for this duty.</td></tr>
 <tr><th scope="row"><code>soi</code><small>str</small></th><td>Baseline identifier shown to the inspection team.</td></tr>
@@ -660,7 +702,8 @@
 <span class="name">Immutable next-shift baseline<small>shift_cycle.Frozen</small></span>
 <span class="number">7 fields</span></summary>
 <div class="inside"><div class="src"><span>Shift operations · shift_cycle.py</span><a href="#shift-cycle-frozen">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One accepted shift plan, identified by the fingerprint of its canonical payload.</dd><dt>How to link</dt><dd>Store the plan separately from the forecast. Join subsequent observations by plan ID and job. Use the next physical cut to evaluate this plan.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_FROZEN_SHIFT_PLANS</code></dd>
+<dt>One row</dt><dd>One accepted shift plan, identified by the fingerprint of its canonical payload.</dd><dt>How to link</dt><dd>Store the plan separately from the forecast. Join subsequent observations by plan ID and job. Use the next physical cut to evaluate this plan.</dd>
 <dt>Validate</dt><dd>Reject replacement at a frozen cutoff, duplicate assignments and assignments outside the interval. Do not infer credit from a disappearing job.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>source</code><small>shift_cycle.Cut</small></th><td>Opening Cut and its census.</td></tr>
 <tr><th scope="row"><code>until</code><small>int</small></th><td>Required closing cutoff. Comparison uses the interval after opening through and including closing.</td></tr>
@@ -676,7 +719,8 @@
 <span class="name">Performance score components<small>performance_ledger</small></span>
 <span class="number">13 fields</span></summary>
 <div class="inside"><div class="src"><span>Shift operations · shift_cycle.py · compare / grade</span><a href="#performance-ledger">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One frozen team at one closed shift, rolled up by pooling minutes.</dd><dt>How to link</dt><dd>Join the opening assignments to closing Completion records. Use the frozen team, superintendent position and MBU for rollups.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_TEAM_PERFORMANCE</code></dd>
+<dt>One row</dt><dd>One frozen team at one closed shift, rolled up by pooling minutes.</dd><dt>How to link</dt><dd>Join the opening assignments to closing Completion records. Use the frozen team, superintendent position and MBU for rollups.</dd>
 <dt>Validate</dt><dd>Unresolved evidence withholds the score. The example has zero E, X and S without approved adjustments. Never average displayed team scores.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>team</code><small>string</small></th><td>Responsible team at the opening cutoff.</td></tr>
 <tr><th scope="row"><code>superintendent</code><small>string</small></th><td>Superintendent position at opening.</td></tr>
@@ -698,7 +742,8 @@
 <span class="name">Reporting calendar<small>shift_identity</small></span>
 <span class="number">2 fields</span></summary>
 <div class="inside"><div class="src"><span>Shift operations · shift_calendar.py · credit</span><a href="#shift-identity">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One credit label per offset-aware physical instant and site.</dd><dt>How to link</dt><dd>Derive shift_calendar.credit for presentation and period filters. Use shift_calendar.window to map the label back to physical boundaries.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SHIFT_CALENDAR</code></dd>
+<dt>One row</dt><dd>One credit label per offset-aware physical instant and site.</dd><dt>How to link</dt><dd>Derive shift_calendar.credit for presentation and period filters. Use shift_calendar.window to map the label back to physical boundaries.</dd>
 <dt>Validate</dt><dd>Sunday 22:00 credits Monday third shift. A Monday goal is still pre-gate on Sunday. Test seven- and nine-hour overnight intervals.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>shift_number</code><small>integer</small></th><td>1 at 06:00, 2 at 14:00, 3 at 22:00 local in this calendar. Times before 06:00 remain third shift.</td></tr>
 <tr><th scope="row"><code>credit_date</code><small>date</small></th><td>Reporting day. Add one local day from 22:00 through midnight. This date never advances the 744 gate.</td></tr>
@@ -709,7 +754,8 @@
 <span class="name">Local baseline archive<small>frozen_shifts</small></span>
 <span class="number">3 fields</span></summary>
 <div class="inside"><div class="src"><span>Shift operations · shift_cycle.py · Archive.record</span><a href="#frozen-shifts">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One SQLite row per accepted opening cutoff. Created on Archive.record.</dd><dt>How to link</dt><dd>plan_id connects review_sources and accepted plans. payload contains the Frozen data, including the source snapshot.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SHIFT_PLAN_ARCHIVE</code></dd>
+<dt>One row</dt><dd>One SQLite row per accepted opening cutoff. Created on Archive.record.</dd><dt>How to link</dt><dd>plan_id connects review_sources and accepted plans. payload contains the Frozen data, including the source snapshot.</dd>
 <dt>Validate</dt><dd>Restore and recompute fingerprints. An accepted cutoff must not be overwritten by a rerun. This demo archive is local.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>cutoff</code><small>INTEGER PK</small></th><td>Primary opening instant in epoch minutes.</td></tr>
 <tr><th scope="row"><code>plan_id</code><small>TEXT nullable</small></th><td>Unique fingerprint of the accepted canonical shift payload.</td></tr>
@@ -721,7 +767,8 @@
 <span class="name">Feedback and review history<small>events</small></span>
 <span class="number">10 fields</span></summary>
 <div class="inside"><div class="src"><span>Engineering feedback · worklog.py · Log</span><a href="#events">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One append-only ticket event. This local table is distinct from aircraft scope events.</dd><dt>How to link</dt><dd>ticket groups the thread. revision links review_sources. Join proposals and review_facts by ticket. Relationships are enforced in code.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_FEEDBACK_EVENTS</code></dd>
+<dt>One row</dt><dd>One append-only ticket event. This local table is distinct from aircraft scope events.</dd><dt>How to link</dt><dd>ticket groups the thread. revision links review_sources. Join proposals and review_facts by ticket. Relationships are enforced in code.</dd>
 <dt>Validate</dt><dd>Check transitions against worklog.TRANSITIONS. Accepted feedback must go through the authoritative engineering change process before rescheduling.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>id</code><small>INTEGER PK</small></th><td>Local event primary key and optimistic version for a review.</td></tr>
 <tr><th scope="row"><code>revision</code><small>TEXT nullable</small></th><td>Workspace revision of the ticket event.</td></tr>
@@ -740,7 +787,8 @@
 <span class="name">Proposed routing or duration change<small>proposals</small></span>
 <span class="number">3 fields</span></summary>
 <div class="inside"><div class="src"><span>Engineering feedback · worklog.py · Log</span><a href="#proposals">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>At most one structured proposal per feedback ticket.</dd><dt>How to link</dt><dd>Join ticket to events.ticket and review_facts.ticket.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_CHANGE_PROPOSALS</code></dd>
+<dt>One row</dt><dd>At most one structured proposal per feedback ticket.</dd><dt>How to link</dt><dd>Join ticket to events.ticket and review_facts.ticket.</dd>
 <dt>Validate</dt><dd>Validate against the captured predecessor and descendant set. A proposal cannot edit a frozen schedule.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>ticket</code><small>INTEGER PK</small></th><td>Primary key of the linked review thread.</td></tr>
 <tr><th scope="row"><code>relation</code><small>TEXT nullable</small></th><td>Review, Add predecessor or Remove predecessor for an engineering request.</td></tr>
@@ -752,7 +800,8 @@
 <span class="name">Review-to-plan reference<small>review_sources</small></span>
 <span class="number">2 fields</span></summary>
 <div class="inside"><div class="src"><span>Engineering feedback · worklog.py · Log</span><a href="#review-sources">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One recorded mapping per workspace revision.</dd><dt>How to link</dt><dd>Join events.revision to revision, then plan_id to frozen_shifts.plan_id.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_REVIEW_PLAN_LINKS</code></dd>
+<dt>One row</dt><dd>One recorded mapping per workspace revision.</dd><dt>How to link</dt><dd>Join events.revision to revision, then plan_id to frozen_shifts.plan_id.</dd>
 <dt>Validate</dt><dd>Use the original plan when investigating old tickets. Logical links require explicit integrity tests.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>revision</code><small>TEXT PK</small></th><td>Primary workspace data revision.</td></tr>
 <tr><th scope="row"><code>plan_id</code><small>TEXT required</small></th><td>Accepted shift identifier at the time of capture.</td></tr>
@@ -763,7 +812,8 @@
 <span class="name">Evidence at time of report<small>review_facts</small></span>
 <span class="number">2 fields</span></summary>
 <div class="inside"><div class="src"><span>Engineering feedback · worklog.py · Log</span><a href="#review-facts">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One preserved job context per reported ticket.</dd><dt>How to link</dt><dd>Join events.ticket to ticket. Interpret JSON using the review_context contract.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_REVIEW_EVIDENCE</code></dd>
+<dt>One row</dt><dd>One preserved job context per reported ticket.</dd><dt>How to link</dt><dd>Join events.ticket to ticket. Interpret JSON using the review_context contract.</dd>
 <dt>Validate</dt><dd>Retain evidence after the job leaves the open census. Apply access control, redaction and an approved retention period.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>ticket</code><small>INTEGER PK</small></th><td>Primary feedback thread key.</td></tr>
 <tr><th scope="row"><code>evidence</code><small>TEXT required</small></th><td>Canonical JSON of the job context captured at opening.</td></tr>
@@ -774,7 +824,8 @@
 <span class="name">Fields inside review_facts.evidence<small>review_context</small></span>
 <span class="number">13 fields</span></summary>
 <div class="inside"><div class="src"><span>Engineering feedback · worklog.py · Log._capture</span><a href="#review-context">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One embedded JSON object per feedback ticket.</dd><dt>How to link</dt><dd>Use the ticket revision, plan ID and original job key to interpret these historical values.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_REVIEW_JOB_CONTEXT</code></dd>
+<dt>One row</dt><dd>One embedded JSON object per feedback ticket.</dd><dt>How to link</dt><dd>Use the ticket revision, plan ID and original job key to interpret these historical values.</dd>
 <dt>Validate</dt><dd>Treat local priority and rate as evidence of the historical display. Do not reuse them as finance-approved penalty terms.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>soi</code><small>string</small></th><td>Displayed task identifier.</td></tr>
 <tr><th scope="row"><code>title</code><small>string</small></th><td>Task description at report time.</td></tr>
@@ -796,7 +847,8 @@
 <span class="name">Blocking conditions and relief decisions<small>blocker_events</small></span>
 <span class="number">5 fields</span></summary>
 <div class="inside"><div class="src"><span>Engineering feedback · fleet_claims.py · serve</span><a href="#blocker-events">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One append-only event in a local synthetic fleet review. A hosted tab only replays its own temporary events.</dd><dt>How to link</dt><dd>Key by timeline, study and serial. Interpret payload as blocker_event. Join a response to the serial of its original report in the same timeline and study.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_BLOCKER_EVENT_LOG</code></dd>
+<dt>One row</dt><dd>One append-only event in a local synthetic fleet review. A hosted tab only replays its own temporary events.</dd><dt>How to link</dt><dd>Key by timeline, study and serial. Interpret payload as blocker_event. Join a response to the serial of its original report in the same timeline and study.</dd>
 <dt>Validate</dt><dd>Require gap-free order, independent technical confirmations and a final decision after close. Never change actual completions, priorities or assignments.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>timeline</code><small>TEXT PK</small></th><td>Separate ECD and arrivals-only studies. Do not join claims between them.</td></tr>
 <tr><th scope="row"><code>study</code><small>TEXT PK</small></th><td>Policy version, frozen scheduler, method and synthetic source binding for the journal.</td></tr>
@@ -810,7 +862,8 @@
 <span class="name">Blocker review event fields<small>blocker_event</small></span>
 <span class="number">13 fields</span></summary>
 <div class="inside"><div class="src"><span>Engineering feedback · fleet_claims.py · Review</span><a href="#blocker-event">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One event per simulated author and decision at a chosen review horizon.</dd><dt>How to link</dt><dd>Bind report plan and job to an opening assignment. Action responses identify one report by serial. Validate the adjacent closing snapshot independently.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_BLOCKER_REVIEWS</code></dd>
+<dt>One row</dt><dd>One event per simulated author and decision at a chosen review horizon.</dd><dt>How to link</dt><dd>Bind report plan and job to an opening assignment. Action responses identify one report by serial. Validate the adjacent closing snapshot independently.</dd>
 <dt>Validate</dt><dd>Record a real authenticated principal and independent entitlement in private adapters. Never accept a client-provided owner, score, field correction or number of excused minutes.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>at</code><small>string</small></th><td>Evidence horizon of this event. The service stamps it. Earlier views cannot see future actions.</td></tr>
 <tr><th scope="row"><code>action</code><small>string</small></th><td>Report, observe, acknowledge, confirm, decline, approve, deny or reverse. An observation adds evidence to a report. An acknowledgment does not certify causality.</td></tr>
@@ -832,7 +885,8 @@
 <span class="name">Crew acknowledgment history<small>handoffs</small></span>
 <span class="number">6 fields</span></summary>
 <div class="inside"><div class="src"><span>Shift operations · worklog.py · Log</span><a href="#handoffs">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One local assignment acknowledgment or completion report.</dd><dt>How to link</dt><dd>Use revision and job for the assignment, id for handoff_time. Actor must belong to the assigned crew.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_CREW_HANDOFFS</code></dd>
+<dt>One row</dt><dd>One local assignment acknowledgment or completion report.</dd><dt>How to link</dt><dd>Use revision and job for the assignment, id for handoff_time. Actor must belong to the assigned crew.</dd>
 <dt>Validate</dt><dd>Only valid state changes with the expected version. A reported completion is provisional until the authoritative source confirms it.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>id</code><small>INTEGER PK</small></th><td>Local append-only key and optimistic version.</td></tr>
 <tr><th scope="row"><code>revision</code><small>TEXT nullable</small></th><td>Workspace revision of the accepted assignment.</td></tr>
@@ -847,7 +901,8 @@
 <span class="name">Intrashift reporting clock<small>handoff_time</small></span>
 <span class="number">2 fields</span></summary>
 <div class="inside"><div class="src"><span>Shift operations · worklog.py · Log</span><a href="#handoff-time">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One elapsed-time entry per handoff event.</dd><dt>How to link</dt><dd>Join event to handoffs.id, then apply the plan cutoff and physical span.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_HANDOFF_TIMES</code></dd>
+<dt>One row</dt><dd>One elapsed-time entry per handoff event.</dd><dt>How to link</dt><dd>Join event to handoffs.id, then apply the plan cutoff and physical span.</dd>
 <dt>Validate</dt><dd>Reject replay time travel and reports outside the accepted shift.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>event</code><small>INTEGER PK</small></th><td>Primary key of the associated acknowledgment or report.</td></tr>
 <tr><th scope="row"><code>elapsed</code><small>INTEGER required</small></th><td>Whole minutes from the start of the shift, starting at zero and excluding the end.</td></tr>
@@ -858,7 +913,8 @@
 <span class="name">Compact replay job tuple<small>fixture_job</small></span>
 <span class="number">7 fields</span></summary>
 <div class="inside"><div class="src"><span>Jobs &amp; dependencies · workload.py · normalize</span><a href="#fixture-job">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One ordered seven-element row inside an aircraft payload. The order is significant only in this fixture.</dd><dt>How to link</dt><dd>workload.normalize expands the tuple into normalized Job records. Replace the expansion with governed operation and requirement data.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_DEMO_JOBS</code></dd>
+<dt>One row</dt><dd>One ordered seven-element row inside an aircraft payload. The order is significant only in this fixture.</dd><dt>How to link</dt><dd>workload.normalize expands the tuple into normalized Job records. Replace the expansion with governed operation and requirement data.</dd>
 <dt>Validate</dt><dd>Never derive real precedence from extraction order. Source duration, teams, qualifications, tooling and seats separately.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>k</code><small>string</small></th><td>Unique internal job key.</td></tr>
 <tr><th scope="row"><code>rework</code><small>boolean</small></th><td>Marks the generated corrective jobs.</td></tr>
@@ -874,7 +930,8 @@
 <span class="name">Packed scope event tuple<small>fixture_history</small></span>
 <span class="number">4 fields</span></summary>
 <div class="inside"><div class="src"><span>Scope &amp; identity · fleet_source.py · capture / refresh.py · Store</span><a href="#fixture-history">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One four-element event within an aircraft payload.</dd><dt>How to link</dt><dd>The enclosing manifest supplies the aircraft key. refresh.Store converts integer timestamps to UTC for fgi_scope.evaluate.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_DEMO_SCOPE_EVENTS</code></dd>
+<dt>One row</dt><dd>One four-element event within an aircraft payload.</dd><dt>How to link</dt><dd>The enclosing manifest supplies the aircraft key. refresh.Store converts integer timestamps to UTC for fgi_scope.evaluate.</dd>
 <dt>Validate</dt><dd>This fixture carries no independent recorded_at field. A private adapter must enforce as-known revision semantics before replay.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>at</code><small>minute</small></th><td>Synthetic event time in epoch minutes.</td></tr>
 <tr><th scope="row"><code>sequence</code><small>integer</small></th><td>Globally unique tie ordering at that time.</td></tr>
@@ -887,7 +944,8 @@
 <span class="name">Synthetic snapshot directory<small>fixture_manifest</small></span>
 <span class="number">11 fields</span></summary>
 <div class="inside"><div class="src"><span>Run times &amp; lineage · fleet_source.py · capture</span><a href="#fixture-manifest">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One set of content-addressed files across consecutive replay scenes.</dd><dt>How to link</dt><dd>Read receipts.json for integrity, scene for a cutoff and manifest, then a payload per aircraft. The word receipts here denotes file verification only.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_DEMO_SNAPSHOTS</code></dd>
+<dt>One row</dt><dd>One set of content-addressed files across consecutive replay scenes.</dd><dt>How to link</dt><dd>Read receipts.json for integrity, scene for a cutoff and manifest, then a payload per aircraft. The word receipts here denotes file verification only.</dd>
 <dt>Validate</dt><dd>Do not import synthetic truth files as an enterprise source. Prove scope with a separate governed reconciliation extract.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>suite</code><small>string</small></th><td>Synthetic fixture family.</td></tr>
 <tr><th scope="row"><code>size</code><small>integer</small></th><td>Reference job-volume parameter.</td></tr>
@@ -907,7 +965,8 @@
 <span class="name">Physical replay supplements<small>assumptions.json</small></span>
 <span class="number">10 fields</span></summary>
 <div class="inside"><div class="src"><span>Run times &amp; lineage · fleet_source.py · supplements</span><a href="#assumptions-json">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One synthetic set of fixture parameters per suite.</dd><dt>How to link</dt><dd>Translate to explicit governed facts. Never import random seeds or staffing shortcuts as business truth.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_DEMO_ASSUMPTIONS</code></dd>
+<dt>One row</dt><dd>One synthetic set of fixture parameters per suite.</dd><dt>How to link</dt><dd>Translate to explicit governed facts. Never import random seeds or staffing shortcuts as business truth.</dd>
 <dt>Validate</dt><dd>Document and sign off every term, restriction, roster, tool and inspection method independently.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>terms</code><small>map</small></th><td>Per-aircraft price curve, clock fields and lag used to generate Rule values.</td></tr>
 <tr><th scope="row"><code>material</code><small>list</small></th><td>Original synthetic part-impact events for the physical control.</td></tr>
@@ -926,7 +985,8 @@
 <span class="name">Forward replay supplements<small>forward.json</small></span>
 <span class="number">5 fields</span></summary>
 <div class="inside"><div class="src"><span>Run times &amp; lineage · forward_source.py · supplement</span><a href="#forward-json">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One versioned extension to the physical control fixture.</dd><dt>How to link</dt><dd>forward_source.read verifies the digest and combines this file with the original physical case.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_DEMO_FORECAST_INPUTS</code></dd>
+<dt>One row</dt><dd>One versioned extension to the physical control fixture.</dd><dt>How to link</dt><dd>forward_source.read verifies the digest and combines this file with the original physical case.</dd>
 <dt>Validate</dt><dd>Skipping the synthetic marker is unsafe. Build a separate authorized provider for real calendars and material history.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>synthetic</code><small>boolean</small></th><td>Required guard for this fixture reader.</td></tr>
 <tr><th scope="row"><code>material</code><small>list</small></th><td>As-known source history for future part dates and real arrival facts in the example.</td></tr>
@@ -940,7 +1000,8 @@
 <span class="name">Demonstration calendar generator<small>fleet_source.Eastern</small></span>
 <span class="number">5 fields</span></summary>
 <div class="inside"><div class="src"><span>Run times &amp; lineage · fleet_source.py</span><a href="#fleet-source-eastern">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One synthetic reference calendar for the replay week.</dd><dt>How to link</dt><dd>Generate roster key and physical cutoff from a scenario index. Use approved actual calendar records for a private adapter.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_DEMO_SHIFT_CALENDAR</code></dd>
+<dt>One row</dt><dd>One synthetic reference calendar for the replay week.</dd><dt>How to link</dt><dd>Generate roster key and physical cutoff from a scenario index. Use approved actual calendar records for a private adapter.</dd>
 <dt>Validate</dt><dd>A constant 480-minute step is specific to these fixtures. Use site-local interval boundaries across daylight-saving changes.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>value</code><small>int</small></th><td>Regular duration used for the replay index, in physical minutes.</td></tr>
 <tr><th scope="row"><code>first</code><small>int</small></th><td>First physical replay cutoff.</td></tr>
@@ -954,7 +1015,8 @@
 <span class="name">Verified aircraft cache<small>refresh.Entry</small></span>
 <span class="number">5 fields</span></summary>
 <div class="inside"><div class="src"><span>Run times &amp; lineage · refresh.py</span><a href="#refresh-entry">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One cached aircraft payload and derived scope state.</dd><dt>How to link</dt><dd>Bind the entry seal to its raw digest, derived row, completion anchors, local day and time horizon.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_AIRCRAFT_CACHE</code></dd>
+<dt>One row</dt><dd>One cached aircraft payload and derived scope state.</dd><dt>How to link</dt><dd>Bind the entry seal to its raw digest, derived row, completion anchors, local day and time horizon.</dd>
 <dt>Validate</dt><dd>Invalidate on altered bytes, broken seals, backward cuts, day rollover or newly visible events. Scope reuse does not permit reusing a stale whole-fleet solve.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>raw</code><small>bytes</small></th><td>Original serialized synthetic aircraft payload.</td></tr>
 <tr><th scope="row"><code>row</code><small>object</small></th><td>Derived Result at the cache horizon.</td></tr>
@@ -968,7 +1030,8 @@
 <span class="name">Accepted physical input<small>fleet_intake.Input</small></span>
 <span class="number">3 fields</span></summary>
 <div class="inside"><div class="src"><span>Run times &amp; lineage · fleet_intake.py</span><a href="#fleet-intake-input">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One verified synthetic acquisition.</dd><dt>How to link</dt><dd>Inputs flow from the replay store through intake checks and normalization.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_VERIFIED_INPUTS</code></dd>
+<dt>One row</dt><dd>One verified synthetic acquisition.</dd><dt>How to link</dt><dd>Inputs flow from the replay store through intake checks and normalization.</dd>
 <dt>Validate</dt><dd>Replace the fixture truth source with an independent reconciliation. Never weaken this reader to claim real-data readiness.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>case</code><small>object</small></th><td>Assembled physical Case.</td></tr>
 <tr><th scope="row"><code>evidence</code><small>fleet_crew.Evidence</small></th><td>Task-specific approvals and family mapping.</td></tr>
@@ -980,7 +1043,8 @@
 <span class="name">Forward input package<small>forward_source.Cut</small></span>
 <span class="number">4 fields</span></summary>
 <div class="inside"><div class="src"><span>Run times &amp; lineage · forward_source.py</span><a href="#forward-source-cut">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One accepted forward scenario input.</dd><dt>How to link</dt><dd>Links the physical and expected cases, task evidence and material policy to the same normalized revision.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_FORECAST_SNAPSHOTS</code></dd>
+<dt>One row</dt><dd>One accepted forward scenario input.</dd><dt>How to link</dt><dd>Links the physical and expected cases, task evidence and material policy to the same normalized revision.</dd>
 <dt>Validate</dt><dd>Ensure a changed ECD, hold, staffing record or policy changes the derived input identity.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>view</code><small>forward_projection.Projection</small></th><td>Physical and expected projection.</td></tr>
 <tr><th scope="row"><code>evidence</code><small>object</small></th><td>Approved experience data for this cut.</td></tr>
@@ -993,7 +1057,8 @@
 <span class="name">Prior shift comparison inputs<small>fleet_cycle.Previous</small></span>
 <span class="number">3 fields</span></summary>
 <div class="inside"><div class="src"><span>Shift operations · fleet_cycle.py</span><a href="#fleet-cycle-previous">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One retained set of prior run references.</dd><dt>How to link</dt><dd>Compare the frozen plan to the adjacent actual snapshot. Compare projected assignments separately for churn.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_PRIOR_SHIFT_INPUTS</code></dd>
+<dt>One row</dt><dd>One retained set of prior run references.</dd><dt>How to link</dt><dd>Compare the frozen plan to the adjacent actual snapshot. Compare projected assignments separately for churn.</dd>
 <dt>Validate</dt><dd>A changed forecast or reassignment alone is never performance credit.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>frozen</code><small>object</small></th><td>Previously accepted plan used for closing the shift.</td></tr>
 <tr><th scope="row"><code>projected</code><small>tuple</small></th><td>Prior through-completion work projected into the following dispatch window.</td></tr>
@@ -1005,7 +1070,8 @@
 <span class="name">Normal-cycle budget<small>fleet_cycle.Budget</small></span>
 <span class="number">3 fields</span></summary>
 <div class="inside"><div class="src"><span>Run times &amp; lineage · fleet_cycle.py</span><a href="#fleet-cycle-budget">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One wall-clock policy for the complete workflow.</dd><dt>How to link</dt><dd>Start at the earlier of first pull and cutoff. Derive the search deadline from this same origin.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_RUN_TIME_LIMITS</code></dd>
+<dt>One row</dt><dd>One wall-clock policy for the complete workflow.</dd><dt>How to link</dt><dd>Start at the earlier of first pull and cutoff. Derive the search deadline from this same origin.</dd>
 <dt>Validate</dt><dd>Limit is 900 seconds including ordinary fallback. The 120- and 45-second reserves are part of the budget.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>limit_s</code><small>float</small></th><td>Maximum ordinary elapsed seconds until a complete verified usable lead board.</td></tr>
 <tr><th scope="row"><code>verify_s</code><small>float</small></th><td>Seconds reserved for final verification.</td></tr>
@@ -1017,7 +1083,8 @@
 <span class="name">Per-shift measured milestones<small>run_measurement</small></span>
 <span class="number">25 fields</span></summary>
 <div class="inside"><div class="src"><span>Run times &amp; lineage · fleet_cycle.py / forward_delivery.py / run_times.py</span><a href="#run-measurement">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One measured method, refresh mode and physical cutoff, tied to a specific plan.</dd><dt>How to link</dt><dd>Bind to input fingerprint, plan_id and forecast revision. Read stages cumulatively from one origin, then difference adjacent values.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SHIFT_RUN_TIMES</code></dd>
+<dt>One row</dt><dd>One measured method, refresh mode and physical cutoff, tied to a specific plan.</dd><dt>How to link</dt><dd>Bind to input fingerprint, plan_id and forecast revision. Read stages cumulatively from one origin, then difference adjacent values.</dd>
 <dt>Validate</dt><dd>A partial display cannot pass. Initial build and exceptional recovery are separate. The elapsed board time includes ordinary fallback.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>scene</code><small>string</small></th><td>Named synthetic cutoff in the replay.</td></tr>
 <tr><th scope="row"><code>cutoff</code><small>instant</small></th><td>Physical planning instant. The reporting label is derived separately.</td></tr>
@@ -1051,7 +1118,8 @@
 <span class="name">Private end-to-end telemetry<small>live_run_span</small></span>
 <span class="number">13 fields</span></summary>
 <div class="inside"><div class="src"><span>Run times &amp; lineage · Integration proposal · extend run_times.py</span><a href="#live-run-span">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One interval per run, stage, attempt and contributing data source or display probe.</dd><dt>How to link</dt><dd>Correlate across acquisition, worker, storage, serving layer and client by an opaque run ID. Store failures too.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_RUN_STAGE_TIMES</code></dd>
+<dt>One row</dt><dd>One interval per run, stage, attempt and contributing data source or display probe.</dd><dt>How to link</dt><dd>Correlate across acquisition, worker, storage, serving layer and client by an opaque run ID. Store failures too.</dd>
 <dt>Validate</dt><dd>Use monotonic elapsed durations within a process and synchronized UTC for correlation. Do not sum parallel spans or omit queue and retry time.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>run_id</code><small>string</small></th><td>Durable identity created before first pull. Retain the same identity during ordinary fallback.</td></tr>
 <tr><th scope="row"><code>cutoff</code><small>instant</small></th><td>Designated physical site cutoff serialized as an unambiguous instant.</td></tr>
@@ -1073,7 +1141,8 @@
 <span class="name">Forward calendar attempt<small>forward_solver.Attempt</small></span>
 <span class="number">5 fields</span></summary>
 <div class="inside"><div class="src"><span>Run times &amp; lineage · forward_solver.py</span><a href="#forward-solver-attempt">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One solve attempt with the slots available so far.</dd><dt>How to link</dt><dd>Keep all attempts in order, including a failed attempt or horizon extension.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_FORECAST_ATTEMPTS</code></dd>
+<dt>One row</dt><dd>One solve attempt with the slots available so far.</dd><dt>How to link</dt><dd>Keep all attempts in order, including a failed attempt or horizon extension.</dd>
 <dt>Validate</dt><dd>When the calendar ends, request later authorized staffing and station windows. Never invent an availability interval.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>slots</code><small>int</small></th><td>Number of slots in the attempted case.</td></tr>
 <tr><th scope="row"><code>last_end</code><small>int | None</small></th><td>End minute of the last available slot, if any.</td></tr>
@@ -1087,7 +1156,8 @@
 <span class="name">Forward solver decision<small>forward_solver.Outcome</small></span>
 <span class="number">8 fields</span></summary>
 <div class="inside"><div class="src"><span>Run times &amp; lineage · forward_solver.py</span><a href="#forward-solver-outcome">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One result for the requested cutoff after all calendar attempts.</dd><dt>How to link</dt><dd>Use checked.firm for physical work and checked.forecast for the outlook. Store attempts and conclusion with the job census.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_FORECAST_RESULTS</code></dd>
+<dt>One row</dt><dd>One result for the requested cutoff after all calendar attempts.</dd><dt>How to link</dt><dd>Use checked.firm for physical work and checked.forecast for the outlook. Store attempts and conclusion with the job census.</dd>
 <dt>Validate</dt><dd>Check publishable and independent verification separately from coverage of prices. The three raw monotonic timestamps are local to one process.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>economic</code><small>fleet_search.Solution</small></th><td>Selected economic search result before the assignment preference pass.</td></tr>
 <tr><th scope="row"><code>checked</code><small>forward_projection.Checked</small></th><td>Independently reconciled physical and forecast plans after preference checks.</td></tr>
@@ -1104,7 +1174,8 @@
 <span class="name">Selected economic schedule<small>fleet_search.Solution</small></span>
 <span class="number">7 fields</span></summary>
 <div class="inside"><div class="src"><span>Fleet economics · fleet_search.py</span><a href="#fleet-search-solution">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One search result per supplied case and method.</dd><dt>How to link</dt><dd>Persist the full method, policy, trial history and input fingerprint alongside the plan.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SELECTED_SCHEDULES</code></dd>
+<dt>One row</dt><dd>One search result per supplied case and method.</dd><dt>How to link</dt><dd>Persist the full method, policy, trial history and input fingerprint alongside the plan.</dd>
 <dt>Validate</dt><dd>Use the label best verified plan found unless the status proves optimality. An unverified candidate cannot replace the incumbent.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>plan</code><small>model.Plan</small></th><td>Verified economic schedule before any subsequent assignment preferences.</td></tr>
 <tr><th scope="row"><code>selected</code><small>str</small></th><td>Winning candidate label inside the selected method.</td></tr>
@@ -1120,7 +1191,8 @@
 <span class="name">Economic comparison record<small>fleet_search.Trial</small></span>
 <span class="number">9 fields</span></summary>
 <div class="inside"><div class="src"><span>Fleet economics · fleet_search.py</span><a href="#fleet-search-trial">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One attempted candidate within a search.</dd><dt>How to link</dt><dd>Attach to its immutable reference case and the incumbent used for comparison.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SCHEDULE_TRIALS</code></dd>
+<dt>One row</dt><dd>One attempted candidate within a search.</dd><dt>How to link</dt><dd>Attach to its immutable reference case and the incumbent used for comparison.</dd>
 <dt>Validate</dt><dd>Log incomplete trials. Compare known costs only when the priced aircraft match and no coverage has been lost.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>name</code><small>str</small></th><td>Candidate strategy label.</td></tr>
 <tr><th scope="row"><code>seconds</code><small>float</small></th><td>Time consumed by the trial.</td></tr>
@@ -1138,7 +1210,8 @@
 <span class="name">Bounded economic search controls<small>fleet_search.SearchPolicy</small></span>
 <span class="number">20 fields</span></summary>
 <div class="inside"><div class="src"><span>Fleet economics · fleet_search.py</span><a href="#fleet-search-searchpolicy">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One versioned computational policy, independent of enterprise business facts.</dd><dt>How to link</dt><dd>Run identical budgets across methods and capture every setting in the study. These values belong to engineering configuration.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SEARCH_POLICY</code></dd>
+<dt>One row</dt><dd>One versioned computational policy, independent of enterprise business facts.</dd><dt>How to link</dt><dd>Run identical budgets across methods and capture every setting in the study. These values belong to engineering configuration.</dd>
 <dt>Validate</dt><dd>Changes require matched development and held-out tests. None of these controls authorizes relaxation of an input constraint.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>rank_window</code><small>int</small></th><td>Size of the candidate ordering window.</td></tr>
 <tr><th scope="row"><code>perturbations</code><small>int</small></th><td>Number of extra trial variations allowed.</td></tr>
@@ -1167,7 +1240,8 @@
 <span class="name">Economic lower-bound evidence<small>fleet_bound.Bound</small></span>
 <span class="number">5 fields</span></summary>
 <div class="inside"><div class="src"><span>Fleet economics · fleet_bound.py</span><a href="#fleet-bound-bound">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One bound computed for a verified schedule and its priced aircraft.</dd><dt>How to link</dt><dd>Compare with cost only for the same covered set. Use the bound to quantify uncertainty when an optimum is unknown.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_PENALTY_LOWER_BOUNDS</code></dd>
+<dt>One row</dt><dd>One bound computed for a verified schedule and its priced aircraft.</dd><dt>How to link</dt><dd>Compare with cost only for the same covered set. Use the bound to quantify uncertainty when an optimum is unknown.</dd>
 <dt>Validate</dt><dd>A lower bound remains separate from the cost of any executable plan.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>aircraft</code><small>tuple[str, ...]</small></th><td>Keys included in the bound calculation.</td></tr>
 <tr><th scope="row"><code>total</code><small>int | None</small></th><td>Fleet bound only when the entire fleet is priced.</td></tr>
@@ -1181,7 +1255,8 @@
 <span class="name">Arrivals-only control result<small>fleet_plan.Recommendation</small></span>
 <span class="number">5 fields</span></summary>
 <div class="inside"><div class="src"><span>Fleet economics · fleet_plan.py</span><a href="#fleet-plan-recommendation">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>One recommendation from the physical comparison method.</dd><dt>How to link</dt><dd>Use for matched control studies. Use the forward Outcome to include ECDs.</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_CONTROL_PLANS</code></dd>
+<dt>One row</dt><dd>One recommendation from the physical comparison method.</dd><dt>How to link</dt><dd>Use for matched control studies. Use the forward Outcome to include ECDs.</dd>
 <dt>Validate</dt><dd>Do not substitute the control for the forward model without showing its different coverage and inputs.</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>method</code><small>str</small></th><td>Measured physical-control strategy.</td></tr>
 <tr><th scope="row"><code>economic</code><small>fleet_search.Solution</small></th><td>Economic solution before staffing preferences.</td></tr>

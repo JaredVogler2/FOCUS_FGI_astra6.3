@@ -214,6 +214,39 @@ class Guide(unittest.TestCase):
             json.loads(self.files["guide/catalog.json"])["records"], catalog
         )
 
+    def test_suggested_tables_follow_record_grain_across_downloads(self):
+        worksheet = self.files["guide/mapping.csv"]
+        names = {}
+        for filename in ("mapping", "catalog"):
+            reader = csv.DictReader(
+                StringIO(self.files[f"guide/{filename}.csv"].decode())
+            )
+            self.assertEqual(
+                reader.fieldnames[:3], ["contract", "field", "suggested_table_name"]
+            )
+            for row in reader:
+                name = row["suggested_table_name"]
+                self.assertRegex(
+                    name, r"^WEB_APP\.FOCUS_FGI_[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"
+                )
+                self.assertLessEqual(len(name.split(".")[1]), 30)
+                self.assertEqual(names.setdefault(row["contract"], name), name)
+        self.assertEqual(len(set(names.values())), len(catalog))
+        self.assertEqual(names["etrac_impact"], "WEB_APP.FOCUS_FGI_ETRAC_PART_IMPACTS")
+        self.assertEqual(names["model.Job"], "WEB_APP.FOCUS_FGI_SOI_REQUIREMENTS")
+        self.assertEqual(
+            names["mechanic_touches"], "WEB_APP.FOCUS_FGI_MECHANIC_SOI_TOUCHES"
+        )
+        for record in catalog:
+            self.assertEqual(record["suggested_table_name"], names[record["contract"]])
+            self.assertIn(
+                record["suggested_table_name"].encode(),
+                self.files["guide/catalog.html"],
+            )
+        for filename in ("kiro-kit", "guide-site"):
+            with ZipFile(BytesIO(self.files[f"guide/{filename}.zip"])) as archive:
+                self.assertEqual(archive.read("mapping.csv"), worksheet)
+
     def test_date_boundary_example(self):
         page = self.files["guide/index.html"].decode()
         self.assertIn("2031-01-06 · S3", page)

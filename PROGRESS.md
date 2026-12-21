@@ -1415,3 +1415,15 @@ done
 ```
 
 Next verify that GitHub main and the Vercel alias serve the same revision, repeat the HTTPS trials above, check all 14 board hashes, exercise phone and desktop views, and compare the source ZIP fingerprint with the one calculated directly from Git.
+
+## Public read confirmation at 75d4ae5f8dee91a166f91419032618410527de46
+
+- PASS GitHub main and the Vercel alias matched. The three [HTTPS trials](#reproducing-one-public-read-trial) returned 315 matching responses. The first p95 was 2,945.24 ms, above 900 ms. Repeats measured 776.50 and 376.17 ms. The median of the three p95 measurements was 776.50 ms. This is a saved-shift request measurement. The full fleet page through the saved lead board took 1.55 to 3.30 s in the six browser checks.
+- PASS all 14 saved boards. PASS `python -X utf8 -Bu fleet_plan.py --scene busy --out results/zip-small-views-closeout` from the downloaded source with the approved local Chromium worker. A new synthetic shift yielded a verified lead board in 112.66 s and a verified forecast in 115.75 s. Five outputs matched the held-out reference byte for byte. All 50,000 jobs were placed, 30 aircraft were priced at a combined 7,983,336 synthetic units and 8 protected commitments remained in place.
+
+## Suggested FGI destination names after 75d4ae5f8dee91a166f91419032618410527de46
+
+- PASS original `python -S -B build_guide.py --check` and 23 tests with `python -B -S -m unittest -q test_mapping_review test_migration test_guide test_connect_review`. FAIL the new `python -B -S -m unittest test_guide.Guide.test_suggested_tables_follow_record_grain_across_downloads` before implementation. Column C was `layer` and the worksheet had no suggested table names.
+- PASS after `python -S -B build_guide.py` and `python -S -B build_guide.py --check`. Column C now holds `suggested_table_name` with one unique `WEB_APP.FOCUS_FGI_` destination per record type. The 74 suggested names fit a 30-byte table identifier excluding the schema. Comparing the new `mapping.csv` against the prior revision with the added column removed gave identical values and order for all 482 rows and 36 original columns. Both bundles match the direct download.
+- PASS all 94 tests with `python -B -S -m unittest -v test_mapping_review test_migration test_guide test_connect_review test_package_connect test_handoff test_replay_slice test_fgi_scope test_credit test_shift_cycle test_fleet_examples test_forward_supply test_forward_projection test_run_times`. The offline checker intentionally returns 1 for `python -B -S migration/kit/check_mapping.py web/guide/mapping.csv --catalog web/guide/catalog.csv --all`. All 482 fields still require decisions. The suggestions supply no source evidence or permissions. No database changes were made.
+- PASS `ENGINES=chromium,webkit,firefox WIDTHS=320,390,1440 python -Bu check_guide.py --bundle` in all nine browser and width combinations. Searching by suggested table name opens the expected record. Next validate packaging, then compare the public worksheet and kit downloads to the committed copies.

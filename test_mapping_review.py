@@ -79,6 +79,17 @@ class EvidenceReview(unittest.TestCase):
             {"incomplete upstream evidence": 2, "missing or ambiguous dependency": 1},
         )
 
+    def test_suggested_destinations_cannot_supply_source_evidence(self):
+        data = [binding(r, i) for i, r in enumerate(self.fields)]
+        data[0].update(schema_name="", object_name="")
+        self.assertEqual(
+            self.report(data)["reason_counts"],
+            {"missing schema_name": 1, "missing object_name": 1},
+        )
+        data[0]["suggested_table_name"] = "WEB_APP.FOCUS_FGI_SOI_REQUIREMENTS"
+        with self.assertRaisesRegex(ValueError, "differs from this release"):
+            self.report(data)
+
     def test_all_bindings_and_no_policy_bypass(self):
         data = [binding(r, i) for i, r in enumerate(self.fields)]
         extra = binding(self.fields[0], 30)

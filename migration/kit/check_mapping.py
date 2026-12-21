@@ -20,9 +20,8 @@ source_grain business_key join_rule units_timezone null_rule effective_at
 recorded_at correction_policy transform_version query_reference freshness_limit
 security_class owner profile_evidence test_reference decision approved_by
 approval_date exception""".split()
-BASIC = (
-    """contract field layer domain type intent grain join check search source""".split()
-)
+BASIC = """contract field suggested_table_name layer domain type intent
+grain join check search source""".split()
 COMMON = """mapping_id source_grain business_key units_timezone null_rule effective_at
 recorded_at correction_policy transform_version query_reference freshness_limit
 security_class owner profile_evidence test_reference approved_by approval_date""".split()

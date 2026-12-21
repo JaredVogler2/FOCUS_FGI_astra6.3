@@ -28,6 +28,7 @@ TARGET = ROOT / "web"
 BASIC = (
     "contract",
     "field",
+    "suggested_table_name",
     "layer",
     "domain",
     "type",

@@ -58,7 +58,19 @@ def sqlite_layouts():
 SCHEMAS = sqlite_layouts()
 
 
-def define(code, layer, domain, title, grain, join, check, body, *, source=None):
+def define(
+    code, table_suffix, layer, domain, title, grain, join, check, body, *, source=None
+):
+    # These are proposed application destinations. Never infer a source binding
+    # from them. Keep the object name portable to 30-byte Oracle identifiers.
+    table = "FOCUS_FGI_" + table_suffix
+    suggested = "WEB_APP." + table
+    if (
+        not re.fullmatch(r"[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*", table_suffix)
+        or len(table) > 30
+        or any(d["suggested_table_name"] == suggested for d in catalog)
+    ):
+        raise ValueError(f"Invalid or duplicate suggested table for {code}")
     if layer == LOCAL:
         layout = SCHEMAS[code]
     elif source is None:
@@ -93,6 +105,7 @@ def define(code, layer, domain, title, grain, join, check, body, *, source=None)
         dict(
             id=re.sub("[^a-z0-9-]+", "-", code.lower()),
             contract=code,
+            suggested_table_name=suggested,
             layer=layer,
             domain=domain,
             title=title,
@@ -107,6 +120,7 @@ def define(code, layer, domain, title, grain, join, check, body, *, source=None)
 
 define(
     "fgi_scope.Event",
+    "AIRCRAFT_EVENTS",
     SOURCE,
     SCOPE,
     "744, job and constraint history",
@@ -123,6 +137,7 @@ define(
 )
 define(
     "fgi_scope.Result",
+    "AIRCRAFT_ELIGIBILITY",
     DERIVED,
     SCOPE,
     "Eligibility at cutoff",
@@ -140,6 +155,7 @@ define(
 )
 define(
     "operation_identity",
+    "SOI_IDENTITIES",
     PROPOSED,
     SCOPE,
     "Private operation key registry",
@@ -159,6 +175,7 @@ define(
 )
 define(
     "revision_envelope",
+    "SOURCE_REVISIONS",
     PROPOSED,
     SCOPE,
     "As-known revision envelope",
@@ -181,6 +198,7 @@ define(
 )
 define(
     "model.Case",
+    "FLEET_SNAPSHOTS",
     DERIVED,
     WORK,
     "Normalized solve input",
@@ -203,6 +221,7 @@ define(
 )
 define(
     "model.Job",
+    "SOI_REQUIREMENTS",
     SOURCE,
     WORK,
     "Job requirements",
@@ -226,6 +245,7 @@ define(
 )
 define(
     "model.Edge",
+    "SOI_DEPENDENCIES",
     SOURCE,
     WORK,
     "Precedence and concurrency",
@@ -240,6 +260,7 @@ define(
 )
 define(
     "model.Booking",
+    "SOI_BOOKINGS",
     SOURCE,
     WORK,
     "Protected or proposed booking",
@@ -255,6 +276,7 @@ define(
 
 define(
     "model.Slot",
+    "RESOURCE_WINDOWS",
     SOURCE,
     LABOR,
     "Physical slot and resource supply",
@@ -274,6 +296,7 @@ define(
 )
 define(
     "model.Person",
+    "SHIFT_ROSTER",
     SOURCE,
     LABOR,
     "Mechanic or inspector on shift",
@@ -292,6 +315,7 @@ define(
 )
 define(
     "model.Holding",
+    "CREW_CERTIFICATIONS",
     SOURCE,
     LABOR,
     "Certification interval",
@@ -307,6 +331,7 @@ define(
 )
 define(
     "fleet_training.Seat",
+    "CERT_COVERAGE",
     DERIVED,
     LABOR,
     "Training coverage at a booked time",
@@ -329,6 +354,7 @@ define(
 )
 define(
     "training_eligibility",
+    "TRAINING_ELIGIBILITY",
     PROPOSED,
     LABOR,
     "Private course eligibility and work package",
@@ -349,6 +375,7 @@ define(
 )
 define(
     "organization_history",
+    "TEAM_HISTORY",
     PROPOSED,
     LABOR,
     "Team and position history",
@@ -368,6 +395,7 @@ define(
 )
 define(
     "experience.Clock",
+    "LABOR_TRANSACTIONS",
     SOURCE,
     LABOR,
     "Labor clock transaction revision",
@@ -386,6 +414,7 @@ define(
 )
 define(
     "mechanic_touches",
+    "MECHANIC_SOI_TOUCHES",
     DERIVED,
     LABOR,
     "Mechanic × SOI touch history",
@@ -403,6 +432,7 @@ define(
 )
 define(
     "fleet_crew.Approval",
+    "TASK_PROFICIENCY",
     SOURCE,
     LABOR,
     "Approved task experience",
@@ -422,6 +452,7 @@ define(
 )
 define(
     "fleet_crew.CrewPolicy",
+    "CREW_POLICY",
     SETTING,
     LABOR,
     "Schedule-preserving assignment policy",
@@ -436,6 +467,7 @@ define(
 )
 define(
     "experience.TouchPolicy",
+    "DEMO_TOUCH_POLICY",
     SETTING,
     LABOR,
     "Legacy exposure demonstration",
@@ -449,6 +481,7 @@ define(
 )
 define(
     "fleet_slack.Margin",
+    "VERIFIED_SOI_SLACK",
     DERIVED,
     LABOR,
     "Verified opportunity to delay",
@@ -462,6 +495,7 @@ define(
 )
 define(
     "etrac.Operation",
+    "ETRAC_SOI_LINKS",
     SOURCE,
     MAT,
     "Part impact locator",
@@ -475,6 +509,7 @@ define(
 )
 define(
     "etrac_impact",
+    "ETRAC_PART_IMPACTS",
     SOURCE,
     MAT,
     "ETRAC part impact history",
@@ -499,6 +534,7 @@ define(
 
 define(
     "forward_supply.ArrivalPolicy",
+    "PART_ECD_POLICY",
     SETTING,
     MAT,
     "ECD interpretation",
@@ -512,6 +548,7 @@ define(
 )
 define(
     "forward_supply.Arrival",
+    "PART_ARRIVAL_DATES",
     DERIVED,
     MAT,
     "Part date used in planning",
@@ -535,6 +572,7 @@ define(
 )
 define(
     "forward_supply.Release",
+    "HOLD_RELEASE_DATES",
     SOURCE,
     MAT,
     "Expected release of a named hold",
@@ -550,6 +588,7 @@ define(
 )
 define(
     "forward_projection.Projection",
+    "FORECAST_INPUTS",
     DERIVED,
     MAT,
     "Physical and expected inputs",
@@ -566,6 +605,7 @@ define(
 )
 define(
     "forward_projection.Checked",
+    "VERIFIED_FORECASTS",
     OUTPUT,
     MAT,
     "Verified conditional forecast",
@@ -581,6 +621,7 @@ define(
 )
 define(
     "inspection_events.Link",
+    "CI_BASELINE_LINKS",
     SOURCE,
     CI,
     "Customer inspection identity",
@@ -595,6 +636,7 @@ define(
 )
 define(
     "inspection_events.Inspection",
+    "CI_REQUIREMENTS",
     SOURCE,
     CI,
     "Baseline inspection requirement",
@@ -612,6 +654,7 @@ define(
 )
 define(
     "inspection_events.Fact",
+    "CI_EVENTS",
     SOURCE,
     CI,
     "Inspection event ledger",
@@ -631,6 +674,7 @@ define(
 )
 define(
     "inspection_events.Tag",
+    "CI_REWORK_TAGS",
     DERIVED,
     CI,
     "Actual CI rework",
@@ -648,6 +692,7 @@ define(
 )
 define(
     "inspection_events.Balance",
+    "CI_BASELINE_STATUS",
     DERIVED,
     CI,
     "Baseline inspection state",
@@ -667,6 +712,7 @@ define(
 )
 define(
     "inspections.Activity",
+    "CI_ACTIVITIES",
     DERIVED,
     CI,
     "Compiled inspection duty",
@@ -680,6 +726,7 @@ define(
 )
 define(
     "inspections.InspectionGraph",
+    "CI_NETWORKS",
     DERIVED,
     CI,
     "Compiled inspection network",
@@ -697,6 +744,7 @@ define(
 )
 define(
     "model.PenaltyClock",
+    "PENALTY_CLOCKS",
     SETTING,
     COST,
     "Penalty start clock",
@@ -712,6 +760,7 @@ define(
 )
 define(
     "model.Rule",
+    "PENALTY_TERMS",
     SETTING,
     COST,
     "Aircraft penalty terms",
@@ -727,6 +776,7 @@ define(
 )
 define(
     "model.Plan",
+    "FLEET_PLANS",
     OUTPUT,
     COST,
     "Verified plan or forecast",
@@ -745,6 +795,7 @@ define(
 
 define(
     "shift_cycle.Completion",
+    "SOI_COMPLETIONS",
     SOURCE,
     OPS,
     "Actual completion evidence",
@@ -760,6 +811,7 @@ define(
 )
 define(
     "shift_cycle.Cut",
+    "SHIFT_SNAPSHOTS",
     DERIVED,
     OPS,
     "Open and completed census",
@@ -774,6 +826,7 @@ define(
 )
 define(
     "shift_cycle.Assignment",
+    "SHIFT_ASSIGNMENTS",
     OUTPUT,
     OPS,
     "Frozen dispatch line",
@@ -797,6 +850,7 @@ define(
 )
 define(
     "shift_cycle.Appointment",
+    "CI_APPOINTMENTS",
     OUTPUT,
     OPS,
     "Real inspection appointment",
@@ -811,6 +865,7 @@ define(
 )
 define(
     "shift_cycle.Frozen",
+    "FROZEN_SHIFT_PLANS",
     OUTPUT,
     OPS,
     "Immutable next-shift baseline",
@@ -829,6 +884,7 @@ define(
 )
 define(
     "performance_ledger",
+    "TEAM_PERFORMANCE",
     DERIVED,
     OPS,
     "Performance score components",
@@ -854,6 +910,7 @@ define(
 )
 define(
     "shift_identity",
+    "SHIFT_CALENDAR",
     DERIVED,
     OPS,
     "Reporting calendar",
@@ -868,6 +925,7 @@ define(
 )
 define(
     "frozen_shifts",
+    "SHIFT_PLAN_ARCHIVE",
     LOCAL,
     OPS,
     "Local baseline archive",
@@ -883,6 +941,7 @@ define(
 )
 define(
     "events",
+    "FEEDBACK_EVENTS",
     LOCAL,
     FEED,
     "Feedback and review history",
@@ -905,6 +964,7 @@ define(
 )
 define(
     "proposals",
+    "CHANGE_PROPOSALS",
     LOCAL,
     FEED,
     "Proposed routing or duration change",
@@ -920,6 +980,7 @@ define(
 )
 define(
     "review_sources",
+    "REVIEW_PLAN_LINKS",
     LOCAL,
     FEED,
     "Review-to-plan reference",
@@ -934,6 +995,7 @@ define(
 )
 define(
     "review_facts",
+    "REVIEW_EVIDENCE",
     LOCAL,
     FEED,
     "Evidence at time of report",
@@ -948,6 +1010,7 @@ define(
 )
 define(
     "review_context",
+    "REVIEW_JOB_CONTEXT",
     DERIVED,
     FEED,
     "Fields inside review_facts.evidence",
@@ -973,6 +1036,7 @@ define(
 )
 define(
     "blocker_events",
+    "BLOCKER_EVENT_LOG",
     LOCAL,
     FEED,
     "Blocking conditions and relief decisions",
@@ -990,6 +1054,7 @@ define(
 )
 define(
     "blocker_event",
+    "BLOCKER_REVIEWS",
     DERIVED,
     FEED,
     "Blocker review event fields",
@@ -1015,6 +1080,7 @@ define(
 )
 define(
     "handoffs",
+    "CREW_HANDOFFS",
     LOCAL,
     OPS,
     "Crew acknowledgment history",
@@ -1033,6 +1099,7 @@ define(
 )
 define(
     "handoff_time",
+    "HANDOFF_TIMES",
     LOCAL,
     OPS,
     "Intrashift reporting clock",
@@ -1048,6 +1115,7 @@ define(
 
 define(
     "fixture_job",
+    "DEMO_JOBS",
     FIXTURE,
     WORK,
     "Compact replay job tuple",
@@ -1067,6 +1135,7 @@ define(
 )
 define(
     "fixture_history",
+    "DEMO_SCOPE_EVENTS",
     FIXTURE,
     SCOPE,
     "Packed scope event tuple",
@@ -1083,6 +1152,7 @@ define(
 )
 define(
     "fixture_manifest",
+    "DEMO_SNAPSHOTS",
     FIXTURE,
     RUN,
     "Synthetic snapshot directory",
@@ -1106,6 +1176,7 @@ define(
 )
 define(
     "assumptions.json",
+    "DEMO_ASSUMPTIONS",
     FIXTURE,
     RUN,
     "Physical replay supplements",
@@ -1128,6 +1199,7 @@ define(
 )
 define(
     "forward.json",
+    "DEMO_FORECAST_INPUTS",
     FIXTURE,
     RUN,
     "Forward replay supplements",
@@ -1145,6 +1217,7 @@ define(
 )
 define(
     "fleet_source.Eastern",
+    "DEMO_SHIFT_CALENDAR",
     FIXTURE,
     RUN,
     "Demonstration calendar generator",
@@ -1161,6 +1234,7 @@ define(
 )
 define(
     "refresh.Entry",
+    "AIRCRAFT_CACHE",
     DERIVED,
     RUN,
     "Verified aircraft cache",
@@ -1177,6 +1251,7 @@ define(
 )
 define(
     "fleet_intake.Input",
+    "VERIFIED_INPUTS",
     DERIVED,
     RUN,
     "Accepted physical input",
@@ -1191,6 +1266,7 @@ define(
 )
 define(
     "forward_source.Cut",
+    "FORECAST_SNAPSHOTS",
     DERIVED,
     RUN,
     "Forward input package",
@@ -1206,6 +1282,7 @@ define(
 )
 define(
     "fleet_cycle.Previous",
+    "PRIOR_SHIFT_INPUTS",
     DERIVED,
     OPS,
     "Prior shift comparison inputs",
@@ -1220,6 +1297,7 @@ define(
 )
 define(
     "fleet_cycle.Budget",
+    "RUN_TIME_LIMITS",
     SETTING,
     RUN,
     "Normal-cycle budget",
@@ -1234,6 +1312,7 @@ define(
 )
 define(
     "run_measurement",
+    "SHIFT_RUN_TIMES",
     OUTPUT,
     RUN,
     "Per-shift measured milestones",
@@ -1271,6 +1350,7 @@ define(
 )
 define(
     "live_run_span",
+    "RUN_STAGE_TIMES",
     PROPOSED,
     RUN,
     "Private end-to-end telemetry",
@@ -1297,6 +1377,7 @@ define(
 
 define(
     "forward_solver.Attempt",
+    "FORECAST_ATTEMPTS",
     DERIVED,
     RUN,
     "Forward calendar attempt",
@@ -1313,6 +1394,7 @@ define(
 )
 define(
     "forward_solver.Outcome",
+    "FORECAST_RESULTS",
     OUTPUT,
     RUN,
     "Forward solver decision",
@@ -1332,6 +1414,7 @@ define(
 )
 define(
     "fleet_search.Solution",
+    "SELECTED_SCHEDULES",
     OUTPUT,
     COST,
     "Selected economic schedule",
@@ -1350,6 +1433,7 @@ define(
 )
 define(
     "fleet_search.Trial",
+    "SCHEDULE_TRIALS",
     DERIVED,
     COST,
     "Economic comparison record",
@@ -1370,6 +1454,7 @@ define(
 )
 define(
     "fleet_search.SearchPolicy",
+    "SEARCH_POLICY",
     SETTING,
     COST,
     "Bounded economic search controls",
@@ -1401,6 +1486,7 @@ define(
 )
 define(
     "fleet_bound.Bound",
+    "PENALTY_LOWER_BOUNDS",
     DERIVED,
     COST,
     "Economic lower-bound evidence",
@@ -1417,6 +1503,7 @@ define(
 )
 define(
     "fleet_plan.Recommendation",
+    "CONTROL_PLANS",
     OUTPUT,
     COST,
     "Arrivals-only control result",

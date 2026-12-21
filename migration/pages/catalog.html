@@ -1,9 +1,10 @@
 <div class="actions">
-  <a class="primary" href="mapping.csv" download>Blank mapping sheet ↓</a>
+  <a class="primary" href="mapping.csv" download>Mapping worksheet ↓</a>
   <a href="catalog.csv" download>Field list CSV ↓</a>
   <a href="catalog.json" download>Catalog JSON ↓</a>
 </div>
 <p><strong>{{records}} records · {{fields}} fields.</strong> The SQLite tables hold the small workspace journal and frozen plans. Most planning facts enter as typed Python records. Nested lists and maps may require several source tables. One row in the worksheet represents one target field.</p>
+<p>Column C, <code>suggested_table_name</code>, groups fields by proposed FGI destination. For example, search for <code>WEB_APP.FOCUS_FGI_ETRAC_PART_IMPACTS</code> to find the fields for an ETRAC impact. A suggestion describes a logical record. You can implement it as a table, a view or a calculation.</p>
 <div class="pills" aria-label="Quick filters">
   <button type="button" data-pick="Input">Required inputs</button>
   <button type="button" data-pick="SQLite">SQLite tables</button>

@@ -4,7 +4,7 @@ Use the smallest relevant packet. Confirm authorization, tool permissions, data 
 
 ## Kiro IDE · requirements
 
-Review this one target contract from catalog.json. List the required source grain, identity, history, optional values, precision, authoritative owner, correction behavior and one failing edge case per hard field. Separate facts from assumptions. Do not query any system or implement a connection yet.
+Review this one target contract from catalog.json. Treat `suggested_table_name` only as a proposed FGI destination. Never infer source bindings or permission to create objects from it. List the required source grain, identity, history, optional values, precision, authoritative owner, correction behavior and one failing edge case per hard field. Separate facts from assumptions. Do not query any system or implement a connection yet.
 
 ## Kiro with MCP · catalog only
 

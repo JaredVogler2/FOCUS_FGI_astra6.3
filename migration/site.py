@@ -260,7 +260,8 @@ def dictionary():
 <span class="name">{h(d["title"])}<small>{h(d["contract"])}</small></span>
 <span class="number">{len(d["columns"])} fields</span></summary>
 <div class="inside"><div class="src"><span>{h(d["domain"])} · {h(d["source"])}</span><a href="#{d["id"]}">Link to record</a></div>
-<dl class="info"><dt>One row</dt><dd>{h(d["grain"])}</dd><dt>How to link</dt><dd>{h(d["join"])}</dd>
+<dl class="info"><dt>Suggested table</dt><dd><code>{h(d["suggested_table_name"])}</code></dd>
+<dt>One row</dt><dd>{h(d["grain"])}</dd><dt>How to link</dt><dd>{h(d["join"])}</dd>
 <dt>Validate</dt><dd>{h(d["check"])}</dd></dl>
 <table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody>{fields}</tbody></table></div>
 </details>""")
