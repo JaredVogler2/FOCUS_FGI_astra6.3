@@ -121,6 +121,9 @@ def tradeoffs(group, method):
         duties=current["appointments"],
         protected=current["protected"],
         churn=current["churn"],
+        compared_with_control=current["paired"]["dispatch"],
+        previous=current["closure"],
+        projected=current["projection"],
         peak=current["peak_credited_day"],
     )
 
@@ -215,6 +218,24 @@ def evaluate(docs, refresh):
         for d in trade.values()
         for n in d.values()
     )
+    steps = {}
+    for label in dict.fromkeys(p["name"] for r in selected_rows for p in r["trials"]):
+        trials = [p for r in selected_rows for p in r["trials"] if p["name"] == label]
+        improvements = [
+            t["delta"]["total_change"]
+            for t in trials
+            if t["decision"] == "accepted" and t["delta"]["total_change"] is not None
+        ]
+        steps[label] = dict(
+            attempted=len(trials),
+            decisions=dict(Counter(t["decision"] for t in trials)),
+            retained=sum(r["selected"] == label for r in selected_rows),
+            median_seconds=round(median(t["seconds"] for t in trials), 4),
+            full_improvements=len(improvements),
+            mean_full_improvement=round(-sum(improvements) / len(improvements), 2)
+            if improvements
+            else None,
+        )
     hit = verdict["table"][selected]
     full_average = hit["full_mean"]
     control_average = verdict["table"]["baseline"]["full_mean"]
@@ -227,14 +248,48 @@ def evaluate(docs, refresh):
         max_gap_pct=max(x["bound_gap_pct"] for x in fully),
         preferred_path=path(selected_rows),
         controlled_refresh=controlled_refresh,
+        refresh_choice=min(
+            controlled_refresh,
+            key=lambda mode: (
+                controlled_refresh[mode]["board"]["median"],
+                controlled_refresh[mode]["board"]["high"],
+                controlled_refresh[mode]["forecast"]["high"],
+                mode,
+            ),
+        ),
+        delivery_summary=dict(
+            paths=sum(len(doc["rows"]) for doc in [*docs, refresh]),
+            ordinary=sum(
+                r["ordinary"] for doc in [*docs, refresh] for r in doc["rows"]
+            ),
+            fallbacks=sum(
+                r["inputs"]["fallback"] for doc in [*docs, refresh] for r in doc["rows"]
+            ),
+            max_ordinary_s=max(
+                r["board_s"]
+                for doc in [*docs, refresh]
+                for r in doc["rows"]
+                if r["ordinary"]
+            ),
+            max_forecast_s=max(
+                r["forecast_s"]
+                for doc in [*docs, refresh]
+                for r in doc["rows"]
+                if r["ordinary"]
+            ),
+        ),
         skipped=counts(r["crew"]["skipped"] for r in selected_rows),
         unmet=counts(r["crew"]["unmet"] for r in selected_rows),
         training_witnesses=sum(r["training_witnesses"] for r in selected_rows),
         peak_credited_jobs=distribution(r["peak_credited_day"] for r in selected_rows),
+        per_active_day=distribution(
+            round(r["placed"] / r["days"], 1) for r in selected_rows
+        ),
         unmet_by_shift=distribution(
             sum(r["crew"]["unmet"].values()) for r in selected_rows
         ),
         choices=dict(Counter(r["selected"] for r in selected_rows)),
+        steps=steps,
         views=trade,
     )
 
@@ -246,13 +301,50 @@ def tables(docs, verdict, summary):
     cost = result["all_cases"]["full"]
     partial = result["all_cases"]["partial"]
     evidence = [
+        "## Promotion decision",
+        "",
+        "A challenger needs a full-cost win on development and on unseen work, no full or comparable partial regression, identical coverage, no timeout, independently verified constraints and a complete ordinary display in 900 seconds. The two unseen workloads each have five fully priced and two partial cutoffs.",
+        "",
+        "|Challenger vs incumbent|Mean full change|Unseen full wins / cases|Unseen partial wins / cases|Worst regression full / partial|Verified / attempted|Timeouts|Decision|",
+        "|---|---:|---:|---:|---:|---:|---:|---|",
+    ]
+    for name, stats in verdict["table"].items():
+        challenge = stats.get("challenge")
+        if challenge is None:
+            continue
+        h = challenge["held_out"]
+        f, p = challenge["all_cases"]["full"], challenge["all_cases"]["partial"]
+        verdict_text = "Advance" if challenge["upgrade"] else "Retain incumbent"
+        evidence.append(
+            f"|{name} vs {challenge['incumbent']}|{f['mean_delta']:+,.2f}|{h['full']['wins']} / {h['full']['cases']}|{h['partial']['wins']} / {h['partial']['cases']}|{f['worst_regression']:,} / {p['worst_regression']:,}|{stats['verified']} / {stats['cuts']}|{stats['timed_out']}|{verdict_text}|"
+        )
+    evidence += [
+        "",
+        "## What changed the plan",
+        "",
+        "These are successive proposals inside the selected method. A cheaper proposal can be replaced again in the same cycle. The mean decrease counts only accepted moves with a full price. A tie keeps the incumbent. The initial control establishes the incumbent and makes no move.",
+        "",
+        "|Step|Runs|Accepted|Ties|Higher cost|Final choice|Full improvements|Mean decrease on full improvements|Median seconds|",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for label, step in summary["steps"].items():
+        tally = step["decisions"]
+        reduction = step["mean_full_improvement"]
+        mean = f"{reduction:,.2f}" if reduction is not None else "—"
+        evidence.append(
+            f"|{label}|{step['attempted']}|{tally.get('accepted', 0)}|{tally.get('tie', 0)}|{tally.get('more expensive', 0)}|{step['retained']}|{step['full_improvements']}|{mean}|{step['median_seconds']:.3f}|"
+        )
+    evidence += [
+        "",
+        "The rank step solves small ordering problems on estimated service times. Both scarce variants use those ranks and plan backward for constrained resources. The first preserves multi-qualified workers for restricted jobs. The second tries the ordinary roster order. The assignment step exactly rematches compatible reservation bundles. Its small-case benefits did not translate into an improvement on the published large runs.",
+        "",
         "## Selection and limits",
         "",
-        f"The selected policy changed mean modeled cost by {summary['full_change_pct']:+.2f}% versus baseline on {cost['cases']} fully priced cuts. The largest observed upper limit on the full optimality gap was {summary['max_gap_pct']:.2f}% relative to the resource relaxation. Optimality at scale remains unproved.",
+        f"The selected policy changed mean modeled cost by {summary['full_change_pct']:+.2f}% versus baseline on {cost['cases']} fully priced cuts. The original resource relaxation put the maximum full gap at about {summary['max_gap_pct']:.2f}%. See the [separate integer certificates](FLEET_QUALITY.md) for tighter limits on the published results. Optimality at scale remains unproved.",
         "",
         f"Across the {summary['matched_shifts']} cuts there were {share['eligible']} eligible aircraft observations, {share['finished']} known finishes and {share['priced']} prices. The other {partial['cases']} cuts have no fleet total. A hold and an open part impact withhold two finishes on busy cuts. A later stop removes a third finish on correction cuts and a separate price clock is unconfirmed.",
         "",
-        f"Of {share['assigned']:,} frozen SOI assignments, {share['protected']:,} were protected. There were {share['duties']:,} additional unscored inspection duties. Peak daily placements ranged from {summary['peak_credited_jobs']['low']:,} to {summary['peak_credited_jobs']['high']:,} SOIs. The 600–1,200 reference band does not restrict the solver.",
+        f"Of {share['assigned']:,} frozen SOI assignments, {share['protected']:,} were protected. There were {share['duties']:,} additional unscored inspection duties. Across plans, scheduled real SOIs per active credited day averaged between {summary['per_active_day']['low']:,.1f} and {summary['per_active_day']['high']:,.1f}, counting partial days. Peak daily placements ranged from {summary['peak_credited_jobs']['low']:,} to {summary['peak_credited_jobs']['high']:,} SOIs. The 600–1,200 reference band does not restrict the solver.",
         "",
         "## Paired economic changes",
         "",
@@ -269,20 +361,55 @@ def tables(docs, verdict, summary):
             evidence.append(
                 f"|{suite}|{scene}|{x['lower']} / {x['higher']} / {x['same']}|{x['decreases']:+,}|{x['increases']:+,}|{x['covered_change']:+,}|{total}|{', '.join(x['no_finish']) or '—'}|{', '.join(x['no_price']) or '—'}|"
             )
+
+    def motion(t):
+        return (
+            " / ".join(
+                str(t.get(k, 0)) for k in ("kept", "changed", "removed", "added")
+            )
+            if t is not None
+            else "—"
+        )
+
+    evidence += [
+        "",
+        "## Dispatch stability and previous shift",
+        "",
+        "Each four-number cell counts SOIs **retained / changed / removed / added**. Changed means a different time or crew on the same SOI. Compare the selected plan with the control at the same cutoff, then with the prior forecast for the same window. Most projected SOIs changed between windows. Only the protected subset was guaranteed to carry forward. The final column credits the previous frozen list using exogenous completions at the new cutoff. These observations are fixed for every method and cannot measure how people would have executed alternative assignments.",
+        "",
+        "|Suite|Cut|Frozen / protected|vs control at same cutoff|vs earlier projection|Next window projection|Confirmed / previous frozen|",
+        "|---|---|---:|---:|---:|---:|---:|",
+    ]
+    for suite, values in summary["views"].items():
+        for scene, x in values.items():
+            past = x["previous"]
+            earned = (
+                f"{past['earned']} / {past['planned']}" if past is not None else "—"
+            )
+            evidence.append(
+                f"|{suite}|{scene}|{x['assigned']} / {x['protected']}|{motion(x['compared_with_control'])}|{motion(x['churn'])}|{x['projected']}|{earned}|"
+            )
     evidence += [
         "",
         "## Refresh and verified delivery",
         "",
         "The held-out refresh replay matched the same selected method run on all seven source snapshots. Frozen plan, display, assignments, separate forecast, source identity, coverage, prices, crew outcomes and adjacent performance all matched. Times are elapsed seconds. In the failure scene the full mode performed its regular full pull. The incremental modes paid for the failed lookup, full rebuild and additional reconstruction.",
         "",
-        "|Input mode|Ordinary board median / max|Max forecast|Failure scene board|Initial board|Recovery board|",
-        "|---|---:|---:|---:|---:|---:|",
+        "|Input mode|Median pull|Ordinary board median / max|Max forecast|Failure scene board|Initial board|Recovery board|",
+        "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for mode, x in summary["controlled_refresh"].items():
         evidence.append(
-            f"|{mode}|{x['board']['median']:.2f} / {x['board']['high']:.2f}|{x['forecast']['high']:.2f}|{x['fallback']['high']:.2f}|{x['initial']['high']:.2f}|{x['recovery']['high']:.2f}|"
+            f"|{mode}|{x['pull']['median']:.2f}|{x['board']['median']:.2f} / {x['board']['high']:.2f}|{x['forecast']['high']:.2f}|{x['fallback']['high']:.2f}|{x['initial']['high']:.2f}|{x['recovery']['high']:.2f}|"
         )
+    delivered = summary["delivery_summary"]
     evidence += [
+        "",
+        f"Use **{summary['refresh_choice']}** for this local workload. It had the lowest median time to a complete ordinary board among paths that reproduced all dispatch and forecast artifacts. The comparison above covers the selected method on held-out A only. All three economic methods in the earlier comparison used the same verified reuse pipeline.",
+        "",
+        f"In total, {delivered['ordinary']} ordinary paths out of {delivered['paths']} measured paths included {delivered['fallbacks']} forced in-cycle recoveries. The slowest ordinary board took {delivered['max_ordinary_s']:.2f} s and the slowest ordinary forecast took {delivered['max_forecast_s']:.2f} s. The remaining paths were cold starts and separate recovery cycles. Local timing gives no guarantee for live service or physical-device latency.",
+        "",
+        "Full reads every aircraft. Delta retrieves changed inputs and recomputes the derived data. Reuse checks cached derived data before using it. The same dispatch was required from all three. There are only five ordinary observations per path. Differences in elapsed time are descriptive.",
         "",
         "## Ordinary cycle timing",
         "",

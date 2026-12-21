@@ -1,0 +1,1525 @@
+{
+  "choices": {
+    "scarce": 12,
+    "scarce-roster": 9
+  },
+  "controlled_refresh": {
+    "delta": {
+      "board": {
+        "high": 57.87174,
+        "low": 48.3745,
+        "median": 52.8235
+      },
+      "cycles": 5,
+      "display": {
+        "high": 2.76377,
+        "low": 2.07841,
+        "median": 2.2781
+      },
+      "durations": [
+        {
+          "high": 6.30533,
+          "low": 2.33273,
+          "median": 2.4173,
+          "name": "Pull, validate and reconstruct inputs"
+        },
+        {
+          "high": 27.4061,
+          "low": 22.78749,
+          "median": 25.199,
+          "name": "Schedule and independently verify candidates"
+        },
+        {
+          "high": 3.90965,
+          "low": 3.18806,
+          "median": 3.4285,
+          "name": "Assign qualified crews and verify preferences"
+        },
+        {
+          "high": 16.95168,
+          "low": 11.16418,
+          "median": 13.5159,
+          "name": "Recheck full schedules at alternative starts"
+        },
+        {
+          "high": 4.8037,
+          "low": 3.65413,
+          "median": 4.3434,
+          "name": "Prepare and verify the frozen board"
+        },
+        {
+          "high": 1.39023,
+          "low": 0.91771,
+          "median": 1.1698,
+          "name": "Read all desktop cells"
+        },
+        {
+          "high": 1.37354,
+          "low": 1.10832,
+          "median": 1.2746,
+          "name": "Read all phone cells and publish"
+        },
+        {
+          "high": 1.49007,
+          "low": 0.71633,
+          "median": 1.0161,
+          "name": "Publish and recheck the separate forecast"
+        }
+      ],
+      "fallback": {
+        "high": 53.27869,
+        "low": 53.27869,
+        "median": 53.2787
+      },
+      "fallbacks": 1,
+      "first_incumbent": {
+        "high": 11.5853,
+        "low": 7.06599,
+        "median": 7.988
+      },
+      "forecast": {
+        "high": 59.36181,
+        "low": 49.33697,
+        "median": 53.8396
+      },
+      "initial": {
+        "high": 45.17444,
+        "low": 45.17444,
+        "median": 45.1744
+      },
+      "pull": {
+        "high": 6.30533,
+        "low": 2.33273,
+        "median": 2.4173
+      },
+      "recovery": {
+        "high": 49.72229,
+        "low": 49.72229,
+        "median": 49.7223
+      },
+      "slowest": {
+        "plan_id": "45d4b56311273c84839a3e180cfe4ddfb0f4bdc2d4194567fc43adf5e744a6d1",
+        "scene": "removal",
+        "source": "b33e181fe51923557776dccd8e1667d403eb627b80e0f3d4e3045fe60489eed3",
+        "stages": [
+          {
+            "elapsed": 2.88508,
+            "name": "Pull, validate and reconstruct inputs",
+            "seconds": 2.88508
+          },
+          {
+            "elapsed": 30.29118,
+            "name": "Schedule and independently verify candidates",
+            "seconds": 27.4061
+          },
+          {
+            "elapsed": 33.83828,
+            "name": "Assign qualified crews and verify preferences",
+            "seconds": 3.5471
+          },
+          {
+            "elapsed": 50.78996,
+            "name": "Recheck full schedules at alternative starts",
+            "seconds": 16.95168
+          },
+          {
+            "elapsed": 55.59366,
+            "name": "Prepare and verify the frozen board",
+            "seconds": 4.8037
+          },
+          {
+            "elapsed": 56.76342,
+            "name": "Read all desktop cells",
+            "seconds": 1.16976
+          },
+          {
+            "elapsed": 57.87174,
+            "name": "Read all phone cells and publish",
+            "seconds": 1.10832
+          },
+          {
+            "elapsed": 59.36181,
+            "name": "Publish and recheck the separate forecast",
+            "seconds": 1.49007
+          }
+        ]
+      }
+    },
+    "full": {
+      "board": {
+        "high": 54.46705,
+        "low": 45.82435,
+        "median": 50.2816
+      },
+      "cycles": 5,
+      "display": {
+        "high": 2.42596,
+        "low": 1.73349,
+        "median": 2.0955
+      },
+      "durations": [
+        {
+          "high": 2.69242,
+          "low": 1.88237,
+          "median": 2.0807,
+          "name": "Pull, validate and reconstruct inputs"
+        },
+        {
+          "high": 26.45408,
+          "low": 22.33337,
+          "median": 25.4053,
+          "name": "Schedule and independently verify candidates"
+        },
+        {
+          "high": 3.76151,
+          "low": 3.15284,
+          "median": 3.3548,
+          "name": "Assign qualified crews and verify preferences"
+        },
+        {
+          "high": 15.83575,
+          "low": 11.82603,
+          "median": 13.0409,
+          "name": "Recheck full schedules at alternative starts"
+        },
+        {
+          "high": 5.13618,
+          "low": 3.8289,
+          "median": 4.1181,
+          "name": "Prepare and verify the frozen board"
+        },
+        {
+          "high": 1.27499,
+          "low": 0.78371,
+          "median": 0.9888,
+          "name": "Read all desktop cells"
+        },
+        {
+          "high": 1.38372,
+          "low": 0.92818,
+          "median": 1.0118,
+          "name": "Read all phone cells and publish"
+        },
+        {
+          "high": 1.28305,
+          "low": 0.70928,
+          "median": 0.876,
+          "name": "Publish and recheck the separate forecast"
+        }
+      ],
+      "fallback": {
+        "high": 50.28156,
+        "low": 50.28156,
+        "median": 50.2816
+      },
+      "fallbacks": 0,
+      "first_incumbent": {
+        "high": 7.81071,
+        "low": 6.62525,
+        "median": 7.3503
+      },
+      "forecast": {
+        "high": 55.27026,
+        "low": 46.70036,
+        "median": 51.5646
+      },
+      "initial": {
+        "high": 32.6474,
+        "low": 32.6474,
+        "median": 32.6474
+      },
+      "pull": {
+        "high": 2.69242,
+        "low": 1.88237,
+        "median": 2.0807
+      },
+      "recovery": {
+        "high": 50.01684,
+        "low": 50.01684,
+        "median": 50.0168
+      },
+      "slowest": {
+        "plan_id": "45d4b56311273c84839a3e180cfe4ddfb0f4bdc2d4194567fc43adf5e744a6d1",
+        "scene": "removal",
+        "source": "b33e181fe51923557776dccd8e1667d403eb627b80e0f3d4e3045fe60489eed3",
+        "stages": [
+          {
+            "elapsed": 2.00419,
+            "name": "Pull, validate and reconstruct inputs",
+            "seconds": 2.00419
+          },
+          {
+            "elapsed": 27.41972,
+            "name": "Schedule and independently verify candidates",
+            "seconds": 25.41553
+          },
+          {
+            "elapsed": 31.12263,
+            "name": "Assign qualified crews and verify preferences",
+            "seconds": 3.70291
+          },
+          {
+            "elapsed": 46.95838,
+            "name": "Recheck full schedules at alternative starts",
+            "seconds": 15.83575
+          },
+          {
+            "elapsed": 52.09456,
+            "name": "Prepare and verify the frozen board",
+            "seconds": 5.13618
+          },
+          {
+            "elapsed": 53.08333,
+            "name": "Read all desktop cells",
+            "seconds": 0.98877
+          },
+          {
+            "elapsed": 54.46705,
+            "name": "Read all phone cells and publish",
+            "seconds": 1.38372
+          },
+          {
+            "elapsed": 55.27026,
+            "name": "Publish and recheck the separate forecast",
+            "seconds": 0.80321
+          }
+        ]
+      }
+    },
+    "reuse": {
+      "board": {
+        "high": 56.05244,
+        "low": 49.38269,
+        "median": 53.9011
+      },
+      "cycles": 5,
+      "display": {
+        "high": 2.41122,
+        "low": 1.66183,
+        "median": 2.0451
+      },
+      "durations": [
+        {
+          "high": 6.1511,
+          "low": 2.15938,
+          "median": 2.5705,
+          "name": "Pull, validate and reconstruct inputs"
+        },
+        {
+          "high": 27.4112,
+          "low": 23.73437,
+          "median": 26.6406,
+          "name": "Schedule and independently verify candidates"
+        },
+        {
+          "high": 3.65253,
+          "low": 2.98374,
+          "median": 3.4264,
+          "name": "Assign qualified crews and verify preferences"
+        },
+        {
+          "high": 15.55717,
+          "low": 12.5059,
+          "median": 13.6394,
+          "name": "Recheck full schedules at alternative starts"
+        },
+        {
+          "high": 4.93634,
+          "low": 4.22912,
+          "median": 4.4024,
+          "name": "Prepare and verify the frozen board"
+        },
+        {
+          "high": 1.28706,
+          "low": 0.76263,
+          "median": 1.0284,
+          "name": "Read all desktop cells"
+        },
+        {
+          "high": 1.20365,
+          "low": 0.8992,
+          "median": 0.995,
+          "name": "Read all phone cells and publish"
+        },
+        {
+          "high": 0.94218,
+          "low": 0.72393,
+          "median": 0.8852,
+          "name": "Publish and recheck the separate forecast"
+        }
+      ],
+      "fallback": {
+        "high": 56.05244,
+        "low": 56.05244,
+        "median": 56.0524
+      },
+      "fallbacks": 1,
+      "first_incumbent": {
+        "high": 11.48069,
+        "low": 7.24249,
+        "median": 8.2517
+      },
+      "forecast": {
+        "high": 56.99462,
+        "low": 50.10662,
+        "median": 54.7863
+      },
+      "initial": {
+        "high": 48.06744,
+        "low": 48.06744,
+        "median": 48.0674
+      },
+      "pull": {
+        "high": 6.1511,
+        "low": 2.15938,
+        "median": 2.5705
+      },
+      "recovery": {
+        "high": 52.20021,
+        "low": 52.20021,
+        "median": 52.2002
+      },
+      "slowest": {
+        "plan_id": "28803e4cb26e9406ca03dc951f2fdbfc33a5aaeda47b74ae53ed8a4fd8c26ce0",
+        "scene": "fallback",
+        "source": "9b22384af385b9454c0db9ee5f9c8991dd795d96eedc5b75fd916c7ea4b5e63f",
+        "stages": [
+          {
+            "elapsed": 6.1511,
+            "name": "Pull, validate and reconstruct inputs",
+            "seconds": 6.1511
+          },
+          {
+            "elapsed": 33.5623,
+            "name": "Schedule and independently verify candidates",
+            "seconds": 27.4112
+          },
+          {
+            "elapsed": 36.94837,
+            "name": "Assign qualified crews and verify preferences",
+            "seconds": 3.38607
+          },
+          {
+            "elapsed": 49.45427,
+            "name": "Recheck full schedules at alternative starts",
+            "seconds": 12.5059
+          },
+          {
+            "elapsed": 54.39061,
+            "name": "Prepare and verify the frozen board",
+            "seconds": 4.93634
+          },
+          {
+            "elapsed": 55.15324,
+            "name": "Read all desktop cells",
+            "seconds": 0.76263
+          },
+          {
+            "elapsed": 56.05244,
+            "name": "Read all phone cells and publish",
+            "seconds": 0.8992
+          },
+          {
+            "elapsed": 56.99462,
+            "name": "Publish and recheck the separate forecast",
+            "seconds": 0.94218
+          }
+        ]
+      }
+    }
+  },
+  "coverage": {
+    "assigned": 8210,
+    "duties": 145,
+    "eligible": 609,
+    "finished": 594,
+    "priced": 591,
+    "protected": 168
+  },
+  "delivery_summary": {
+    "fallbacks": 11,
+    "max_forecast_s": 59.36181,
+    "max_ordinary_s": 57.87174,
+    "ordinary": 60,
+    "paths": 84
+  },
+  "full_change_pct": -29.698,
+  "matched_shifts": 21,
+  "max_gap_pct": 16.708,
+  "paired_fully_priced": 15,
+  "peak_credited_jobs": {
+    "high": 1214,
+    "low": 1179,
+    "median": 1186
+  },
+  "per_active_day": {
+    "high": 1138.0,
+    "low": 1103.5,
+    "median": 1111.0
+  },
+  "preferred_path": {
+    "board": {
+      "high": 55.60746,
+      "low": 40.39981,
+      "median": 48.3081
+    },
+    "cycles": 15,
+    "display": {
+      "high": 3.42287,
+      "low": 1.58473,
+      "median": 2.2899
+    },
+    "durations": [
+      {
+        "high": 5.94056,
+        "low": 1.36696,
+        "median": 2.0774,
+        "name": "Pull, validate and reconstruct inputs"
+      },
+      {
+        "high": 25.41049,
+        "low": 18.21017,
+        "median": 23.7358,
+        "name": "Schedule and independently verify candidates"
+      },
+      {
+        "high": 3.72931,
+        "low": 2.34144,
+        "median": 3.1345,
+        "name": "Assign qualified crews and verify preferences"
+      },
+      {
+        "high": 16.29654,
+        "low": 10.41135,
+        "median": 12.1321,
+        "name": "Recheck full schedules at alternative starts"
+      },
+      {
+        "high": 5.38293,
+        "low": 3.57598,
+        "median": 3.9419,
+        "name": "Prepare and verify the frozen board"
+      },
+      {
+        "high": 1.69425,
+        "low": 0.72848,
+        "median": 1.1381,
+        "name": "Read all desktop cells"
+      },
+      {
+        "high": 1.8116,
+        "low": 0.84034,
+        "median": 1.1758,
+        "name": "Read all phone cells and publish"
+      },
+      {
+        "high": 1.49581,
+        "low": 0.63535,
+        "median": 1.0102,
+        "name": "Publish and recheck the separate forecast"
+      }
+    ],
+    "fallback": {
+      "high": 52.63213,
+      "low": 49.76632,
+      "median": 50.2094
+    },
+    "fallbacks": 3,
+    "first_incumbent": {
+      "high": 11.01029,
+      "low": 4.17991,
+      "median": 6.9072
+    },
+    "forecast": {
+      "high": 56.97904,
+      "low": 41.03516,
+      "median": 49.3139
+    },
+    "initial": {
+      "high": 41.41418,
+      "low": 36.64191,
+      "median": 40.5317
+    },
+    "pull": {
+      "high": 5.94056,
+      "low": 1.36696,
+      "median": 2.0774
+    },
+    "recovery": {
+      "high": 49.0567,
+      "low": 47.1303,
+      "median": 47.7277
+    },
+    "slowest": {
+      "plan_id": "6141fcf23c9bc31698662bdef267c575d03952c0872b80cabddc72447249c064",
+      "scene": "busy",
+      "source": "0daac93fe8e3ede6f2d3f7675341f0539e5e1032c46fd84674d8400348fac63f",
+      "stages": [
+        {
+          "elapsed": 2.24108,
+          "name": "Pull, validate and reconstruct inputs",
+          "seconds": 2.24108
+        },
+        {
+          "elapsed": 26.97517,
+          "name": "Schedule and independently verify candidates",
+          "seconds": 24.73409
+        },
+        {
+          "elapsed": 30.50512,
+          "name": "Assign qualified crews and verify preferences",
+          "seconds": 3.52995
+        },
+        {
+          "elapsed": 46.80166,
+          "name": "Recheck full schedules at alternative starts",
+          "seconds": 16.29654
+        },
+        {
+          "elapsed": 52.18459,
+          "name": "Prepare and verify the frozen board",
+          "seconds": 5.38293
+        },
+        {
+          "elapsed": 53.87884,
+          "name": "Read all desktop cells",
+          "seconds": 1.69425
+        },
+        {
+          "elapsed": 55.60746,
+          "name": "Read all phone cells and publish",
+          "seconds": 1.72862
+        },
+        {
+          "elapsed": 56.97904,
+          "name": "Publish and recheck the separate forecast",
+          "seconds": 1.37158
+        }
+      ]
+    }
+  },
+  "refresh_choice": "full",
+  "selected": "search",
+  "skipped": {
+    "missing approved assessment": 476,
+    "no distinct assessed alternative": 7,
+    "outside configured roles": 390,
+    "protected": 168,
+    "required lead or mentor": 58
+  },
+  "steps": {
+    "assignment": {
+      "attempted": 21,
+      "decisions": {
+        "tie": 21
+      },
+      "full_improvements": 0,
+      "mean_full_improvement": null,
+      "median_seconds": 0.0312,
+      "retained": 0
+    },
+    "baseline": {
+      "attempted": 21,
+      "decisions": {
+        "incumbent": 21
+      },
+      "full_improvements": 0,
+      "mean_full_improvement": null,
+      "median_seconds": 9.8587,
+      "retained": 0
+    },
+    "delay": {
+      "attempted": 21,
+      "decisions": {
+        "accepted": 21
+      },
+      "full_improvements": 15,
+      "mean_full_improvement": 2585544.67,
+      "median_seconds": 3.1485,
+      "retained": 0
+    },
+    "rank-dp": {
+      "attempted": 21,
+      "decisions": {
+        "accepted": 18,
+        "more expensive": 2,
+        "tie": 1
+      },
+      "full_improvements": 13,
+      "mean_full_improvement": 166593.69,
+      "median_seconds": 3.0794,
+      "retained": 0
+    },
+    "scarce": {
+      "attempted": 21,
+      "decisions": {
+        "accepted": 21
+      },
+      "full_improvements": 15,
+      "mean_full_improvement": 268210.4,
+      "median_seconds": 3.3669,
+      "retained": 12
+    },
+    "scarce-roster": {
+      "attempted": 21,
+      "decisions": {
+        "accepted": 9,
+        "more expensive": 11,
+        "tie": 1
+      },
+      "full_improvements": 7,
+      "mean_full_improvement": 13881.43,
+      "median_seconds": 3.1435,
+      "retained": 9
+    }
+  },
+  "training_witnesses": 295,
+  "unmet": {
+    "competing assignments or activation limit": 1224,
+    "preferred crew unavailable, fixed or duty limited": 7
+  },
+  "unmet_by_shift": {
+    "high": 89,
+    "low": 35,
+    "median": 61
+  },
+  "views": {
+    "development": {
+      "busy": {
+        "assigned": 379,
+        "bound_gap_pct": 6.696,
+        "churn": {
+          "added": 346,
+          "changed": 25,
+          "kept": 8,
+          "removed": 343
+        },
+        "compared_with_control": {
+          "added": 350,
+          "changed": 18,
+          "kept": 11,
+          "removed": 351
+        },
+        "covered_change": -2526282,
+        "decreases": -3471172,
+        "duties": 9,
+        "eligible": 30,
+        "finished": 28,
+        "higher": 14,
+        "increases": 944890,
+        "lower": 14,
+        "no_finish": [
+          "A13",
+          "A29"
+        ],
+        "no_price": [],
+        "peak": 1186,
+        "previous": {
+          "earned": 24,
+          "plan_id": "3d0f08adb4801564906863ecad0215f08dbe50bd5382941c1f83c0ee914c2de9",
+          "planned": 379,
+          "score": 6.2,
+          "still_open": 355,
+          "unresolved": 0
+        },
+        "priced": 28,
+        "projected": 376,
+        "protected": 8,
+        "same": 0,
+        "total_change": null
+      },
+      "fallback": {
+        "assigned": 379,
+        "bound_gap_pct": 7.417,
+        "churn": {
+          "added": 370,
+          "changed": 1,
+          "kept": 8,
+          "removed": 368
+        },
+        "compared_with_control": {
+          "added": 350,
+          "changed": 19,
+          "kept": 10,
+          "removed": 350
+        },
+        "covered_change": -3170032,
+        "decreases": -4807423,
+        "duties": 9,
+        "eligible": 30,
+        "finished": 30,
+        "higher": 15,
+        "increases": 1637391,
+        "lower": 14,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1185,
+        "previous": {
+          "earned": 8,
+          "plan_id": "3f0bdc306c3cec792833277defaba0bd5055e77f80e6a27b6ec59f54d305c9e1",
+          "planned": 379,
+          "score": 2.1,
+          "still_open": 371,
+          "unresolved": 0
+        },
+        "priced": 30,
+        "projected": 377,
+        "protected": 8,
+        "same": 1,
+        "total_change": -3170032
+      },
+      "initial": {
+        "assigned": 379,
+        "bound_gap_pct": 7.223,
+        "churn": null,
+        "compared_with_control": {
+          "added": 347,
+          "changed": 21,
+          "kept": 11,
+          "removed": 347
+        },
+        "covered_change": -2841741,
+        "decreases": -3538910,
+        "duties": 18,
+        "eligible": 28,
+        "finished": 28,
+        "higher": 9,
+        "increases": 697169,
+        "lower": 18,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1187,
+        "previous": null,
+        "priced": 28,
+        "projected": 376,
+        "protected": 8,
+        "same": 1,
+        "total_change": -2841741
+      },
+      "late": {
+        "assigned": 379,
+        "bound_gap_pct": 5.968,
+        "churn": {
+          "added": 368,
+          "changed": 3,
+          "kept": 8,
+          "removed": 365
+        },
+        "compared_with_control": {
+          "added": 22,
+          "changed": 319,
+          "kept": 38,
+          "removed": 22
+        },
+        "covered_change": -1956801,
+        "decreases": -2494341,
+        "duties": 9,
+        "eligible": 28,
+        "finished": 25,
+        "higher": 10,
+        "increases": 537540,
+        "lower": 13,
+        "no_finish": [
+          "A01",
+          "A13",
+          "A29"
+        ],
+        "no_price": [
+          "A26"
+        ],
+        "peak": 1179,
+        "previous": {
+          "earned": 8,
+          "plan_id": "2d8f2c2b33c4327c59bf063f22c0c12e7b7e4cafe86f1a87fb6ce5d14b564729",
+          "planned": 379,
+          "score": 2.1,
+          "still_open": 371,
+          "unresolved": 0
+        },
+        "priced": 24,
+        "projected": 373,
+        "protected": 8,
+        "same": 1,
+        "total_change": null
+      },
+      "quiet": {
+        "assigned": 379,
+        "bound_gap_pct": 6.759,
+        "churn": {
+          "added": 371,
+          "changed": 0,
+          "kept": 8,
+          "removed": 368
+        },
+        "compared_with_control": {
+          "added": 347,
+          "changed": 18,
+          "kept": 14,
+          "removed": 347
+        },
+        "covered_change": -2889427,
+        "decreases": -3637341,
+        "duties": 17,
+        "eligible": 28,
+        "finished": 28,
+        "higher": 8,
+        "increases": 747914,
+        "lower": 19,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1186,
+        "previous": {
+          "earned": 8,
+          "plan_id": "5004d560e3ff12d6d8fbcd14a1634d0a3e0dde943d5d2999a1398932c7c28f24",
+          "planned": 379,
+          "score": 2.1,
+          "still_open": 371,
+          "unresolved": 0
+        },
+        "priced": 28,
+        "projected": 376,
+        "protected": 8,
+        "same": 1,
+        "total_change": -2889427
+      },
+      "recovery": {
+        "assigned": 380,
+        "bound_gap_pct": 7.384,
+        "churn": {
+          "added": 359,
+          "changed": 13,
+          "kept": 8,
+          "removed": 356
+        },
+        "compared_with_control": {
+          "added": 363,
+          "changed": 8,
+          "kept": 9,
+          "removed": 363
+        },
+        "covered_change": -3183556,
+        "decreases": -4846338,
+        "duties": 17,
+        "eligible": 29,
+        "finished": 29,
+        "higher": 15,
+        "increases": 1662782,
+        "lower": 14,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1186,
+        "previous": {
+          "earned": 20,
+          "plan_id": "c18933466669fe7e04553595126fbd700a0eb91a800426b28a4bd6c8832f32f0",
+          "planned": 379,
+          "score": 5.4,
+          "still_open": 359,
+          "unresolved": 0
+        },
+        "priced": 29,
+        "projected": 377,
+        "protected": 8,
+        "same": 0,
+        "total_change": -3183556
+      },
+      "removal": {
+        "assigned": 379,
+        "bound_gap_pct": 7.633,
+        "churn": {
+          "added": 370,
+          "changed": 1,
+          "kept": 8,
+          "removed": 364
+        },
+        "compared_with_control": {
+          "added": 349,
+          "changed": 19,
+          "kept": 11,
+          "removed": 349
+        },
+        "covered_change": -3166138,
+        "decreases": -4745779,
+        "duties": 17,
+        "eligible": 30,
+        "finished": 30,
+        "higher": 15,
+        "increases": 1579641,
+        "lower": 14,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1180,
+        "previous": {
+          "earned": 8,
+          "plan_id": "f79d6b3980294110e15f7f019d1c06bf7ba9f2214dac30cd25ec5ce234f4e467",
+          "planned": 379,
+          "score": 2.1,
+          "still_open": 371,
+          "unresolved": 0
+        },
+        "priced": 30,
+        "projected": 377,
+        "protected": 8,
+        "same": 1,
+        "total_change": -3166138
+      }
+    },
+    "heldout": {
+      "busy": {
+        "assigned": 390,
+        "bound_gap_pct": 17.072,
+        "churn": {
+          "added": 382,
+          "changed": 0,
+          "kept": 8,
+          "removed": 124
+        },
+        "compared_with_control": {
+          "added": 359,
+          "changed": 20,
+          "kept": 11,
+          "removed": 358
+        },
+        "covered_change": -2827484,
+        "decreases": -4306312,
+        "duties": 0,
+        "eligible": 30,
+        "finished": 28,
+        "higher": 9,
+        "increases": 1478828,
+        "lower": 18,
+        "no_finish": [
+          "A13",
+          "A29"
+        ],
+        "no_price": [],
+        "peak": 1184,
+        "previous": {
+          "earned": 19,
+          "plan_id": "dac8ccb29a2bac46724e3a5a5e463b58e443d63a8669cde10053d1d27ddf55b9",
+          "planned": 401,
+          "score": 4.8,
+          "still_open": 382,
+          "unresolved": 0
+        },
+        "priced": 28,
+        "projected": 383,
+        "protected": 8,
+        "same": 1,
+        "total_change": null
+      },
+      "fallback": {
+        "assigned": 388,
+        "bound_gap_pct": 14.468,
+        "churn": {
+          "added": 375,
+          "changed": 5,
+          "kept": 8,
+          "removed": 395
+        },
+        "compared_with_control": {
+          "added": 356,
+          "changed": 16,
+          "kept": 16,
+          "removed": 357
+        },
+        "covered_change": -2858259,
+        "decreases": -4163336,
+        "duties": 0,
+        "eligible": 30,
+        "finished": 30,
+        "higher": 11,
+        "increases": 1305077,
+        "lower": 18,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1186,
+        "previous": {
+          "earned": 8,
+          "plan_id": "45d4b56311273c84839a3e180cfe4ddfb0f4bdc2d4194567fc43adf5e744a6d1",
+          "planned": 409,
+          "score": 2.0,
+          "still_open": 401,
+          "unresolved": 0
+        },
+        "priced": 30,
+        "projected": 387,
+        "protected": 8,
+        "same": 1,
+        "total_change": -2858259
+      },
+      "initial": {
+        "assigned": 401,
+        "bound_gap_pct": 16.708,
+        "churn": null,
+        "compared_with_control": {
+          "added": 367,
+          "changed": 20,
+          "kept": 14,
+          "removed": 370
+        },
+        "covered_change": -2619177,
+        "decreases": -4002065,
+        "duties": 9,
+        "eligible": 28,
+        "finished": 28,
+        "higher": 10,
+        "increases": 1382888,
+        "lower": 17,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1183,
+        "previous": null,
+        "priced": 28,
+        "projected": 132,
+        "protected": 8,
+        "same": 1,
+        "total_change": -2619177
+      },
+      "late": {
+        "assigned": 386,
+        "bound_gap_pct": 15.71,
+        "churn": {
+          "added": 375,
+          "changed": 3,
+          "kept": 8,
+          "removed": 372
+        },
+        "compared_with_control": {
+          "added": 354,
+          "changed": 22,
+          "kept": 10,
+          "removed": 357
+        },
+        "covered_change": -2318863,
+        "decreases": -3481890,
+        "duties": 2,
+        "eligible": 28,
+        "finished": 25,
+        "higher": 8,
+        "increases": 1163027,
+        "lower": 15,
+        "no_finish": [
+          "A01",
+          "A13",
+          "A29"
+        ],
+        "no_price": [
+          "A26"
+        ],
+        "peak": 1183,
+        "previous": {
+          "earned": 8,
+          "plan_id": "6cacc1cd9392fdfe19c1c045286f2ae98af502a84874462a1276476981dc381c",
+          "planned": 390,
+          "score": 2.0,
+          "still_open": 382,
+          "unresolved": 0
+        },
+        "priced": 24,
+        "projected": 383,
+        "protected": 8,
+        "same": 1,
+        "total_change": null
+      },
+      "quiet": {
+        "assigned": 401,
+        "bound_gap_pct": 16.124,
+        "churn": {
+          "added": 392,
+          "changed": 1,
+          "kept": 8,
+          "removed": 123
+        },
+        "compared_with_control": {
+          "added": 367,
+          "changed": 22,
+          "kept": 12,
+          "removed": 370
+        },
+        "covered_change": -2612370,
+        "decreases": -4032869,
+        "duties": 9,
+        "eligible": 28,
+        "finished": 28,
+        "higher": 10,
+        "increases": 1420499,
+        "lower": 17,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1186,
+        "previous": {
+          "earned": 8,
+          "plan_id": "b82d5536ee6fe0acf821c29218ef500d72d6f5d272a81f17c664ad1e216b3b80",
+          "planned": 401,
+          "score": 2.0,
+          "still_open": 393,
+          "unresolved": 0
+        },
+        "priced": 28,
+        "projected": 132,
+        "protected": 8,
+        "same": 1,
+        "total_change": -2612370
+      },
+      "recovery": {
+        "assigned": 411,
+        "bound_gap_pct": 14.051,
+        "churn": {
+          "added": 403,
+          "changed": 0,
+          "kept": 8,
+          "removed": 379
+        },
+        "compared_with_control": {
+          "added": 385,
+          "changed": 18,
+          "kept": 8,
+          "removed": 383
+        },
+        "covered_change": -2856046,
+        "decreases": -4319535,
+        "duties": 0,
+        "eligible": 29,
+        "finished": 29,
+        "higher": 12,
+        "increases": 1463489,
+        "lower": 17,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1197,
+        "previous": {
+          "earned": 20,
+          "plan_id": "28803e4cb26e9406ca03dc951f2fdbfc33a5aaeda47b74ae53ed8a4fd8c26ce0",
+          "planned": 388,
+          "score": 5.4,
+          "still_open": 368,
+          "unresolved": 0
+        },
+        "priced": 29,
+        "projected": 406,
+        "protected": 8,
+        "same": 0,
+        "total_change": -2856046
+      },
+      "removal": {
+        "assigned": 409,
+        "bound_gap_pct": 14.694,
+        "churn": {
+          "added": 400,
+          "changed": 1,
+          "kept": 8,
+          "removed": 374
+        },
+        "compared_with_control": {
+          "added": 372,
+          "changed": 26,
+          "kept": 11,
+          "removed": 371
+        },
+        "covered_change": -2870699,
+        "decreases": -4303546,
+        "duties": 0,
+        "eligible": 30,
+        "finished": 30,
+        "higher": 12,
+        "increases": 1432847,
+        "lower": 17,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1214,
+        "previous": {
+          "earned": 8,
+          "plan_id": "1ce9753098bab655303dc9a84ba46773f342ba76d63e6523d54fb15dd809b588",
+          "planned": 386,
+          "score": 2.0,
+          "still_open": 378,
+          "unresolved": 0
+        },
+        "priced": 30,
+        "projected": 408,
+        "protected": 8,
+        "same": 1,
+        "total_change": -2870699
+      }
+    },
+    "stress": {
+      "busy": {
+        "assigned": 388,
+        "bound_gap_pct": 9.191,
+        "churn": {
+          "added": 339,
+          "changed": 41,
+          "kept": 8,
+          "removed": 356
+        },
+        "compared_with_control": {
+          "added": 371,
+          "changed": 7,
+          "kept": 10,
+          "removed": 371
+        },
+        "covered_change": -3482634,
+        "decreases": -4780468,
+        "duties": 0,
+        "eligible": 30,
+        "finished": 28,
+        "higher": 13,
+        "increases": 1297834,
+        "lower": 15,
+        "no_finish": [
+          "A13",
+          "A29"
+        ],
+        "no_price": [],
+        "peak": 1185,
+        "previous": {
+          "earned": 19,
+          "plan_id": "36c938806e159a69da19c748a6391cbad61f1b56e38bb05df2763a008f4da39c",
+          "planned": 400,
+          "score": 4.8,
+          "still_open": 381,
+          "unresolved": 0
+        },
+        "priced": 28,
+        "projected": 384,
+        "protected": 8,
+        "same": 0,
+        "total_change": null
+      },
+      "fallback": {
+        "assigned": 388,
+        "bound_gap_pct": 8.235,
+        "churn": {
+          "added": 377,
+          "changed": 3,
+          "kept": 8,
+          "removed": 395
+        },
+        "compared_with_control": {
+          "added": 371,
+          "changed": 8,
+          "kept": 9,
+          "removed": 371
+        },
+        "covered_change": -3325597,
+        "decreases": -4914791,
+        "duties": 0,
+        "eligible": 30,
+        "finished": 30,
+        "higher": 16,
+        "increases": 1589194,
+        "lower": 14,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1186,
+        "previous": {
+          "earned": 8,
+          "plan_id": "5c9c3f3857b4ff8454c1e6bf7c76aa0293c1a55f7528273bba7b16cc35c99c40",
+          "planned": 401,
+          "score": 2.0,
+          "still_open": 393,
+          "unresolved": 0
+        },
+        "priced": 30,
+        "projected": 385,
+        "protected": 8,
+        "same": 0,
+        "total_change": -3325597
+      },
+      "initial": {
+        "assigned": 404,
+        "bound_gap_pct": 13.359,
+        "churn": null,
+        "compared_with_control": {
+          "added": 387,
+          "changed": 8,
+          "kept": 9,
+          "removed": 383
+        },
+        "covered_change": -2898409,
+        "decreases": -4400363,
+        "duties": 5,
+        "eligible": 28,
+        "finished": 28,
+        "higher": 15,
+        "increases": 1501954,
+        "lower": 13,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1195,
+        "previous": null,
+        "priced": 28,
+        "projected": 402,
+        "protected": 8,
+        "same": 0,
+        "total_change": -2898409
+      },
+      "late": {
+        "assigned": 388,
+        "bound_gap_pct": 15.793,
+        "churn": {
+          "added": 370,
+          "changed": 10,
+          "kept": 8,
+          "removed": 366
+        },
+        "compared_with_control": {
+          "added": 370,
+          "changed": 9,
+          "kept": 9,
+          "removed": 370
+        },
+        "covered_change": -2991001,
+        "decreases": -4091681,
+        "duties": 0,
+        "eligible": 28,
+        "finished": 25,
+        "higher": 11,
+        "increases": 1100680,
+        "lower": 13,
+        "no_finish": [
+          "A01",
+          "A13",
+          "A29"
+        ],
+        "no_price": [
+          "A26"
+        ],
+        "peak": 1186,
+        "previous": {
+          "earned": 8,
+          "plan_id": "6141fcf23c9bc31698662bdef267c575d03952c0872b80cabddc72447249c064",
+          "planned": 388,
+          "score": 2.0,
+          "still_open": 380,
+          "unresolved": 0
+        },
+        "priced": 24,
+        "projected": 382,
+        "protected": 8,
+        "same": 0,
+        "total_change": null
+      },
+      "quiet": {
+        "assigned": 400,
+        "bound_gap_pct": 8.545,
+        "churn": {
+          "added": 384,
+          "changed": 8,
+          "kept": 8,
+          "removed": 386
+        },
+        "compared_with_control": {
+          "added": 368,
+          "changed": 18,
+          "kept": 14,
+          "removed": 369
+        },
+        "covered_change": -3116688,
+        "decreases": -4340773,
+        "duties": 8,
+        "eligible": 28,
+        "finished": 28,
+        "higher": 14,
+        "increases": 1224085,
+        "lower": 13,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1204,
+        "previous": {
+          "earned": 8,
+          "plan_id": "cd8a5ffbe6a7c552118f5f27364ca35014b625da8b1d8942230b3120515dea32",
+          "planned": 404,
+          "score": 2.0,
+          "still_open": 396,
+          "unresolved": 0
+        },
+        "priced": 28,
+        "projected": 405,
+        "protected": 8,
+        "same": 1,
+        "total_change": -3116688
+      },
+      "recovery": {
+        "assigned": 401,
+        "bound_gap_pct": 7.761,
+        "churn": {
+          "added": 386,
+          "changed": 7,
+          "kept": 8,
+          "removed": 370
+        },
+        "compared_with_control": {
+          "added": 383,
+          "changed": 10,
+          "kept": 8,
+          "removed": 384
+        },
+        "covered_change": -3319044,
+        "decreases": -4910243,
+        "duties": 8,
+        "eligible": 29,
+        "finished": 29,
+        "higher": 15,
+        "increases": 1591199,
+        "lower": 14,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1201,
+        "previous": {
+          "earned": 8,
+          "plan_id": "04bcd55ed69bbe2c126a760e1147c33000569fa2b53120f0b979cf90581fb988",
+          "planned": 388,
+          "score": 2.0,
+          "still_open": 380,
+          "unresolved": 0
+        },
+        "priced": 29,
+        "projected": 406,
+        "protected": 8,
+        "same": 0,
+        "total_change": -3319044
+      },
+      "removal": {
+        "assigned": 401,
+        "bound_gap_pct": 8.464,
+        "churn": {
+          "added": 386,
+          "changed": 7,
+          "kept": 8,
+          "removed": 367
+        },
+        "compared_with_control": {
+          "added": 383,
+          "changed": 9,
+          "kept": 9,
+          "removed": 383
+        },
+        "covered_change": -3342031,
+        "decreases": -4886120,
+        "duties": 8,
+        "eligible": 30,
+        "finished": 30,
+        "higher": 16,
+        "increases": 1544089,
+        "lower": 14,
+        "no_finish": [],
+        "no_price": [],
+        "peak": 1206,
+        "previous": {
+          "earned": 8,
+          "plan_id": "f3b4adef2844beaa0e1b56dcbf11a1f9edaa9e523083ba5bc903d26031c00766",
+          "planned": 388,
+          "score": 2.0,
+          "still_open": 380,
+          "unresolved": 0
+        },
+        "priced": 30,
+        "projected": 406,
+        "protected": 8,
+        "same": 0,
+        "total_change": -3342031
+      }
+    }
+  }
+}
