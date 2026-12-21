@@ -23,6 +23,8 @@ def verify(c, plan):
         and all(plan.blocked.values()),
         "census",
     )
+    if c.inspections is not None:
+        verify_inspections(c, by_key)
     for k, reason in plan.blocked.items():
         j = c.jobs[k]
         if required[k].active_constraints or j.hold:
@@ -219,13 +221,24 @@ def verify_board(c, plan, data, *, three_shift=False):
         crew = ", ".join(
             name + " (" + job.roles[i] + ")" for i, name in enumerate(b.crew)
         )
+        key = b.key
+        kind = "Rework" if job.rework else "Baseline"
+        if c.inspections:
+            phase = c.inspections.activities.get(key)
+            if phase:
+                check(phase.phase in ("opening", "revalidation"), "estimate on board")
+                kind = "Open inspection" if phase.phase == "opening" else "Revalidate"
+                key = c.inspections.balances[phase.baseline].spec.link.soi
+            elif key in c.inspections.balances:
+                kind = "Close baseline"
+                key = c.inspections.balances[key].spec.link.soi
         expected.append(
             [
                 minute(b.start),
                 minute(b.start + job.minutes),
                 job.aircraft,
-                b.key,
-                "Rework" if job.rework else "Baseline",
+                key,
+                kind,
                 crew,
                 job.tool or "—",
                 ", ".join(job.parts) or "—",
@@ -243,3 +256,127 @@ def verify_board(c, plan, data, *, three_shift=False):
         window = f"<p>{minute(c.cutoff)} – {minute(c.cutoff + 480)} UTC · {len(expected)} assignments"
         check(window.encode() in data, "physical window")
     return expected
+
+
+def verify_inspections(c, by_key):
+    """Reconstruct balances, phase gates and eligibility independently of compilation."""
+    from dataclasses import replace
+    from model import Edge
+
+    graph = c.inspections
+    first = {s.start for s in c.slots if s.shift == c.slots[0].shift}
+    lead = {b.key for b in by_key.values() if b.start in first}
+    opened = {k for r in c.rows for k in r.open_jobs}
+    groups = defaultdict(lambda: defaultdict(list))
+    for k, activity in graph.activities.items():
+        check(
+            k in opened
+            and activity.baseline in graph.balances
+            and activity.phase in ("opening", "estimate", "revalidation"),
+            "unknown inspection activity",
+        )
+        groups[activity.baseline][activity.phase].append(k)
+    estimates, deferred = set(), set()
+    for k, state in graph.balances.items():
+        spec = state.spec
+        parent = graph.originals[k]
+        check(
+            spec.key == k and spec.link.aircraft == parent.aircraft,
+            "inspection identity",
+        )
+        active = set()
+        for tag in state.tags:
+            check(c.jobs[tag.key] == tag.work, "CI demand")
+            check((tag.key in opened) == (tag.state == "open"), "CI census")
+            if tag.state == "open":
+                active.add(tag.key)
+            if tag.state == "resolved":
+                check(
+                    c.completed.get(tag.key, (None, None))[1] == tag.ended,
+                    "CI completion",
+                )
+            else:
+                check(tag.key not in c.completed, "unconfirmed CI completion")
+        if state.closed is not None:
+            check(
+                state.validated is not None
+                and state.writeup is not None
+                and not active
+                and c.completed[k][1] == state.closed
+                and k not in opened
+                and k not in groups,
+                "unverified baseline closure",
+            )
+            continue
+        check(k in opened, "missing inspection baseline")
+        if state.validated is not None:
+            check(
+                state.writeup is not None
+                and not active
+                and k not in groups
+                and c.jobs[k] == parent,
+                "stale validation",
+            )
+            continue
+        deferred.add(k)
+        phases = groups[k]
+        check(
+            len(phases["opening"]) == int(state.started is None), "inspection opening"
+        )
+        check(len(phases["revalidation"]) == 1, "missing inspection revalidation")
+        review = phases["revalidation"][0]
+        if state.writeup is None or active:
+            deferred.add(review)
+        count = (
+            0
+            if state.writeup is not None or state.failed
+            else max(0, spec.expected - len(state.tags))
+        )
+        check(len(phases["estimate"]) == count, "incorrect CI allowance")
+        check(
+            c.jobs[k] == replace(parent, parents=(*parent.parents, Edge(review))),
+            "baseline gate",
+        )
+        start = [Edge(x) for x in phases["opening"]]
+        for reserve in phases["estimate"]:
+            deferred.add(reserve)
+            estimates.add(reserve)
+            demand = spec.estimate
+            check(
+                c.jobs[reserve] == replace(demand, parents=(*demand.parents, *start)),
+                "CI allowance demand",
+            )
+        for key, template in [(review, spec.validation)] + [
+            (x, spec.opening) for x in phases["opening"]
+        ]:
+            j = c.jobs[key]
+            dependencies = set(parent.parents) | set(template.parents)
+            if key == review:
+                dependencies.update(start)
+                dependencies.update(Edge(t) for t in active | set(phases["estimate"]))
+            check(set(j.parents) == dependencies, "inspection precedence")
+            ends = [end for end in (parent.latest, template.latest) if end is not None]
+            check(
+                set(j.parts) == set(parent.parts) | set(template.parts)
+                and j
+                == replace(
+                    template,
+                    parents=j.parents,
+                    parts=j.parts,
+                    earliest=max(parent.earliest, template.earliest),
+                    latest=min(ends) if ends else None,
+                    hold=parent.hold or template.hold,
+                ),
+                "inspection appointment constraints",
+            )
+    check(
+        graph.deferred == deferred and graph.estimates == estimates,
+        "inspection admission",
+    )
+    check(not deferred.intersection(lead), "conditional work on lead board")
+    check(
+        not any(
+            lock.key in deferred or lock.key in graph.activities for lock in c.locks
+        ),
+        "conditional lock",
+    )

@@ -133,6 +133,8 @@ def decode(c, order):
     jobs = eligible(c)
     rank = {a: i for i, a in enumerate(order)}
     locks = {b.key: b for b in c.locks}
+    deferred = c.inspections.deferred if c.inspections else ()
+    estimates = c.inspections.estimates if c.inspections else ()
     held = {r.aircraft for r in c.rows if r.active_constraints}
     times = dict(c.completed)
     waiting, followers = {}, defaultdict(list)
@@ -159,6 +161,7 @@ def decode(c, order):
                 if k not in urgent
                 else 10**15,
                 rank[jobs[k].aircraft],
+                k in estimates,
                 k,
             ),
         )
@@ -195,6 +198,7 @@ def decode(c, order):
             end = s.start + j.minutes
             if (
                 (lock and lock.start != s.start)
+                or (s.shift == c.slots[0].shift and k in deferred)
                 or j.aircraft not in s.allowed
                 or s.start < j.earliest
                 or end > s.end

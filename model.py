@@ -2,7 +2,11 @@
 
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
+from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
+
+if TYPE_CHECKING:
+    from inspections import InspectionGraph
 
 from fgi_scope import Result
 
@@ -89,6 +93,10 @@ class Case:
     receipts: frozenset[str] = frozenset()
     completed: dict[str, tuple[int, int]] = field(default_factory=dict)
     locks: tuple[Booking, ...] = ()
+    inspections: "InspectionGraph | None" = None
+
+    def is_operation(self, key):
+        return self.inspections is None or key not in self.inspections.activities
 
 
 @dataclass

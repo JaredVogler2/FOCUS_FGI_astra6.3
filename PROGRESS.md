@@ -359,3 +359,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 - PASS `python -m unittest -q` (114) and `python replay.py`. Existing rework input represented known jobs only. No reserve, per-baseline finding ledger or final customer recheck gate was present.
 - Use exact synthetic aircraft, line and SOI bindings. An explicit write-up completion releases unused estimates. Provisional observations do not revise a frozen shift. Keep operational identifiers and mapping tables outside the public exercise.
 - Added the effective-time and recording-time event fold and initial lifecycle tests. Next verify its boundaries and make conditional load compete for crew capacity in the existing solver.
+
+## CI event history b8c1688f76760c00eb613e445200da47d1f5f727
+
+- PASS `python -m unittest test_inspection_events -v` (5). Included late corrections, duplicate delivery, cancellation, failed revalidation, reopening, zero and excess findings, per-aircraft identity and explicit closeout. The sample with 12 issues and 5 completions retained 7 actual and 18 conditional findings.
+- Implemented case preparation, resource competition, separate frozen inspection appointments, an independent graph check, and a four-shift replay plus closing observation. The actual source baseline remains required for release. Synthetic opening, revalidation and final-close effort are separate.
+- Next test the plan, rendering and archive against different cutoff states and invalidated gates.

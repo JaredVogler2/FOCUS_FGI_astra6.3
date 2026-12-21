@@ -60,7 +60,7 @@ def history(case, policy=POLICY, *, records=None):
         case.cutoff,
         clocks() if records is None else records,
         [p.bemsid for p in roster.values()],
-        case.jobs,
+        [k for k in case.jobs if case.is_operation(k)],
         policy,
     )
 

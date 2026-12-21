@@ -45,6 +45,18 @@ class Assignment:
 
 
 @dataclass(frozen=True)
+class Appointment:
+    """A real, unscored inspection duty on a baseline SOI."""
+
+    phase: str
+    soi: str
+    assignment: Assignment
+
+    def public(self):
+        return self.assignment.public() | {"phase": self.phase, "soi": self.soi}
+
+
+@dataclass(frozen=True)
 class Completion:
     job: str
     aircraft: str
@@ -77,6 +89,8 @@ class Frozen:
     assignments: tuple[Assignment, ...]
     materials: str
     labor: str | None = None
+    inspection_revision: str | None = None
+    appointments: tuple[Appointment, ...] = ()
 
     def __post_init__(self):
         known = dict(self.source.open_work)
@@ -84,7 +98,17 @@ class Frozen:
             set(a.job for a in self.assignments)
         ) != len(self.assignments):
             raise ValueError("invalid frozen interval or duplicate")
-        for a in self.assignments:
+        if self.appointments and (
+            not self.inspection_revision
+            or any(
+                a.phase not in ("opening", "revalidation") for a in self.appointments
+            )
+        ):
+            raise ValueError("unverified inspection duty")
+        all_work = self.assignments + tuple(d.assignment for d in self.appointments)
+        if len(all_work) != len({a.job for a in all_work}):
+            raise ValueError("duplicate inspection duty")
+        for a in all_work:
             if (
                 known.get(a.job) != a.aircraft
                 or not a.crew
@@ -105,6 +129,9 @@ class Frozen:
         if self.labor is None:
             # Keep the canonical representation of archival plans without a labor feed.
             result.pop("labor")
+        if self.inspection_revision is None:
+            result.pop("inspection_revision")
+            result.pop("appointments")
         return result
 
     @cached_property
@@ -120,6 +147,14 @@ class Frozen:
             end=stamp(self.until),
             material_revision=self.materials,
             assignments=[a.public() for a in self.assignments],
+            **(
+                dict(
+                    inspection_revision=self.inspection_revision,
+                    appointments=[a.public() for a in self.appointments],
+                )
+                if self.inspection_revision is not None
+                else {}
+            ),
         )
 
 
@@ -136,12 +171,19 @@ def freeze(
 ):
     """Freeze only after independent verification. Future placements never become obligations."""
     verify(case, plan)
-    opened = tuple(sorted((k, r.aircraft) for r in case.rows for k in r.open_jobs))
+    opened = tuple(
+        sorted(
+            (k, r.aircraft)
+            for r in case.rows
+            for k in r.open_jobs
+            if case.is_operation(k)
+        )
+    )
     source = Cut(case.cutoff, opened, tuple(sorted(observations, key=lambda x: x.job)))
     for d in source.done:
         if d.job not in case.completed or case.completed[d.job][1] != d.finished:
             raise ValueError("observation does not match cutoff anchor")
-    assignments = []
+    assignments, appointments = [], []
     index = lines or {}
     shift = {s.start for s in case.slots if s.shift == case.slots[0].shift}
     if any((s.start < until) != (s.start in shift) for s in case.slots):
@@ -154,27 +196,41 @@ def freeze(
                 organization[team] if organization is not None else (None, None)
             )
             ids = tuple(case.slots[0].roster[name].bemsid for name in b.crew)
-            assignments.append(
-                Assignment(
-                    b.key,
-                    j.aircraft,
-                    team,
-                    b.crew,
-                    b.start,
-                    b.start + j.minutes,
-                    b in case.locks,
-                    index[b.key].line_number if b.key in index else None,
-                    ids if all(ids) else (),
-                    position,
-                    unit,
-                )
+            extra = case.inspections.activities.get(b.key) if case.inspections else None
+            key = extra.baseline if extra else b.key
+            line = index[key].line_number if key in index else None
+            if case.inspections and key in case.inspections.balances:
+                owner = case.inspections.balances[key].spec.link
+                if line is not None and line != owner.line_number:
+                    raise ValueError("inspection line mismatch")
+                line = owner.line_number
+            entry = Assignment(
+                key,
+                j.aircraft,
+                team,
+                b.crew,
+                b.start,
+                b.start + j.minutes,
+                b in case.locks,
+                line,
+                ids if all(ids) else (),
+                position,
+                unit,
             )
+            if extra:
+                appointments.append(Appointment(extra.phase, owner.soi, entry))
+            else:
+                assignments.append(entry)
     return Frozen(
         source,
         until,
         tuple(sorted(assignments, key=lambda a: (a.start, a.job))),
         fingerprint(materials),
         labor,
+        case.inspections.revision if case.inspections else None,
+        tuple(
+            sorted(appointments, key=lambda d: (d.assignment.start, d.assignment.job))
+        ),
     )
 
 
@@ -378,8 +434,21 @@ def restore(raw):
         )
         for a in data["assignments"]
     )
+    appointments = []
+    for d in data.get("appointments", ()):
+        a = d["assignment"]
+        booked = Assignment(
+            **{**a, "crew": tuple(a["crew"]), "bemsids": tuple(a["bemsids"])}
+        )
+        appointments.append(Appointment(d["phase"], d["soi"], booked))
     return Frozen(
-        source, data["until"], assignments, data["materials"], data.get("labor")
+        source,
+        data["until"],
+        assignments,
+        data["materials"],
+        data.get("labor"),
+        data.get("inspection_revision"),
+        tuple(appointments),
     )
 
 

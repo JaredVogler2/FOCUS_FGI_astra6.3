@@ -28,12 +28,19 @@ def stamp(t):
 def lead(c, p):
     starts = {s.start for s in c.slots if s.shift == c.slots[0].shift}
     return sorted(
-        (b for b in p.work if b.start in starts), key=lambda b: (b.start, b.key)
+        (b for b in p.work if b.start in starts and c.is_operation(b.key)),
+        key=lambda b: (b.start, b.key),
     )
 
 
 def board(c, p, calendar=Calendar.CONTROL):
     work = lead(c, p)
+    if c.inspections:
+        starts = {s.start for s in c.slots if s.shift == c.slots[0].shift}
+        work.extend(
+            b for b in p.work if b.start in starts and not c.is_operation(b.key)
+        )
+        work.sort(key=lambda b: (b.start, b.key))
     missing = ", ".join(
         escape(r.aircraft) for r in c.rows if r.status == "unknown_date"
     )
@@ -84,12 +91,23 @@ def board(c, p, calendar=Calendar.CONTROL):
     )
     for b in work:
         j = c.jobs[b.key]
+        key = b.key
+        kind = "Rework" if j.rework else "Baseline"
+        if c.inspections and key in c.inspections.activities:
+            action = c.inspections.activities[key]
+            key = c.inspections.balances[action.baseline].spec.link.soi
+            kind = {"opening": "Open inspection", "revalidation": "Revalidate"}[
+                action.phase
+            ]
+        elif c.inspections and key in c.inspections.balances:
+            key = c.inspections.balances[key].spec.link.soi
+            kind = "Close baseline"
         values = [
             stamp(b.start),
             stamp(b.start + j.minutes),
             j.aircraft,
-            b.key,
-            "Rework" if j.rework else "Baseline",
+            key,
+            kind,
             ", ".join(f"{n} ({role})" for n, role in zip(b.crew, j.roles)),
             j.tool or "—",
             ", ".join(j.parts) or "—",
