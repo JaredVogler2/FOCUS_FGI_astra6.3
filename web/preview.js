@@ -3,7 +3,8 @@
 // The hosted synthetic review is stateless. Keep the validated trial inputs
 // in this tab. No server-side cross-visitor journal or production credentials.
 const reviewTab = (() => {
-  const key = "focus.fgi.review.v1";
+  const mount = new URL(".", location.href).pathname;
+  const key = "focus.fgi.review.v1" + (mount === "/" ? "" : "@" + mount);
   let enabled = false;
   let journal = [];
   let saving = false;
@@ -80,7 +81,7 @@ const reviewTab = (() => {
     if (body && saving) throw Error("Finish the preceding change first.");
     if (body) saving = true;
     try {
-      const response = await fetch("/api/v1/demo-journal", {
+      const response = await fetch("./api/v1/demo-journal", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ journal, shift, path, body }),

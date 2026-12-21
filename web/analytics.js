@@ -4,7 +4,7 @@
   const $ = (selector) => document.querySelector(selector);
   const url = new URL(location.href);
   const timeline = url.searchParams.get("timeline") || "outlook";
-  const path = "/api/v1/" + timeline + "/runtime";
+  const path = "./api/v1/" + timeline + "/runtime";
   const scenes = {
     initial: "Initial snapshot",
     quiet: "Overnight",
@@ -100,7 +100,7 @@
       : r.scene === "initial"
         ? "Initial build"
         : "Recovery";
-  const anchor = (r) => "/?cut=" + r.scene + "#" + timeline;
+  const anchor = (r) => "./?cut=" + r.scene + "#" + timeline;
   let log, chosen;
   function sum(r, from, to) {
     return r.phases.slice(from, to).reduce((n, s) => n + s.seconds, 0);
@@ -206,7 +206,7 @@
       ${bits.slice(0, 7).join("")}
       <div class="ready">Board published · ${fmt(r.display_rows)} rows checked on both screens</div>
       ${bits[7]}
-      <div class="links"><a href="${anchor(r)}">Open fleet plan →</a><a href="/api/v1/${timeline}/board?scene=${r.scene}" target="_blank" rel="noopener">Lead board →</a></div>
+      <div class="links"><a href="${anchor(r)}">Open fleet plan →</a><a href="./api/v1/${timeline}/board?scene=${r.scene}" target="_blank" rel="noopener">Lead board →</a></div>
     `;
     $("#lineage").innerHTML =
       `<p>Method <code>${log.method}</code> · Input mode <code>${r.mode}</code></p>
@@ -323,6 +323,6 @@
     $("#source").textContent = "Run history unavailable";
     $("#problem").hidden = false;
     $("#problem").innerHTML =
-      '<p>We could not verify the timing record. Refresh to try again.</p><a href="/analytics">Retry ECD history</a>';
+      '<p>We could not verify the timing record. Refresh to try again.</p><a href="./analytics">Retry ECD history</a>';
   });
 })();

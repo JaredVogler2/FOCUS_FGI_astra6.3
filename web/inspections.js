@@ -51,7 +51,7 @@ const inspection = (() => {
     const n = D.shifts.indexOf(shift);
     const next = D.shifts[n + 1];
     const nextText = next ? "Next snapshot" : "Replay first shift";
-    const navigation = `<a class="btn" href="/customer?view=inspections&amp;shift=${esc(shift)}" target="_blank" rel="noopener">Customer lookahead ${ico("arrow", 15)}</a>
+    const navigation = `<a class="btn" href="./customer?view=inspections&amp;shift=${esc(shift)}" target="_blank" rel="noopener">Customer lookahead ${ico("arrow", 15)}</a>
     <a class="btn primary" id="ciNext" href="${esc(selectSection(next || "day"))}">${nextText} ${ico("arrow", 15)}</a>`;
     queueMicrotask(load);
     return (
@@ -206,7 +206,7 @@ const inspection = (() => {
       <div id="ciResults"></div>
     </section>
     <div class="ciSource">Synthetic inspection plan ${id(data.plan_id)} · Evidence ${id(data.revision)} · UTC
-      <a class="plain" href="/api/v1/inspections?shift=${esc(shift)}&amp;elapsed=${elapsed}" target="_blank" rel="noopener">Source JSON ${ico("arrow", 14)}</a></div>`;
+      <a class="plain" href="./api/v1/inspections?shift=${esc(shift)}&amp;elapsed=${elapsed}" target="_blank" rel="noopener">Source JSON ${ico("arrow", 14)}</a></div>`;
     refreshRows();
   }
   function gate(c) {

@@ -1,0 +1,42 @@
+<div class="actions">
+  <a class="primary" href="handoff.html">Start the handoff →</a>
+  <a href="catalog.html">Browse the dictionary</a>
+  <a href="mapping.csv" download>Mapping worksheet ↓</a>
+</div>
+<div class="metrics">
+  <div><strong>{{tables}}</strong><span>Local SQLite tables</span></div>
+  <div><strong>{{fields}}</strong><span>Fields documented</span></div>
+  <div><strong>15 min</strong><span>Board readiness limit</span></div>
+</div>
+<aside class="note">
+  <h3>What the application does today</h3>
+  <p>FOCUS FGI schedules synthetic aircraft, verifies work and presents archived plans. The browser reads existing results. A page load does not start a 50,000-job run. Neither this site nor this kit connects to your Oracle, Teradata or SQL Server systems.</p>
+  <p>Keep production identifiers, query text, table names, mappings, credentials and extracts in the approved private environment. Use fictitious examples for public regression tests.</p>
+</aside>
+<h2>Pick a starting point</h2>
+<div class="cards">
+  <a href="catalog.html"><span class="eyebrow">Data engineer</span><h3>What fields does FGI use?</h3><p>Search {{records}} record shapes by column, meaning, code location or topic. See the row grain and the test each mapping must pass.</p></a>
+  <a href="discovery.html"><span class="eyebrow">Kiro and MCP</span><h3>Where can I find those fields?</h3><p>Look up possible columns, key relationships and reporting views. Rank candidates offline and collect owner evidence.</p></a>
+  <a href="integration.html"><span class="eyebrow">Scheduler engineer</span><h3>What changes in the code?</h3><p>Follow the private adapter from historical data through a verified shift, a separate forecast and the next cutoff.</p></a>
+  <a href="ask-focus.html"><span class="eyebrow">Operations and support</span><h3>How will Ask FOCUS work?</h3><p>Trace a blocker or performance question to an authorized plan, a source revision and a verifiable answer.</p></a>
+  <a href="connect.html"><span class="eyebrow">Platform engineer</span><h3>What can run on Connect?</h3><p>Separate static documentation, web serving and the scheduler. Check URL prefixes, trusted identity, shared state and timeouts.</p></a>
+  <a href="api.html"><span class="eyebrow">Application developer</span><h3>How do I consume the results?</h3><p>Explore the HTTP contract and agent surfaces, with a separate reference bundle for internal publication.</p></a>
+</div>
+<h2>Follow one aircraft across four cutoffs</h2>
+<p>Try each snapshot. The example starts Sunday, January 5, 2031 in New York. The scheduled 744 unload date is Monday, January 6. The team completed J1 before entry. J2 needs a part and starts with a review hold. The first part ECD is February 14.</p>
+{{walk}}
+<p><small>The example uses the application’s scope, shift credit and date-cap functions. The hold and part revisions are teaching examples. A date at midnight uses the synthetic date-only policy. No crew has been assigned here.</small></p>
+<h2>What to prove first</h2>
+<ol>
+  <li><strong>Rebuild the same cutoff twice.</strong> Agree on the complete set of aircraft and open tasks. Prove an as-of read excludes later corrections and retains pre-744 history and external blockers.</li>
+  <li><strong>Verify one real constraint chain privately.</strong> Trace one SOI from its upstream work and ETRAC through qualified seats, shifts, tools and the customer inspection if applicable. Include the absence of a required record.</li>
+  <li><strong>Freeze one shadow shift.</strong> Preserve assignments while intrashift observations change. Reconcile the next source snapshot to the opening plan. Keep the first shadow results out of live dispatch.</li>
+  <li><strong>Prove readiness at scale.</strong> Complete the <a href="cutover.html">acceptance matrix</a> using the intended network, storage and Connect instance. Verify every board row and the forecast separately.</li>
+</ol>
+<h2>Use the kit offline</h2>
+<p>Download <a href="kiro-kit.zip" download>kiro-kit.zip</a> and extract the whole archive before opening <code>index.html</code>. The pages use only local assets. Run the examples from the extracted directory with Python 3.12. They use only the standard library.</p>
+<div class="example"><div><span>Local synthetic rehearsal</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>python -S prove_history.py
+python -S match_catalog.py sample-columns.csv --contract etrac_impact</code></pre></div>
+<p>If your browser blocks local HTML, use an approved static host. A local option where permitted is <code>python -m http.server 8080 --bind 127.0.0.1 --directory fgi-guide</code> from the directory above a clean, extracted documentation folder named <code>fgi-guide</code>. Open <code>http://127.0.0.1:8080/</code> and stop the server with Ctrl+C when finished. Never serve a private mapping folder.</p>
+<p>Copy the blank worksheet into a separate, approved private folder before entering any mapping. If you only need the API reference, download <a href="api-docs.zip" download>api-docs.zip</a>. For static Connect hosting, use the <a href="guide-site.zip" download>documentation site bundle</a> and follow the <a href="connect.html#static">directory instructions</a>.</p>

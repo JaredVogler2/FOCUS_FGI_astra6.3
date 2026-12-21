@@ -10,7 +10,7 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
     record = null,
     request = 0;
   const active = () => url.searchParams.has("study");
-  const back = () => `/?cut=${encodeURIComponent(current())}#economics`;
+  const back = () => `./?cut=${encodeURIComponent(current())}#economics`;
   const seconds = (n) => n.toFixed(2) + " s";
   const ratio = (x) => [x.wins, x.ties, x.losses].join(" / ");
   const href = () =>
@@ -57,7 +57,7 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
       if (focus) $("#" + focus)?.focus({ preventScroll: true });
     } catch (e) {
       if (id === request && box.isConnected)
-        box.innerHTML = `<div role="alert" class="panel">Study unavailable. ${esc(e.message)} <a class="btn" href="/?study=all#economics">Reset filters</a></div>`;
+        box.innerHTML = `<div role="alert" class="panel">Study unavailable. ${esc(e.message)} <a class="btn" href="./?study=all#economics">Reset filters</a></div>`;
     } finally {
       if (id === request) box.removeAttribute("aria-busy");
     }
@@ -300,7 +300,7 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
           ])}</div></div>
           ${contributors(t)}
           ${proof(t)}
-          ${t.suite === "heldout" ? `<a class="plain" href="/?cut=${encodeURIComponent(t.scene)}#economics">Inspect this shift ${ico("arrow", 14)}</a>` : ""}
+          ${t.suite === "heldout" ? `<a class="plain" href="./?cut=${encodeURIComponent(t.scene)}#economics">Inspect this shift ${ico("arrow", 14)}</a>` : ""}
         </details>`;
       })
       .join("");
@@ -335,7 +335,7 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
       )}
       <p>The regular full pull on the failure shift is the control. Both incremental paths paid for the failed lookup and verified rebuild.</p></details>
       <footer class="evFoot"><span>Measured commit ${esc(record.commit.slice(0, 12))} · Synthetic only</span>
-        <a class="btn" target="_blank" rel="noopener" href="/api/v1/${esc(href())}">Study JSON ${ico("arrow", 15)}</a></footer>`;
+        <a class="btn" target="_blank" rel="noopener" href="./api/v1/${esc(href())}">Study JSON ${ico("arrow", 15)}</a></footer>`;
     labelTables();
     $("#studyRoomCut")?.addEventListener("click", () => {
       const sample = mostRoom();

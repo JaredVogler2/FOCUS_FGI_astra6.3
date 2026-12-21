@@ -70,6 +70,7 @@ def exercise(browser, engine, width, url, count, hosted):
     sizes = []
     errors = []
     routes = []
+    mount = urlsplit(url).path
 
     def fresh():
         page = browser.new_page(
@@ -83,6 +84,10 @@ def exercise(browser, engine, width, url, count, hosted):
 
         def observe(r):
             path = urlsplit(r.url).path
+            if mount and path != "/favicon.ico":
+                if not path.startswith(mount + "/"):
+                    errors.append(("escaped content prefix", path))
+                path = path.removeprefix(mount)
             routes.append(path)
             if r.status >= 400 and path != "/favicon.ico":
                 errors.append((r.status, path))
@@ -230,7 +235,7 @@ def exercise(browser, engine, width, url, count, hosted):
         if not hosted:
             # A bad entry after an interrupted save must not lock the user
             # out or erase their trial without an explicit choice.
-            key = "focus.fgi.review.v1"
+            key = "focus.fgi.review.v1" + ("@" + mount + "/" if mount else "")
             page.evaluate("key => sessionStorage.setItem(key, '{')", key)
             page.reload()
             expect(loc("#trialProblem")).to_contain_text("saved trial")
@@ -269,7 +274,14 @@ def main():
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--pilot", type=Path)
     mode.add_argument("--url")
+    cli.add_argument(
+        "--connect",
+        action="store_true",
+        help="Use the WSGI review gateway under a nested URL and also verify timing and documentation",
+    )
     args = cli.parse_args()
+    if args.url and args.connect:
+        cli.error("Connect rehearsal runs locally")
     with ExitStack() as stack:
         if args.pilot:
             from experiments.outlook_pilot import pilot
@@ -282,14 +294,20 @@ def main():
             url = args.url.rstrip("/")
             assert url.startswith("https://")
         else:
-            server = stack.enter_context(
-                ThreadingHTTPServer(("127.0.0.1", 0), Rewritten)
-            )
+            mount = "/content/demo-fgi" if args.connect else ""
+            if mount:
+                import connect_review
+
+                server = stack.enter_context(connect_review.serve(port=0, prefix=mount))
+            else:
+                server = stack.enter_context(
+                    ThreadingHTTPServer(("127.0.0.1", 0), Rewritten)
+                )
             thread = Thread(target=server.serve_forever, daemon=True)
             thread.start()
             stack.callback(thread.join)
             stack.callback(server.shutdown)
-            url = f"http://127.0.0.1:{server.server_port}"
+            url = f"http://127.0.0.1:{server.server_port}{mount}"
         pw = stack.enter_context(sync_playwright())
         for name in os.getenv("ENGINES", "chromium").split(","):
             path = os.getenv(
@@ -312,6 +330,12 @@ def main():
                         9000 if args.pilot else 50000,
                         bool(args.url),
                     )
+                    if args.connect:
+                        import check_run_times
+                        import check_guide
+
+                        check_run_times.exercise(browser, name, width, url, "outlook")
+                        check_guide.exercise(browser, name, width, url, True, False)
 
 
 if __name__ == "__main__":

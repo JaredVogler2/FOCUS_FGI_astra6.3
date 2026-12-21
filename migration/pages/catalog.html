@@ -1,0 +1,19 @@
+<div class="actions">
+  <a class="primary" href="mapping.csv" download>Blank mapping sheet ↓</a>
+  <a href="catalog.csv" download>Field list CSV ↓</a>
+  <a href="catalog.json" download>Catalog JSON ↓</a>
+</div>
+<p><strong>{{records}} records · {{fields}} fields.</strong> The SQLite tables hold the small workspace journal and frozen plans. Most planning facts enter as typed Python records. Nested lists and maps may require several source tables. One row in the worksheet represents one target field.</p>
+<div class="pills" aria-label="Quick filters">
+  <button type="button" data-pick="Input">Required inputs</button>
+  <button type="button" data-pick="SQLite">SQLite tables</button>
+  <button type="button" data-pick="Policy">Policies</button>
+  <a href="#etrac-impact">ETRAC</a><a href="#model-job">Job</a><a href="#run-measurement">Timings</a>
+</div>
+<details class="query"><summary>How to read a record</summary>
+  <p><strong>Input</strong> represents facts needed by the application. Whether a field can be absent depends on the task and data contract. <strong>Policy</strong> needs a rule owner. <strong>Fixture</strong> belongs to sample generation. <strong>Derived</strong> and <strong>Output</strong> explain how a source becomes a decision.</p>
+  <p><strong>SQLite</strong> lists actual local columns, including their declared keys. Foreign links are enforced by application logic. <strong>Proposed</strong> marks a recommended private integration shape, which still needs implementation.</p>
+  <p>One row describes the grain. Read the join and validation notes before choosing a match. <code>None</code> or <code>?</code> indicates possible absence. An empty list is evidence of no requirements only when the feed is complete. Physical minutes are integers from the Unix epoch. Represent identifiers as strings and preserve leading zeros.</p>
+  <p>Each field includes intent. Search words suggest metadata terms only. Do not export live data to this public tool. The <a href="discovery.html">database guide</a> explains what to do with candidate matches.</p>
+</details>
+{{dictionary}}

@@ -1,0 +1,61 @@
+<div class="pills"><a href="#static">Static publishing</a><a href="#service">Web and API</a><a href="#private">Private architecture</a><a href="#checks">Server checks</a></div>
+<div class="decision"><h3>Good fit with three separate responsibilities</h3>
+<p>Serve the documentation as static HTML. Serve the application and API together behind the same protected content address where possible. Run acquisition, the solver, independent validation and publication in a controlled worker. Connect can serve the newest accepted result while the next run is being prepared.</p></div>
+<p>These are deployment instructions for your authorized administrator. This project has no access to your Connect server. The public review uses synthetic data and temporary feedback. Successful local path tests do not prove your installed version, proxy, entitlement model, disk, drivers or worker capacity.</p>
+<h2 id="static">1. Publish the guides first</h2>
+<p>Use the <a href="guide-site.zip" download>static guide bundle</a> for the whole migration site or the <a href="api-docs.zip" download>API-only bundle</a> for a separate developer reference. Extract one bundle per directory. Each has an entry <code>index.html</code> and local assets. The reference needs no API connection. Online documentation updates require republishing the bundle from the new code version.</p>
+<ol>
+<li>Confirm the server’s supported publishing client and your team’s deployment policy. Use an approved saved server alias and owner. Pick restricted content access before sharing.</li>
+<li>Extract the whole directory. Open <code>index.html</code> locally. Test links, search, CSV and OpenAPI downloads with network access disabled. Inspect the files before publishing. Never add a populated worksheet.</li>
+<li>Publish the directory, including subpages, scripts, stylesheets and supporting downloads. Sending a single HTML file can omit its dependencies. Check ZIP download policy with the site administrator.</li>
+<li>Test the direct content URL on a phone, then the URL accessible through the internal network. Verify the correct role groups can reach the content. Keep application and document versions aligned.</li>
+</ol>
+<div class="example"><div><span>Administrator examples · Posit CLI · after internal approval</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>posit connect deploy html --help
+posit connect deploy html -n approvedServer fgi-guide/
+posit connect deploy html -n approvedServer fgi-api-docs/</code></pre></div>
+<p>Use the actual approved alias in the private environment. Some organizations use an earlier <code>rsconnect</code> publishing client. Follow the server-specific CLI help. Treat a bundle with executable examples as code for review.</p>
+<h2 id="service">2. Rehearse a read-only web service</h2>
+<p>The development entry point <code>python workspace.py</code> starts its own HTTP listener. Connect expects an importable WSGI or ASGI application for an API content item. Use the repository’s synthetic WSGI review entry point <code>connect_review:app</code> for an internal rehearsal. The browser and API share a parent URL. The service never starts a solver in a request and cannot reach an enterprise database.</p>
+<div class="example"><div><span>Local rehearsal · from the application checkout</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>python -S build_guide.py --check
+python -S -m unittest test_connect_review
+python -S connect_review.py --prefix /content/demo-fgi --port 3081</code></pre></div>
+<p>Open <code>http://127.0.0.1:3081/content/demo-fgi/</code>. Check the role views, a job drilldown, a customer page, the complete board, the run-time chart, CSV export, the API docs and the guide. Reload a deep link. Inspect the network log for requests escaping <code>/content/demo-fgi/</code>.</p>
+<div class="example"><div><span>Administrator template · reviewed application staging directory only</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>posit connect deploy api --help
+posit connect deploy api -n approvedServer --entrypoint connect_review:app fgi-review/</code></pre></div>
+<p>Use a clean, reviewed staging directory with the required application modules, web assets and matching synthetic evidence. Exclude <code>.git</code>, results, personal folders, temporary journals, local environments, MCP settings and connection configuration. Provision the approved Python version, package manifest and IANA time-zone data. Record the content identifier, owner, Git SHA and bundle fingerprint. Verify the entry point imports from a clean working directory before publishing.</p>
+<div class="alert"><h3>Do not deploy the demo as a live service</h3>
+<p>Its synthetic workers cache immutable fixture data, and acknowledgments are local to a simulation. It has no production authentication, shared feedback database, real source access or acceptance authority. A separate private implementation must supply those controls.</p></div>
+<h2 id="private">3. Design the private deployment</h2>
+<table><thead><tr><th>Component</th><th>Responsibility</th><th>Principal and storage</th></tr></thead><tbody>
+<tr><th>Acquisition worker</th><td>Pull read-only versions from approved sources. Monitor watermarks, drift and feed health and produce a single immutable input revision.</td><td>Controlled service account with minimum views and resource limits. Keep connection details in an approved secret provider.</td></tr>
+<tr><th>Planner and verifier</th><td>Run one qualified algorithm per cycle. Reconstruct hard constraints independently. Keep a verified incumbent. Publish only after all acceptance checks.</td><td>Isolated compute budget and staged immutable results. Keep benchmarks and heavy experiments off the serving path.</td></tr>
+<tr><th>Accepted release store</th><td>Bind shift, input, plan, forecast, availability, role hierarchy and runtime IDs. Atomically publish one head per site and cutoff.</td><td>Transactional shared database or equivalent guarded metadata plus durable object storage. Read-only service access for queries.</td></tr>
+<tr><th>Connect web and API</th><td>Serve accepted results by revision. Validate identity and organizational scope on every request. Page long lists. Keep mobile payloads small.</td><td>User-based access control and a restricted service identity. No fixture fallback or worker-local source of truth.</td></tr>
+<tr><th>Feedback service</th><td>Accept reviewed events with a principal, version, idempotency key, timestamp and audit trail. Keep proposed changes separate from source facts.</td><td>Dedicated append permissions, protected journal and concurrency checks. Require explicit approval for updates to authoritative systems.</td></tr>
+<tr><th>Telemetry</th><td>Record all attempts, timing spans, stale heads and client read-back evidence, including failed runs that never published.</td><td>Controlled logs without raw query text, employee identifiers, notes, prompts or credentials. Alerts use redacted references.</td></tr>
+</tbody></table>
+<h2>What tends to fail on Connect</h2>
+<h3>Application paths and embedded frames</h3>
+<p>Connect can publish under <code>/content/&lt;id&gt;/</code> or an internal vanity path. A browser link starting at <code>/api</code> can escape the content prefix. Use file-relative links, the trusted mount context or approved proxy metadata. Validate scheme, host and prefix before rendering absolute URLs. Avoid an unrestricted origin from forwarded headers.</p>
+<p>The review denies framing. Prefer a direct content URL in its own tab. If the Connect dashboard embeds the page, test the exact parent origin and make a narrowly reviewed framing decision with security. Keep the content security policy, script hash checks for the board and clickjacking protection. Test sign-in redirects and cookies on mobile.</p>
+<h3>Trusted identity and customer separation</h3>
+<p>Supported Connect API content can receive a <code>Posit-Connect-Credentials</code> header with user and group metadata. Only trust it on the secured Connect-to-app path after proving external clients cannot inject or overwrite it. Verify the site’s enabled integration and unique identity format. Deny missing, ambiguous or unauthenticated identities in the private service. Do not accept a client-supplied employee ID as authentication.</p>
+<p>Authorize role, site, organizational hierarchy and fields server-side before reading data. Require separate customer permissions and a dedicated redacted projection. Scope exports, chatbot answers, deep links and caches identically. Keep API keys out of browser code and static docs. Separate content items may have different access or cookie boundaries. Prefer the same app origin or a reviewed backend proxy.</p>
+<h3>Processes, disks and timeouts</h3>
+<p>Connect may start more than one process and may replace the working directory on deployment. A local SQLite journal, an in-memory global or a file beside the code is inadequate as shared operational state. Posit cautions against SQLite on network-backed content home directories. Use durable shared storage and enforce a single accepting writer with a transaction or fencing lease.</p>
+<p>Do not hold a phone request open during optimization. Serve a current verified board or an explicit unavailable/stale state. Check request and startup timeouts, cold-start latency, concurrent worker memory, open connection limits and the fate of an interrupted publication. A failed process must not leave half a release visible.</p>
+<h3>Database access</h3>
+<p>Kiro’s access does not grant a Connect process any rights. Confirm service-account access, DNS, network allowlists, TLS trust, authentication, ODBC or other driver versions, operating system libraries, licensing and time-zone handling separately for each system. If only the private acquisition environment can reach a database, publish a controlled immutable snapshot to a shared store the Connect service can read. Do not forward workstation tokens or MCP sessions to Connect.</p>
+<h2 id="checks">First deployment checklist</h2>
+<ol>
+<li>Sign in as an authorized viewer, a restricted team, a customer and a denied user. Probe direct API URLs and exports. Confirm sessions cannot cross scopes.</li>
+<li>Warm two workers and compare returned revisions, board row counts and signatures. Restart one worker. Verify a previously accepted shift and feedback remain available.</li>
+<li>Exercise quiet, heavy, late-correction, grade-withheld and fallback cases through the intended network. Include authentication, storage visibility and real phone read-back in the measurement.</li>
+<li>Publish a replacement staging version, reject a competing writer, interrupt a publication and restore the last known good release. Verify labels never imply an old board is the current shift.</li>
+<li>Document support owners, logs, retention, escalation and the verified manual procedure. Obtain release approval separately.</li>
+</ol>
+<h3>Official Posit references</h3>
+<p><a href="https://docs.posit.co/connect/user/publishing-cli-html/">Static directories</a> · <a href="https://docs.posit.co/connect/user/publishing-cli-apps/">Python app entry points</a> · <a href="https://docs.posit.co/connect/user/flask/">WSGI and user identity</a> · <a href="https://docs.posit.co/connect/user/fastapi/">ASGI and proxy paths</a> · <a href="https://docs.posit.co/connect/user/content-home/">Content home storage</a> · <a href="https://docs.posit.co/connect/admin/process-management/">Process management</a></p>
