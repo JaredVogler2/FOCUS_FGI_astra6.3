@@ -3,17 +3,17 @@
 <!-- release-checklist -->
 ## Release checklist
 
-Updated 2026-12-21 at 20:50 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
+Updated 2026-12-21 at 20:59 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
 
 - [x] Test the scope, exact small cases, full SOI finish rule, team reports, engineering and Fulfillment queues, training, Quality, phone and desktop navigation.
 - [x] Measure the arrivals-only control. 315 of 315 paths recorded.
 - [x] Reopen the control files and validate each shift group. 56 of 56 reconstructed in the fresh full audit.
-- [ ] Measure projected arrivals and the 21-day cap. 130 of 135 paths recorded.
-- [ ] Rebuild all forward inputs and recheck every saved plan. Starts after measurement.
+- [x] Measure projected arrivals and the 21-day cap. 135 of 135 paths recorded.
+- [ ] Rebuild all forward inputs and recheck every saved plan. 0 of 26 shift groups reconstructed.
 - [ ] Verify the release archive, browsers, APIs, Kiro source import and Posit Connect packages.
 - [ ] Publish main and validate the synthetic Vercel site.
 
-The 12 isolated guide checks and 36 arrivals-only browser checks passed. The forward study has reached the last two scenarios. The forward reporting check requires its final evidence. The published site still runs the smaller pilot.
+All measured ordinary boards met 15 minutes, including fallback. The ECD forecast placed every eligible SOI at all 19 cutoffs. The offline replay is checking saved schedules against reconstructed inputs. The public site remains the pilot until the release checks pass.
 <!-- /release-checklist -->
 
 Each entry pins the tested revision before the log update. Run from the checkout with Python 3.12 and system tzdata.
@@ -1216,3 +1216,10 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH=.
 - PASS `export ENGINES=chromium,webkit,firefox WIDTHS=390,1440,320,768 SCREENSHOTS=results/reviewed-control`, then `python check_economics.py` and `python check_fleet_results.py` (24 and 12 assertions reported across 12 layouts each). Replaced the phone and desktop control images with the six-method results. The release example has 30 known prices. The correction example has only a subtotal, with three finishes and another price missing.
 - PASS `python check_guide.py --bundle` with the same engines and widths, using a clean extraction of the offline kit, including the dictionary, sample queries, import steps and standalone API docs.
 - FAIL before staging the final ECD study, `python -B -S -m unittest -q test_fleet_brief test_fleet_organization test_handoff test_replay_slice` (15 passed, one error). The forward organization test refused to open the missing `evidence/forward/development.json`. Rerun the entire group once the forward archive and price certificates are available. Keep this guard in place.
+
+## Registered timing complete at 3e32406b4e1898da8e78a06752fca612b6cc459e
+
+- PASS `PYTHONPATH=. OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -Bu "$TOOLS/experiments/continue_forward.py" "$RESULTS/forward-study"` in the registered checkout using the recovery procedure above. The last of the 135 paths completed at 20:58 UTC. Started `PYTHONPATH=. OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -Bu "$TOOLS/experiments/recheck_study.py" "$RESULTS/forward-study" --forward --workers 2` in the same clean checkout. This audit reopens every file without changing any timing.
+- All 117 ordinary cycles delivered a complete verified board within 900 seconds including eight forced rebuilds. Across methods and refresh modes, the last ordinary board was ready by 327.12 s and the last forecast by 338.33 s. Initial boards took up to 149.66 s and exceptional recovery took up to 148.64 s. The lowest ordinary median for refresh came from processing deltas (102.44 s). Reuse had 129.97 s and full rebuild 140.34 s. Each used five normal shifts and matched every saved schedule.
+- PASS `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python fleet_plan.py --arrivals-only --scene removal --out results/window-single` at `c9292bf7c5f90c683f7e9ab07614456d85c11768`. The independent single-shift CLI reproduced the scheduled 49,979 jobs, 30 finishes, 411 frozen assignments and 8,342,445 modeled units. Board 161.95 s and forecast 164.80 s.
+- PASS `ENGINES=chromium,webkit,firefox WIDTHS=390,1440,320,768 python check_run_times.py --connect --timeline economics` at `dc7646badf0023ca432289a4c7f65acea94a945d`. All 12 layouts passed nested navigation, fallback, marker and CSV checks. Next verify the same round trip against the ECD release, full SOI links, archived plans, independent lower bounds and the remaining role views.
