@@ -80,6 +80,19 @@ def board(c, p, calendar=Calendar.CONTROL):
             -1,
             f"<p>Credited {credited['credit_date']} · Shift {credited['shift_number']}</p>",
         )
+    tag_lines = {}
+    if c.inspections:
+        for state in c.inspections.balances.values():
+            tag_lines.update((t.key, state.spec.link.line_number) for t in state.tags)
+        blocked = sum(c.is_operation(k) for k in p.blocked)
+        count = len(c.inspections.estimates)
+        lines = [
+            line.replace(
+                f"{len(p.blocked)} unplaced in horizon",
+                f"{blocked} real SOIs unplaced in horizon · {count} estimates in forecast only",
+            )
+            for line in lines
+        ]
     labels = (
         "Start UTC",
         "End UTC",
@@ -97,13 +110,18 @@ def board(c, p, calendar=Calendar.CONTROL):
         kind = "Rework" if j.rework else "Baseline"
         if c.inspections and key in c.inspections.activities:
             action = c.inspections.activities[key]
-            key = c.inspections.balances[action.baseline].spec.link.soi
+            link = c.inspections.balances[action.baseline].spec.link
+            key = f"{link.soi} · Line {link.line_number}"
             kind = {"opening": "Open inspection", "revalidation": "Revalidate"}[
                 action.phase
             ]
         elif c.inspections and key in c.inspections.balances:
-            key = c.inspections.balances[key].spec.link.soi
+            link = c.inspections.balances[key].spec.link
+            key = f"{link.soi} · Line {link.line_number}"
             kind = "Close baseline"
+        elif key in tag_lines:
+            key += f" · Line {tag_lines[key]}"
+            kind = "CI rework"
         values = [
             stamp(b.start),
             stamp(b.start + j.minutes),

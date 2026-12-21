@@ -41,7 +41,7 @@ def revision(specs, facts, cutoff):
 
 
 def appointment(template, parent, dependencies):
-    """Both inspection appointments respect the original entry conditions."""
+    """Inspection duties and unissued work respect the current baseline gates."""
     limits = [v for v in (parent.latest, template.latest) if v is not None]
     return replace(
         template,
@@ -139,7 +139,7 @@ def prepare(case, specs, facts):
         # The remaining conditional keys are stable across unchanged cutoffs.
         findings = [Edge(t.key) for t in state.outstanding]
         for index in range(len(state.tags) + 1, len(state.tags) + 1 + state.remaining):
-            estimate = replace(spec.estimate, parents=spec.estimate.parents + started)
+            estimate = appointment(spec.estimate, parent, started)
             findings.append(add_phase(key, "estimate", estimate, True, index))
         review = add_phase(
             key,

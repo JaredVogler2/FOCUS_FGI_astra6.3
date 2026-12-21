@@ -32,7 +32,12 @@ class Inspection:
     validation: Job
 
     def __post_init__(self):
-        if not self.key.strip() or type(self.expected) is not int or self.expected < 0:
+        if (
+            not isinstance(self.key, str)
+            or not self.key.strip()
+            or type(self.expected) is not int
+            or self.expected < 0
+        ):
             raise ValueError("Missing baseline key or invalid expected tag count")
         for job in (self.opening, self.estimate, self.validation):
             if not isinstance(job, Job) or job.aircraft != self.link.aircraft:
@@ -136,8 +141,6 @@ def visible(specs, facts, cutoff):
             continue
         if type(row.at) is not int or type(row.sequence) is not int:
             raise ValueError("Invalid inspection event time or sequence")
-        if row.at > cutoff:
-            continue
         if (
             not isinstance(row.event_id, str)
             or not row.event_id.strip()
@@ -154,6 +157,10 @@ def visible(specs, facts, cutoff):
     seen, owners = set(), {}
     selected = []
     for row in sorted(latest.values(), key=lambda e: (e.at, e.sequence, e.event_id)):
+        # A correction known at this cutoff supersedes the old version, even
+        # when its corrected effective date moves into the future.
+        if row.at > cutoff:
+            continue
         if row.kind == "retracted":
             if row.work is not None:
                 raise ValueError("Retraction cannot issue work")
@@ -222,7 +229,7 @@ def fold(spec, facts):
                 tags[k] = replace(tag, work=e.work)
             else:
                 tags[k] = replace(tag, state=kind, ended=e.at, recorded=e.recorded)
-        elif kind == "writeup_complete":
+        elif kind in ("inspection_complete", "writeup_complete"):
             if state.writeup is not None:
                 raise ValueError("Duplicate write-up completion")
             state = replace(state, writeup=e.at)

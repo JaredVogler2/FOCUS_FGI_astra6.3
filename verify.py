@@ -221,6 +221,21 @@ def verify_board(c, plan, data, *, three_shift=False):
     parser.close()
     starts = {s.start for s in c.slots if s.shift == c.slots[0].shift}
     expected = []
+    actual_lines = {}
+    if c.inspections:
+        graph = c.inspections
+        actual_lines = {
+            t.key: s.spec.link.line_number
+            for s in graph.balances.values()
+            for t in s.tags
+        }
+        real = len(plan.blocked.keys() - graph.activities.keys())
+        estimates = sum(a.phase == "estimate" for a in graph.activities.values())
+        check(
+            f"{real} real SOIs unplaced in horizon · {estimates} estimates in forecast only".encode()
+            in data,
+            "inspection board summary",
+        )
     for b in sorted(plan.work, key=lambda b: (b.start, b.key)):
         if b.start not in starts:
             continue
@@ -235,10 +250,15 @@ def verify_board(c, plan, data, *, three_shift=False):
             if phase:
                 check(phase.phase in ("opening", "revalidation"), "estimate on board")
                 kind = "Open inspection" if phase.phase == "opening" else "Revalidate"
-                key = c.inspections.balances[phase.baseline].spec.link.soi
-            elif key in c.inspections.balances:
+                owner = graph.balances[phase.baseline].spec.link
+                key = owner.soi + " · Line " + owner.line_number
+            elif key in graph.balances:
                 kind = "Close baseline"
-                key = c.inspections.balances[key].spec.link.soi
+                owner = graph.balances[key].spec.link
+                key = owner.soi + " · Line " + owner.line_number
+            elif key in actual_lines:
+                kind = "CI rework"
+                key = key + " · Line " + actual_lines[key]
         expected.append(
             [
                 minute(b.start),
@@ -348,18 +368,15 @@ def verify_inspections(c, by_key):
         for reserve in phases["estimate"]:
             deferred.add(reserve)
             estimates.add(reserve)
-            demand = spec.estimate
-            check(
-                c.jobs[reserve] == replace(demand, parents=(*demand.parents, *start)),
-                "CI allowance demand",
-            )
-        for key, template in [(review, spec.validation)] + [
-            (x, spec.opening) for x in phases["opening"]
-        ]:
+        templates = [(review, spec.validation)]
+        templates.extend((x, spec.opening) for x in phases["opening"])
+        templates.extend((x, spec.estimate) for x in phases["estimate"])
+        for key, template in templates:
             j = c.jobs[key]
             dependencies = set(parent.parents) | set(template.parents)
-            if key == review:
+            if key == review or key in estimates:
                 dependencies.update(start)
+            if key == review:
                 dependencies.update(Edge(t) for t in active | set(phases["estimate"]))
             check(set(j.parents) == dependencies, "inspection precedence")
             ends = [end for end in (parent.latest, template.latest) if end is not None]

@@ -29,15 +29,17 @@ class Assignment:
     bemsids: tuple[str, ...] = ()
     superintendent: str | None = None
     mbu: str | None = None
+    source_soi: str | None = None
 
     @property
     def effort(self):
         return (self.end - self.start) * len(self.crew)
 
     def public(self):
+        fields = asdict(self)
         return {
-            **asdict(self),
-            "soi": self.job,
+            "soi": fields.pop("source_soi") or self.job,
+            **fields,
             "start": stamp(self.start),
             "end": stamp(self.end),
             "minutes": self.effort,
@@ -126,6 +128,12 @@ class Frozen:
 
     def payload(self):
         result = asdict(self)
+        # Only store a distinct public SOI when the case key includes a namespace.
+        for a in result["assignments"] + tuple(
+            d["assignment"] for d in result["appointments"]
+        ):
+            if a["source_soi"] is None:
+                a.pop("source_soi")
         if self.labor is None:
             # Keep the canonical representation of archival plans without a labor feed.
             result.pop("labor")
@@ -185,6 +193,11 @@ def freeze(
             raise ValueError("observation does not match cutoff anchor")
     assignments, appointments = [], []
     index = lines or {}
+    tag_lines = {
+        tag.key: state.spec.link.line_number
+        for state in (case.inspections.balances.values() if case.inspections else ())
+        for tag in state.tags
+    }
     shift = {s.start for s in case.slots if s.shift == case.slots[0].shift}
     if any((s.start < until) != (s.start in shift) for s in case.slots):
         raise ValueError("cut must separate shifts")
@@ -199,11 +212,17 @@ def freeze(
             extra = case.inspections.activities.get(b.key) if case.inspections else None
             key = extra.baseline if extra else b.key
             line = index[key].line_number if key in index else None
+            source_soi = None
+            if key in tag_lines:
+                if line is not None and line != tag_lines[key]:
+                    raise ValueError("CI tag line mismatch")
+                line = tag_lines[key]
             if case.inspections and key in case.inspections.balances:
                 owner = case.inspections.balances[key].spec.link
                 if line is not None and line != owner.line_number:
                     raise ValueError("inspection line mismatch")
                 line = owner.line_number
+                source_soi = owner.soi if key != owner.soi else None
             entry = Assignment(
                 key,
                 j.aircraft,
@@ -216,6 +235,7 @@ def freeze(
                 ids if all(ids) else (),
                 position,
                 unit,
+                source_soi,
             )
             if extra:
                 appointments.append(Appointment(extra.phase, owner.soi, entry))
