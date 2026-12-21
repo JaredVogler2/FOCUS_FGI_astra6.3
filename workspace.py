@@ -33,6 +33,34 @@ from shift_cycle import Archive
 from worklog import ROUTES, TRANSITIONS, Conflict, Log
 
 WEB = Path(__file__).parent / "web"
+DOC_MIME = {
+    ".html": "text/html",
+    ".css": "text/css",
+    ".js": "text/javascript",
+    ".json": "application/json",
+    ".csv": "text/csv",
+    ".zip": "application/zip",
+}
+DOC_PAGES = {"index.html", "guide.js", "guide.css", "openapi.json", "api-docs.zip"}
+DOCS = {"/api-docs/" + f for f in DOC_PAGES} | {
+    "/guide/" + f
+    for f in DOC_PAGES
+    | {
+        "catalog.html",
+        "discovery.html",
+        "integration.html",
+        "ask-focus.html",
+        "api.html",
+        "handoff.html",
+        "cutover.html",
+        "connect.html",
+        "catalog.csv",
+        "mapping.csv",
+        "catalog.json",
+        "guide-site.zip",
+        "kiro-kit.zip",
+    }
+}
 AGENT = dict(
     name="fgi-guide",
     description="Trace synthetic FGI blockers and schedule evidence.",
@@ -601,7 +629,10 @@ class Handler(BaseHTTPRequestHandler):
             else json.dumps(value, ensure_ascii=False).encode()
         )
         self.send_response(status)
-        self.send_header("Content-Type", ctype + "; charset=utf-8")
+        self.send_header(
+            "Content-Type",
+            ctype if ctype == "application/zip" else ctype + "; charset=utf-8",
+        )
         self.send_header("Content-Length", str(len(buf)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -637,6 +668,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(self.application().view(shift).write(path, data))
             if path == "/favicon.ico":
                 return self.send(b"", 204, "image/x-icon")
+            if path in ("/guide", "/api-docs"):
+                self.send_response(302)
+                self.send_header("Location", path[1:] + "/index.html")
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if path in ("/guide/", "/api-docs/"):
+                path += "index.html"
+            if path in DOCS:
+                doc = WEB / path[1:]
+                return self.send(doc.read_bytes(), 200, DOC_MIME[doc.suffix])
             if path == "/customer":
                 path = "/"
             if path == "/analytics":

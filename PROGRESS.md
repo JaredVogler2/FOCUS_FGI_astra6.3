@@ -976,3 +976,9 @@ This entry fixes the study before generating the new validation or challenge inp
 
 - Imported the measured timing display from `0226d20f19a83e8de636758559281cd1c732b0e1`, retaining the isolated 9,000-job interface label. The first literal-route inventory detected both missing API targets during development. The fixed manifest passed `python -S -m unittest -q test_run_times test_hosted test_contracts` (15). PASS `WIDTHS=390,1440 python check_run_times.py` from the deployment checkout, including CSV, cutoff, stage and chat evidence. All 12 browser checks passed against the same pilot archive on the development branch.
 - Next check the hosted `/analytics` route and add the synthetic data inventory and Kiro handoff. No live connectors are configured.
+
+## Portable guides after 87fb762a28d86fd205bf4bc8b03c1687b9732b95
+
+- Imported `ac54dbf05b6ea6d1afdabac7b0c6be85845c489f` and `e79e14f48b4be2f7f795d819bf5ee222dff062fb`, keeping the isolated 9,000-job presentation. Resolved the navigation conflict without exposing unverified control comparisons.
+- PASS `python -S build_guide.py --check`, `python -S -m unittest -q test_migration test_guide test_connect_review test_hosted test_run_times` (29), and `WIDTHS=390,1440 python check_hosted.py --connect` on both Chromium layouts. WSGI rehearsal is loopback-only. The three synthetic downloads contain no private schema or credentials.
+- Next verify the public downloads and improve MBU, superintendent position and team scope across role views.

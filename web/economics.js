@@ -126,7 +126,7 @@ const fleetView = (() => {
     current: () => scene,
   });
   const board = () =>
-    `<a class="btn primary" id="evBoard" target="_blank" rel="noopener" href="/api/v1/${namespace()}/board?scene=${scene}">${ico("list")} Open lead board ${ico("arrow", 16)}</a>`;
+    `<a class="btn primary" id="evBoard" target="_blank" rel="noopener" href="./api/v1/${namespace()}/board?scene=${scene}">${ico("list")} Open lead board ${ico("arrow", 16)}</a>`;
   function top() {
     if (!ahead() && study.active()) return study.top();
     return `<button class="icon mobile" aria-label="Navigation" data-action="menu">${ico("menu")}</button>
@@ -199,7 +199,7 @@ const fleetView = (() => {
       <div class="evCostIntro"><div class="evOver">${unknown ? "Common priced subtotal" : "Modeled fleet penalty"} ${info("Each aircraft is charged on its forecast milestone using its own synthetic curve. A missing finish or unconfirmed rule withholds the fleet total.")}</div>
         <div class="evNumber">${fmt(cost)} <span>units</span></div>
         <div class="evNote"><strong>${compare}</strong> ${unknown ? "for the same " + d.priced + " vs " + methods[reference].toLowerCase() : "vs " + methods[reference].toLowerCase()}</div>
-        <a class="evStudyLink" href="/?cut=${scene}&amp;study=all#economics">${ico("bars", 16)} Compare across shifts ${ico("arrow", 14)}</a>
+        <a class="evStudyLink" href="./?cut=${scene}&amp;study=all#economics">${ico("bars", 16)} Compare across shifts ${ico("arrow", 14)}</a>
       </div>
       <div class="evBars" aria-label="Modeled cost by method">
         ${d.comparison
@@ -243,7 +243,7 @@ const fleetView = (() => {
     ${
       ahead()
         ? outlook.summary(reference, methods) + outlook.alert()
-        : `<div class="evPortal"><span>${ico("box", 18)} This control waits for actual arrivals.</span><a class="plain" href="/?cut=${scene}#outlook">Use the ECD-based fleet plan ${ico("arrow", 15)}</a></div>
+        : `<div class="evPortal"><span>${ico("box", 18)} This control waits for actual arrivals.</span><a class="plain" href="./?cut=${scene}#outlook">Use the ECD-based fleet plan ${ico("arrow", 15)}</a></div>
     <div class="evOverview">${headline()}${tiles()}</div>`
     }
     <div class="evViews" role="group" aria-label="Fleet sections">${Object.entries(
@@ -606,7 +606,7 @@ const fleetView = (() => {
         `<tr><td><strong>${methods[r.method]}</strong>${r.method === d.method ? " · selected" : ""}</td><td>${fmt(r.subtotal)}</td><td>${r.priced} / ${d.eligible}</td><td>${r.board_s.toFixed(2)} s</td><td>${r.forecast_s.toFixed(2)} s</td></tr>`,
     );
     return `<section class="evPanel">
-      <div class="evSection"><div><h2>Matched methods</h2><a class="plain" href="/analytics?cut=${scene}&amp;timeline=${namespace()}">Run times by shift ${ico("arrow", 15)}</a><p>All times start at the earlier of first pull and cutoff. Each method delivered a complete desktop and phone board.</p></div></div>
+      <div class="evSection"><div><h2>Matched methods</h2><a class="plain" href="${new URL(".", location.href).pathname}analytics?cut=${scene}&amp;timeline=${namespace()}">Run times by shift ${ico("arrow", 15)}</a><p>All times start at the earlier of first pull and cutoff. Each method delivered a complete desktop and phone board.</p></div></div>
       ${table(["Method", partial() ? "Subtotal only" : "Fleet penalty", "Priced", "Board", "Forecast"], tableRows)}
       <div class="evHint">${d.ordinary ? (d.fallback ? "Ordinary cycle including full fallback." : "Ordinary cycle.") : scene === "initial" ? "Initial build measured separately." : "Exceptional recovery measured separately."}
        The slowest ordinary ${methods[d.method].toLowerCase()} board across the method study took ${d.max_ordinary_s.toFixed(2)} s against a 900 s limit. Local synthetic timing only.</div>
@@ -722,7 +722,7 @@ const fleetView = (() => {
        ]
          .map(
            ([path, title]) =>
-             `<a class="btn" href="/api/v1/${namespace()}${path}?scene=${scene}" target="_blank" rel="noopener">${title} JSON</a>`,
+             `<a class="btn" href="./api/v1/${namespace()}${path}?scene=${scene}" target="_blank" rel="noopener">${title} JSON</a>`,
          )
          .join("")}
       </div></details>`;
@@ -758,7 +758,7 @@ const fleetView = (() => {
   function links(response) {
     const cut = response.context.split(":")[1];
     if (page !== response.source || scene !== cut)
-      return `<a href="/?cut=${encodeURIComponent(cut)}#${response.source === "outlook" ? "outlook" : "economics"}" class="plain">Open measured cutoff ${ico("arrow", 15)}</a>`;
+      return `<a href="./?cut=${encodeURIComponent(cut)}#${response.source === "outlook" ? "outlook" : "economics"}" class="plain">Open measured cutoff ${ico("arrow", 15)}</a>`;
     const jobs = (response.jobs || [])
       .map((k) => follow.link({ job: k }))
       .join("");
@@ -798,7 +798,7 @@ const fleetView = (() => {
     if (key === "ask") return ask();
     if (key === "timing")
       return location.assign(
-        "/analytics?cut=" + scene + "&timeline=" + namespace(),
+        "./analytics?cut=" + scene + "&timeline=" + namespace(),
       );
     if (key.startsWith("crew-"))
       return crewDetail(decodeURIComponent(key.slice(5)));

@@ -246,6 +246,19 @@
       ]
     },
     {
+      "source": "/:docs(guide|api-docs)/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; object-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
       "source": "/:page(index.html|customer|analytics|analytics.html)?",
       "headers": [
         {

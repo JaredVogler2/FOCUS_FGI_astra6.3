@@ -255,7 +255,7 @@ function arrivalView({ current, button, time, facts }) {
       ${a.conditional_sois ? button("See " + fmt(a.conditional_sois) + " conditional SOIs", "pending", "btn", "list") : ""}</div>
       <div class="fpGuide">${ico("clock", 18)}<span><b>3-week limit · ${time(a.cap_at)} ET</b> ${info(note)}<br>Later ECDs use this limit. Date-only ECDs start at Eastern midnight.</span></div>
       <div class="fpGrid">${sorted.map(card).join("")}</div>
-      ${!sorted.length ? `<div class="evPanel fpEmpty">No part impacts were known at this cutoff. <a class="plain" href="/?cut=busy&amp;view=parts#outlook">Review heavy changes ${ico("arrow", 15)}</a></div>` : ""}
+      ${!sorted.length ? `<div class="evPanel fpEmpty">No part impacts were known at this cutoff. <a class="plain" href="./?cut=busy&amp;view=parts#outlook">Review heavy changes ${ico("arrow", 15)}</a></div>` : ""}
       ${
         a.holds.length
           ? `<section class="fpHolds evPanel"><h3>Hold release estimates ${info("These synthetic estimates are separate from ECDs. The three-week cap applies only to parts. Only explicit clearance releases firm work.")}</h3>

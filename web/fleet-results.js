@@ -191,8 +191,8 @@ function fleetResults({ current, time, opts, namespace }) {
        <div class="frHeadline"><strong>${shiftName(t)}</strong><b>${showScore(t.score)} <small>/ 100</small></b></div>
        <p class="frSmall">${time(t.cutoff)} to ${time(t.closed_at)} ET<br>Plan ${esc(t.plan_id.slice(0, 12))} · ${t.planned == null ? "No work in scope" : fmt(t.earned) + " / " + fmt(t.planned) + " SOIs"}</p>
        <div class="frLinks">
-        <a aria-label="See tracker for ${shiftName(t)}" href="/?cut=${encodeURIComponent(t.scene)}&amp;view=tracker&amp;at=close${t.planned ? scope : ""}#${namespace()}">${scope && !t.planned ? "All FGI tracker" : "See tracker"} ${ico("arrow", 14)}</a>
-        <a aria-label="Open board for ${shiftName(t)}" href="/api/v1/${namespace()}/board?scene=${encodeURIComponent(t.scene)}" target="_blank" rel="noopener">Open board ${ico("arrow", 14)}</a>
+        <a aria-label="See tracker for ${shiftName(t)}" href="./?cut=${encodeURIComponent(t.scene)}&amp;view=tracker&amp;at=close${t.planned ? scope : ""}#${namespace()}">${scope && !t.planned ? "All FGI tracker" : "See tracker"} ${ico("arrow", 14)}</a>
+        <a aria-label="Open board for ${shiftName(t)}" href="./api/v1/${namespace()}/board?scene=${encodeURIComponent(t.scene)}" target="_blank" rel="noopener">Open board ${ico("arrow", 14)}</a>
        </div></article>`,
           )
           .join("") ||

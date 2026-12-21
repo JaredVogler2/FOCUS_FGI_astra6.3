@@ -1,0 +1,106 @@
+<div class="pills"><a href="#modules">Code map</a><a href="#time">Cutoff logic</a><a href="#labor">Resources</a><a href="#availability">ETRAC and CI</a><a href="#value">Penalty</a><a href="#freeze">Freeze and close</a><a href="#rules">33 rule groups</a></div>
+<div class="note"><h3>The unit of integration is one reproducible cutoff</h3>
+<p>Prepare one input package with a physical instant, site time zone, source versions and completeness evidence. Preserve the package for replay. The solver, verifier and dashboard should consume that same version even if new arrivals or labor records appear while the schedule runs.</p></div>
+<h2 id="modules">1. Replace the synthetic boundaries</h2>
+<p>Start a new private integration module. Keep the existing simulation intact as a regression harness. Do not point a synthetic file reader at a production schema or remove the test reader’s truth checks.</p>
+<table><thead><tr><th>Current implementation</th><th>What happens now</th><th>Private replacement</th></tr></thead><tbody>
+<tr><th><code>fleet_source.capture</code><br><code>forward_source.capture</code></th><td>Generate deterministic JSON manifests, operation tuples, change history, rosters, terms and an independent expected set. File <code>receipts.json</code> records integrity checks.</td><td>Use approved versioned queries or an owner-issued extract. Record per-feed snapshot token, availability watermark, row counts, schema and extraction start. Keep a separate owner census for validation.</td></tr>
+<tr><th><code>workload.normalize</code><br><code>workload.assemble</code></th><td>Turn seven synthetic flags into durations, QA, a previous-row edge and generated resource windows.</td><td>Resolve real durations, keys, directed edges, tools, seats, roster, access, holds, protected bookings and actual completions explicitly. Preserve job revisions.</td></tr>
+<tr><th><code>refresh.Store</code><br><code>fleet_intake.read</code></th><td>Check a fixed synthetic fleet, verify payloads, reconstruct scope and compare fixture truth. The current store expects 30 particular fixture partitions.</td><td>Build a dynamic source manifest with completeness and overlap checks. Consume explicit removals, changed identities, late revisions and source watermarks. Reject lost partitions.</td></tr>
+<tr><th><code>fgi_scope.evaluate</code><br><code>model.admit</code></th><td>Replay events and validate the normalized case.</td><td>Preserve this behavior. Filter as-known revisions before replay. Independently reconcile eligible aircraft, open sets and history anchors before solving.</td></tr>
+<tr><th><code>inspections.prepare</code><br><code>fleet_crew.Evidence</code></th><td>Compile CI lifecycle and optional approved assessment evidence into planner facts.</td><td>Map exact baseline instances, explicit events, real tags, approved templates, task families and endorsement history. Never guess a certification.</td></tr>
+<tr><th><code>forward_source.read</code><br><code>continuation</code></th><td>Assemble physical and estimated views. Generate additional synthetic roster pages for late work.</td><td>Supply versioned material facts, hold estimates and later complete, authorized calendars. A source outage must not look like an empty roster or a clearance.</td></tr>
+<tr><th><code>fleet_plan.plan</code><br><code>forward_solver.schedule</code></th><td>Run a measured strategy on normalized inputs. The wrapper obtains a verdict from the synthetic study.</td><td>Pin the private method and policy versions after validation. Pass a deadline computed from first pull or designated cutoff. Retain every failure and the last verified incumbent.</td></tr>
+<tr><th><code>verify.verify</code><br><code>forward_verify.audit_projection</code></th><td>Reconstruct staffing, timing, price and the firm subset independently of candidate ranking.</td><td>Keep these checks and add source-level reconciliation for private semantics. Extend both solver and independent verifier before admitting new constraints.</td></tr>
+<tr><th><code>forward_delivery.cycle</code><br><code>shift_cycle.Archive</code></th><td>Prepare immutable dispatch, inspect rendered board cells and keep forecast evidence separate. Local archives use SQLite.</td><td>Publish an immutable candidate to durable storage. Verify expected rows and authenticated read-back. Atomically accept one plan per site and cutoff. Store forecast as a separate revision.</td></tr>
+<tr><th><code>workspace.App</code><br><code>fleet_release</code><br><code>forward_release</code></th><td>The web layer combines a small demo, reference evidence and prebuilt economic timelines. Hosted review feedback is tab-local.</td><td>Read one approved release using scoped repositories. Remove fixture defaults and demo banners only in the actual private path. Do not mix different plans in an answer or UI total.</td></tr>
+</tbody></table>
+<aside class="alert"><h3>Make the mode explicit</h3>
+<p>Require the private service to name its provider and expected source revision at startup. A missing secret, inaccessible view or failed schema check should leave the release unavailable. Never fall back to synthetic rows in the live environment.</p></aside>
+<h2 id="time">2. Preserve time and identity</h2>
+<h3>Use three clocks</h3>
+<ul>
+<li><strong>Physical planning cutoff.</strong> Store the UTC instant and IANA site zone. Derive the local calendar date for eligibility. Use real physical durations through daylight-saving transitions. Keep original precision and offset until a minute-rounding policy is approved.</li>
+<li><strong>Business time and availability.</strong> Preserve when an event occurred and when that revision was first known. Also log ingestion, source snapshot and version. Select visible event versions before replay. A future ECD belongs in a current record’s payload. The restriction can be known today.</li>
+<li><strong>Reporting label.</strong> At 22:00 local, credit third shift to the next day. At 02:00, keep the current date. Jan. 1 at 22:00 Eastern uses the Jan. 2 performance label and Jan. 1 scope. Avoid adding a fixed 480 minutes to find every shift end.</li>
+</ul>
+<h3>Establish keys without losing source labels</h3>
+<p>A shop order identifier (SOI) is a job task. Normalize the operation instance by site, aircraft, line and source key. Preserve line and SOI as strings. Keep the inside-the-case job key separate from the displayed SOI. The current ETRAC index expects a unique SOI key. A reused SOI requires an audited reversible adapter that rewrites every matching reference consistently. Reject ambiguous joins until that adapter passes collision tests.</p>
+<p>Build the as-of aircraft history from explicit scheduled-date revisions, open, complete, add and remove events. Carry completed external predecessor start and finish facts and other groups’ bookings. Route missing dates for review. A missing goal has its own status. An absent open row alone is insufficient completion evidence.</p>
+<div class="example"><div><span>Private adapter outline · illustrative pseudocode</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>origin = earlier_of(first_pull, designated_cutoff)
+snapshot = source.read_consistent_versions(cutoff, feed_manifest)
+validate_completeness_and_watermarks(snapshot)
+history = select_known_revisions(snapshot, cutoff)
+rows = fgi_scope.evaluate(history.scope_events, cutoff, site_zone)
+case = normalize_and_attach_external_anchors(rows, snapshot)
+case = inspections.prepare(case, specs, inspection_facts)
+model.admit(case)
+reconcile_against_independent_census(case, owner_counts)
+result = fleet_plan.plan(
+    case, approvals, crew_policy,
+    material=impact_history, index=operation_index,
+    holds=known_release_estimates, arrival_policy=policy,
+    calendars=authorized_later_shifts,
+    deadline=monotonic_deadline_from(origin, seconds=735),
+)
+require_publishable_or_record_exception(result)
+verify_both_views_and_preserve_locks(result.checked)
+freeze_stage_and_probe(result.checked.firm, cutoff, plan_id)
+accept_once_after_readback(plan_id)
+publish_separate_forecast(result.checked.forecast, plan_id)</code></pre></div>
+<p>The orchestration names are proposed seams. They require implementation and source validation. The numerical search allowance comes from the demo’s 900-second budget minus 120 seconds for final checks and 45 seconds for publication. Subtract elapsed collection time from that allowance. Anchor a monotonic process deadline to the physical origin once.</p>
+<h2 id="labor">3. Normalize hard constraints before preferences</h2>
+<p>Use a separate collection for each one-to-many relationship. Validate row counts before aggregating to one <a href="catalog.html#model-job">Job</a>. Missing certification requirements and a confirmed empty requirement list are different states. Keep each qualification valid throughout the appointment.</p>
+<table><thead><tr><th>Data family</th><th>Rows to reconstruct</th><th>Failure to exercise</th></tr></thead><tbody>
+<tr><th>Network</th><td>Directed endpoint relationships FS, SS, FF and SF with lag. SAME, OVERLAP and AFTER have distinct tests. All-or-none pairs require a separate commitment.</td><td>Missing external completion, reversed edge, cycle or a child starting exactly at the exclusive overlap end.</td></tr>
+<tr><th>People</th><td>One shift roster entry per employee. Resolve explicit job team, seat pool, BEMSID, usable interval, budget, alternative certificate groups, mentor and lead.</td><td>Wrong shift or team, expired credential, insufficient seats, duplicate employee or double booking.</td></tr>
+<tr><th>Windows</th><td>Nonoverlapping physical slots with aircraft access, last start and latest finish. Preserve breaks, tool supply and external duties.</td><td>Insufficient tool units, shift boundary, transfer conflict or no later staffing calendar.</td></tr>
+<tr><th>Commitments</th><td>Keep each protected operation, crew sequence and exact start. Preserve external reservations.</td><td>A lower fleet price obtained by moving a protected booking must fail verification.</td></tr>
+</tbody></table>
+<p>The synthetic verifier allows at most floor(85% of the pool) activated per shift, charges 15 minutes for an aircraft transfer within a shift and books one tool type for a whole slot. It uses a fixed roster and slot starts. Obtain explicit owner approval or extend the model for finer intervals, multiple simultaneous tools, overtime, loaned staff or different transfer rules.</p>
+<h3>Mechanic history and opportunity</h3>
+<p>Count one touch per distinct posted labor transaction after applying revisions and voids. Join the restricted BEMSID to exact task history and preserve source coverage. Zero requires a complete census. Use the historical count as exposure evidence. The fleet preference uses a separate approved task and role assessment.</p>
+<p>Test a feasible delayed start with all other bookings fixed. Include downstream tasks, scarce tools, transfers, calendars and aircraft finish. The example threshold is 150 verified minutes. Below it prefer the more experienced qualified crew. At or above it prefer a qualified development opportunity with all required mentoring intact. Unknown slack supplies no training opportunity. Retain the name only if cost, coverage, timing and protected work survive independent verification.</p>
+<h2 id="availability">4. Separate forecast assumptions from physical clearance</h2>
+<h3>ETRAC and dated holds</h3>
+<p>For each impacted part, retain the exact line, SOI, unique impact, part number, effective time, recorded time, original ECD, known actual arrival and state. Reconcile every active impact on a job. The latest applicable restriction and other verified predecessors control the feasible start.</p>
+<table><thead><tr><th>Known fact</th><th>Forward projection</th><th>Physical dispatch</th></tr></thead><tbody>
+<tr><th>Future ECD</th><td>Use the observed date or time with the site’s approved assumption. Keep successors conditional.</td><td>Blocked until actual arrival or an authoritative removal.</td></tr>
+<tr><th>More than 21 site days</th><td>Use the cutoff’s local clock time three calendar weeks later. Show the original ECD, modeled date and cap flag. Recalculate on the next cutoff.</td><td>The cap never releases work.</td></tr>
+<tr><th>Overdue ECD</th><td>Flag overdue. The synthetic policy permits a provisional start at cutoff. Setting overdue_minutes to None withholds it. Obtain owner approval for real use.</td><td>Blocked without actual arrival or removal.</td></tr>
+<tr><th>No estimate</th><td>Keep an explicit blocker and unknown finish until the missing input can be resolved.</td><td>Blocked. Escalate to supply.</td></tr>
+<tr><th>In hand or withdrawn</th><td>Use only evidence visible by cutoff. Clear just that impact. Reopening restores the restriction.</td><td>Recheck all remaining constraints. A separate receipt transaction is unnecessary.</td></tr>
+<tr><th>Named review hold</th><td>Use a known release estimate only for its specific aircraft and stop. There is no three-week cap for holds.</td><td>Wait for a real removal event.</td></tr>
+</tbody></table>
+<p>Keep the original date beside the modeled start and the source revision. A date-only ECD defaults to local midnight in the example. Agree on receiving hours, holidays, exact timestamp precision and stale-estimate handling. For late work, append authorized future calendars as far as necessary. If the source cannot supply more capacity, surface a calendar exception and the affected aircraft.</p>
+<h3>Customer inspection lifecycle</h3>
+<ol>
+<li>Load an approved registry of designated baseline operations privately. The synthetic scenario models nine designations with about 30 expected findings each. Use the exact aircraft, line and SOI instance.</li>
+<li>Forecast opening, estimated rework, validation and final closure with their actual resource demands. Never create fictitious work orders on a lead board.</li>
+<li>After an explicit start, replace a unit of reserve for each distinct issued tag. For example, 8 issued out of 30 leaves 22 estimates even if 3 have since closed. Those 3 still count as written findings.</li>
+<li>On explicit <code>inspection_complete</code> or <code>writeup_complete</code>, release unused estimates. If 34 actual tags arrive, schedule all 34. Keep unresolved tags open. Revalidation requires the complete signal and no open findings.</li>
+<li>Carry reopens, failed validations and revised tags forward. A failed recheck does not automatically add thirty more estimates. Require the pass and then actual baseline completion. Keep real appointments separate from scored SOI completions.</li>
+</ol>
+<h2 id="value">5. Price the whole fleet</h2>
+<p>Record the original scheduled 744 goal independently of the current eligibility date. Configure the contract clock, local grace and minute, marginal curve and release or handoff milestone. A revised date must not silently reset the penalty clock. With insufficient history, use an unconfirmed clock and withhold the price.</p>
+<div class="decision"><h3>Worked synthetic price</h3>
+<p>Start charging at the approved origin. An aircraft finishes 95 minutes late. A curve charging 2 units per minute for the first 60 minutes and 5 thereafter produces 60 × 2 + 35 × 5 = <strong>295 units</strong>. Moving it 20 minutes earlier saves 100. If the shared crew’s other aircraft now incurs 40 extra units, the net fleet reduction is 60, provided all other effects and coverage are unchanged.</p></div>
+<p>Independently check every proposed change across all aircraft. If any finish or cost is unknown, preserve the missing aircraft list and label the known subtotal. Compare costs only on matching priced and finished sets with no new blocked jobs. Retain a verified incumbent during bounded search. Timeouts cannot convert an unchecked trial into the approved plan.</p>
+<h2 id="freeze">6. Freeze once, observe, then close</h2>
+<ol>
+<li><strong>At the opening cutoff</strong> persist the input revision, assignment baseline, inspection appointments, hierarchy, source versions and verification result. Make plan ID and site plus cutoff unique. Keep the forecast under a separate version.</li>
+<li><strong>Throughout the shift</strong> append acknowledgments, authoritative completions, revised parts and new constraints as observations. Compare due, confirmed and blocked work against that same opening plan. Flag a new safety or quality stop immediately. The historical plan is never permission to proceed through a live stop.</li>
+<li><strong>At the adjacent cutoff</strong> match original job and aircraft to a completion in (opening, closing] observed by closing. An operation still open is unfinished. An unaccounted disappearance is unresolved. Reconcile late corrections through a versioned amendment process. Keep the accepted plan unchanged.</li>
+<li><strong>For reporting</strong> preserve the frozen MBU, superintendent position and team. Pool standard person-minutes before computing the score. Suppress incomplete periods. Evaluate churn between prior projected work and new commitments separately from performance.</li>
+</ol>
+<details class="query"><summary>How the synthetic score works</summary>
+<p>B is the planned obligation, E verified relief, P earned planned minutes, X eligible extra minutes and S deliberate sequence exceptions. The demonstration grants no implicit E, X or S. Let D equal B minus E. With complete evidence and positive D, calculate <code>60 × min(1, (P + X) / D) + 40 × P / D − 10 × S / B</code>. Clamp to 0–100 and round half up once to one decimal.</p>
+<p>A frozen obligation of 600 and 480 earned minutes with zero adjustments gives 80. An unexplained disappearance withholds the affected score. The metric is a synthetic process measure. Validate adjustment rules, causes outside team control and period completeness before any personnel use.</p>
+</details>
+<h2>7. Refresh without losing history</h2>
+<p>Keep a per-feed cursor, immutable source version, schema fingerprint, coverage interval and entity-level digest. Read changes through a stable high-water mark with an overlap appropriate to the source’s known correction lag. Apply by event identity and version. Handle deletions with a change ledger or verified snapshot difference. Advance the cursor only with the accepted transaction.</p>
+<p>Invalidate dependencies whenever an event, active interval, date boundary, team, calendar, authorization, material estimate or policy can change a derived result. Unchanged aircraft payloads alone cannot guarantee unchanged staffing or supply. Recompute dependencies and solve the full eligible fleet. If verification of reused data fails, rebuild from the same cutoff and reverify. Charge the fallback to the original clock.</p>
+<h2 id="rules">Inherited rule inventory</h2>
+<p>These {{rules-count}} groups come from the checked-in CONSTRAINTS.md crosswalk. Each links the modeled behavior to a code location, regression tests and an implementation limit. Resolve unrepresented production semantics explicitly before accepting work that relies on them.</p>
+{{rules}}

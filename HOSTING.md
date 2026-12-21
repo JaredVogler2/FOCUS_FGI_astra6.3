@@ -48,3 +48,27 @@ python -S check_network.py
 ```
 
 The first command regenerates the source and checks every job and related fact against each snapshot. The second compares every job trace, in both timelines, with fresh reconstructions of the selected plans. Use `python -S build_network.py --build results/new-job-network` to prepare a new set in an empty location.
+
+## Kiro transfer and Posit Connect rehearsal
+
+The integration guide starts at `/guide/index.html`. The standalone HTTP, MCP and ACP reference is `/api-docs/index.html`. `python -S build_guide.py` renders the shared templates and data dictionary from the declared records, SQLite DDL, checked-in constraints and OpenAPI schema. Use `--check` to detect stale exports or unexpected public files. The build process reads only repository-owned synthetic contracts.
+
+|Artifact|Purpose|
+|---|---|
+|`web/guide/kiro-kit.zip`|Extract locally for the HTML chapters, CSV, JSON, disabled MCP template, SQL examples, private prompts and standard-library rehearsal scripts. The application source transfers separately.|
+|`web/guide/guide-site.zip`|Extract for a static Connect content directory with local documentation and public kit downloads.|
+|`web/api-docs/api-docs.zip`|Independent static API reference and machine-readable OpenAPI document.|
+|`connect_review:app`|Optional WSGI entry point for a synthetic, tab-isolated rehearsal under a Connect content prefix. No scheduler is invoked on page load.|
+
+```sh
+python -S build_guide.py --check
+python -S -m unittest -q test_migration test_guide test_connect_review test_hosted
+ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_guide.py
+ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_guide.py --bundle
+ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_hosted.py --connect
+python -S connect_review.py --prefix /content/demo-fgi --port 3081
+```
+
+Open `http://127.0.0.1:3081/content/demo-fgi/` for the rehearsal. The tests use the actual WSGI callable, a temporary loopback mount and the measured synthetic plan. The bundle test extracts the kit into a temporary folder, serves it on loopback and rejects external browser requests.
+
+Keep the live application and source adapters in a private project. Connect needs its own authorization, a durable shared store, a separately controlled planning worker, real source watermark checks and actual end-to-end measurement. A browser-tab demonstration cannot authorize work or coordinate users. Posit advises against SQLite on network-mounted content home directories. Use the direct content URL since the review denies framing. See `web/guide/connect.html` for the implementation and approval checklist.

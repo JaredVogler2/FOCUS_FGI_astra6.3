@@ -125,7 +125,7 @@ async function api(path, body) {
   if (reviewTab.handles(path, body))
     return reviewTab.request(path, body, shift);
   const r = await fetch(
-    "/api/v1/" +
+    "./api/v1/" +
       path +
       (shift === "day" ||
       path.startsWith("economics") ||
@@ -185,7 +185,9 @@ function chrome() {
       "engineering",
     ]) +
     group("Insights", ["performance", "mechanics", "reference", "sources"]) +
-    `<a href="/analytics" id="runTimesLink">${ico("clock")}Run times</a>` +
+    `<a href="./analytics" id="runTimesLink">${ico("clock")}Run times</a>` +
+    `<a href="./guide/index.html" id="integrationGuide">${ico("help")}Integration guide</a>` +
+    `<a href="./api-docs/index.html" id="apiDocs">${ico("box")}API reference</a>` +
     `<div class="navfoot">${act("Help & guide", "help", "navbtn", "help")}<div class="profile">${avatar("Morgan Reed")}<div>Morgan Reed<small>Operations lead</small></div></div></div>`;
   phoneBar();
   if (isFleet(page)) {
@@ -494,9 +496,9 @@ function fleetPage() {
       safe ? "Customer lookahead" : "Fleet outlook",
       `Scheduled 744 goals · ${known.length} of ${rows.length} releases modeled · UTC`,
       safe
-        ? (location.pathname === "/customer"
+        ? (location.pathname.endsWith("/customer")
             ? ""
-            : '<a class="btn" href="/customer?shift=' +
+            : '<a class="btn" href="./customer?shift=' +
               shift +
               '" target="_blank" rel="noopener">Clean view</a>') +
             act("Print outlook", "print", "btn", "download")
@@ -578,7 +580,7 @@ function supply() {
         " UTC · Ranked by aircraft rate",
       act("How impact works", "help", "btn", "help"),
     ) +
-    `<div class="evPortal"><span>${ico("box", 18)} Review original ECDs, the 3-week scheduling cap and actual arrivals in the Eastern fleet plan.</span><a href="/?cut=busy&amp;view=parts#outlook" class="plain">Open parts &amp; holds ${ico("arrow", 15)}</a></div>
+    `<div class="evPortal"><span>${ico("box", 18)} Review original ECDs, the 3-week scheduling cap and actual arrivals in the Eastern fleet plan.</span><a href="./?cut=busy&amp;view=parts#outlook" class="plain">Open parts &amp; holds ${ico("arrow", 15)}</a></div>
      <div class="scopeFilter mb">${organizationControl()}</div><div class="between mb"><div role="group" aria-label="Material evidence time" class="materialSwitch">
  <button aria-pressed="${!supplyReading}" data-action="supply:opening">At cutoff · ${clockAt(0)}</button>
  <button aria-pressed="${supplyReading}" data-action="supply:tracker">Intrashift · ${clockAt(elapsed)}</button></div>
@@ -737,7 +739,7 @@ function sources() {
     title(
       "Data sources",
       "Synthetic snapshot · " + D.revision,
-      `<a class="btn" href="/openapi.json" target="_blank" rel="noopener">OpenAPI ${ico("arrow", 16)}</a>`,
+      `<a class="btn" href="./openapi.json" target="_blank" rel="noopener">OpenAPI ${ico("arrow", 16)}</a>`,
     ) +
     `<section class="panel"><h2>Authority by record</h2>${Object.entries(
       D.sources,
@@ -747,7 +749,7 @@ function sources() {
           `<div class="source"><strong>${k}</strong><span>${v}</span></div>`,
       )
       .join("")}</section>
- <section class="panel mt"><h2>Integration access</h2><p class="muted mt">REST v1 · Read-only MCP tools over stdio · Synchronous Agent Communication Protocol discovery and runs. The inspections endpoint uses its own synthetic plan and evidence revision. Write access is limited to the local coordination and handoff logs.</p><div class="row mt"><a class="plain" href="/api/v1/sources?shift=${shift}" target="_blank" rel="noopener">Provenance JSON</a> · <a class="plain" href="/agents" target="_blank" rel="noopener">Agent catalog</a></div></section>`
+ <section class="panel mt"><h2>Integration access</h2><div class="row mt"><a class="btn" href="./guide/index.html">Kiro handoff</a><a class="btn" href="./guide/catalog.html">Data dictionary</a><a class="btn" href="./api-docs/index.html">API reference</a></div><p class="muted mt">REST v1 · Read-only MCP tools over stdio · Synchronous Agent Communication Protocol discovery and runs. The inspections endpoint uses its own synthetic plan and evidence revision. Write access is limited to the local coordination and handoff logs.</p><div class="row mt"><a class="plain" href="./api/v1/sources?shift=${shift}" target="_blank" rel="noopener">Provenance JSON</a> · <a class="plain" href="./agents" target="_blank" rel="noopener">Agent catalog</a></div></section>`
   );
 }
 
@@ -1134,7 +1136,7 @@ function route() {
   const previous = page;
   page = location.hash.slice(1);
   if (page === "economics") {
-    history.replaceState(null, "", "/?cut=busy#outlook");
+    history.replaceState(null, "", "./?cut=busy#outlook");
     page = "outlook";
   }
   context = "";
@@ -1474,7 +1476,7 @@ document.addEventListener("keydown", (e) => {
     $("#tip").hidden = true;
   }
   if (
-    location.pathname !== "/customer" &&
+    !location.pathname.endsWith("/customer") &&
     e.key === "/" &&
     !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) &&
     D
@@ -1510,14 +1512,14 @@ for (const ev of ["mouseover", "focusin"])
 for (const ev of ["mouseout", "focusout", "scroll"])
   document.addEventListener(ev, () => ($("#tip").hidden = true), true);
 window.addEventListener("hashchange", () => {
-  if (D && location.pathname !== "/customer") {
+  if (D && !location.pathname.endsWith("/customer")) {
     route();
     if (!reviewTab.enabled)
       refreshLog().catch(() => toast("Journal unavailable"));
   }
 });
 async function init() {
-  if (location.pathname === "/customer") {
+  if (location.pathname.endsWith("/customer")) {
     const ci =
       new URLSearchParams(location.search).get("view") === "inspections";
     D = await api(ci ? "inspections/customer" : "customer");
@@ -1529,7 +1531,7 @@ async function init() {
   }
   const snapshot = await api("snapshot");
   if (reviewTab.enabled && !location.hash && !location.search) {
-    history.replaceState(null, "", "/?cut=busy#outlook");
+    history.replaceState(null, "", "./?cut=busy#outlook");
   }
   const state = reviewTab.enabled
     ? await reviewTab.restore($("#main"), shift)
@@ -1553,7 +1555,7 @@ init().catch(
     ($("#main").innerHTML =
       '<div class="empty">Unable to load the verified board. ' +
       esc(e.message) +
-      ' <a href="/">Reset and retry</a></div>'),
+      ' <a href="./">Reset and retry</a></div>'),
 );
 
 function handoffPanel(j) {
@@ -1748,7 +1750,7 @@ function reference() {
         inspectionScale(r) +
         (r.attached
           ? `<div class="between mb"><div><b>Verified plan ${r.plan_id.slice(0, 8)}</b><small class="muted"> · ${date(r.cutoff, true)} UTC</small></div>
- <div class="row boardLinks"><a id="completeBoard" target="_blank" rel="noopener" class="btn primary" href="/api/v1/reference/board?scene=${encodeURIComponent(ref.scene)}${receipt.inspections ? "&amp;sample=inspections" : ""}">Open all ${fmt(receipt.next_shift + (receipt.inspections?.appointments || 0))} assignments ${ico("arrow", 15)}</a>
+ <div class="row boardLinks"><a id="completeBoard" target="_blank" rel="noopener" class="btn primary" href="./api/v1/reference/board?scene=${encodeURIComponent(ref.scene)}${receipt.inspections ? "&amp;sample=inspections" : ""}">Open all ${fmt(receipt.next_shift + (receipt.inspections?.appointments || 0))} assignments ${ico("arrow", 15)}</a>
  ${ref.scene !== "initial" ? act("Review prior shift", "scaledelta:" + ref.scene, "btn", "list") : ""}</div></div><form id="replay" class="filters"><input name="q" value="${esc(ref.q)}" placeholder="Aircraft, SOI or person ID" aria-label="Replay search" maxlength="64" style="max-width:300px">${choose("Replay state", ["This shift", "Forecast", "Blocked"], ref.status, "All work")}<button class="btn primary">Search replay</button></form>
   <section class="panel tablepanel"><div class="between toolbar"><h2>${fmt(r.count)} matching ${r.count === 1 ? "job" : "jobs"}</h2><small>Cutoff · ${date(r.cutoff, true)} UTC</small></div>` +
             table(

@@ -8,6 +8,19 @@ FOCUS FGI builds a verified next-shift work list and a separate fleet forecast u
 
 Open [Run times](http://127.0.0.1:3000/analytics) to compare each shift from collection through crew checks, rendering and publication. Download the timing CSV or select the Board ready tile in Fleet plan. The 15-minute gate applies to a normal pre-shift run, including fallback. The multi-method research study is offline.
 
+## Integration and transfer
+
+Start with the [Kiro handoff](https://focus-fgi.vercel.app/guide/handoff.html), [data dictionary](https://focus-fgi.vercel.app/guide/catalog.html), [Ask FOCUS plan](https://focus-fgi.vercel.app/guide/ask-focus.html), [Posit Connect guide](https://focus-fgi.vercel.app/guide/connect.html) and [API reference](https://focus-fgi.vercel.app/api-docs/index.html). The [downloadable kit](https://focus-fgi.vercel.app/guide/kiro-kit.zip) contains offline HTML, a blank mapping worksheet, read-only metadata templates, disconnected checks and private work prompts. The documentation also ships in `web/guide` and `web/api-docs` for the exact checked-out revision.
+
+The [static site](https://focus-fgi.vercel.app/guide/guide-site.zip) and [API-only reference](https://focus-fgi.vercel.app/guide/api-docs.zip) can be published separately. No enterprise database, credential, real mapping or production deployment is included. Keep all actual discovery inside the approved environment. Use [HOSTING.md](HOSTING.md) to rehearse with the same content prefix as the intended Connect service.
+
+```sh
+python -S build_guide.py --check
+python -S -m unittest test_migration test_guide test_connect_review
+python -S migration/kit/prove_history.py
+python -S connect_review.py --prefix /content/demo-fgi --port 3081
+```
+
 ## Fleet plan
 
 See the [hosted review guide](HOSTING.md) for sample routes, tab-only feedback and deployment checks. The hosted landing page opens Fleet plan. Local operation also supports the append-only review journal.
