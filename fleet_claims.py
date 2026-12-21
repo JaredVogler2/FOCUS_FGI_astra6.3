@@ -5,7 +5,7 @@ miss at most once and derives every minute and owner from opening evidence.
 Roles simulate independent desks. They are not authenticated identities.
 """
 
-from collections import Counter
+from collections import Counter, defaultdict
 from contextlib import closing
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -13,6 +13,7 @@ import json
 import re
 import sqlite3
 
+from etrac import stamp
 from fleet_follow import context, opening
 from fleet_intake import require
 from fleet_results import UNITS, organization, pair, reporting_units, summarize
@@ -25,23 +26,38 @@ from worklog import Conflict, RECIPIENTS
 ROUTES = {
     "missing": RECIPIENTS["Precedence"],
     "delay": RECIPIENTS["Precedence"],
-    "material": ["Supply chain"],
+    "material": ["Fulfillment"],
+    "search": ["Fulfillment"],
+    "other": ["Shift lead"],
     "inspection": ["Quality"],
     "tool": ["Tool support"],
     "access": ["Production support"],
 }
 LABELS = {
     "missing": "Missing precedence",
-    "delay": "Unfinished predecessor",
-    "material": "Part or kit unavailable",
+    "delay": "Recorded predecessor delay",
+    "material": "Missing part or kit",
+    "search": "Time spent searching",
+    "other": "Other reason",
     "inspection": "Inspection hold",
     "tool": "Tool unavailable",
     "access": "Access restriction",
 }
 INDEPENDENT = "Independent reviewer"
 OWNER = "Predecessor team"
-REPORTERS = ("Assigned mechanic", "Shift lead")
-POLICY = "synthetic-whole-missed-soi-v1"
+REPORTERS = ("Assigned mechanic", "Shift lead", "Manager")
+POLICY = "synthetic-miss-reasons-v2"
+FEEDBACK_ONLY = {
+    "missing": "Network feedback only. Missing precedence never excuses the assignment.",
+    "material": "Fulfillment feedback only. Missing parts never excuse the assignment.",
+    "search": "Fulfillment feedback only. Time spent searching never excuses the assignment.",
+    "other": "Logged for follow-up only. No verified qualifying cause.",
+}
+RELEASE_CHECK = {
+    "unknown": "Release not verified",
+    "partial": "Partial release",
+    "withheld": "Blocked throughout",
+}
 TIME = {s: i for i, s in enumerate(SCENES)}
 
 
@@ -128,6 +144,8 @@ def prerequisite(model, scene, a, cause, ref):
     else:
         require(not incoming, "Already linked. Review the existing dependency instead")
         lag = 0
+    if not ref:
+        return None, lag, "Engineering must identify the predecessor SOI"
     if ref in graph.completed:
         return None, lag, "Predecessor was complete before the shift"
     if ref not in jobs or not graph.is_operation(ref):
@@ -183,6 +201,7 @@ class Review:
                 "reference",
                 "note",
             ),
+            ("observed_minute", "person", "release"),
         )
         scene = event["opening"]
         require(scene_index(scene) <= TIME[event["at"]], "Cannot report a future shift")
@@ -195,12 +214,39 @@ class Review:
         job = short(event["job"], 80)
         a = assignment_index(self.model, scene).get(job)
         require(a, "Report against an SOI from the frozen dispatch list")
-        ref = short(event["reference"], 80)
+        minute = event.get("observed_minute")
         require(
-            re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_./:-]*", ref),
+            "observed_minute" not in event
+            or (type(minute) is int and 0 <= minute < 480),
+            "Use an observation time within the shift",
+        )
+        person = event.get("person")
+        require(
+            "person" not in event
+            or (event["by"] == REPORTERS[0] and person in a.bemsids),
+            "Only an assigned mechanic can be named on this SOI",
+        )
+        release = event.get("release", "unknown")
+        require(
+            isinstance(release, str)
+            and release in RELEASE_CHECK
+            and (cause in ("delay", "missing") or "release" not in event),
+            "Invalid partial release observation",
+        )
+        ref = event["reference"]
+        if ref != "" or cause not in FEEDBACK_ONLY:
+            ref = short(ref, 80)
+        require(
+            ref == "" or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_./:-]*", ref),
             "Use an exact SOI or evidence ID",
         )
-        unique = (scene, job, cause, ref.casefold())
+        unique = (
+            scene,
+            job,
+            cause,
+            ref.casefold(),
+            person if cause in FEEDBACK_ONLY else None,
+        )
         require(unique not in self.reports, "Already reported. Use the existing review")
         desk, lag, problem = prerequisite(self.model, scene, a, cause, ref)
         self.reports.add(unique)
@@ -211,6 +257,13 @@ class Review:
             job=job,
             soi=a.source_soi or job,
             line=a.line_number,
+            observed_at=None
+            if minute is None
+            else stamp(opening(self.model, scene).source.at + minute),
+            credit_date=self.model.identity(scene)["credit_date"],
+            shift_number=self.model.identity(scene)["shift_number"],
+            release=release,
+            checks={},
             affected=owner(self.model, scene, a.job, a.team, a.aircraft),
             minutes=a.effort,
             reference=ref,
@@ -249,6 +302,20 @@ class Review:
                     "Completed": "Completed work cannot receive relief",
                 }[outcome]
             )
+        if case["cause"] in FEEDBACK_ONLY:
+            problem = FEEDBACK_ONLY[case["cause"]] + (" " + problem if problem else "")
+        elif case["cause"] == "delay":
+            if "partial" in (case["release"], *case["checks"].values()):
+                problem = "A partial release was reported. Incomplete SOI status cannot prove a block."
+            elif not problem:
+                a = assignment_index(self.model, scene)[job]
+                complete = closure(self.model, scene)[2].get(case["reference"])
+                if complete and complete.finished + case["lag"] < a.end:
+                    problem = "The predecessor cleared during the assignment. Full loss is unverified."
+                elif any(
+                    case["checks"].get(group) != "withheld" for group in ROUTES["delay"]
+                ):
+                    problem = "Both engineering groups must verify that prerequisite work was unavailable for the whole assignment."
         key = scene, job
         if key in self.approved and self.approved[key] != case["id"]:
             problem = "This SOI already has approved relief"
@@ -261,6 +328,8 @@ class Review:
             state = "Declined"
         elif remaining:
             state = "In review"
+        elif case["cause"] in FEEDBACK_ONLY:
+            state = "Feedback only"
         elif problem:
             state = "No relief"
         else:
@@ -280,12 +349,20 @@ class Review:
         action = short(event.get("action"), 24)
         if action == "report":
             return self.report(number, event)
-        require_keys(event, ("at", "action", "by", "id", "note"))
+        require_keys(event, ("at", "action", "by", "id", "note"), ("release",))
         key = event["id"]
         require(type(key) is int and key in self.cases, "Unknown review")
         case = self.cases[key]
         by = short(event["by"], 64)
         live = self.state(case, event["at"])
+        if "release" in event:
+            require(
+                case["cause"] == "delay"
+                and action == "confirm"
+                and isinstance(event["release"], str)
+                and event["release"] in RELEASE_CHECK,
+                "Only a technical review of a recorded delay can check release evidence",
+            )
         if action == "acknowledge":
             require(
                 by == OWNER
@@ -298,6 +375,8 @@ class Review:
         elif action in ("confirm", "decline"):
             require(by in live["pending"], "Wrong group or review already recorded")
             case["decisions"][by] = action
+            if case["cause"] == "delay" and action == "confirm":
+                case["checks"][by] = event.get("release", "unknown")
         else:
             require(
                 by == INDEPENDENT, "Only the independent review desk can decide relief"
@@ -348,8 +427,8 @@ class Review:
         ), member
 
 
-def roster(model, at, scene, member, relief):
-    """Find recorded prerequisites still blocking at the planned start.
+def roster(model, at, scene, member, relief, cases):
+    """Capture every miss and look for prerequisites open at the planned start.
 
     Only an adjacent closing snapshot can produce these review suggestions.
     A gap in the graph needs an explicit report. No suggestion grants relief.
@@ -358,6 +437,10 @@ def roster(model, at, scene, member, relief):
     state = closure(model, scene)[0] if closed else {}
     ctx = context(model, scene)
     duties = assignment_index(model, scene)
+    reported = defaultdict(list)
+    for c in cases:
+        if c["opening"] == scene:
+            reported[c["job"]].append(c["id"])
     rows = []
     for a in duties.values():
         if not member(organization(a.team, model.identity(scene)["shift_number"])):
@@ -382,16 +465,52 @@ def roster(model, at, scene, member, relief):
                 soi=a.source_soi or a.job,
                 aircraft=a.aircraft,
                 team=a.team,
+                bemsids=list(a.bemsids),
                 minutes=a.effort,
                 outcome=status,
+                reports=reported[a.job],
                 protected=a.protected,
                 delayed=candidates,
                 start=a.public()["start"],
             )
         )
     score = None
+    census = None
     if closed:
         teams = [t for t in pair(model, scene)[0] if member(t)]
+        missed = [x for x in rows if x["outcome"] == "Still open"]
+        unresolved = sum(x["outcome"] == "Unresolved" for x in rows)
+        buckets = Counter()
+        for item in missed:
+            signal = bool(item["delayed"])
+            manual = bool(item["reports"])
+            # Capture the observed state even when nobody could identify a cause.
+            item["capture"] = dict(
+                at=model.row(SCENES[TIME[scene] + 1])["cutoff"],
+                fact="SOI remained open at close",
+            )
+            item["reason_status"] = (
+                "both"
+                if signal and manual
+                else "reported"
+                if manual
+                else "signal"
+                if signal
+                else "needed"
+            )
+            buckets[item["reason_status"]] += 1
+        require(
+            len({x["job"] for x in missed})
+            == sum(buckets.values())
+            == sum(t["planned"] - t["earned"] - t["unresolved"] for t in teams)
+            and unresolved == sum(t["unresolved"] for t in teams),
+            "Incomplete miss ledger",
+        )
+        census = dict(
+            missed=len(missed),
+            unresolved=unresolved,
+            **{key: buckets[key] for key in ("both", "reported", "signal", "needed")},
+        )
         adjusted = [
             t | dict(E=t["E"] + relief.get((scene, t["team"]), 0)) for t in teams
         ]
@@ -401,6 +520,7 @@ def roster(model, at, scene, member, relief):
         opening_id=model.row(scene)["plan_id"],
         closed=closed,
         score=score,
+        miss_census=census,
         duties=rows,
     )
 
@@ -488,9 +608,11 @@ def evaluate(model, payload, events, *, hosted):
     return (
         result
         | queue
-        | roster(model, at, scene, member, relief)
+        | roster(model, at, scene, member, relief, queue["cases"])
         | dict(
             labels=LABELS,
+            feedback_only=FEEDBACK_ONLY,
+            release_checks=RELEASE_CHECK,
             routes=ROUTES,
             reporters=list(REPORTERS),
             owner_role=OWNER,
@@ -524,7 +646,9 @@ def serve(payload, path=None):
     require("journal" not in payload, "A local review uses its own recorded history")
     # Each experiment and selected method gets its own immutable scope.
     study = (
-        model.run_info["implementation"]
+        POLICY
+        + "/"
+        + model.run_info["implementation"]
         + "/"
         + model.selected
         + "/"

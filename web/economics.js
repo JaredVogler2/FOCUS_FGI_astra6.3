@@ -913,7 +913,7 @@ const fleetView = (() => {
       <h3>Find an assignment</h3><p>Open the verified lead board to see the frozen SOIs, appointments, assigned crews and protections. In the work list, future bookings are provisional. Use the slash key to search.</p>
       <h3>Choose an organization</h3><p>Task teams own work at the opening cutoff. Each synthetic shift shares one superintendent position across both MBUs. Select an MBU, position or team to narrow aircraft, SOIs, crew and part impacts. Related work may belong to another team. The board and total penalty always cover the full fleet. The Results view uses the roster at the time each shift opened.</p>
       <h3>Follow a shift</h3><p>Open Tracker to review the frozen list by team, BEMSID or SOI. Choose an observation time to see only reports available then. At Close, compare the same commitments to the next snapshot. Standard confirmations arrive together in this fixture.</p>
-      <h3>Report a blocker</h3><p>Choose Blockers, select the opening shift and report against the frozen SOI. A missing link goes to Manufacturing engineering and Industrial engineering. The source team can acknowledge the issue. An independent reviewer checks requests for relief against the next snapshot.</p>
+      <h3>Log a reason</h3><p>Choose Blockers or Team reasons in Tracker. Select the opening shift, check team reports, and log what happened against the frozen SOI. Missing links go to Manufacturing engineering and Industrial engineering. Part shortages and searches go to Fulfillment. All three remain in the performance target. A partial release is evidence for review only. The scheduler keeps the full job prerequisite.</p>
       <h3>Read closed results</h3><p>Results compares each earlier frozen list against its next available snapshot. Group shifts by credited day, position, team or MBU. A partial period has no final score. Choose a shift to inspect the original tracker or board. These sparse synthetic postings cannot measure actual team productivity.</p>
       <h3>Trace a dependency</h3><p>Choose an SOI in Work list or Tracker. Each linked predecessor or successor shows the relation, required crew, tool and parts at the planning cutoff.</p>
       <h3>Check the evidence</h3><p>Review the matched methods, projection changes, crew opportunities and timing under Evidence. The other role views use a separate UTC exercise.</p>
@@ -985,6 +985,15 @@ const fleetView = (() => {
       return location.assign(
         "./analytics?cut=" + scene + "&timeline=" + namespace(),
       );
+    if (key === "close-reasons") {
+      const control = $("#evCut");
+      if (control.selectedIndex + 1 < control.options.length) {
+        view = "blockers";
+        control.selectedIndex++;
+        control.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      return;
+    }
     if (key.startsWith("report-") || key.startsWith("cases-")) {
       if (drawer.open) drawer.close();
       if (key.startsWith("report-"))

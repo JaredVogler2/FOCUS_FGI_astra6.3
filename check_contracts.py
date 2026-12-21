@@ -231,6 +231,34 @@ def check(app):
             "/api/v1/blocker-review", packet | dict(performance={"period": "shift"})
         ),
     )
+    missed = next(x for x in review["duties"] if x["outcome"] == "Still open")
+    event = dict(
+        action="report",
+        by="Assigned mechanic",
+        person=missed["bemsids"][0],
+        opening=review["opening"],
+        plan=review["opening_id"],
+        job=missed["job"],
+        cause="missing",
+        reference="",
+        release="partial",
+        observed_minute=70,
+        note="Check synthetic network",
+    )
+    logged = inspect(
+        "post",
+        "blocker-review",
+        app.write(
+            "/api/v1/blocker-review",
+            packet | dict(version=review["version"], event=event),
+        ),
+    )
+    if logged["cases"][0]["relieved"] or logged["cases"][0]["source"]:
+        raise ValueError("Unresolved feedback changed the score or assigned an owner")
+    broken = next(x for x in logged["duties"] if x["job"] == missed["job"])
+    del broken["capture"]
+    if validator("post", "blocker-review").is_valid(logged):
+        raise ValueError("Missing automatic close evidence")
     del review["duties"][0]["minutes"]
     if validator("post", "blocker-review").is_valid(review):
         raise ValueError("Missing frozen review effort")
@@ -261,7 +289,7 @@ def check(app):
     if validator("get", "inspections/customer").is_valid(inspections):
         raise ValueError("Customer inspection projection leaked a crew")
     print(
-        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and eighteen rejected mutations"
+        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and nineteen rejected mutations"
     )
 
 

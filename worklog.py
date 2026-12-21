@@ -9,6 +9,7 @@ ROUTES = {
     "Precedence": "Manufacturing engineering",
     "Duration": "Industrial engineering",
     "Material": "Supply chain",
+    "Search": "Fulfillment",
     "Inspection": "Quality",
     "Access": "Production support",
 }
@@ -16,6 +17,7 @@ ROUTES = {
 # uses the complete set. One event and one discussion appear in both queues.
 RECIPIENTS = {name: [owner] for name, owner in ROUTES.items()}
 RECIPIENTS["Precedence"].append(ROUTES["Duration"])
+RECIPIENTS["Material"].append("Fulfillment")
 
 TRANSITIONS = {
     "Reported": {"In review"},

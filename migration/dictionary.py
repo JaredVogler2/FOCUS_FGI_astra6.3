@@ -939,7 +939,7 @@ define(
     "Require gap-free order, independent technical confirmations and a final decision after close. Never change actual completions, priorities or assignments.",
     """
     timeline|Separate ECD and arrivals-only studies. Do not join claims between them.
-    study|Frozen scheduler, method and synthetic source binding for the journal.
+    study|Policy version, frozen scheduler, method and synthetic source binding for the journal.
     serial|One-based event sequence within the experiment.
     recorded_utc|Physical journal insertion time in UTC. The cutoff under review is in the payload.
     payload|Canonical JSON for one reported cause, acknowledgment, technical review, decision or reversal.
@@ -962,8 +962,11 @@ define(
     opening string?|Opening scene on the initial report, linked to the accepted shift.
     plan string?|Original frozen dispatch identifier on the report.
     job string?|Impacted job instance. Its team and standard effort are derived from the opening roster.
-    cause string?|Controlled cause key. Missing precedence and unfinished predecessors each route to both engineering groups.
-    reference string?|Exact proposed predecessor job key or supporting evidence ID. An unresolved task is retained for engineering review.
+    cause string?|Missing precedence goes to both engineering groups. Missing parts and search time go to Fulfillment. These cases and other feedback cannot excuse work.
+    reference string?|Exact predecessor job key or evidence ID. Feedback can have a blank reference. Keep an unresolved task for engineering review.
+    person string?|Synthetic BEMSID of an assigned mechanic on a report. It must match the original assignment. Authenticate separately.
+    observed_minute integer?|Physical minute of the opening shift when disruption was seen, 0 through 479 here. Keep actual recorded time separately.
+    release string?|Unknown, partial or withheld for a predecessor. Partial release stays in this log only. Scheduling keeps the full SOI finish requirement.
     id integer?|Report serial for each subsequent response in the same study.
     """,
     source="fleet_claims.py · Review",

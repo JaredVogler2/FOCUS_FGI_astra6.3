@@ -373,3 +373,22 @@
     font-size: 12px;
   }
 }
+
+.brQuote {
+  font-size: 1rem;
+  color: #153153;
+  white-space: pre-wrap;
+}
+#brTeam,
+#brMisses {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+#brReference p,
+#brReleaseChoice p {
+  margin-top: 6px;
+}
+#brWhen {
+  min-height: 44px;
+  box-sizing: border-box;
+}

@@ -157,6 +157,7 @@ function fleetFollow({
       </dl>
       <div class="evTrackNote"><div><b>${r.to_review} to review.</b> ${rule} ${r.has_following ? "" : "No following cutoff is available."}
       Position and MBU are synthetic. Posting gaps alone cannot measure productivity.</div>
+      ${button("Team reasons", r.closed ? "close-reasons" : "cases-" + r.scene, "btn", "flag")}
       <button class="btn" id="evReview">${state === "review" ? "Show all" : "Review queue"}</button></div>
       ${outlook.live(r)}
       <div id="evRows" aria-live="polite"></div>`;

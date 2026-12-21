@@ -1456,9 +1456,12 @@ def envelopes():
     }
 
 
+release_check = {"enum": ["unknown", "partial", "withheld"]}
+
+
 def claim_event():
     evidence = dict(by=identifier, note=identifier | {"maxLength": 240})
-    return {
+    event = {
         "oneOf": [
             record(
                 **evidence,
@@ -1471,12 +1474,18 @@ def claim_event():
                         "missing",
                         "delay",
                         "material",
+                        "search",
+                        "other",
                         "inspection",
                         "tool",
                         "access",
                     ]
                 },
-                reference=identifier | {"maxLength": 80},
+                reference=text
+                | {
+                    "maxLength": 80,
+                    "description": "An SOI or evidence ID. Only feedback-only reasons allow an empty reference.",
+                },
             ),
             record(
                 **evidence,
@@ -1494,6 +1503,14 @@ def claim_event():
             ),
         ]
     }
+    report, response = event["oneOf"]
+    report["properties"].update(
+        person=identifier,
+        observed_minute=count | {"maximum": 479},
+        release=release_check,
+    )
+    response["properties"]["release"] = release_check
+    return event
 
 
 def review_endpoint():
@@ -1555,7 +1572,11 @@ def review_reply():
         minutes=count,
         relieved=count,
         cause=identifier,
-        reference=identifier,
+        reference=text,
+        release=release_check,
+        checks={"type": "object", "additionalProperties": release_check},
+        observed_at=maybe(instant),
+        **credit,
         routed_to=names,
         pending=names,
         history=array(event),
@@ -1576,7 +1597,15 @@ def review_reply():
         outcome=identifier,
         start=instant,
         delayed=array(record(job=identifier, team=identifier)),
+        reports=array(count),
+        bemsids=names,
     )
+    task["properties"].update(
+        capture=record(at=instant, fact=identifier),
+        reason_status={"enum": ["both", "signal", "reported", "needed"]},
+    )
+    task["if"] = {"properties": {"outcome": {"const": "Still open"}}}
+    task["then"] = {"required": ["capture", "reason_status"]}
     period = maybe({"allOf": [ref("Period"), record(score=score)]})
     return record(
         synthetic={"const": True},
@@ -1600,7 +1629,20 @@ def review_reply():
                 score=maybe(
                     record(raw=record(score=score), adjusted=record(score=score))
                 ),
+                miss_census=maybe(
+                    record(
+                        missed=count,
+                        unresolved=count,
+                        reported=count,
+                        signal=count,
+                        both=count,
+                        needed=count,
+                    )
+                ),
                 routes={"type": "object", "additionalProperties": names},
+                labels={"type": "object", "additionalProperties": identifier},
+                feedback_only={"type": "object", "additionalProperties": identifier},
+                release_checks={"type": "object", "additionalProperties": identifier},
                 reporters=names,
                 openings=array(record(scene=identifier, **credit)),
             ),

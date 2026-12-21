@@ -719,7 +719,9 @@ function ticketPanel(scope) {
           ? true
           : scope === "Engineering"
             ? t.recipients.some((x) => x.endsWith("engineering"))
-            : t.recipients.includes(scope),
+            : t.recipients.includes(scope) ||
+              (scope === "Supply chain" &&
+                t.recipients.includes("Fulfillment")),
     );
   const rows = available
     .filter((t) => {

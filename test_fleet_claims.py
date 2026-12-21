@@ -2,6 +2,7 @@
 
 from contextlib import ExitStack
 from copy import deepcopy
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -13,7 +14,10 @@ from zoneinfo import ZoneInfo
 import fleet_claims as review
 from fleet_results import performance
 from fleet_source import CAL, ZONE, SCENES
-from model import Job, Edge
+from model import Job, Edge, Rule
+from fleet_cases import shared
+from forward_solver import schedule
+from verify import verify
 from shift_calendar import credit
 from shift_cycle import Assignment, Completion, Cut, Frozen, compare
 from worklog import Conflict
@@ -23,13 +27,13 @@ class Shifts:
     selected = "test"
     run_info = {"implementation": "0" * 64}
 
-    def __init__(self, *, unresolved=False, early=False):
+    def __init__(self, *, unresolved=False, early=False, during=False):
         self.plans = {}
         self.rows = {}
         self.graph = SimpleNamespace(
             jobs={
                 "J": Job("A", team="work", parents=(Edge("P"),)),
-                "P": Job("A", team="qa"),
+                "P": Job("B", team="qa"),
                 "M": Job("B", team="qa"),
                 "DOWN": Job("A", team="work", parents=(Edge("J"),)),
                 "F": Job("A", team="work"),
@@ -40,16 +44,17 @@ class Shifts:
         previous = None
         for index, scene in enumerate(SCENES):
             start = CAL.first + 480 * index
-            opened = [("J", "A"), ("P", "A"), ("M", "B"), ("DOWN", "A"), ("F", "A")]
+            opened = [("J", "A"), ("P", "B"), ("M", "B"), ("DOWN", "A"), ("F", "A")]
             done = []
             if index >= 2:
                 opened.remove(("F", "A"))
                 done.append(Completion("F", "A", CAL.first + 500, CAL.first + 501))
                 if unresolved:
                     opened.remove(("J", "A"))
-                if early:
-                    opened.remove(("M", "B"))
-                    done.append(Completion("M", "B", CAL.first + 500, CAL.first + 501))
+                if early or during:
+                    opened.remove(("P", "B"))
+                    end = CAL.first + (590 if during else 501)
+                    done.append(Completion("P", "B", end - 1, end))
             cut = Cut(start, tuple(opened), tuple(done))
 
             def book(key, tm, shift, duration, crew):
@@ -61,6 +66,7 @@ class Shifts:
                     start + shift,
                     start + shift + duration,
                     key == "J",
+                    bemsids=tuple("SIM-" + v for v in crew),
                 )
 
             duties = [
@@ -158,14 +164,14 @@ class Claims(unittest.TestCase):
         return reply
 
     def approve(self, at="busy"):
-        self.post(self.report(), at)
-        self.post(event("confirm", ME), at)
-        self.post(event("confirm", IE), at)
+        self.post(self.report(cause="delay", reference="P"), at)
+        self.post(event("confirm", ME) | dict(release="withheld"), at)
+        self.post(event("confirm", IE) | dict(release="withheld"), at)
         return self.post(event("approve", review.INDEPENDENT), at)
 
-    def test_missing_precedence_two_desks_owner_credit_and_reversal(self):
+    def test_recorded_predecessor_two_desks_owner_credit_and_reversal(self):
         before = deepcopy(self.model.plans)
-        report = self.post(self.report(), "quiet")
+        report = self.post(self.report(cause="delay", reference="P"), "quiet")
         self.assertFalse(report["closed"])
         case = report["cases"][0]
         self.assertEqual(case["affected"]["team"], "work")
@@ -179,12 +185,12 @@ class Claims(unittest.TestCase):
             case["routed_to"], ["Manufacturing engineering", "Industrial engineering"]
         )
         self.post(event("acknowledge", review.OWNER), "quiet")
-        self.post(event("confirm", IE), "quiet")
+        self.post(event("confirm", IE) | dict(release="withheld"), "quiet")
         with self.assertRaises(ValueError):
             self.post(event("approve", review.INDEPENDENT))
         with self.assertRaises(ValueError):
             self.post(event("confirm", IE), "quiet")
-        self.post(event("confirm", ME), "quiet")
+        self.post(event("confirm", ME) | dict(release="withheld"), "quiet")
         with self.assertRaisesRegex(ValueError, "adjacent"):
             self.post(event("approve", review.INDEPENDENT), "quiet")
         with self.assertRaises(ValueError):
@@ -272,6 +278,10 @@ class Claims(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "cleared"):
             self.approve()
         self.events.clear()
+        self.model = Shifts(during=True)
+        with self.assertRaisesRegex(ValueError, "during"):
+            self.approve()
+        self.events.clear()
         self.model = Shifts(unresolved=True)
         with self.assertRaisesRegex(ValueError, "unresolved"):
             self.approve()
@@ -315,12 +325,139 @@ class Claims(unittest.TestCase):
             self.post(event("approve", review.INDEPENDENT, 5))
         for job in ["M", "P"]:
             key = len(self.events) + 1
-            self.post(self.report(job=job, cause="material", reference="SIM-PART"))
-            self.post(event("confirm", "Supply chain", key))
+            self.post(self.report(job=job, cause="inspection", reference="SIM-INSPECT"))
+            self.post(event("confirm", "Quality", key))
             self.post(event("approve", review.INDEPENDENT, key))
         score = self.read(level="team", unit="qa")["score"]
         self.assertIsNone(score["adjusted"]["score"])
         self.assertEqual(score["raw"]["score"], 0)
+
+    def test_unexcused_reports_survive_both_reviews_and_cannot_change_scores(self):
+        for cause, owners in (
+            ("missing", [ME, IE]),
+            ("material", ["Fulfillment"]),
+            ("search", ["Fulfillment"]),
+            ("other", ["Shift lead"]),
+        ):
+            with self.subTest(cause=cause):
+                self.events.clear()
+                current = self.post(self.report(cause=cause), "quiet")
+                self.assertEqual(current["cases"][0]["routed_to"], owners)
+                for by in owners:
+                    self.post(event("confirm", by))
+                item = self.read()["cases"][0]
+                self.assertEqual(item["status"], "Feedback only")
+                self.assertIn(review.FEEDBACK_ONLY[cause], item["reason"])
+                self.assertEqual(item["relieved"], 0)
+                with self.assertRaisesRegex(ValueError, "only"):
+                    self.post(event("approve", review.INDEPENDENT))
+                score = self.read()["score"]
+                self.assertEqual(score["raw"], score["adjusted"])
+
+    def test_partial_release_stays_in_log_and_unknown_is_ineligible(self):
+        for evidence, me, ie in (
+            ("partial", "withheld", "withheld"),
+            ("unknown", "partial", "withheld"),
+            ("unknown", "withheld", "unknown"),
+            ("withheld", "withheld", None),
+        ):
+            with self.subTest(report=evidence, me=me, ie=ie):
+                self.events.clear()
+                before = deepcopy(self.model.plans)
+                self.post(self.report(cause="delay", reference="P", release=evidence))
+                self.post(event("confirm", ME) | dict(release=me))
+                self.post(event("confirm", IE) | (dict(release=ie) if ie else {}))
+                with self.assertRaises(ValueError):
+                    self.post(event("approve", review.INDEPENDENT))
+                case = self.read()["cases"][0]
+                self.assertEqual(case["release"], evidence)
+                self.assertEqual(case["status"], "No relief")
+                self.assertEqual(case["checks"], {ME: me, IE: ie or "unknown"})
+                self.assertEqual(self.model.graph.jobs["J"].parents, (Edge("P"),))
+                self.assertEqual(self.model.plans, before)
+
+    def test_every_miss_has_a_single_close_record_with_any_number_of_reports(self):
+        self.assertIsNone(self.read("quiet", opening="quiet")["miss_census"])
+        self.assertEqual(
+            self.read()["miss_census"],
+            dict(missed=3, both=0, signal=1, reported=0, needed=2, unresolved=0),
+        )
+        self.post(self.report(person="SIM-w", observed_minute=185), "quiet")
+        self.post(
+            self.report(cause="search", reference="KIT-1", by="Shift lead"), "quiet"
+        )
+        reply = self.post(
+            self.report(cause="material", job="M", reference="KIT-2", by="Manager"),
+            "quiet",
+        )
+        self.assertEqual(len(reply["cases"]), 3)
+        self.assertEqual(reply["cases"][-1]["observed_at"], "2031-01-02T06:05+00:00")
+        self.assertEqual(reply["cases"][-1]["credit_date"], "2031-01-02")
+        close = self.read()
+        self.assertEqual(
+            close["miss_census"],
+            dict(missed=3, both=1, signal=0, reported=1, needed=1, unresolved=0),
+        )
+        jobs = {x["job"]: x for x in close["duties"]}
+        self.assertEqual(jobs["J"]["reports"], [2, 1])
+        self.assertEqual(jobs["J"]["reason_status"], "both")
+        self.assertNotIn("reason_status", jobs["F"])
+        self.assertEqual(jobs["P"]["reason_status"], "needed")
+        self.assertEqual(
+            self.read(level="team", unit="work")["miss_census"]["missed"], 1
+        )
+
+    def test_partial_operation_report_never_moves_a_finish_start_link(self):
+        self.post(self.report(cause="delay", reference="P", release="partial"))
+        c = shared({"J": Rule(((0, 9),), "release"), "P": Rule(((0, 1),), "release")})
+        c = replace(
+            c,
+            jobs=c.jobs
+            | {"J": replace(c.jobs["J"], parents=self.model.graph.jobs["J"].parents)},
+        )
+        plan = schedule(c, "baseline").checked.forecast
+        verify(c, plan)
+        parent, child = sorted(plan.work, key=lambda x: x.start)
+        self.assertEqual((parent.key, child.key), ("P", "J"))
+        self.assertGreaterEqual(child.start, parent.start + c.jobs["P"].minutes)
+        with self.assertRaisesRegex(ValueError, "edge"):
+            verify(
+                c,
+                replace(
+                    plan,
+                    work=[
+                        replace(child, start=parent.start),
+                        replace(parent, start=child.start),
+                    ],
+                ),
+            )
+
+    def test_unknown_identity_does_not_prevent_reporting_or_create_false_owner(self):
+        self.post(self.report(reference="", person="SIM-b"), "quiet")
+        state = self.post(self.report(reference="", person="SIM-w"))
+        self.assertEqual(len(state["cases"]), 2)
+        self.assertIsNone(state["cases"][0]["source"])
+        self.assertEqual(state["miss_census"]["both"], 1)
+        item = next(x for x in state["duties"] if x["job"] == "J")
+        self.assertEqual(item["capture"]["at"], self.model.row("busy")["cutoff"])
+        with self.assertRaises(ValueError):
+            self.post(self.report(reference="", cause="inspection"))
+
+    def test_cannot_name_different_mechanic_or_invent_time_or_release(self):
+        for change in [
+            dict(person="SIM-q"),
+            dict(person="SIM-w", by="Manager"),
+            dict(observed_minute=480),
+            dict(observed_minute=True),
+            dict(observed_minute=-1),
+            dict(release="available"),
+            dict(cause="material", release="partial"),
+        ]:
+            with self.assertRaises(ValueError):
+                self.post(self.report(**change))
+        self.post(self.report())
+        with self.assertRaises(ValueError):
+            self.post(event("confirm", ME) | dict(release="withheld"))
 
     def test_tab_and_local_journals_are_distinct_and_conflicts_cannot_write(self):
         with TemporaryDirectory() as tmp:
