@@ -28,6 +28,7 @@ async def check():
             "fleet_study",
             "fleet_work",
             "fleet_tracker",
+            "fleet_performance",
             "fleet_job",
         }
         assert all(
@@ -110,6 +111,21 @@ async def check():
         assert any(
             x["part"] == "SIM-IMPACT" and not x["received"] for x in link["parts"]
         )
+        scores = await tool(
+            "fleet_performance",
+            scene="recovery",
+            period="day",
+            date="2031-01-02",
+            group="superintendent",
+        )
+        assert scores["closed_through"] == "fallback"
+        assert scores["results"]["score"] is not None
+        assert scores["results"]["coverage"] == {
+            "expected": 3,
+            "closed": 3,
+            "complete": True,
+        }
+        assert len(scores["results"]["groups"]) == 3
         observed = await tool("fleet_tracker", scene="busy", elapsed=360)
         assert observed["plan_id"] == frozen["id"] and observed["score"] is None
         assert len(observed["items"]) == len(frozen["assignments"])

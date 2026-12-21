@@ -161,6 +161,38 @@ def fleet_study(cohort: str = "all", against: str = "baseline") -> dict[str, Any
 
 
 @mcp.tool(annotations=read, structured_output=True)
+def fleet_performance(
+    scene: Scene = "removal",
+    period: Literal["shift", "day", "range"] = "shift",
+    opening: Scene | None = None,
+    date: str | None = None,
+    start: str | None = None,
+    end: str | None = None,
+    duty: Literal["1", "2", "3", "all"] | None = None,
+    group: Literal["team", "superintendent", "mbu"] = "team",
+    level: Literal["team", "superintendent", "mbu", "fgi"] = "fgi",
+    unit: str = "",
+) -> dict[str, Any]:
+    """Compare frozen SOIs with the next known snapshot. Use opening for one closed shift, date for a credited day, start and end for a range. A synthetic rotation supplies positions and MBUs."""
+    from fleet_results import performance
+
+    options = dict(
+        period=period,
+        opening=opening,
+        date=date,
+        start=start,
+        end=end,
+        duty=duty,
+        group=group,
+        level=level,
+        unit=unit,
+    )
+    return performance(
+        replay(), scene, **{k: v for k, v in options.items() if v is not None}
+    )
+
+
+@mcp.tool(annotations=read, structured_output=True)
 def fleet_work(
     scene: Scene = "removal",
     q: str = "",

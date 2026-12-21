@@ -578,6 +578,10 @@ def get(name, params):
         return results(**params)
     scene = params.get("scene", "removal")
     options = {k: v for k, v in params.items() if k != "scene"}
+    if name == "economics/performance":
+        from fleet_results import performance
+
+        return performance(replay(), scene, **options)
     allowed = {
         "economics/forecast": {"aircraft", "q", "offset", "status", "focus"},
         "economics/tracker": {"elapsed", "team"},

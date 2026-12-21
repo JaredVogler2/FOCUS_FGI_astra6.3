@@ -69,7 +69,7 @@ class ContractTests(unittest.TestCase):
                     self.assertIn("text/html", content)
                 else:
                     self.assertIn("schema", content["application/json"])
-        self.assertEqual(len(ids), 37)
+        self.assertEqual(len(ids), 38)
         self.assertEqual(
             {k for k in ids if k.startswith("get_economics")},
             {
@@ -80,6 +80,7 @@ class ContractTests(unittest.TestCase):
                 "get_economics_forecast",
                 "get_economics_job",
                 "get_economics_tracker",
+                "get_economics_performance",
             },
         )
         self.assertLessEqual({"get_inspections", "get_inspections_customer"}, ids)

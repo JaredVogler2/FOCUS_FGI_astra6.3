@@ -100,6 +100,23 @@ def check(app):
             data["change"] = 0
             if validator("get", "economics").is_valid(data):
                 raise ValueError("An unpriced total acquired a paired saving")
+    name = "economics/performance"
+    for q in (
+        dict(scene="initial"),
+        dict(scene="quiet", period="day", date="2031-01-01"),
+        dict(
+            scene="recovery",
+            period="range",
+            start="2031-01-02",
+            end="2031-01-03",
+            group="superintendent",
+        ),
+    ):
+        measured = inspect("get", name, app.read("/api/v1/" + name, q))
+        if q["scene"] == "quiet":
+            measured["results"]["score"] = 100
+            if validator("get", name).is_valid(measured):
+                raise ValueError("Scored an incomplete reporting period")
     name = "economics/study"
     d = inspect(
         "get", name, app.read("/api/v1/" + name, dict(cohort="unseen", against="delay"))
@@ -173,7 +190,7 @@ def check(app):
     if validator("get", "inspections/customer").is_valid(inspections):
         raise ValueError("Customer inspection projection leaked a crew")
     print(
-        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and eleven rejected mutations"
+        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and twelve rejected mutations"
     )
 
 

@@ -36,6 +36,7 @@ def catalog(data):
             "fleet_projection": "economics/forecast",
             "fleet_dependency_evidence": "economics/job",
             "fleet_shift_review": "economics/tracker",
+            "fleet_shift_performance": "economics/performance",
             "fleet_method_evidence": "economics/study",
         },
         "identity": {
@@ -789,6 +790,40 @@ def fleet_contracts():
             reason=maybe(identifier),
             predecessors=array(linked),
             successors=array(linked),
+        ),
+        "economics/performance": record(
+            **keys,
+            organization_model={"const": "synthetic-team-rotation-v1"},
+            units=record(team=names, superintendent=names, mbu=names),
+            closed_through=maybe(identifier),
+            results=maybe(
+                {
+                    "allOf": [
+                        ref("Period"),
+                        record(
+                            score=score,
+                            first=day,
+                            last=day,
+                            level=identifier,
+                            unit=text,
+                            group=identifier,
+                            duty=identifier,
+                            trend=array(
+                                record(
+                                    scene=identifier,
+                                    cutoff=instant,
+                                    closed_at=instant,
+                                    closing_source=digest,
+                                )
+                            ),
+                        ),
+                        {
+                            "if": record(coverage=record(complete={"const": False})),
+                            "then": record(score={"type": "null"}),
+                        },
+                    ]
+                }
+            ),
         ),
         "economics/tracker": record(
             **keys,
