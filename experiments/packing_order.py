@@ -8,7 +8,6 @@ forward decode, independent hard audit, coverage comparison and fleet reprice.
 
 from bisect import bisect_left
 from copy import copy
-from functools import lru_cache
 from pathlib import Path
 from time import perf_counter
 import argparse
@@ -18,64 +17,11 @@ from benchmark import restore
 from fleet_certificate import packing
 from fleet_cost import better, compare, known_subtotal, priced
 from fleet_dispatch import Network, remaining
+from fleet_global import near
 from fleet_intake import read, require
 from fleet_source import CAL, ZONE
 from refresh import Store
 from verify import verify
-
-
-def near(model, order, radius=5, *, offset=0, deadline=None):
-    """Lowest compressed cost with each item displaced at most radius positions."""
-    order = tuple(order)
-    if not (0 <= radius <= 8 and offset >= 0 and sorted(order) == sorted(model.names)):
-        raise ValueError("Invalid order window")
-    positions = [model.names.index(a) for a in order]
-    size = [model.demand[k] for k in positions]
-    costs = [model.cost[k] for k in positions]
-    n = len(order)
-    full = (1 << n) - 1
-    pred = {}
-    visited = 0
-
-    @lru_cache(None)
-    def evaluate(mask, seats):
-        nonlocal visited
-        visited += 1
-        if visited % 1024 == 1:
-            remaining(deadline)
-        if mask == full:
-            return 0
-        i = mask.bit_count()
-        oldest = i - radius
-        # If this item is unscheduled, it cannot be deferred again.
-        if oldest >= 0 and not mask >> oldest & 1:
-            options = 1 << oldest
-        else:
-            options = ((1 << min(n, i + radius + 1)) - 1) & ~mask
-        best = None
-        while options:
-            bit = options & -options
-            j = bit.bit_length() - 1
-            end = seats + size[j]
-            column = min(
-                len(model.capacity) - 1, bisect_left(model.capacity, end) + offset
-            )
-            value = costs[j][column] + evaluate(mask | bit, end)
-            if best is None or value < best:
-                best = value
-                pred[mask] = bit
-            options -= bit
-        return best
-
-    cost = evaluate(0, 0)
-    evaluate.cache_clear()
-    mask = 0
-    sequence = []
-    while mask < full:
-        bit = pred[mask]
-        sequence.append(order[bit.bit_length() - 1])
-        mask |= bit
-    return tuple(sequence), cost + model.constant, visited
 
 
 def target_network(n, model, order, lead):

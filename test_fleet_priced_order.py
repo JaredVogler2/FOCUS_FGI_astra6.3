@@ -72,3 +72,37 @@ class GlobalOrderTests(unittest.TestCase):
             global_order(model, best, 1, [0] * (n + 1))
         with self.assertRaises(SearchLimit):
             global_order(model, best, 1, [0] * n, deadline=0)
+
+    def test_current_cutoff_prices_and_unrestricted_ranking(self):
+        from fleet_global import compress, guide, capacity_prices, ranking_model
+        from fleet_cases import six_aircraft, interlocked
+        from fleet_baseline import baseline
+        from fleet_dispatch import Network
+        from fleet_cost import priced
+
+        for c in (six_aircraft(), interlocked(blocked=True)):
+            good = baseline(c)
+            n = Network(c)
+            name, model = compress(n, priced(good))
+            self.assertIsNotNone(name)
+            self.assertEqual(capacity_prices(model), capacity_prices(model))
+            for slots in (0, 2, 4):
+                m = ranking_model(model, slots)
+                proof = guide(model, model.names, slots, budget=10000)
+                self.assertEqual(proof.status, "RELAXATION_OPTIMAL")
+                self.assertEqual(
+                    proof.value, min(score(m, p) for p in permutations(model.names))
+                )
+                self.assertEqual(proof.value, proof.bound)
+                if slots == 0:
+                    self.assertLessEqual(
+                        proof.bound,
+                        sum(x for x in good.penalties.values() if x is not None),
+                    )
+            with self.assertRaises(SearchLimit):
+                capacity_prices(model, deadline=0)
+            with self.assertRaises(ValueError):
+                capacity_prices(model, rounds=0)
+            with self.assertRaises(ValueError):
+                ranking_model(model, -1)
+            self.assertEqual(compress(n, set()), (None, None))
