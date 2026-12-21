@@ -453,3 +453,9 @@ Each entry pins the tested revision before the log update. Run from the checkout
 
 - PASS `python -m unittest -q` (150) before adding the four inspection evidence tests. Incorporated published CI receipts from 1b0543fbc88cc55969864b34dffb154a4109538f. Resolved the concurrent progress log append by preserving both checkpoints.
 - Next repeat the offline inspection audit with the new clock defaults, and try integrated-delay ordering against the oracle.
+
+## Economic dispatch 619262ed3a4f041ecb098425ff2d6ea209101cb3
+
+- PASS `python audit_delivery.py ../fgi/results/ci-delivery/report.json ../fgi/results/ci-delivery/delivery.json --files`. Reread every archived CI board and forecast under the explicit control clock. The new feature branch is on the FGI remote.
+- The dispatch edit passed `python -m unittest -q test_fleet_dispatch test_fleet_oracle test_fleet_clock` (15) and `ruff check fleet*.py test_fleet*.py`. No incumbent guard in these raw ranking tests. The five tiny cases match the oracle. Timeouts, cycles, failed same-class windows, lock failures and conditional CI work are covered.
+- Exploratory initial-cut probe using the control CI source measured 5,661,645 frozen, 5,481,645 delay-ordered serial and 5,407,920 with critical paths. The overlapping ranking DP and flow variant failed to improve on critical here. This is a development observation without a timed publication and cannot qualify a method. Next preserve a reproducible probe, evaluate a bounded incumbent search, and separate order estimates from actual economic comparisons.

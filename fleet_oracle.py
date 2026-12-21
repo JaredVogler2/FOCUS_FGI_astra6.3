@@ -5,7 +5,7 @@ to the existing independent verifier, including transfer, activation, all edges,
 hard locks and pricing. Large neighborhoods are explicitly bounded.
 """
 
-from collections import Counter
+from collections import Counter, defaultdict, deque
 from dataclasses import dataclass
 from itertools import product
 from time import perf_counter
@@ -41,15 +41,19 @@ def forced(c, jobs):
             e.parent not in jobs and e.parent not in c.completed for e in j.parents
         ):
             blocked[k] = "external or missing predecessor"
-    while True:
-        more = {
-            k: "unresolved dependency or cycle"
-            for k, j in jobs.items()
-            if k not in blocked and any(e.parent in blocked for e in j.parents)
-        }
-        if not more:
-            return blocked
-        blocked.update(more)
+    # Propagate each missing prerequisite once, including very long chains.
+    children = defaultdict(list)
+    if blocked:
+        for k, j in jobs.items():
+            for edge in j.parents:
+                children[edge.parent].append(k)
+    pending = deque(blocked)
+    while pending:
+        for child in children[pending.popleft()]:
+            if child not in blocked:
+                blocked[child] = "unresolved dependency or cycle"
+                pending.append(child)
+    return blocked
 
 
 def candidate(c, work, blocked):
