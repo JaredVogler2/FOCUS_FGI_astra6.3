@@ -19,7 +19,7 @@ PYTHONPATH=. python experiments/coupled.py --challenge | cmp - evidence/fleet-co
 
 For a single synthetic board and forecast, use the measured policy with `python fleet_plan.py --scene removal --out results/one-shift`. For a smaller development exercise run `python fleet_benchmark.py --suite development --jobs 9000 --out results/short` followed by `python audit_fleet.py results/short/report.json --files --witnesses`.
 
-For the full serial study, allow several hours and a few GB of local disk. Timing stops separately in every cycle. The final command is an optional second physical audit of the same files with the same code.
+For the full serial study, allow several hours and a few GB of local disk. The recorded Linux x86-64 environment had a four-CPU quota and 16 GiB memory. It used CPython 3.12.14, local Chromium 156 and Playwright 1.62.0. Some small offline checks shared the machine. Exact elapsed times will vary. Timing stops separately in every cycle. The final command is an optional second physical audit of the same files with the same code.
 
 ```sh
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
@@ -41,6 +41,7 @@ For the original evidence, run these checks from the repository root. The artifa
 ```sh
 python fleet_decision.py evidence/fleet-{development,heldout,stress,challenge_a,challenge_b}.json | cmp - evidence/fleet-decision.json
 python fleet_evaluation.py | cmp - evidence/fleet-evaluation.json
+python fleet_brief.py
 python fleet_evaluation.py --markdown | cmp - FLEET_DECISION.md
 python fleet_release.py --verify
 ```
