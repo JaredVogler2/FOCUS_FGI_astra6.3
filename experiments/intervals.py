@@ -30,6 +30,12 @@ if __name__ == "__main__":
         "--home", type=Path, default=Path("results/capacity-study/development")
     )
     cli.add_argument("--no-profiles", action="store_true")
+    cli.add_argument("--tight", action="store_true")
     args = cli.parse_args()
-    for x in diagnose(args.home, profiles=not args.no_profiles):
-        print(json.dumps(x, sort_keys=True), flush=True)
+    from contextlib import nullcontext
+    from unittest.mock import patch
+    from experiments.propagation import Tight
+
+    with patch("fleet_deadlines.Limits", Tight) if args.tight else nullcontext():
+        for x in diagnose(args.home, profiles=not args.no_profiles):
+            print(json.dumps(x, sort_keys=True), flush=True)

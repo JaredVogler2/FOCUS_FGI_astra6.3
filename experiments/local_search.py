@@ -141,7 +141,14 @@ if __name__ == "__main__":
     cli.add_argument("--radius", type=int, choices=(1, 2, 3), default=1)
     cli.add_argument("--after", type=int, default=1)
     cli.add_argument("--seconds", type=int, choices=range(1, 21), default=20)
+    cli.add_argument("--tight", action="store_true")
     args = vars(cli.parse_args())
-    for scene in args.pop("scenes"):
-        for result in screen(scene=scene, **args):
-            print(json.dumps(result, sort_keys=True), flush=True)
+    from contextlib import nullcontext
+    from unittest.mock import patch
+    from experiments.propagation import Tight
+
+    tight = args.pop("tight")
+    with patch("fleet_deadlines.Limits", Tight) if tight else nullcontext():
+        for scene in args.pop("scenes"):
+            for result in screen(scene=scene, **args):
+                print(json.dumps(result | {"tight": tight}, sort_keys=True), flush=True)
