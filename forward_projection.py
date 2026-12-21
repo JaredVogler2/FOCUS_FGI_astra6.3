@@ -141,7 +141,12 @@ def project(c, material=(), index=None, holds=(), *, policy=ArrivalPolicy()):
     admit(c)
     parts = arrivals(material, index or {}, c.cutoff, c.zone, policy)
     holds = releases(holds, c.cutoff)
-    live = {(r.aircraft, h) for r in c.rows for h in r.active_constraints}
+    live = {
+        (r.aircraft, h)
+        for r in c.rows
+        if r.status == "in_scope"
+        for h in r.active_constraints
+    }
     holds = tuple(h for h in holds if (h.aircraft, h.hold) in live)
     physical = material_case(c, parts, forecast=False)
     expected = (

@@ -296,9 +296,6 @@ def inventory(row, i, size, mode):
 
 
 def reprice(row, i, active, cutoff, terms):
-    ends = row["finishes"]
-    prices = row["prices"]
-    check(set(ends) == set(prices) == active, "aircraft economics census")
     # True blockers are independent of the optimizer and identical on every path.
     required = set(active)
     if i in (2, 3):
@@ -321,6 +318,15 @@ def reprice(row, i, active, cutoff, terms):
         else not row["blocked"],
         "unexplained blocked work",
     )
+    verify_prices(row, active, cutoff, terms, required, priced)
+
+
+def verify_prices(row, active, cutoff, terms, required, priced):
+    """Reproduce each aircraft charge for an independently required census."""
+    ends = row["finishes"]
+    prices = row["prices"]
+    check(set(ends) == set(prices) == active, "aircraft economics census")
+    check(priced <= required <= active, "Inconsistent reference census")
     for a in active:
         end = ends[a]
         if a not in required:

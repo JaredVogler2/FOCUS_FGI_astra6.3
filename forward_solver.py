@@ -36,6 +36,9 @@ class Outcome:
     attempts: tuple[Attempt, ...]
     conclusion: str
     opportunities: int
+    incumbent_at: float
+    solved_at: float
+    crew_at: float
 
     @property
     def publishable(self):
@@ -199,6 +202,7 @@ def solve(
     """
     future = iter(calendars)
     history = []
+    first_incumbent = None
     best = None
     horizon = earliest_limit(view)
 
@@ -224,7 +228,10 @@ def solve(
         if needs_later and extend():
             continue
         try:
+            began = perf_counter()
             proposal = optimize(c, method, policy=policy, deadline=deadline)
+            if first_incumbent is None:
+                first_incumbent = began + proposal.first_incumbent_s
         except TimeoutError:
             if best is None:
                 raise
@@ -272,18 +279,30 @@ def solve(
                 else "NO_PLACEMENT_WITH_AVAILABLE_CALENDARS"
             )
             break
+    solved_at = perf_counter()
     selected, solution = best
     chosen = solution.plan
     witnesses = 0
     if evidence is not None:
         chosen = prefer(selected.expected, chosen, evidence, crew)
+    crew_at = perf_counter()
+    if evidence is not None:
         witnesses = verify_development(selected.expected, chosen)
     checked = check(selected, chosen)
     require(
         checked.complete or reason != "COMPLETE",
         "Incomplete plan classified as complete",
     )
-    return Outcome(solution, checked, tuple(history), reason, witnesses)
+    return Outcome(
+        solution,
+        checked,
+        tuple(history),
+        reason,
+        witnesses,
+        first_incumbent,
+        solved_at,
+        crew_at,
+    )
 
 
 def schedule(
