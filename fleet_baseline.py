@@ -24,8 +24,8 @@ def assert_baseline():
         raise ValueError("Frozen scheduling policy changed")
 
 
-def baseline(case):
+def baseline(case, *, observe=None):
     assert_baseline()
-    plan = planner.solve(case)
+    plan = planner.solve(case, observe=observe)
     verify(case, plan)
     return plan
