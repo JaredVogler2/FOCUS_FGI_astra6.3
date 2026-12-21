@@ -51,6 +51,23 @@
         "worst_regression": 0
       }
     },
+    "restart": {
+      "full": {
+        "incomparable": 0,
+        "losses": 0,
+        "ties": 9,
+        "wins": 0,
+        "worst_regression": 0
+      },
+      "incumbent": "closeout",
+      "partial": {
+        "incomparable": 0,
+        "losses": 0,
+        "ties": 3,
+        "wins": 0,
+        "worst_regression": 0
+      }
+    },
     "search": {
       "full": {
         "incomparable": 0,
@@ -135,6 +152,21 @@
           "status": "VERIFIED",
           "subtotal": 24489,
           "total": 24489,
+          "verified": true
+        },
+        "restart": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "closeout",
+          "status": "VERIFIED",
+          "subtotal": 23242,
+          "total": 23242,
           "verified": true
         },
         "search": {
@@ -231,6 +263,23 @@
           "total": null,
           "verified": true
         },
+        "restart": {
+          "blocked": {
+            "G": "parts"
+          },
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": null,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "closeout",
+          "status": "VERIFIED",
+          "subtotal": 12587,
+          "total": null,
+          "verified": true
+        },
         "search": {
           "blocked": {
             "G": "parts"
@@ -319,6 +368,21 @@
           "total": 18881,
           "verified": true
         },
+        "restart": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "closeout",
+          "status": "VERIFIED",
+          "subtotal": 18880,
+          "total": 18880,
+          "verified": true
+        },
         "search": {
           "blocked": {},
           "comparable": true,
@@ -405,6 +469,21 @@
           "total": 14104,
           "verified": true
         },
+        "restart": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "closeout",
+          "status": "VERIFIED",
+          "subtotal": 13879,
+          "total": 13879,
+          "verified": true
+        },
         "search": {
           "blocked": {},
           "comparable": true,
@@ -489,6 +568,21 @@
           "status": "VERIFIED",
           "subtotal": 23001,
           "total": 23001,
+          "verified": true
+        },
+        "restart": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "closeout",
+          "status": "VERIFIED",
+          "subtotal": 22031,
+          "total": 22031,
           "verified": true
         },
         "search": {
@@ -585,6 +679,23 @@
           "total": null,
           "verified": true
         },
+        "restart": {
+          "blocked": {
+            "G": "parts"
+          },
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": null,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "closeout",
+          "status": "VERIFIED",
+          "subtotal": 17720,
+          "total": null,
+          "verified": true
+        },
         "search": {
           "blocked": {
             "G": "parts"
@@ -673,6 +784,21 @@
           "total": 22803,
           "verified": true
         },
+        "restart": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "closeout",
+          "status": "VERIFIED",
+          "subtotal": 21900,
+          "total": 21900,
+          "verified": true
+        },
         "search": {
           "blocked": {},
           "comparable": true,
@@ -759,6 +885,21 @@
           "total": 27704,
           "verified": true
         },
+        "restart": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "closeout",
+          "status": "VERIFIED",
+          "subtotal": 25936,
+          "total": 25936,
+          "verified": true
+        },
         "search": {
           "blocked": {},
           "comparable": true,
@@ -843,6 +984,21 @@
           "status": "VERIFIED",
           "subtotal": 22314,
           "total": 22314,
+          "verified": true
+        },
+        "restart": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "closeout",
+          "status": "VERIFIED",
+          "subtotal": 21245,
+          "total": 21245,
           "verified": true
         },
         "search": {
@@ -939,6 +1095,23 @@
           "total": null,
           "verified": true
         },
+        "restart": {
+          "blocked": {
+            "G": "parts"
+          },
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": null,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "closeout",
+          "status": "VERIFIED",
+          "subtotal": 18197,
+          "total": null,
+          "verified": true
+        },
         "search": {
           "blocked": {
             "G": "parts"
@@ -1027,6 +1200,21 @@
           "total": 15534,
           "verified": true
         },
+        "restart": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "closeout",
+          "status": "VERIFIED",
+          "subtotal": 15095,
+          "total": 15095,
+          "verified": true
+        },
         "search": {
           "blocked": {},
           "comparable": true,
@@ -1113,6 +1301,21 @@
           "total": 10859,
           "verified": true
         },
+        "restart": {
+          "blocked": {},
+          "comparable": true,
+          "covered_gap": 0,
+          "full_gap": 0,
+          "gained_finish": [],
+          "gained_price": [],
+          "lost_finish": [],
+          "lost_price": [],
+          "selected": "closeout",
+          "status": "VERIFIED",
+          "subtotal": 9772,
+          "total": 9772,
+          "verified": true
+        },
         "search": {
           "blocked": {},
           "comparable": true,
@@ -1177,6 +1380,17 @@
       "unmatched": 0,
       "worst_gap": 1768,
       "worst_subtotal_gap": 492
+    },
+    "restart": {
+      "full": 9,
+      "limit": 0,
+      "matched_optimum": 9,
+      "matched_partial": 3,
+      "mean_gap": 0.0,
+      "partial": 3,
+      "unmatched": 0,
+      "worst_gap": 0,
+      "worst_subtotal_gap": 0
     },
     "search": {
       "full": 9,

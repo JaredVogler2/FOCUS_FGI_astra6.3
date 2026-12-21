@@ -31,6 +31,16 @@
         "total": 2925,
         "subtotal": 2925,
         "gap": 0
+      },
+      "closeout_without_oracle": {
+        "total": 2925,
+        "subtotal": 2925,
+        "gap": 0
+      },
+      "restart_without_oracle": {
+        "total": 2925,
+        "subtotal": 2925,
+        "gap": 0
       }
     }
   },
@@ -63,6 +73,16 @@
         "gap": 0
       },
       "capacity_without_oracle": {
+        "total": 375,
+        "subtotal": 375,
+        "gap": 0
+      },
+      "closeout_without_oracle": {
+        "total": 375,
+        "subtotal": 375,
+        "gap": 0
+      },
+      "restart_without_oracle": {
         "total": 375,
         "subtotal": 375,
         "gap": 0
@@ -101,6 +121,16 @@
         "total": 375,
         "subtotal": 375,
         "gap": 0
+      },
+      "closeout_without_oracle": {
+        "total": 375,
+        "subtotal": 375,
+        "gap": 0
+      },
+      "restart_without_oracle": {
+        "total": 375,
+        "subtotal": 375,
+        "gap": 0
       }
     }
   },
@@ -133,6 +163,16 @@
         "gap": 0
       },
       "capacity_without_oracle": {
+        "total": 2385,
+        "subtotal": 2385,
+        "gap": 0
+      },
+      "closeout_without_oracle": {
+        "total": 2385,
+        "subtotal": 2385,
+        "gap": 0
+      },
+      "restart_without_oracle": {
         "total": 2385,
         "subtotal": 2385,
         "gap": 0
@@ -171,6 +211,16 @@
         "total": null,
         "subtotal": 2385,
         "gap": null
+      },
+      "closeout_without_oracle": {
+        "total": null,
+        "subtotal": 2385,
+        "gap": null
+      },
+      "restart_without_oracle": {
+        "total": null,
+        "subtotal": 2385,
+        "gap": null
       }
     }
   },
@@ -203,6 +253,16 @@
         "gap": 0
       },
       "capacity_without_oracle": {
+        "total": 10530,
+        "subtotal": 10530,
+        "gap": 0
+      },
+      "closeout_without_oracle": {
+        "total": 10530,
+        "subtotal": 10530,
+        "gap": 0
+      },
+      "restart_without_oracle": {
         "total": 10530,
         "subtotal": 10530,
         "gap": 0
@@ -241,6 +301,16 @@
         "total": 7125,
         "subtotal": 7125,
         "gap": 0
+      },
+      "closeout_without_oracle": {
+        "total": 7125,
+        "subtotal": 7125,
+        "gap": 0
+      },
+      "restart_without_oracle": {
+        "total": 7125,
+        "subtotal": 7125,
+        "gap": 0
       }
     }
   },
@@ -273,6 +343,16 @@
         "gap": 0
       },
       "capacity_without_oracle": {
+        "total": 9225,
+        "subtotal": 9225,
+        "gap": 0
+      },
+      "closeout_without_oracle": {
+        "total": 9225,
+        "subtotal": 9225,
+        "gap": 0
+      },
+      "restart_without_oracle": {
         "total": 9225,
         "subtotal": 9225,
         "gap": 0
@@ -311,6 +391,16 @@
         "total": 7005,
         "subtotal": 7005,
         "gap": 0
+      },
+      "closeout_without_oracle": {
+        "total": 7005,
+        "subtotal": 7005,
+        "gap": 0
+      },
+      "restart_without_oracle": {
+        "total": 7005,
+        "subtotal": 7005,
+        "gap": 0
       }
     }
   },
@@ -343,6 +433,16 @@
         "gap": 0
       },
       "capacity_without_oracle": {
+        "total": 7170,
+        "subtotal": 7170,
+        "gap": 0
+      },
+      "closeout_without_oracle": {
+        "total": 7170,
+        "subtotal": 7170,
+        "gap": 0
+      },
+      "restart_without_oracle": {
         "total": 7170,
         "subtotal": 7170,
         "gap": 0
@@ -381,6 +481,16 @@
         "total": 9405,
         "subtotal": 9405,
         "gap": 0
+      },
+      "closeout_without_oracle": {
+        "total": 9405,
+        "subtotal": 9405,
+        "gap": 0
+      },
+      "restart_without_oracle": {
+        "total": 9405,
+        "subtotal": 9405,
+        "gap": 0
       }
     }
   },
@@ -413,6 +523,16 @@
         "gap": 0
       },
       "capacity_without_oracle": {
+        "total": 9345,
+        "subtotal": 9345,
+        "gap": 0
+      },
+      "closeout_without_oracle": {
+        "total": 9345,
+        "subtotal": 9345,
+        "gap": 0
+      },
+      "restart_without_oracle": {
         "total": 9345,
         "subtotal": 9345,
         "gap": 0
@@ -451,6 +571,16 @@
         "total": 5940,
         "subtotal": 5940,
         "gap": 0
+      },
+      "closeout_without_oracle": {
+        "total": 5940,
+        "subtotal": 5940,
+        "gap": 0
+      },
+      "restart_without_oracle": {
+        "total": 5940,
+        "subtotal": 5940,
+        "gap": 0
       }
     }
   },
@@ -486,6 +616,16 @@
         "total": 9315,
         "subtotal": 9315,
         "gap": 0
+      },
+      "closeout_without_oracle": {
+        "total": 9315,
+        "subtotal": 9315,
+        "gap": 0
+      },
+      "restart_without_oracle": {
+        "total": 9315,
+        "subtotal": 9315,
+        "gap": 0
       }
     }
   },
@@ -518,6 +658,16 @@
         "gap": 0
       },
       "capacity_without_oracle": {
+        "total": 7515,
+        "subtotal": 7515,
+        "gap": 0
+      },
+      "closeout_without_oracle": {
+        "total": 7515,
+        "subtotal": 7515,
+        "gap": 0
+      },
+      "restart_without_oracle": {
         "total": 7515,
         "subtotal": 7515,
         "gap": 0
