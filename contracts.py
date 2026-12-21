@@ -706,7 +706,17 @@ def fleet_contracts():
         critical=choices,
         development=choices,
     )
+    basis_points = {**count, "maximum": 10_000}
     study_pair = record(
+        quality=record(
+            full=boolean,
+            lower=count,
+            remaining=count,
+            upper_bp=maybe(count),
+            baseline_total=maybe(count),
+            reduction=maybe(count),
+            captured_bp=maybe(basis_points),
+        ),
         suite=identifier,
         scene=keys["scene"],
         cutoff=instant,
@@ -753,6 +763,13 @@ def fleet_contracts():
     study_pair["oneOf"] = [
         {
             "properties": {
+                "quality": {
+                    "properties": {
+                        "full": {"const": True},
+                        "baseline_total": count,
+                        "reduction": count,
+                    }
+                },
                 "selected": count,
                 "reference": count,
                 "total_change": number,
@@ -761,6 +778,14 @@ def fleet_contracts():
         },
         {
             "properties": {
+                "quality": {
+                    "properties": {
+                        "full": {"const": False},
+                        "baseline_total": {"type": "null"},
+                        "reduction": {"type": "null"},
+                        "captured_bp": {"type": "null"},
+                    }
+                },
                 "selected": {"type": "null"},
                 "reference": {"type": "null"},
                 "total_change": {"type": "null"},
@@ -780,6 +805,15 @@ def fleet_contracts():
             options=array(record(key=identifier, title=identifier, unseen=boolean)),
             against=keys["method"],
             cohort=identifier,
+            bounds=record(
+                full=count,
+                partial=count,
+                ratios=count,
+                max_remaining=maybe(count),
+                worst_bp=maybe(count),
+                minimum_captured_bp=maybe(basis_points),
+                revision=digest,
+            ),
             cases=array(study_pair),
             methods=method_array(study_method),
             refresh_suite=identifier,

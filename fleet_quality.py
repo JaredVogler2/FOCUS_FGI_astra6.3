@@ -14,6 +14,7 @@ from audit_fleet import audit
 from fleet_certificate import certify, packing
 from fleet_decision import decision
 from fleet_intake import require, read
+from fleet_limits import limits, summarize
 from fleet_order_check import prove
 from fleet_source import CAL, SCENES, SUITES, ZONE, capture
 from fleet_suffix import regrid, tighten
@@ -124,6 +125,7 @@ def reconstruct(doc, method, *, stored=None):
     audit(doc)
     suite = doc["suite"]
     rows = {r["scene"]: r for r in doc["rows"] if r["method"] == method}
+    controls = {r["scene"]: r for r in doc["rows"] if r["method"] == "baseline"}
     rankings = {
         r["scene"]: t["details"]
         for r in doc["rows"]
@@ -163,6 +165,7 @@ def reconstruct(doc, method, *, stored=None):
                 case=observed.case,
                 saved=stored["items"][i]["suffix"] if stored is not None else None,
             )
+            receipt["limits"] = limits(controls[scene], row, receipt["covered_bound"])
             output["items"].append(receipt)
     if stored is not None:
         require(encode(output) == encode(stored), "Unreconciled certificate study")
@@ -173,6 +176,13 @@ def table(items):
     """Only render already checked studies."""
     whole = [r for d in items for r in d["items"] if r["penalty"] is not None]
     part = [r for d in items for r in d["items"] if r["penalty"] is None]
+    scope = summarize([r["limits"] for d in items for r in d["items"]])
+    floor = scope["minimum_captured_bp"]
+    share = (
+        f"at least **{floor / 100:.2f}%**"
+        if floor is not None
+        else "an unknown fraction"
+    )
     lines = [
         "# How much could a better plan save?",
         "",
@@ -180,8 +190,12 @@ def table(items):
         "",
         f"Across {len(whole)} fully priced cases the selected plan costs at most **{max(r['upper_bp'] for r in whole) / 100:.2f}% above the optimum** for the modeled discrete problem. On {len(part)} incomplete cases only the same priced aircraft have a bound. Their costs and gaps exclude the unknown aircraft.",
         "",
-        "|Suite|Cut|Priced / eligible|Fleet total|Priced subtotal|Resource bound|Integer bound|Best seat order|With final slots|Checked bound|Possible improvement at most|Gap limit|",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        f"Across the {scope['ratios']} fully priced cutoffs with a positive difference between baseline and lower bound, the selected plan captured {share} of the maximum possible improvement over the frozen scheduler at every cutoff. Even the largest remaining opportunity is bounded by **{scope['max_remaining']:,} units** for one forecast. These figures describe alternative plans on matched synthetic inputs.",
+        "",
+        "Let B be the cost of the frozen baseline, C the cost of the verified plan and L the checked lower bound. The true optimum lies between L and C, so a better plan can save at most C − L. Dividing the demonstrated reduction B − C by the largest possible reduction B − L gives a conservative share of possible improvement, rounded down. A zero denominator gives no percentage. Incomplete forecasts have no whole-fleet percentage.",
+        "",
+        "|Suite|Cut|Priced / eligible|Frozen total|Fleet total|Priced subtotal|Resource bound|Integer bound|Best seat order|With final slots|Checked bound|Possible improvement at most|Gap limit|Improvement captured at least|",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for doc in items:
         for r in doc["items"]:
@@ -189,12 +203,17 @@ def table(items):
             mark = "Partial " if partial else ""
             full = "Unknown" if partial else f"{r['penalty']:,}"
             bound = r["covered_bound"]
+            baseline = "Unknown" if partial else f"{r['limits']['baseline_total']:,}"
+            ratio = r["limits"]["captured_bp"]
+            achieved = "—" if ratio is None else f"{ratio / 100:.2f}%"
             lines.append(
-                f"|{doc['suite']}|{r['scene']}|{len(r['priced'])}/{r['eligible']}|{full}|{r['subtotal']:,}|{r['cycle_bound']:,}|{r['certificate']['lower']:,}|{r['reverse']['lower']:,}|{r['suffix']['lower']:,}|{mark}{bound:,}|{mark}{r['subtotal'] - bound:,}|{mark}{r['upper_bp'] / 100:.2f}%|"
+                f"|{doc['suite']}|{r['scene']}|{len(r['priced'])}/{r['eligible']}|{baseline}|{full}|{r['subtotal']:,}|{r['cycle_bound']:,}|{r['certificate']['lower']:,}|{r['reverse']['lower']:,}|{r['suffix']['lower']:,}|{mark}{bound:,}|{mark}{r['subtotal'] - bound:,}|{mark}{r['upper_bp'] / 100:.2f}%|{achieved}|"
             )
     lines += [
         "",
-        "The last column divides the possible improvement by the checked bound and rounds upward to 0.01 percentage point. Whole-fleet columns stay unknown when a finish or tariff is missing. Repeated snapshots overlap. Do not add the differences.",
+        f"Checked certificate set · SHA-256 `{digest(encode(items))}`",
+        "",
+        "The gap limit divides the possible improvement by the checked bound and rounds upward to 0.01 percentage point. Whole-fleet columns stay unknown when a finish or tariff is missing. Repeated snapshots overlap. Do not add the differences.",
         "",
         "The [proof and commands](FLEET_SEARCH.md#independent-offline-gap-check) describe a relaxation of the common trade. The checked bound takes the strongest of four necessary conditions. The original resource bound and integer price certificate are supplemented by backward proofs of the best common-trade order and an ordering bound that includes final-slot precedence and inspection limits. The buffered ranking estimate is excluded. An exact result in the relaxation does not imply a feasible assignment. This analysis runs after measurement and cannot change the selected schedule, first display, forecast times or acceptance decision.",
         "",

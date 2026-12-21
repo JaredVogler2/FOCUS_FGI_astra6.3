@@ -7,7 +7,8 @@ Use fleet_release.py --verify and fleet_quality.py for those checks.
 import json
 
 from audit_fleet import check
-from fleet_study_view import ROOT, study
+from fleet_limits import summarize
+from fleet_study_view import ROOT, checked_limits, study
 
 
 NAMES = {
@@ -75,19 +76,38 @@ def brief(docs, verdict, summary, root=ROOT):
     held = choice["held_out"]["full"]
     incomplete = choice["all_cases"]["partial"]
     n = summary["paired_fully_priced"]
-    gap_bp = max(
-        gap(
-            doc,
-            verdict["reports"][doc["suite"]],
-            method,
-            json.loads((root / f"fleet-prices-{doc['suite']}.json").read_bytes()),
-        )
+    proofs = [
+        json.loads((root / f"fleet-prices-{doc['suite']}.json").read_bytes())
         for doc in docs
+    ]
+    gap_bp = max(
+        gap(doc, verdict["reports"][doc["suite"]], method, proof)
+        for doc, proof in zip(docs, proofs, strict=True)
     )
+    headroom = ""
+    if "closeout" in table:
+        joined, _ = checked_limits(
+            docs, verdict, proofs, (root.parent / "FLEET_QUALITY.md").read_text()
+        )
+        scope = summarize(list(joined.values()))
+        check(
+            scope["worst_bp"] == gap_bp
+            and scope["full"] == n
+            and scope["partial"] == incomplete["cases"],
+            "Unmatched gap summary",
+        )
+        if scope["ratios"]:
+            headroom = (
+                f" Even at the cutoff with the most room left, a better plan could save at most "
+                f"{scope['max_remaining']:,} more units. Across {scope['ratios']} fully priced "
+                f"cutoffs with a positive gap from the frozen baseline to the lower bound, "
+                f"the plan captured at least {scope['minimum_captured_bp'] / 100:.2f}% of "
+                "all possible improvement at every cutoff."
+            )
     difference = summary["full_change_pct"]
     relative = f"{-difference:.2f}% below" if difference < 0 else "equal to"
     output = [
-        f"**{name} produced the {verdict['label']}.** On {n} fully priced synthetic cutoffs, the mean fleet penalty was {choice['full_mean']:,.2f} units, {relative} the frozen baseline. The selected plan improved on the baseline in {held['wins']} of {held['cases']} fully priced unseen cutoffs. The largest [verified upper bound on the optimality gap](FLEET_QUALITY.md) was {gap_bp / 100:.2f}% across fully priced cutoffs. Global optimality remains unproved.",
+        f"**{name} produced the {verdict['label']}.** On {n} fully priced synthetic cutoffs, the mean fleet penalty was {choice['full_mean']:,.2f} units, {relative} the frozen baseline. The selected plan improved on the baseline in {held['wins']} of {held['cases']} fully priced unseen cutoffs. The largest [verified upper bound on the optimality gap](FLEET_QUALITY.md) was {gap_bp / 100:.2f}% across fully priced cutoffs.{headroom} Global optimality remains unproved.",
         "",
         "|Method|Mean fleet penalty|Full wins / ties / losses vs baseline|Worst full increase|Median / max board (s)|Max forecast (s)|",
         "|---|---:|---:|---:|---:|---:|",

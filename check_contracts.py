@@ -126,7 +126,15 @@ def check(app):
     if validator("get", name).is_valid(d):
         raise ValueError("An unknown total acquired a study change")
     unknown["total_change"] = None
+    unknown["quality"]["captured_bp"] = 10000
+    if validator("get", name).is_valid(d):
+        raise ValueError("A partial forecast acquired a fleet improvement percentage")
+    unknown["quality"]["captured_bp"] = None
     known = next(x for x in d["cases"] if x["selected"] is not None)
+    known["quality"]["full"] = False
+    if validator("get", name).is_valid(d):
+        raise ValueError("A complete forecast lost its bound coverage")
+    known["quality"]["full"] = True
     known["partial_change"] = known["total_change"]
     if validator("get", name).is_valid(d):
         raise ValueError("A complete case acquired a partial gain")
@@ -190,7 +198,7 @@ def check(app):
     if validator("get", "inspections/customer").is_valid(inspections):
         raise ValueError("Customer inspection projection leaked a crew")
     print(
-        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and twelve rejected mutations"
+        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and fourteen rejected mutations"
     )
 
 

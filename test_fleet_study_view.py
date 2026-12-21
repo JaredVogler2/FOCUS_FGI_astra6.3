@@ -105,6 +105,29 @@ class StudyPairs(unittest.TestCase):
 
 
 class PublishedStudy(unittest.TestCase):
+    def test_bounds_are_fixed_against_the_control_and_isolated_from_views(self):
+        original = get("economics/study", {"against": "baseline"})
+        change = get("economics/study", {"against": original["method"]})
+        self.assertEqual(original["bounds"], change["bounds"])
+        for before, after in zip(original["cases"], change["cases"], strict=True):
+            self.assertEqual(before["quality"], after["quality"])
+            q = before["quality"]
+            self.assertEqual(q["lower"] + q["remaining"], before["selected_subtotal"])
+            self.assertEqual(q["full"], before["selected"] is not None)
+            self.assertEqual(q["baseline_total"], before["reference"])
+            if q["full"]:
+                self.assertEqual(q["reduction"], -before["total_change"])
+                self.assertEqual(after["total_change"], 0)
+            else:
+                self.assertIsNone(q["reduction"])
+                self.assertIsNone(q["captured_bp"])
+                self.assertIsNone(after["total_change"])
+                self.assertEqual(after["partial_change"], 0)
+            q.clear()
+        self.assertEqual(
+            change, get("economics/study", {"against": original["method"]})
+        )
+
     def test_cohorts_clocks_and_forecast_coverage(self):
         initial = get("economics", {})
         for cohort in COHORTS:
@@ -147,6 +170,19 @@ class PublishedStudy(unittest.TestCase):
             self.assertEqual(sum(x["fallbacks"] for x in d["refresh"]), 2)
             self.assertEqual(d["refresh_suite"], "heldout")
             self.assertEqual(len(d["cases"]), 7 * n)
+            limits = [t["quality"] for t in d["cases"] if t["selected"] is not None]
+            stats = d["bounds"]
+            self.assertEqual(stats["full"], 5 * n)
+            self.assertEqual(stats["partial"], 2 * n)
+            self.assertEqual(
+                stats["max_remaining"], max(q["remaining"] for q in limits)
+            )
+            self.assertEqual(stats["worst_bp"], max(q["upper_bp"] for q in limits))
+            captures = [
+                q["captured_bp"] for q in limits if q["captured_bp"] is not None
+            ]
+            self.assertEqual(stats["minimum_captured_bp"], min(captures))
+            self.assertEqual(stats["ratios"], len(captures))
             if cohort == "unseen":
                 self.assertEqual({x["suite"] for x in d["cases"]}, set(FRESH))
             d["methods"][0].clear()

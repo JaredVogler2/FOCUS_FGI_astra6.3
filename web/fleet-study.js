@@ -129,6 +129,50 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
       <div class="evHint">Overlapping forecasts measure plan quality. Adding the differences would overstate potential savings. Filters cannot change which method was selected.</div>
       </section>`;
   }
+  const percent = (bp) =>
+    bp === null ? "Unknown" : (bp / 100).toFixed(2) + "%";
+  const mostRoom = () =>
+    record.cases.find(
+      (t) =>
+        t.quality.full && t.quality.remaining === record.bounds.max_remaining,
+    );
+  function bounds() {
+    const b = record.bounds;
+    const floor = b.minimum_captured_bp;
+    const sample = mostRoom();
+    return `<section class="evPanel evPad stCert">
+      <h2>How much better could a schedule get? ${info("An independent check sets a lower bound on cost. The difference between the plan and the bound is the most any better plan could save. That improvement may be impossible to achieve.")}</h2>
+      <p>Based on ${b.full} fully priced cutoffs. ${b.partial} partial cutoffs are excluded. These limits always use the frozen baseline.</p>
+      <div class="stRange">
+        <div><strong id="studyShare">${percent(floor)}</strong><span>Minimum share of possible improvement already captured ${info("Reduction from the frozen baseline divided by the largest possible reduction. Rounded down. The minimum uses only the " + b.ratios + " cutoffs with room to measure improvement.")}</span>
+        ${floor === null ? "" : `<div class="evRail" aria-hidden="true"><i style="width:${floor / 100}%"></i></div>`}</div>
+        <div><strong id="studyGap">${percent(b.worst_bp)}</strong><span>Maximum gap above the optimum ${info("Divide the largest possible remaining improvement by the lower bound at each cutoff. Round up and report the largest percentage.")}</span></div>
+        <div><strong id="studyRoom">${fmt(b.max_remaining)}</strong><span>Most units still possible at one cutoff</span>
+        ${sample ? `<button id="studyRoomCut" class="plain">${esc(label(sample.suite))} · ${esc(cuts[sample.scene])} ${ico("arrow", 14)}</button>` : ""}</div>
+      </div>
+    </section>`;
+  }
+  function proof(t) {
+    const q = t.quality;
+    const scope = q.full ? "Whole fleet" : "Priced aircraft only";
+    return `<div class="stBounds">
+      <strong>Independent check · ${scope}</strong>
+      <div class="stBody"><div>${facts([
+        ["Lower bound", fmt(q.lower)],
+        ["Possible further reduction", "Up to " + fmt(q.remaining)],
+        ["Gap limit", percent(q.upper_bp)],
+      ])}</div>${
+        q.full
+          ? `<div>${facts([
+              ["Frozen baseline", fmt(q.baseline_total)],
+              ["Reduction vs frozen", fmt(q.reduction)],
+              ["Share captured, at least", percent(q.captured_bp)],
+            ])}</div>`
+          : `<p>Fleet improvement is unknown. The check covers the same ${t.priced} priced aircraft in both plans.</p>`
+      }
+      </div>
+    </div>`;
+  }
   function timings(chosen) {
     return `<section class="evPanel"><div class="evSection"><div><h2>Readiness by method</h2>
        <p>Ordinary cycles from the earlier of cutoff or first pull. Times include verification, publication and ordinary rebuilds.</p></div></div>
@@ -224,7 +268,7 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
         const partial = t.total_change === null;
         const change = partial ? t.partial_change : t.total_change;
         const source = label(t.suite);
-        return `<details class="stCut" data-type="${partial ? "partial" : "full"}">
+        return `<details class="stCut" data-case="${esc(t.suite)}-${esc(t.scene)}" data-type="${partial ? "partial" : "full"}">
           <summary><div><strong>${esc(cuts[t.scene])}</strong><small>${esc(source)} · ${time(t.cutoff)} ET</small></div>
           <div>${t.priced} / ${t.eligible} priced<small>${fmt(t.blocked)} blocked SOIs</small></div>
           <div class="stChange"><b class="${tone(change)}">${sign(change)}</b><small>${partial ? "Subtotal only" : "Fleet change"}</small></div>
@@ -255,6 +299,7 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
             ["Frozen plan", t.plan_id.slice(0, 12)],
           ])}</div></div>
           ${contributors(t)}
+          ${proof(t)}
           ${t.suite === "heldout" ? `<a class="plain" href="/?cut=${encodeURIComponent(t.scene)}#economics">Inspect this shift ${ico("arrow", 14)}</a>` : ""}
         </details>`;
       })
@@ -265,6 +310,7 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
     $("#study").innerHTML =
       heading(chosen) +
       results() +
+      bounds() +
       timings(chosen) +
       diagnostic(chosen) +
       `<section class="evPanel">
@@ -291,6 +337,18 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
       <footer class="evFoot"><span>Measured commit ${esc(record.commit.slice(0, 12))} · Synthetic only</span>
         <a class="btn" target="_blank" rel="noopener" href="/api/v1/${esc(href())}">Study JSON ${ico("arrow", 15)}</a></footer>`;
     labelTables();
+    $("#studyRoomCut")?.addEventListener("click", () => {
+      const sample = mostRoom();
+      filter = "full";
+      $("#studyFilter").value = filter;
+      $("#studyRows").innerHTML = examples();
+      const detail = $(
+        `.stCut[data-case="${CSS.escape(sample.suite)}-${CSS.escape(sample.scene)}"]`,
+      );
+      detail.open = true;
+      detail.querySelector("summary").focus({ preventScroll: true });
+      detail.scrollIntoView({ block: "start" });
+    });
   }
   document.addEventListener("change", (e) => {
     if (e.target.id === "studyFilter") {
@@ -315,7 +373,8 @@ function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
        <h3>Change the reference</h3><p>Choose a workload and compare any method with the reference. A negative change costs fewer synthetic units. Wins, ties and losses refer to individual cutoffs. A worst increase of zero means there was no regression.</p>
        <h3>Keep partial cases separate</h3><p>Use Partial only under Paired cutoffs for missing finishes or prices. Each subtotal covers exactly the same aircraft on each side.</p>
        <h3>Read the tradeoff</h3><p>Open a paired cutoff for the largest increase and decrease, plus the combined change across all other priced aircraft. These values compare two complete plans. They cannot isolate the effect of changing one job.</p>
-       <h3>Trace the decision</h3><p>Unseen workloads were held out for this comparison. The earlier fixtures are repeat measurements. Open a Replication A cutoff to inspect its verified board, crew and supporting evidence. Study JSON contains the full measurement revision.</p></div>`,
+       <h3>Read the gap</h3><p>A lower bound comes from relaxing some hard rules. A plan that achieves it may be impossible. For a baseline of 150 units, selected cost of 110 and lower bound of 100, at most 10 more units could be saved. The plan captured at least 40 of 50 possible units, or 80%. Changing Compare with leaves this calculation fixed.</p>
+       <h3>Trace the decision</h3><p>Unseen workloads were held out for this comparison. The earlier fixtures are repeat measurements. Open a Replication A cutoff to inspect its verified board, crew and supporting evidence. Study JSON contains both the measurement and the offline certificate revisions.</p></div>`,
     );
   }
   return { active, page, top, help };

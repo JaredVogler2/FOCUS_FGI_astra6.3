@@ -13,6 +13,7 @@ from statistics import mean, median
 from audit_fleet import METHODS, check
 from fleet_decision import change, comparison, decision
 from fleet_evaluation import evaluate
+from fleet_limits import join, summarize
 from fleet_source import FRESH, SCENES, SUITES
 from workload import digest, encode
 
@@ -43,6 +44,52 @@ def study():
     summary = evaluate(docs, read("refresh"))
     check(summary == read("evaluation"), "Delivery does not match its source studies")
     return docs, verdict, summary
+
+
+def checked_limits(docs, verdict, proofs, published):
+    """Bind displayed values to the published offline check.
+
+    The expensive proof from raw calendars and integer prices runs separately
+    in fleet_quality.py. Check the full set's fingerprint, all receipt joins,
+    and the rendered table before using an individual row.
+    """
+    from fleet_quality import TRADE, table
+
+    index = {}
+    suites = [doc["suite"] for doc in docs]
+    check(
+        len(suites) == len(set(suites)) == len(proofs)
+        and set(suites) == set(verdict["reports"]),
+        "Incomplete offline certificate set",
+    )
+    method = verdict["selected"]
+    for doc, proof in zip(docs, proofs, strict=True):
+        suite = doc["suite"]
+        check(
+            proof["suite"] == suite
+            and proof["method"] == method
+            and proof["trade"] == TRADE
+            and digest(encode(doc)) == proof["receipts"] == verdict["reports"][suite],
+            "Offline certificate from a different study",
+        )
+        records = join(doc["rows"], method, proof["items"])
+        index.update({(suite, k): v for k, v in records.items()})
+    check(
+        table(proofs) == published,
+        "Offline certificate differs from the published check",
+    )
+    return index, digest(encode(proofs))
+
+
+@lru_cache(maxsize=1)
+def published_limits():
+    docs, verdict, _ = study()
+    return checked_limits(
+        docs,
+        verdict,
+        [json.loads((ROOT / f"fleet-prices-{s}.json").read_bytes()) for s in SUITES],
+        (ROOT.parent / "FLEET_QUALITY.md").read_bytes().decode("utf-8"),
+    )
 
 
 def aggregate(items, reference, method):
@@ -185,6 +232,11 @@ def results(*, cohort="all", against="baseline"):
     docs, verdict, summary = study()
     method = verdict["selected"]
     refresh = summary["controlled_refresh"]
+    index, revision = published_limits()
+    comparison = compare(docs, method, cohort, against)
+    for case in comparison["cases"]:
+        case["quality"] = index[case["suite"], case["scene"]].copy()
+    bounds = summarize([row["quality"] for row in comparison["cases"]])
     return dict(
         synthetic=True,
         method=method,
@@ -194,7 +246,8 @@ def results(*, cohort="all", against="baseline"):
         commit=docs[0]["git"],
         limit=docs[0]["budget"]["limit_s"],
         options=[dict(key=k, title=describe(k), unseen=k in FRESH) for k in COHORTS],
-        **compare(docs, method, cohort, against),
+        **comparison,
+        bounds=dict(**bounds, revision=revision),
         refresh_suite="heldout",
         refresh_choice=summary["refresh_choice"],
         refresh=[

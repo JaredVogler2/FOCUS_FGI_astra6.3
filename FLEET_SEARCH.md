@@ -158,9 +158,13 @@ Partition elapsed time at releases of this optimistic capacity, tariff boundarie
 [The certificate table](FLEET_QUALITY.md) tightens the bound after the timed experiment. The selection and the original bound remain unchanged. This separate analysis uses no held-out information to schedule a job. Each certificate binds the priced names, input revision, working calendar, demand, optimistic prices and forecast revision. Rebuild the inputs and check all positions with the standard library.
 
 ```sh
-python -m unittest -q test_fleet_certificate test_fleet_order_check test_fleet_suffix
+python -m unittest -q test_fleet_certificate test_fleet_order_check test_fleet_suffix test_fleet_limits
 python fleet_quality.py | cmp - FLEET_QUALITY.md
 ```
+
+**Reading the limits.** For a fully priced cutoff the frozen baseline costs `B`, the selected plan costs `C` and the strongest checked lower bound is `L`. The unknown optimum lies in `[L, C]`. A better plan can save at most `C − L`, even if every bottleneck can be improved at once. The verified reduction `B − C` divided by the largest possible reduction `B − L` gives a conservative share of possible improvement already captured. A zero denominator leaves this percentage blank. The dashboard rounds the relative gap up and the captured share down to hundredths of a percentage point. For example, a reduction from 150 to 110 with `L = 100` captures at least 80% of what could be saved, with at most 10 further units available. None of that remainder is guaranteed.
+
+The study API checks the identity of every forecast, price mask, input and complete certificate set against the published offline table before serving these figures. The expensive integer proof runs separately using the command above. The maximum remaining units, worst relative gap and minimum share refer to separate extrema across the selected fully priced cutoffs, which may occur on different shifts. The capture denominator always uses the frozen baseline, even when an operator selects a different comparison method. A partly priced cutoff shows limits on those aircraft alone. It cannot contribute a fleet improvement percentage or enter the aggregate gap.
 
 To propose new certificates, install the optional SciPy package in a separate environment (tested with 1.17.0). Reproduction of the saved witnesses needs only the command above. Different optimal price vectors can prove the same bound.
 
