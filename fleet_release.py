@@ -570,6 +570,12 @@ def replay():
 
 
 def get(name, params):
+    if name == "economics/study":
+        from fleet_study_view import results
+
+        if params.keys() - {"cohort", "against"}:
+            raise ValueError("Unsupported study option")
+        return results(**params)
     scene = params.get("scene", "removal")
     options = {k: v for k, v in params.items() if k != "scene"}
     allowed = {

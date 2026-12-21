@@ -36,6 +36,7 @@ def catalog(data):
             "fleet_projection": "economics/forecast",
             "fleet_dependency_evidence": "economics/job",
             "fleet_shift_review": "economics/tracker",
+            "fleet_method_evidence": "economics/study",
         },
         "identity": {
             "job": ["soi"],
@@ -655,7 +656,110 @@ def fleet_contracts():
         slack_minutes=maybe(count),
         training_minutes=count,
     )
+    paired = record(
+        cases=count,
+        wins=count,
+        ties=count,
+        losses=count,
+        worst_delta=units,
+        worst_regression=count,
+        mean_delta=units,
+    )
+    choices = record(opportunities=count, before=count, satisfied=count, changed=count)
+    study_method = record(
+        method=keys["method"],
+        mean=number,
+        full=paired,
+        partial=paired,
+        verified=count,
+        limited=count,
+        ordinary=count,
+        passed=count,
+        board_median=number,
+        board_max=number,
+        forecast_max=number,
+        fallback_max=number,
+        initial_max=number,
+        recovery_max=number,
+        churn=record(kept=count, changed=count, removed=count, added=count),
+        critical=choices,
+        development=choices,
+    )
+    study_pair = record(
+        suite=identifier,
+        scene=keys["scene"],
+        cutoff=instant,
+        eligible=count,
+        finished=count,
+        priced=count,
+        unknown_finish=names,
+        unknown_price=names,
+        lower=count,
+        higher=count,
+        decreases=number,
+        increases=count,
+        reference=units,
+        selected=units,
+        total_change=units,
+        reference_subtotal=count,
+        selected_subtotal=count,
+        partial_change=units,
+        blocked=count,
+        protected=count,
+        ordinary=boolean,
+        fallback=boolean,
+        board_s=number,
+        forecast_s=number,
+        plan_id=digest,
+        revision=digest,
+    )
+    study_pair["oneOf"] = [
+        {
+            "properties": {
+                "selected": count,
+                "reference": count,
+                "total_change": number,
+                "partial_change": {"type": "null"},
+            }
+        },
+        {
+            "properties": {
+                "selected": {"type": "null"},
+                "reference": {"type": "null"},
+                "total_change": {"type": "null"},
+                "partial_change": number,
+            }
+        },
+    ]
     return {
+        "economics/study": record(
+            synthetic={"const": True},
+            method=keys["method"],
+            label=identifier,
+            revision=digest,
+            implementation=digest,
+            commit={"type": "string", "pattern": "^[0-9a-f]{40}$"},
+            limit={"const": 900},
+            options=array(record(key=identifier, title=identifier, unseen=boolean)),
+            against=keys["method"],
+            cohort=identifier,
+            cases=array(study_pair),
+            methods=array(study_method),
+            refresh_suite=identifier,
+            refresh_choice=identifier,
+            refresh=array(
+                record(
+                    mode=identifier,
+                    ordinary=count,
+                    fallbacks=count,
+                    pull_median=number,
+                    board_median=number,
+                    board_max=number,
+                    forecast_max=number,
+                    failure_board=number,
+                )
+            ),
+        ),
         "economics/job": record(
             **keys,
             node=record(**point),

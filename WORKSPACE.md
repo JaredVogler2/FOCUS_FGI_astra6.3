@@ -25,6 +25,14 @@ Try [the overnight boundary](http://127.0.0.1:3000/?cut=quiet#economics), [open 
 
 The mobile navigation links Overview, Priorities, Tracker and Performance. More opens all roles. Organization filters can narrow the dashboard, priority queue, dispatch, all work, support, supply chain, tracker and reconciliation. A superintendent selection represents a position at the time of the plan. Team relationships are frozen on each assignment. Performance links preserve filter choices on reload. The snapshot selector chooses a new exercise cutoff. Tap information controls for definitions or use keyboard focus and hover on desktop.
 
+### Review the fleet experiment
+
+Open [Compare across shifts](http://127.0.0.1:3000/?study=all#economics) from the shift cost panel. The page rebuilds the method selection from the saved receipts and checks the refresh comparison. Choose [Unseen workloads](http://127.0.0.1:3000/?study=unseen&against=search#economics) to exclude development and earlier fixtures. Change the comparison method to inspect the incremental benefit of another search step. Filters change the paired statistics only. The selected method and frozen commitments stay fixed.
+
+- The headline and bar lengths use the mean of fully priced cutoffs only. Each matched comparison has identical known finishes, priced identities and unplaced operations. Overlapping forecasts cannot be added as realized savings.
+- **Paired cutoffs** shows the negative and positive contributions separately. Select **Partial only** for missing releases or unconfirmed clocks. Each expanded row identifies the exact aircraft with missing observations. Replication A also links to the stored plan and complete job list.
+- **Readiness by method** includes ordinary fallback. **Input refresh comparison** stays on Replication A because only that stream was timed on all input paths. The study JSON includes the measurement commit and implementation digest. These are synthetic local measurements.
+
 ### Review the measured economic plan
 
 In [Fleet decisions](http://127.0.0.1:3000/?cut=busy#economics), choose one Eastern cutoff. **Compare with** changes the comparison plan and the per-aircraft deltas. The selected plan, assigned people, exposure for an eight-hour slip and the forecast remain fixed. Open **Work list**, look up `SIM-PART` under Heavy changes, then follow the SOI to see a required receipt on line 0013. Select its predecessor or successor to step through the graph. This view reconstructs the synthetic source and independently verifies the archived forecast on first use. Dependencies, conditions and appointments are the ones known at planning time. Every provisional inspection estimate is marked as a reserve.
@@ -147,7 +155,8 @@ The OpenAPI 3.1 document describes the success payloads for all 34 versioned ope
 |GET /inspections/customer|Restricted published inspection summary for a shift. The customer route rejects intrashift filters and omits tag identifiers, personnel, estimated workloads and penalties.|
 |GET /performance, /rollup|History and latest close or period-specific closed performance. Use `period=shift` and optional `plan_id`, `period=day&date=YYYY-MM-DD` or `period=range&start=...&end=...`. Optional duty 1, 2, 3 or all. Group by team, superintendent or MBU. `coverage` reports expected and closed shifts.|
 |GET /fleet, /customer|Internal forecast or limited lookahead. An unresolved finish or cost is null.|
-|GET /economics|The archive of the selected method on the independent Eastern workload. Supply `scene` of `initial`, `quiet`, `busy`, `late`, `removal` (default), `fallback` or `recovery`. All six economic routes use this selector and reject `shift`. Check the full penalty, priced subtotal, coverage and any null change.|
+|GET /economics|The archive of the selected method on the independent Eastern workload. Supply `scene` of `initial`, `quiet`, `busy`, `late`, `removal` (default), `fallback` or `recovery`. The six cutoff routes use this selector and reject `shift`. Check the full penalty, priced subtotal, coverage and any null change.|
+|GET /economics/study|Read-only evidence across matched cutoffs. Use `cohort=all`, `unseen` or an individual workload key from `options`. Choose a method key in `against` (default `baseline`). Full and partial differences are mutually exclusive. No shift or scene parameter.|
 |GET /economics/dispatch|Frozen assignments with crew, BEMSID, SOI, timing, protection and separate quality appointments. Match `plan_id` and `revision`.|
 |GET /economics/board|The complete verified interactive HTML for the shift, including all rows and controls.|
 |GET /economics/forecast|Pages of up to 50 real SOIs, including blocked reasons. Optional `aircraft`, `q`, `status` (Committed, Forecast, Blocked) and `offset`. Use `focus` (critical, protected, unknown, development) alone or with Committed for the same review filters as the app. Follow `next_offset` while checking both `plan_id` and `forecast_revision`. The `job` key is unique within a cut. Use aircraft, line and SOI together for recurring inspections.|
@@ -171,6 +180,7 @@ curl -s "$base/inspections?shift=second&elapsed=90"
 curl -s "$base/inspections/customer?shift=night"
 curl -s "$base/reference?sample=inspections&scene=removal"
 curl -s "$base/economics?scene=late"
+curl -s "$base/economics/study?cohort=unseen&against=search"
 curl -s "$base/economics/forecast?scene=busy&focus=critical"
 curl -s "$base/economics/forecast?scene=busy&status=Blocked&q=A13-0141"
 curl -s "$base/economics/job?scene=busy&key=A13-0141"
@@ -187,7 +197,7 @@ curl -s "$base/ask" -H 'Content-Type: application/json' -d '{"question":"Which S
 
 Ask FOCUS uses deterministic graph traversal and keyword matching. For the measured replay, try `Fleet replay busy · What is blocking A13-0141?`, `Fleet replay busy tracker at minute 120` and `Fleet replay busy shift close`. Try `What if WO-4120 slips?`, `Why WO-4111?`, `Which part?`, `Touches for SIM-M004 on WO-4120`, `FGI score 2031-03-18` or `Sunday 10pm credit date`. It has no external model, arbitrary query execution or authority to change evidence.
 
-- **Model Context Protocol** uses stdio. With `mcp==1.29.0`, configure a client to run `python /absolute/path/to/agent_stdio.py`. The eleven read-only tools are `trace_job`, `lead_assignments`, `ask_focus`, `mechanic_history`, `closed_performance`, `priority_work`, `fleet_economics`, `fleet_work`, `fleet_job`, `fleet_tracker` and `customer_inspections`. The economic tools use `scene` for the independent fleet replay. `fleet_work` supports the committed `focus` filters. `fleet_economics` supplies each aircraft’s `delay_480` sensitivity and the current part impact. The last tool serves the internal synthetic inspection exercise. Ask about CHECK-01 or CI-01-012 with elapsed minute 360 for the first partial write-up. Tools support structured objects and text. Set `include_miss=true` on `trace_job` to inspect an assigned job’s cutoff sensitivity. Resources include `fgi://snapshot/customer`, `fgi://snapshot/sources`, `fgi://shift/{shift}/baseline`, `fgi://shift/{shift}/closure`, `fgi://shift/{shift}/tracker/{elapsed}` and `fgi://fleet/{scene}/dispatch`. This process rebuilds the synthetic cutoffs independently and excludes local journal writes.
+- **Model Context Protocol** uses stdio. With `mcp==1.29.0`, configure a client to run `python /absolute/path/to/agent_stdio.py`. The twelve read-only tools are `trace_job`, `lead_assignments`, `ask_focus`, `mechanic_history`, `closed_performance`, `priority_work`, `fleet_economics`, `fleet_work`, `fleet_job`, `fleet_tracker`, `fleet_study` and `customer_inspections`. Use `fleet_study` with `cohort` and `against` for the read-only comparison. The other economic tools use `scene` for the independent fleet replay. `fleet_work` supports the committed `focus` filters. `fleet_economics` supplies each aircraft’s `delay_480` sensitivity and the current part impact. The last tool serves the internal synthetic inspection exercise. Ask about CHECK-01 or CI-01-012 with elapsed minute 360 for the first partial write-up. Tools support structured objects and text. Set `include_miss=true` on `trace_job` to inspect an assigned job’s cutoff sensitivity. Resources include `fgi://snapshot/customer`, `fgi://snapshot/sources`, `fgi://shift/{shift}/baseline`, `fgi://shift/{shift}/closure`, `fgi://shift/{shift}/tracker/{elapsed}` and `fgi://fleet/{scene}/dispatch`. This process rebuilds the synthetic cutoffs independently and excludes local journal writes.
 - **ACP** means Agent Communication Protocol in this exercise. The service supports GET `/ping`, `/agents`, `/agents/fgi-guide` and synchronous POST `/runs` with one plain-text question. Streaming, stored runs, cancellation, sessions and other ACP variants are outside this subset. No external agent endpoint is contacted.
 
 ```sh
@@ -201,6 +211,7 @@ Run `python -m unittest -v` for the standard-library suite. Optional browser che
 ```sh
 FGI_SCREENSHOTS=results/screens python check_ui.py
 SCREENSHOTS=results/fleet-screens ENGINES=chromium,webkit,firefox python check_economics.py
+SCREENSHOTS=results/fleet-screens ENGINES=chromium,webkit,firefox python check_study.py
 ENGINES=chromium,webkit,firefox python check_fleet_board.py
 ENGINES=chromium,webkit,firefox python check_mobile.py
 ENGINES=chromium,webkit,firefox python check_inspections.py

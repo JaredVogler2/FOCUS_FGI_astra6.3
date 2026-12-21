@@ -100,6 +100,19 @@ def check(app):
             data["change"] = 0
             if validator("get", "economics").is_valid(data):
                 raise ValueError("An unpriced total acquired a paired saving")
+    name = "economics/study"
+    d = inspect(
+        "get", name, app.read("/api/v1/" + name, dict(cohort="unseen", against="delay"))
+    )
+    unknown = next(x for x in d["cases"] if x["selected"] is None)
+    unknown["total_change"] = 0
+    if validator("get", name).is_valid(d):
+        raise ValueError("An unknown total acquired a study change")
+    unknown["total_change"] = None
+    known = next(x for x in d["cases"] if x["selected"] is not None)
+    known["partial_change"] = known["total_change"]
+    if validator("get", name).is_valid(d):
+        raise ValueError("A complete case acquired a partial gain")
     for elapsed in (0, 479, 480):
         name = "economics/tracker"
         data = inspect(

@@ -1,0 +1,117 @@
+"""The decision stays fixed when switching workloads or comparison methods."""
+
+from copy import deepcopy
+import json
+from statistics import mean
+import unittest
+
+from fleet_release import get
+from fleet_study_view import ROOT, COHORTS, METHODS, FRESH, SUITES, compare
+
+
+class StudyPairs(unittest.TestCase):
+    def setUp(self):
+        self.docs = [
+            json.loads((ROOT / f"fleet-{k}.json").read_bytes())
+            for k in ("development", "heldout")
+        ]
+
+    def test_increases_and_decreases_tie_to_actual_tariff(self):
+        d = compare(self.docs, "capacity", "all", "search")
+        self.assertEqual(len(d["cases"]), 14)
+        for item in d["cases"]:
+            if item["scene"] in ("late", "busy"):
+                self.assertIsNone(item["selected"])
+                self.assertIsNone(item["total_change"])
+                self.assertEqual(
+                    item["partial_change"], item["increases"] + item["decreases"]
+                )
+            else:
+                self.assertIsNone(item["partial_change"])
+                self.assertEqual(
+                    item["total_change"], item["increases"] + item["decreases"]
+                )
+            self.assertEqual(
+                item["priced"]
+                + len(item["unknown_finish"])
+                + len(item["unknown_price"]),
+                item["eligible"],
+            )
+            self.assertEqual(item["protected"], 8)
+        other = compare(self.docs, "capacity", "heldout", "baseline")
+        self.assertEqual(len(other["cases"]), 7)
+        for method in other["methods"]:
+            self.assertEqual(method["ordinary"], 5)
+            self.assertEqual(method["passed"], 5)
+            self.assertEqual(method["full"]["cases"], 5)
+            self.assertEqual(method["partial"]["cases"], 2)
+
+    def test_incomparable_receipts_cannot_be_displayed_as_savings(self):
+        for field in ("known_finished", "known_priced", "prices"):
+            data = deepcopy(self.docs)
+            r = next(r for r in data[0]["rows"] if r["method"] == "capacity")
+            if field == "prices":
+                r[field]["A01"] += 1
+            else:
+                r[field].pop()
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                compare(data, "capacity", "development", "baseline")
+
+    def test_bad_parameters_do_not_switch_snapshots(self):
+        for params in (
+            dict(scene="busy"),
+            dict(cohort="all", against="missing"),
+            dict(cohort="invented"),
+        ):
+            with self.assertRaises(ValueError):
+                get("economics/study", params)
+
+
+class PublishedStudy(unittest.TestCase):
+    def test_cohorts_clocks_and_forecast_coverage(self):
+        initial = get("economics", {})
+        for cohort in COHORTS:
+            d = get("economics/study", dict(cohort=cohort, against="search"))
+            n = (
+                len(FRESH)
+                if cohort == "unseen"
+                else len(SUITES)
+                if cohort == "all"
+                else 1
+            )
+            self.assertEqual(d["method"], initial["method"])
+            self.assertEqual([r["method"] for r in d["methods"]], list(METHODS))
+            chosen = next(r for r in d["methods"] if r["method"] == d["method"])
+            self.assertEqual(
+                chosen["mean"],
+                round(
+                    mean(
+                        x["selected"] for x in d["cases"] if x["selected"] is not None
+                    ),
+                    2,
+                ),
+            )
+            self.assertEqual(chosen["full"]["cases"], n * 5)
+            self.assertEqual(chosen["partial"]["cases"], n * 2)
+            self.assertEqual(chosen["verified"], n * 7)
+            self.assertEqual(
+                chosen["board_max"],
+                max(x["board_s"] for x in d["cases"] if x["ordinary"]),
+            )
+            self.assertEqual(
+                chosen["forecast_max"],
+                max(x["forecast_s"] for x in d["cases"] if x["ordinary"]),
+            )
+            self.assertEqual(
+                chosen["fallback_max"],
+                max(x["board_s"] for x in d["cases"] if x["fallback"]),
+            )
+            self.assertEqual(len(d["refresh"]), 3)
+            self.assertEqual(sum(x["fallbacks"] for x in d["refresh"]), 2)
+            self.assertEqual(d["refresh_suite"], "heldout")
+            self.assertEqual(len(d["cases"]), 7 * n)
+            if cohort == "unseen":
+                self.assertEqual({x["suite"] for x in d["cases"]}, set(FRESH))
+            d["methods"][0].clear()
+        self.assertEqual(initial, get("economics", {}))
+        self.assertEqual(get("economics/study", {})["methods"][0]["method"], "baseline")

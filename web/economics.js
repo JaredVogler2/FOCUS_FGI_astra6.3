@@ -98,9 +98,20 @@ const fleetView = (() => {
     facts,
     partDetail,
   });
+  const study = fleetStudy({
+    methods,
+    cuts,
+    opts,
+    sign,
+    time,
+    tone,
+    facts,
+    current: () => scene,
+  });
   const board = () =>
     `<a class="btn primary" id="evBoard" target="_blank" rel="noopener" href="/api/v1/economics/board?scene=${scene}">${ico("list")} Open lead board ${ico("arrow", 16)}</a>`;
   function top() {
+    if (study.active()) return study.top();
     return `<button class="icon mobile" aria-label="Navigation" data-action="menu">${ico("menu")}</button>
     <div class="evTop">${ico("plane", 20)} Synthetic fleet <span>· Eastern replay</span></div>
     <div style="flex:1"></div>
@@ -108,6 +119,7 @@ const fleetView = (() => {
     <button class="icon" data-action="econ:help" aria-label="Fleet guide">${ico("help", 21)}</button>`;
   }
   function pageHtml() {
+    if (study.active()) return study.page();
     queueMicrotask(load);
     return '<section class="ev" id="ev"><div class="panel" role="status">Checking fleet decision and cutoff…</div></section>';
   }
@@ -150,6 +162,7 @@ const fleetView = (() => {
       <div class="evCostIntro"><div class="evOver">${unknown ? "Common priced subtotal" : "Modeled fleet penalty"} ${info("Each aircraft is charged on its forecast milestone using its own synthetic curve. A missing finish or unconfirmed rule withholds the fleet total.")}</div>
         <div class="evNumber">${fmt(cost)} <span>units</span></div>
         <div class="evNote"><strong>${compare}</strong> ${unknown ? "for the same " + d.priced + " vs " + methods[reference].toLowerCase() : "vs " + methods[reference].toLowerCase()}</div>
+        <a class="evStudyLink" href="/?cut=${scene}&amp;study=all#economics">${ico("bars", 16)} Compare across shifts ${ico("arrow", 14)}</a>
       </div>
       <div class="evBars" aria-label="Modeled cost by method">
         ${d.comparison
@@ -673,6 +686,7 @@ const fleetView = (() => {
     planeFilter = "";
   }
   function action(key) {
+    if (key === "studyHelp") return study.help();
     if (key === "help") return help();
     if (key === "reload") return load();
     if (!data || scene !== data.scene) return;
@@ -716,6 +730,7 @@ const fleetView = (() => {
     focusTab();
   }
   function find() {
+    if (study.active()) return $("#studyCohort")?.focus();
     if (!data || scene !== data.scene || drawer.open) return;
     reset();
     view = "work";

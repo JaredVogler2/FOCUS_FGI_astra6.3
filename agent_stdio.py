@@ -153,6 +153,14 @@ def fleet_economics(scene: Scene = "removal") -> dict[str, Any]:
 
 
 @mcp.tool(annotations=read, structured_output=True)
+def fleet_study(cohort: str = "all", against: str = "baseline") -> dict[str, Any]:
+    """Compare matched synthetic cutoffs and readiness. Cohort is all, unseen, or a returned workload key. A partial change applies only to the common priced aircraft."""
+    from fleet_study_view import results
+
+    return results(cohort=cohort, against=against)
+
+
+@mcp.tool(annotations=read, structured_output=True)
 def fleet_work(
     scene: Scene = "removal",
     q: str = "",

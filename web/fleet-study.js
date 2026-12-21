@@ -1,0 +1,290 @@
+"use strict";
+
+// All derived figures and paired outcomes come from the checked study API.
+// The study has no update path to the dispatch or forecast.
+function fleetStudy({ methods, cuts, opts, sign, time, tone, facts, current }) {
+  const url = new URL(location.href);
+  let cohort = url.searchParams.get("study") || "all",
+    against = url.searchParams.get("against") || "baseline",
+    filter = "all",
+    record = null,
+    request = 0;
+  const active = () => url.searchParams.has("study");
+  const back = () => `/?cut=${encodeURIComponent(current())}#economics`;
+  const seconds = (n) => n.toFixed(2) + " s";
+  const ratio = (x) => [x.wins, x.ties, x.losses].join(" / ");
+  const href = () =>
+    `economics/study?${new URLSearchParams({ cohort, against })}`;
+  const clockNames = {
+    full: "Full rebuild",
+    delta: "Incremental",
+    reuse: "Verified reuse",
+  };
+  const filters = {
+    all: "All cutoffs",
+    full: "Fully priced",
+    partial: "Partial only",
+    fallback: "Ordinary fallback",
+  };
+  function top() {
+    return `<button class="icon mobile" aria-label="Navigation" data-action="menu">${ico("menu")}</button>
+      <div class="evTop">${ico("bars", 20)} Fleet study <span>· Synthetic workloads</span></div>
+      <div style="flex:1"></div>
+      <a class="btn" id="studyBack" href="${back()}">Shift view ${ico("arrow", 15)}</a>
+      <button class="icon" aria-label="Study guide" data-action="econ:studyHelp">${ico("help", 21)}</button>`;
+  }
+  function page() {
+    queueMicrotask(() => load());
+    return '<section id="study" class="ev" aria-busy="true"><div class="panel" role="status">Checking paired costs and delivery…</div></section>';
+  }
+  async function load(focus) {
+    const box = $("#study"),
+      id = ++request;
+    if (!box) return;
+    box.setAttribute("aria-busy", "true");
+    try {
+      const result = await api(href());
+      if (id !== request || !box.isConnected) return;
+      if (
+        !result.synthetic ||
+        result.cohort !== cohort ||
+        result.against !== against ||
+        !result.methods.some((t) => t.method === result.method)
+      )
+        throw Error("Unexpected study identity.");
+      record = result;
+      paint();
+      if (focus) $("#" + focus)?.focus({ preventScroll: true });
+    } catch (e) {
+      if (id === request && box.isConnected)
+        box.innerHTML = `<div role="alert" class="panel">Study unavailable. ${esc(e.message)} <a class="btn" href="/?study=all#economics">Reset filters</a></div>`;
+    } finally {
+      if (id === request) box.removeAttribute("aria-busy");
+    }
+  }
+  function label(code) {
+    const option = record.options.find((o) => o.key === code);
+    return option ? option.title : code;
+  }
+  function title(key) {
+    return (
+      `<strong>${esc(methods[key])}</strong>` +
+      (key === record.method
+        ? ' <small class="stSelected">Selected</small>'
+        : "")
+    );
+  }
+  function heading(chosen) {
+    const baseline = record.methods.find((t) => t.method === against);
+    const d = chosen.full.mean_delta;
+    const delta =
+      d === 0
+        ? "Same mean"
+        : baseline.mean > 0
+          ? ((100 * Math.abs(d)) / baseline.mean).toFixed(2) +
+            "% " +
+            (d < 0 ? "lower" : "higher")
+          : sign(d) + " units";
+    const workloads = Object.fromEntries(
+      record.options.map((o) => [
+        o.key,
+        o.title + (o.unseen ? " · unseen" : ""),
+      ]),
+    );
+    return `<div class="evHeading"><div><h1>Scheduling study</h1>
+      <p>${esc(methods[chosen.method])} · ${esc(record.label)}</p></div>
+      <div class="stOptions">
+      <label>Workloads<select id="studyCohort">${opts(workloads, cohort)}</select></label>
+      <label>Compare with<select id="studyAgainst">${opts(methods, against)}</select></label></div></div>
+      <div class="stHero">
+        <div><div class="evOver">Mean fleet penalty ${info("Mean of fully priced cutoffs in this view. Overlapping forecasts cannot be added to estimate realized savings.")}</div>
+        <strong id="studyMean">${fmt(chosen.mean)}</strong>
+        <p>${delta} vs ${esc(methods[against].toLowerCase())}</p></div>
+        <div><div class="evOver">Full-cost wins ${info("Wins compare the selected method to your reference. Only cases with identical coverage can be compared.")}</div>
+        <strong id="studyWins">${chosen.full.wins} <small>/ ${chosen.full.cases}</small></strong>
+        <p>${chosen.full.ties} ties · ${chosen.full.losses} losses</p></div>
+        <div><div class="evOver">Slowest shift board ${info("Ordinary cycles include rebuilding after a failed refresh. Every board required full desktop and phone readback.")}</div>
+        <strong>${seconds(chosen.board_max)}</strong>
+        <p>${chosen.passed} of ${chosen.ordinary} within ${record.limit} s</p></div>
+      </div>`;
+  }
+  function results() {
+    const largest = Math.max(...record.methods.map((m) => m.mean), 1);
+    return `<section class="evPanel"><div class="evSection"><div>
+      <h2>Cost across fully priced cutoffs</h2>
+      <p>Lower is better. Each change compares the same shifts with ${esc(methods[against].toLowerCase())}. Partial costs stay separate.</p></div></div>
+      <div class="stMethods">${record.methods
+        .map(
+          (
+            m,
+          ) => `<div class="stMethod${m.method === record.method ? " stWinner" : ""}">
+        <div>${title(m.method)}</div>
+        <div class="stChart">
+         <div class="stSum"><b>${fmt(m.mean)}</b><span class="${tone(m.full.mean_delta)}">${m.method === against ? "Reference" : sign(m.full.mean_delta) + " units"}</span></div>
+         <div class="evRail" aria-hidden="true"><i style="width:${(100 * m.mean) / largest}%"></i></div></div>
+        <div class="stPair">${ratio(m.full)} <small>wins / ties / losses</small></div>
+        <div class="stPair">${fmt(m.full.worst_regression)} <small>worst increase</small></div></div>`,
+        )
+        .join("")}</div>
+      <div class="evHint">Overlapping forecasts measure plan quality. Adding the differences would overstate potential savings. Filters cannot change which method was selected.</div>
+      </section>`;
+  }
+  function timings(chosen) {
+    return `<section class="evPanel"><div class="evSection"><div><h2>Readiness by method</h2>
+       <p>Ordinary cycles from the earlier of cutoff or first pull. Times include verification, publication and ordinary rebuilds.</p></div></div>
+       ${table(
+         [
+           "Method",
+           "Board median",
+           "Board max",
+           "Fallback max",
+           "Forecast max",
+           "Passed",
+         ],
+         record.methods.map(
+           (m) =>
+             `<tr><td>${title(m.method)}</td><td>${seconds(m.board_median)}</td><td>${seconds(m.board_max)}</td><td>${seconds(m.fallback_max)}</td><td>${seconds(m.forecast_max)}</td><td>${m.passed} / ${m.ordinary}</td></tr>`,
+         ),
+       )}
+       <div class="evHint">Separate maxima for ${esc(methods[chosen.method].toLowerCase())} include the initial board at ${seconds(chosen.initial_max)} and exceptional recovery at ${seconds(chosen.recovery_max)}. Local tests cannot predict production latency.</div>
+       </section>`;
+  }
+  function diagnostic(chosen) {
+    const c = chosen.churn;
+    return `<div class="evColumns">
+      <section class="evPanel evPad"><h2>Gaps in pricing</h2>${facts([
+        ["Cutoffs without a fleet total", chosen.partial.cases],
+        ["Subtotal wins / ties / losses", ratio(chosen.partial)],
+        ["Worst subtotal increase", fmt(chosen.partial.worst_regression)],
+        ["Timed out", chosen.limited],
+      ])}<p>Only the same priced aircraft count toward a subtotal. Missing clocks or finishes keep the fleet total unknown.</p></section>
+      <section class="evPanel evPad"><h2>Crew and commitments</h2>${facts([
+        [
+          "Critical targets met",
+          fmt(chosen.critical.satisfied) +
+            " / " +
+            fmt(chosen.critical.opportunities),
+        ],
+        [
+          "Development targets met",
+          fmt(chosen.development.satisfied) +
+            " / " +
+            fmt(chosen.development.opportunities),
+        ],
+        [
+          "Retained / reassigned or moved",
+          fmt(c.kept) + " / " + fmt(c.changed),
+        ],
+        ["Removed / added", fmt(c.removed) + " / " + fmt(c.added)],
+      ])}<p>Changes compare each new shift with the earlier forecast. Only the protected subset was committed. Crew preferences cannot move work or increase fleet cost.</p></section>
+      </div>`;
+  }
+  function examples() {
+    const visible = record.cases.filter(
+      (t) =>
+        filter === "all" ||
+        (filter === "partial"
+          ? t.total_change === null
+          : filter === "full"
+            ? t.total_change !== null
+            : t.fallback),
+    );
+    return visible
+      .map((t) => {
+        const partial = t.total_change === null;
+        const change = partial ? t.partial_change : t.total_change;
+        const source = label(t.suite);
+        return `<details class="stCut" data-type="${partial ? "partial" : "full"}">
+          <summary><div><strong>${esc(cuts[t.scene])}</strong><small>${esc(source)} · ${time(t.cutoff)} ET</small></div>
+          <div>${t.priced} / ${t.eligible} priced<small>${fmt(t.blocked)} blocked SOIs</small></div>
+          <div class="stChange"><b class="${tone(change)}">${sign(change)}</b><small>${partial ? "Subtotal only" : "Fleet change"}</small></div>
+          ${ico("right", 16)}</summary>
+          <div class="stBody"><div>${facts([
+            [
+              methods[record.method] + " · " + (partial ? "subtotal" : "total"),
+              fmt(t.selected_subtotal),
+            ],
+            [
+              methods[record.against] +
+                " · " +
+                (partial ? "subtotal" : "total"),
+              fmt(t.reference_subtotal),
+            ],
+            [t.lower + " lower charges", sign(t.decreases)],
+            [t.higher + " higher charges", sign(t.increases)],
+            ["Net fleet change", sign(t.total_change)],
+          ])}</div>
+          <div>${facts([
+            ["Missing finishes", t.unknown_finish.join(", ") || "None"],
+            ["Unconfirmed prices", t.unknown_price.join(", ") || "None"],
+            ["Protected assignments", fmt(t.protected)],
+            [
+              "Board / forecast",
+              seconds(t.board_s) + " / " + seconds(t.forecast_s),
+            ],
+            ["Frozen plan", t.plan_id.slice(0, 12)],
+          ])}</div></div>
+          ${t.suite === "heldout" ? `<a class="plain" href="/?cut=${encodeURIComponent(t.scene)}#economics">Inspect this shift ${ico("arrow", 14)}</a>` : ""}
+        </details>`;
+      })
+      .join("");
+  }
+  function paint() {
+    const chosen = record.methods.find((t) => t.method === record.method);
+    $("#study").innerHTML =
+      heading(chosen) +
+      results() +
+      timings(chosen) +
+      diagnostic(chosen) +
+      `<section class="evPanel">
+      <div class="evSection"><div><h2>Paired cutoffs</h2><p>Open a cutoff to reconcile lower and higher charges for the selected method.</p></div>
+      <select id="studyFilter" aria-label="Cutoff coverage">${opts(filters, filter)}</select></div>
+      <div id="studyRows">${examples()}</div></section>
+      <details class="evPanel evPad" id="studyRefresh"><summary>Input refresh comparison</summary>
+      <p>Always shows ${esc(label(record.refresh_suite))}. Full, incremental and verified reuse had to reproduce the same selected assignments and forecast. ${clockNames[record.refresh_choice]} had the lowest median board time.</p>
+      ${table(
+        [
+          "Path",
+          "Pull median",
+          "Board median",
+          "Board max",
+          "Forecast max",
+          "Failure shift",
+        ],
+        record.refresh.map(
+          (x) =>
+            `<tr><td>${clockNames[x.mode]}</td><td>${seconds(x.pull_median)}</td><td>${seconds(x.board_median)}</td><td>${seconds(x.board_max)}</td><td>${seconds(x.forecast_max)}</td><td>${seconds(x.failure_board)}</td></tr>`,
+        ),
+      )}
+      <p>The regular full pull on the failure shift is the control. Both incremental paths paid for the failed lookup and verified rebuild.</p></details>
+      <footer class="evFoot"><span>Measured commit ${esc(record.commit.slice(0, 12))} · Synthetic only</span>
+        <a class="btn" target="_blank" rel="noopener" href="/api/v1/${esc(href())}">Study JSON ${ico("arrow", 15)}</a></footer>`;
+    labelTables();
+  }
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "studyFilter") {
+      filter = e.target.value;
+      $("#studyRows").innerHTML = examples();
+      return;
+    }
+    if (!["studyCohort", "studyAgainst"].includes(e.target.id)) return;
+    cohort = $("#studyCohort").value;
+    against = $("#studyAgainst").value;
+    const u = new URL(location.href);
+    u.searchParams.set("study", cohort);
+    u.searchParams.set("against", against);
+    history.replaceState(null, "", u);
+    load(e.target.id);
+  });
+  function help() {
+    openPanel(
+      "Study guide",
+      `<div class="evDetail">
+       <h3>Read the comparison</h3><p>The selected method must improve fully priced development and unseen cases without a matched loss or timeout. Hard constraints, covered aircraft and protected jobs must be preserved. A local 900-second delivery limit applies to every ordinary shift.</p>
+       <h3>Change the reference</h3><p>Choose a workload and compare any method with the reference. A negative change costs fewer synthetic units. Wins, ties and losses refer to individual cutoffs. A worst increase of zero means there was no regression.</p>
+       <h3>Keep partial cases separate</h3><p>Use Partial only under Paired cutoffs for missing finishes or prices. Each subtotal covers exactly the same aircraft on each side.</p>
+       <h3>Trace the decision</h3><p>Unseen workloads were held out for this comparison. The earlier fixtures are repeat measurements. Open a Replication A cutoff to inspect its verified board, crew and supporting evidence. Study JSON contains the full measurement revision.</p></div>`,
+    );
+  }
+  return { active, page, top, help };
+}

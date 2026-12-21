@@ -40,6 +40,7 @@ AGENT = dict(
 )
 ECONOMICS = {
     "economics": ["scene"],
+    "economics/study": ["cohort", "against"],
     "economics/board": ["scene"],
     "economics/dispatch": ["scene"],
     "economics/job": ["scene", "key"],
@@ -171,6 +172,20 @@ def schema():
             for param in get["parameters"]:
                 key = param["name"]
                 if name in ECONOMICS:
+                    if key == "cohort":
+                        from fleet_study_view import COHORTS
+
+                        param["schema"].update(enum=list(COHORTS), default="all")
+                        param["description"] = (
+                            "Filter matched streams. Unseen covers only workloads withheld from development in the current comparison."
+                        )
+                    if key == "against":
+                        param["schema"].update(
+                            enum=list(fleet_release.METHODS), default="baseline"
+                        )
+                        param["description"] = (
+                            "Reference for cost changes. Filtering cannot change the selected method."
+                        )
                     if key == "scene":
                         param["schema"].update(
                             enum=list(fleet_release.SCENES), default="removal"
@@ -594,6 +609,7 @@ class Handler(BaseHTTPRequestHandler):
                 "/management.js",
                 "/inspections.js",
                 "/fleet-follow.js",
+                "/fleet-study.js",
                 "/economics.js",
                 "/economics.css",
             ):

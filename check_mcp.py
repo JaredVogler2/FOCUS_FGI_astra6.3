@@ -25,6 +25,7 @@ async def check():
             "priority_work",
             "customer_inspections",
             "fleet_economics",
+            "fleet_study",
             "fleet_work",
             "fleet_tracker",
             "fleet_job",
@@ -86,6 +87,13 @@ async def check():
             assert isinstance(result.structuredContent, dict)
             return result.structuredContent
 
+        study = await tool("fleet_study", cohort="unseen", against="search")
+        assert len(study["cases"]) == 14 and study["against"] == "search"
+        partial = [r for r in study["cases"] if r["scene"] == "busy"]
+        assert len(partial) == 2 and all(
+            r["total_change"] is None and r["partial_change"] is not None
+            for r in partial
+        )
         econ = await tool("fleet_economics", scene="busy")
         assert econ["penalty"] is None and econ["priced"] == 28
         pins = await tool("fleet_work", scene="busy", focus="protected")
