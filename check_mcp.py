@@ -197,6 +197,18 @@ async def check():
             and tracking["score"] is None
             and any(p["changed"] for p in tracking["live_parts"])
         )
+        assembly = await tool(
+            "fleet_tracker",
+            timeline="outlook",
+            scene="busy",
+            elapsed=479,
+            level="mbu",
+            unit="Assembly",
+        )
+        assert assembly["plan_id"] == firm["plan_id"] and assembly["to_review"] > 0
+        assert {r["job"] for r in assembly["items"]} == {
+            r["job"] for r in tracking["items"] if r["team"] == "work"
+        }
         scores = await tool("fleet_performance", timeline="outlook", scene="late")
         assert scores["closed_through"] == "busy"
         answer = await tool("ask_focus", question="Fleet plan busy ECD cap")

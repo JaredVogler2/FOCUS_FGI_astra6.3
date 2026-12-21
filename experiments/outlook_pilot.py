@@ -45,6 +45,7 @@ def contract_check():
         ArrivalOutlook("test_" + name)
         for name in (
             "intra_shift_arrival_correction_does_not_rewrite_plan",
+            "tracker_uses_the_same_reporting_units_as_closed_performance",
             "dates_revision_actual_and_unknown_price",
             "dependencies_filter_and_question_context",
             "linked_work_is_scoped_to_the_correct_plan_and_part",

@@ -304,7 +304,7 @@ function arrivalView({ current, button, time, facts }) {
   function live(r) {
     const changed = r.live_parts?.filter((p) => p.changed) || [];
     if (!changed.length) return "";
-    return `<div class="fpLive"><b>Material update · plan unchanged</b>
+    return `<div class="fpLive"><b>Fleet material update · plan unchanged</b>
        ${changed.map((p) => `<p>${esc(p.part)} · ${esc(p.soi)} · ${p.actual_arrival ? "Arrived " + esc(original(p.actual_arrival)) : "ECD " + esc(original(p.ecd))}. ${p.planned_at ? "Opening forecast used " + due(p.planned_at) + "." : "New since cutoff."}</p>`).join("")}</div>`;
   }
   function dock(view) {

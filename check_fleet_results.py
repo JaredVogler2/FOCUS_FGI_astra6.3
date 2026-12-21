@@ -139,9 +139,21 @@ def exercise(browser, engine, width, url):
         fit()
         click(".frGuide summary")
         capture("shift")
+        field("scope", "mbu:Assembly")
+        check(
+            period="shift", opening="quiet", group="mbu", level="mbu", unit="Assembly"
+        )
         click(".frLinks a")
         expect(loc("#evCut")).to_have_value("quiet")
         expect(loc("#evMoment")).to_have_value("480", timeout=40000)
+        expect(loc("#evUnit")).to_have_value("mbu:Assembly")
+        scoped_close = get(
+            "economics/tracker",
+            dict(scene="quiet", elapsed=480, level="mbu", unit="Assembly"),
+        )
+        expect(loc("#evClosedScore")).to_have_text(f"{scoped_close['score']:.1f}")
+        loc("#evUnit").select_option("fgi:")
+        expect(loc("#evTracker .evSection")).to_contain_text("All FGI")
         at_close = get("economics/tracker", dict(scene="quiet", elapsed=480))
         expect(loc("#evClosedScore")).to_have_text(f"{at_close['score']:.1f}")
         expect(loc(".evFoot")).to_contain_text(at_close["plan_id"][:12])

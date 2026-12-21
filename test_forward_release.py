@@ -80,6 +80,78 @@ class ArrivalOutlook(TestCase):
         self.assertIsNone(unknown["penalty"])
         self.assertGreater(unknown["subtotal"], 0)
 
+    def test_tracker_uses_the_same_reporting_units_as_closed_performance(self):
+        for scene, after in [("quiet", "busy"), ("busy", "late")]:
+
+            def observed(at=360, **opts):
+                return get("outlook/tracker", dict(scene=scene, elapsed=at, **opts))
+
+            view = get("outlook", dict(scene=scene))
+            opening = get("outlook/dispatch", dict(scene=scene))
+            full = observed()
+            self.assertEqual(
+                full["units"]["superintendent"], [f"Position {view['shift_number']}"]
+            )
+            self.assertEqual(full["plan_id"], opening["id"])
+            self.assertEqual(full["teams"], full["units"]["team"])
+            self.assertIsNone(full["score"])
+            self.assertEqual(
+                full["to_review"],
+                sum(x["review_order"] is not None for x in full["items"]),
+            )
+            risks = {p["aircraft"]: p["delay_480"] for p in view["aircraft"]}
+            self.assertTrue(
+                all(x["delay_480"] == risks[x["aircraft"]] for x in full["items"])
+            )
+            if scene == "quiet":
+                self.assertEqual(full["credit_date"], "2031-01-02")
+                self.assertEqual(full["shift_number"], 3)
+                self.assertEqual(full["units"]["superintendent"], ["Position 3"])
+            for level, choices in full["units"].items():
+                all_jobs = []
+                for unit in choices:
+                    selected = dict(level=level, unit=unit)
+                    data = observed(**selected)
+                    self.assertEqual((data["level"], data["unit"]), (level, unit))
+                    self.assertEqual(
+                        data["organization_model"], full["organization_model"]
+                    )
+                    if level == "team":
+                        self.assertEqual(observed(team=unit), data)
+                    self.assertIsNone(data["score"])
+                    self.assertEqual(data["plan_id"], opening["id"])
+                    self.assertEqual(
+                        sorted(
+                            x["review_order"]
+                            for x in data["items"]
+                            if x["review_order"] is not None
+                        ),
+                        list(range(1, data["to_review"] + 1)),
+                    )
+                    all_jobs.extend(x["job"] for x in data["items"])
+                    closed = observed(480, **selected)
+                    perf = get(
+                        "outlook/performance",
+                        dict(scene=after, opening=scene, **selected),
+                    )["results"]
+                    self.assertEqual(closed["planned"], perf["summary"]["planned"])
+                    self.assertEqual(closed["planned_minutes"], perf["summary"]["B"])
+                    self.assertEqual(closed["score"], perf["score"])
+                    self.assertEqual(closed["plan_id"], opening["id"])
+                self.assertCountEqual(
+                    all_jobs, [a["job"] for a in opening["assignments"]]
+                )
+            for invalid in (
+                dict(level="mbu"),
+                dict(unit="Assembly"),
+                dict(level="team", unit="unknown"),
+                dict(level="superintendent", unit="Position 9"),
+                dict(level="mbu", unit="Assembly", team="work"),
+            ):
+                with self.assertRaises(ValueError):
+                    observed(**invalid)
+            self.assertEqual(get("outlook/dispatch", dict(scene=scene)), opening)
+
     def test_intra_shift_arrival_correction_does_not_rewrite_plan(self):
         for scene, field, expected in [
             ("busy", "ecd", "2031-01-10"),

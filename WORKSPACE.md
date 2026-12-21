@@ -234,6 +234,8 @@ curl -s 'http://127.0.0.1:3000/api/v1/outlook/parts?scene=busy&impact=SIM-LONG'
 curl -s 'http://127.0.0.1:3000/api/v1/outlook/job?scene=busy&key=A29-0141'
 curl -s 'http://127.0.0.1:3000/api/v1/outlook/forecast?scene=busy&status=Conditional'
 curl -s 'http://127.0.0.1:3000/api/v1/outlook/tracker?scene=busy&elapsed=465'
+curl -s 'http://127.0.0.1:3000/api/v1/outlook/tracker?scene=busy&elapsed=465&level=mbu&unit=Assembly'
+curl -s 'http://127.0.0.1:3000/api/v1/outlook/tracker?scene=quiet&elapsed=480&level=superintendent&unit=Position%203'
 ```
 
 ### Agent clients
@@ -284,3 +286,13 @@ The scale view checks matched hashes, reconstructs normalized facts and verifies
 The extra application batch starts a single monotonic clock before generating the synthetic sources. It runs all 21 paths in sequence, checks the published files, starts a new workspace with an empty journal, then navigates desktop and phone through the application. Each client reads all 52 assignments across pages, checks the corresponding CSV, visits the tracker, supply, intervention priorities and closed performance, and opens all seven full-scale lead boards. The role exercise and scale exercise have separate job populations.
 
 In `delivery.json`, all timestamps ending in `_s` except `worst_ordinary_s` are elapsed from this batch start. `benchmark_done_s` includes initial builds and exceptional recovery. Each `role_s` marks the role checks and each `elapsed_s` marks a complete 365-row board reached through the workspace. `complete_s` includes the final phone check. `charged_s` includes teardown. The 900-second batch check is additional stress testing. The ordinary shift gate still uses each path's original cutoff or first pull through its verified board. An audit can compare digests and reported clocks. Reproducing elapsed time requires a fresh measured run.
+
+## Intervention during the shift
+
+Open [Assembly at 13:45 Eastern](http://127.0.0.1:3000/?cut=busy&view=tracker&at=465&scope=mbu%3AAssembly&queue=review#outlook) or choose **Tracker**. Scope selects all FGI, a team, an MBU or a superintendent position on that opening shift. A bookmark keeps the reporting group, cutoff, time and queue. Free-text searches and BEMSIDs stay out of the URL. Results links reopen the matching group at the following cutoff when the group has work.
+
+The measured tracker and `fleet_tracker` MCP tool accept `level` and `unit` as in Results, or `team` on its own. `units` lists reporting choices and `organization_model` identifies the synthetic rotation. The plan carries no invented manager assignments. The tracker evaluates predecessor evidence across all teams before narrowing the list. Scope changes counts, minutes, review ranks and the closing score. Fleet ETRAC updates remain visible to all teams. A scoped review changes neither the underlying lead board nor forecasts.
+
+`review_order` is the one-based queue for checking exceptions. Protected work comes first, then material blocks within each protection group. Within these groups, reviews consider zero slack, unknown slack, limited slack, then the remaining work. Flag unknown costs first within the same group and slack category. Then sort known eight-hour aircraft delay exposures from high to low, followed by due time and job key. No confirmation means the lead should check the posting. It does not establish lost productivity.
+
+`delay_480` reprices the aircraft's original projected milestone eight hours later under the same curve, holding all other finishes fixed. A missing finish or price leaves it unknown. Never sum this exposure across SOIs. It does not predict what a particular intervention saves. Only the next snapshot closes the score, using pooled standard minutes.

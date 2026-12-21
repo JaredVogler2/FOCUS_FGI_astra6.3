@@ -732,7 +732,7 @@
 
 /* Tracker, adjacent shift close and the SOI evidence drawer. */
 .evTrackFilters {
-  grid-template-columns: 1.25fr 0.8fr 1.2fr 1.35fr;
+  grid-template-columns: 1.25fr 1fr 1.2fr 1.15fr;
 }
 .evTotals {
   display: grid;
@@ -774,6 +774,32 @@
 }
 .evTrackNote button {
   flex-shrink: 0;
+}
+#evIntervention {
+  background: #f6f9fe;
+  margin: 0 22px 6px;
+  border-left: 3px solid #3167b9;
+  padding: 15px 18px 8px;
+  line-height: 1.5;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#evIntervention .evOver {
+  color: #325683;
+  margin-bottom: 4px;
+}
+#evIntervention p {
+  color: #3d526d;
+  margin: 3px 0 0;
+}
+#evIntervention summary {
+  color: #174e99;
+  font-weight: 600;
+  padding: 10px 0;
+  cursor: pointer;
+}
+#evIntervention details[open] {
+  padding-bottom: 10px;
 }
 #evRows {
   scroll-margin-top: 84px;
@@ -824,6 +850,10 @@
   }
 }
 @media (max-width: 680px) {
+  #evIntervention {
+    margin: 0 12px 8px;
+    padding: 12px 13px 6px;
+  }
   .evTotals {
     margin: 16px 12px;
     padding: 12px;

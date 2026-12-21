@@ -12,18 +12,13 @@ function fleetFollow({
   namespace,
   outlook,
 }) {
-  const checks = new Set([
-    "Blocked",
-    "Check predecessor",
-    "Due unconfirmed",
-    "Still open",
-    "Unresolved",
-  ]);
+  const moments = [0, 120, 240, 360, 465, 479];
+  const review = (item) => item.review_order != null;
   const link = (r) =>
     button(esc(r.soi || r.job), "trace-" + encodeURIComponent(r.job), "plain");
   const batch = 40;
   let lastCut,
-    team,
+    scope,
     elapsed,
     state,
     search,
@@ -42,16 +37,30 @@ function fleetFollow({
       ].every((k) => row[k] === d[k])
     );
   }
+  function bookmark() {
+    const url = new URL(location.href);
+    url.searchParams.set("cut", current().scene);
+    for (const [key, value] of Object.entries({
+      scope: scope === "fgi:" ? "" : scope,
+      at: elapsed === 480 ? "close" : elapsed === 360 ? "" : String(elapsed),
+      queue: state,
+    })) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    history.replaceState(null, "", url);
+  }
   function tracker() {
     if (current().plan_id !== lastCut) {
-      team = state = search = "";
+      const params = new URL(location.href).searchParams;
+      const valid = params.get("cut") === current().scene;
+      scope = (valid && params.get("scope")) || "fgi:";
+      state = (valid && params.get("queue")) || "";
+      search = "";
       offset = 0;
-      const url = new URL(location.href);
+      const at = valid && params.get("at");
       elapsed =
-        url.searchParams.get("at") === "close" &&
-        url.searchParams.get("cut") === current().scene
-          ? 480
-          : 360;
+        at === "close" ? 480 : (moments.find((n) => String(n) === at) ?? 360);
       lastCut = current().plan_id;
     }
     queueMicrotask(read);
@@ -63,7 +72,11 @@ function fleetFollow({
       d = current();
     if (!box || !d) return;
     const q = new URLSearchParams({ scene: d.scene, elapsed });
-    if (team) q.set("team", team);
+    const [level, unit] = scope.split(":");
+    if (scope !== "fgi:") {
+      q.set("level", level);
+      q.set("unit", unit || "");
+    }
     box.innerHTML =
       '<p class="evHint" role="status">Checking the frozen SOIs and timestamped confirmations…</p>';
     try {
@@ -72,21 +85,29 @@ function fleetFollow({
       if (
         !matches(row, d) ||
         row.elapsed !== elapsed ||
-        (row.team || "") !== team
+        row.level + ":" + row.unit !== scope ||
+        row.items.filter(review).length !== row.to_review
       )
         throw Error("Different plan or observation time.");
       show(box, row);
       if (focus) box.querySelector(focus)?.focus({ preventScroll: true });
     } catch (err) {
       if (serial === id && box.isConnected) {
-        box.innerHTML = `<div class="evHint" role="alert">Shift observations unavailable. ${esc(err.message)} <button class="btn">Retry</button></div>`;
+        box.innerHTML = `<div class="evHint" role="alert">Shift observations unavailable. ${esc(err.message)} <button class="btn">Retry</button> <button class="btn" id="evAll">Reset filters</button></div>`;
         box.querySelector("button").onclick = () => read();
+        box.querySelector("#evAll").onclick = () => {
+          scope = "fgi:";
+          elapsed = 360;
+          state = search = "";
+          offset = 0;
+          read("#evUnit");
+        };
       }
     }
   }
   function show(box, r) {
     const cuts = Object.fromEntries(
-      [0, 120, 240, 360, 479, ...(r.has_following ? [480] : [])].map((m) => {
+      [...moments, ...(r.has_following ? [480] : [])].map((m) => {
         const t = time(Date.parse(r.cutoff) + m * 60_000);
         return [m, t + (m === 0 ? " · Open" : m === 480 ? " · Close" : "")];
       }),
@@ -105,13 +126,15 @@ function fleetFollow({
     const rule = r.closed
       ? "Close uses observed completions against the frozen list. The score weights standard labor minutes. Missing evidence withholds the score."
       : "Ordinary confirmations post at the next cutoff. A missing confirmation prompts a check. No score until close.";
-    const review = r.items.filter((x) => checks.has(x.state)).length;
+    const scopes = fleetScopeOptions(r.units);
+    if (!Object.hasOwn(scopes, scope))
+      throw Error("Unavailable reporting unit.");
     box.innerHTML = `<div class="evSection"><div><h2>${r.closed ? "Shift close" : "Intrashift tracker"}</h2>
-      <p>${time(r.asof)} ET · ${esc(r.team || "All FGI")} · ${r.planned} frozen SOIs</p></div>
+      <p>${time(r.asof)} ET · ${esc(scopes[scope])} · ${r.planned} frozen SOIs</p></div>
       ${badge(r.closed ? "Adjacent snapshot" : "Provisional", r.closed ? "green" : "blue")}</div>
       <div class="evFilters evTrackFilters">
         <label>Observation · ET<select id="evMoment">${opts(cuts, String(elapsed))}</select></label>
-        <label>Team<select id="evUnit">${opts({ "": "All FGI", ...Object.fromEntries(r.teams.map((t) => [t, t])) }, team)}</select></label>
+        <label>Scope<select id="evUnit">${opts(scopes, scope)}</select></label>
         <label>Show<select id="evStatus">${opts(modes, state)}</select></label>
         <label>Find assignment<input type="search" id="evLook" maxlength="120" value="${esc(search)}" placeholder="SOI, line, BEMSID"></label>
       </div>
@@ -121,8 +144,8 @@ function fleetFollow({
         <div><dt>${r.closed ? "Unconfirmed" : "Due unconfirmed"}</dt><dd>${fmt(r.due_unconfirmed)} <small>of ${fmt(r.due)} due</small></dd></div>
         <div><dt>Earned min</dt><dd>${fmt(r.earned_minutes)} <small>of ${fmt(r.planned_minutes)}</small></dd></div>
       </dl>
-      <div class="evTrackNote"><div><b>${review} to review.</b> ${rule} ${r.has_following ? "" : "No following cutoff is available."}
-      This synthetic source posts independently of the schedule. It cannot measure a real team's productivity.</div>
+      <div class="evTrackNote"><div><b>${r.to_review} to review.</b> ${rule} ${r.has_following ? "" : "No following cutoff is available."}
+      Position and MBU are synthetic. Posting gaps alone cannot measure productivity.</div>
       <button class="btn" id="evReview">${state === "review" ? "Show all" : "Review queue"}</button></div>
       ${outlook.live(r)}
       <div id="evRows" aria-live="polite"></div>`;
@@ -136,7 +159,7 @@ function fleetFollow({
       rerun("#evMoment");
     };
     $("#evUnit").onchange = (e) => {
-      team = e.target.value;
+      scope = e.target.value;
       rerun("#evUnit");
     };
     $("#evLook").oninput = (e) => {
@@ -154,15 +177,39 @@ function fleetFollow({
       offset = 0;
       search = "";
       show(box, r);
-      $("#evRows").scrollIntoView({ block: "nearest" });
+      $("#evRows").scrollIntoView({ block: "start" });
       $("#evReview").focus({ preventScroll: true });
     };
     rows(r);
   }
+  function intervention(row) {
+    if (!row || !review(row) || offset !== 0) return "";
+    const price =
+      row.delay_480 == null
+        ? "The cost of a later finish is unknown."
+        : `An 8-hour slip in ${esc(row.aircraft)}’s finish adds <strong>${fmt(row.delay_480)} units</strong> if other finishes stay fixed.`;
+    const task = {
+      "Check predecessor": "Check the predecessor posting",
+      Blocked: "Check the material hold",
+      "Due unconfirmed": "Confirm progress with the assigned crew",
+      "Still open": "Review the open work at handoff",
+      Unresolved: "Reconcile missing completion evidence",
+    }[row.state];
+    return `<section id="evIntervention" aria-label="First review in this list">
+      <div class="evOver">Review ${fmt(row.review_order)} · ${esc(row.aircraft)}${row.protected ? " · Protected" : ""}</div>
+      <div><strong>${task}</strong> ${link(row)}</div>
+      <p>${price} This amount applies once to the aircraft.</p>
+      <details><summary>How is review order set?</summary>
+        Check protected work first, then material blocks. Within those groups, check zero slack, unknown slack, limited slack, then the rest. Flag missing costs first within each group, then sort by the aircraft’s eight-hour exposure and due time.
+        <p>Several jobs can share this exposure. It cannot be added across jobs or claimed as savings. The queue never changes dispatch or certifies completion.</p>
+      </details>
+    </section>`;
+  }
   function rows(r) {
+    bookmark();
     const q = search.trim().toUpperCase();
     const accepts = {
-      review: (x) => checks.has(x.state),
+      review,
       protected: (x) => x.protected,
       critical: (x) =>
         !x.protected &&
@@ -178,19 +225,9 @@ function fleetFollow({
           )),
     );
     const priority = (x) =>
-      checks.has(x.state)
-        ? x.protected
-          ? 0
-          : x.state === "Blocked"
-            ? 1
-            : x.slack_minutes === 0
-              ? 2
-              : 3
-        : x.state === "In window"
-          ? 4
-          : x.state === "Upcoming"
-            ? 5
-            : 6;
+      x.review_order ??
+      r.to_review +
+        (x.state === "In window" ? 1 : x.state === "Upcoming" ? 2 : 3);
     selected.sort(
       (a, b) =>
         priority(a) - priority(b) || Date.parse(a.end) - Date.parse(b.end),
@@ -198,8 +235,8 @@ function fleetFollow({
     const page = selected.slice(offset, offset + batch);
     const line = (
       x,
-    ) => `<tr><td>${link(x)}<small>${esc(x.aircraft)}${x.line_number ? " · " + esc(x.line_number) : ""}</small></td>
-      <td>${badge(x.state, checks.has(x.state) ? "orange" : x.finished ? "green" : "blue")}<small>${esc(x.reason || (x.observed ? "Posted " + time(x.observed) + " ET" : x.due ? "Check posting" : ""))}</small></td>
+    ) => `<tr><td>${link(x)}<small>${review(x) ? "Review " + fmt(x.review_order) + " · " : ""}${esc(x.aircraft)}${x.line_number ? " · " + esc(x.line_number) : ""}</small>${review(x) ? `<small>${x.delay_480 == null ? "8h cost unknown" : "Aircraft +" + fmt(x.delay_480) + " units / 8h"}</small>` : ""}</td>
+      <td>${badge(x.state, review(x) ? "orange" : x.finished ? "green" : "blue")}<small>${esc(x.reason || (x.observed ? "Posted " + time(x.observed) + " ET" : x.due ? "Check posting" : ""))}</small></td>
       <td>${time(x.end)}<small>${x.protected ? "Protected" : x.slack_minutes == null ? "Unknown slack" : fmt(x.slack_minutes) + " min slack"}</small></td>
       <td>${esc(x.bemsids.join(" · "))}<small>${esc(x.team)} · ${fmt(x.minutes)} labor min</small></td></tr>`;
     const pager =
@@ -208,6 +245,7 @@ function fleetFollow({
       <button class="btn" data-step="1" ${offset + batch >= selected.length ? "disabled" : ""}>Next</button></div>`;
     const box = $("#evRows");
     box.innerHTML =
+      intervention(page[0]) +
       pager() +
       table(
         ["SOI", "Observation", "Due ET", "Assigned BEMSID"],

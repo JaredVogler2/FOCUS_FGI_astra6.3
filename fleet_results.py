@@ -10,7 +10,7 @@ from functools import lru_cache
 from fleet_follow import opening
 from fleet_intake import require
 from fleet_source import SCENES, ZONE
-from management import rollup
+from management import rollup, scope
 from shift_calendar import credit
 from shift_cycle import compare
 
@@ -36,6 +36,47 @@ FILTERS = (
 def organization(team, shift):
     require(team in UNITS and shift in (1, 2, 3), "Unmapped synthetic reporting unit")
     return dict(team=team, mbu=UNITS[team], superintendent=f"Position {shift}")
+
+
+def reporting_units(rows):
+    return {
+        level: sorted({t[level] for t in rows})
+        for level in ("team", "superintendent", "mbu")
+    }
+
+
+def tracker_scope(frozen, identity, *, level="fgi", unit="", team=""):
+    """Apply the closed-results overlay to exactly one opening roster."""
+    require(
+        all(isinstance(x, str) for x in (level, unit, team)), "Invalid reporting unit"
+    )
+    if team:
+        require(level == "fgi" and not unit, "Use one reporting filter")
+        level, unit = "team", team
+    when = datetime.fromisoformat(identity["cutoff"])
+    actual = credit(when, ZONE)
+    require(
+        int(when.timestamp() // 60) == frozen.source.at
+        and all(identity[k] == v for k, v in actual.items())
+        and identity["plan_id"] == frozen.id,
+        "Mismatched shift credit or opening plan",
+    )
+    require(
+        all(a.superintendent is None and a.mbu is None for a in frozen.assignments),
+        "Do not replace a captured organization with the demonstration hierarchy",
+    )
+    rows = [
+        organization(name, actual["shift_number"])
+        for name in sorted({a.team for a in frozen.assignments})
+    ]
+    applies = scope(rows, dict(level=level, unit=unit))
+    members = {r["team"] for r in rows if applies(r)}
+    return members, dict(
+        organization_model=ORG_VERSION,
+        units=reporting_units(rows),
+        level=level,
+        unit=unit,
+    )
 
 
 def reconcile(frozen, closing, receipt, when):
@@ -115,10 +156,7 @@ def performance(replay, scene, **options):
         teams, stamp = pair(replay, name)
         history.extend(teams)
         trend.append(stamp)
-    choices = {
-        level: sorted({t[level] for t in history})
-        for level in ("team", "superintendent", "mbu")
-    }
+    choices = reporting_units(history)
     base = identity | dict(
         organization_model=ORG_VERSION,
         units=choices,

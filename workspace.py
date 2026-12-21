@@ -46,7 +46,7 @@ ECONOMICS = {
     "economics/board": ["scene"],
     "economics/dispatch": ["scene"],
     "economics/job": ["scene", "key"],
-    "economics/tracker": ["scene", "elapsed", "team"],
+    "economics/tracker": ["scene", "elapsed", "team", "level", "unit"],
     "economics/forecast": ["scene", "q", "aircraft", "status", "offset", "focus"],
 }
 OUTLOOK = {
@@ -217,7 +217,9 @@ def schema():
                             "Exact impact ID from this cutoff. Returns a paged trace of linked SOIs and their additional restrictions."
                         )
                     if key == "team":
-                        param["description"] = "Exact frozen team. Omit to see all FGI."
+                        param["description"] = (
+                            "Exact frozen team. Alternatively use level and unit for a single reporting filter. Omit all filters for FGI."
+                        )
                     if key == "status":
                         param["schema"].update(
                             enum=["Committed", "Blocked", "Forecast"]

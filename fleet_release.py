@@ -611,7 +611,7 @@ def serve(model, namespace, name, params, default):
         return performance(model, scene, **options)
     allowed = {
         namespace + "/forecast": {"aircraft", "q", "offset", "status", "focus"},
-        namespace + "/tracker": {"elapsed", "team"},
+        namespace + "/tracker": {"elapsed", "team", "level", "unit"},
         namespace + "/job": {"key"},
     }
     if options.keys() - allowed.get(name, set()):

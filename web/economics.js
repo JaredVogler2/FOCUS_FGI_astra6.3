@@ -268,7 +268,8 @@ const fleetView = (() => {
     $("#ev").dataset.view = view;
     if (ahead()) outlook.dock(view);
     const url = new URL(location.href);
-    if (view !== "tracker") url.searchParams.delete("at");
+    if (view !== "tracker")
+      for (const k of ["at", "scope", "queue"]) url.searchParams.delete(k);
     if (ahead()) {
       url.searchParams.set("cut", scene);
       url.searchParams.delete("study");

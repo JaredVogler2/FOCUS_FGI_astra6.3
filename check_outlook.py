@@ -36,18 +36,21 @@ def exercise(browser, engine, width, url):
             width,
             page.url,
         )
-        wide = page.evaluate("""()=>[...document.querySelectorAll('#top,.fpSnapshot,.evViews,.fpMetric,.fpDates,.fpSignal,.fpCard,.evPanel,.evFilters,.evDetail,dialog[open],#evList .tablewrap,#evRows .tablewrap,.evTotals,.evEdge,.fpHistory,.fpHold,#fpLinked,.fpLinkedRow,#frCriteria')]
+        wide = page.evaluate("""()=>[...document.querySelectorAll('#top,.fpSnapshot,.evViews,.fpMetric,.fpDates,.fpSignal,.fpCard,.evPanel,.evFilters,.evDetail,dialog[open],#evList .tablewrap,#evRows .tablewrap,#evIntervention,.evTotals,.evEdge,.fpHistory,.fpHold,#fpLinked,.fpLinkedRow,#frCriteria')]
             .filter(n=>n.clientWidth && n.scrollWidth>n.clientWidth+1)
             .map(n=>[n.className,n.id,n.scrollWidth,n.clientWidth])""")
         assert not wide, (width, page.url, wide)
         assert not errors, errors
 
-    def capture(label):
+    def capture(label, anchor=None):
         if engine != "chromium" or not os.getenv("SCREENSHOTS"):
             return
         home = Path(os.environ["SCREENSHOTS"])
         home.mkdir(parents=True, exist_ok=True)
-        page.evaluate("window.scrollTo(0,0)")
+        if anchor:
+            loc(anchor).evaluate("el=>el.scrollIntoView({block:'start'})")
+        else:
+            page.evaluate("window.scrollTo(0,0)")
         page.screenshot(path=home / f"outlook-{label}-{width}.png")
 
     def click(selector):
@@ -152,6 +155,59 @@ def exercise(browser, engine, width, url):
         click('[aria-label="Close panel"]')
         tab("tracker")
         expect(loc("#evClosedScore")).to_have_text("—", timeout=30000)
+        loc("#evUnit").select_option("superintendent:Position 1")
+        expect(loc("#evTracker .evSection")).to_contain_text(
+            f"Position 1 · {busy['next_shift']} frozen SOIs"
+        )
+        loc("#evUnit").select_option("mbu:Assembly")
+        expected_crew = forward_release.get(
+            "outlook/tracker",
+            dict(scene="busy", level="mbu", unit="Assembly", elapsed=465),
+        )
+        expect(loc("#evTracker .evSection")).to_contain_text(
+            f"Assembly · {expected_crew['planned']} frozen SOIs"
+        )
+        loc("#evMoment").select_option("465")
+        expect(loc(".fpLive")).to_contain_text("plan unchanged")
+        expect(loc("#evTracker")).to_contain_text(
+            f"{expected_crew['to_review']} to review"
+        )
+        expect(loc(".evFoot")).to_contain_text(busy["plan_id"][:12])
+        click("#evReview")
+        first = next(row for row in expected_crew["items"] if row["review_order"] == 1)
+        expect(loc("#evIntervention button")).to_have_text(first["soi"])
+        expect(loc("#evRows tbody tr").first).to_contain_text(first["soi"])
+        expect(loc("#evRows tbody tr").first).to_contain_text("Review 1")
+        if first["delay_480"] is not None:
+            expect(loc("#evIntervention")).to_contain_text(
+                f"{first['delay_480']:,} units"
+            )
+        click("#evIntervention summary")
+        expect(loc("#evIntervention details")).to_contain_text(
+            "cannot be added across jobs"
+        )
+        fit()
+        capture("intervene", "#evRows")
+        click("#evIntervention summary")
+        click("#evIntervention button")
+        expect(loc("#evNetwork")).to_contain_text(first["soi"])
+        click('[aria-label="Close panel"]')
+        loc("#evLook").fill(first["bemsids"][0])
+        assert first["bemsids"][0] not in page.url
+        page.reload()
+        expect(loc("#evUnit")).to_have_value("mbu:Assembly", timeout=30000)
+        expect(loc("#evMoment")).to_have_value("465")
+        expect(loc("#evStatus")).to_have_value("review")
+        expect(loc("#evLook")).to_have_value("")
+        expect(loc("#evIntervention button")).to_have_text(first["soi"])
+        expect(loc("#evClosedScore")).to_have_text("—")
+        capture("tracker")
+        fit()
+        loc("#evUnit").select_option("team:qa")
+        expect(loc("#evTracker .evSection")).to_contain_text("Team · Quality")
+        expect(loc("#evRows tbody tr").first).to_contain_text("qa")
+        loc("#evUnit").select_option("fgi:")
+        expect(loc("#evTracker .evSection")).to_contain_text("All FGI")
         loc("#evMoment").select_option("479")
         expect(loc(".fpLive")).to_contain_text("plan unchanged")
         expect(loc(".fpLive")).to_contain_text("2031-01-10")
@@ -224,6 +280,18 @@ def exercise(browser, engine, width, url):
             "#outlook" in a or "/outlook/board" in a
             for a in loc("#frHistory a").evaluate_all("nodes=>nodes.map(n=>n.href)")
         )
+        loc('#frCriteria [name="scope"]').select_option("mbu:Assembly")
+        expect(loc("#frScope")).to_contain_text("Assembly")
+        click(".frLinks a")
+        expect(loc("#evUnit")).to_have_value("mbu:Assembly", timeout=30000)
+        expect(loc("#evMoment")).to_have_value("480")
+        expect(loc("#evTracker")).to_contain_text("Adjacent snapshot")
+        at_close = forward_release.get(
+            "outlook/tracker",
+            dict(scene="late", level="mbu", unit="Assembly", elapsed=480),
+        )
+        expect(loc("#evClosedScore")).to_have_text(f"{at_close['score']:.1f}")
+        expect(loc(".evFoot")).to_contain_text(at_close["plan_id"][:12])
         fit()
         shift("quiet")
         tab("planes")

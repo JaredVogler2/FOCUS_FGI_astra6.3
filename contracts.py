@@ -691,6 +691,14 @@ def fleet_contracts():
         due=boolean,
         slack_minutes=maybe(count),
         training_minutes=count,
+        delay_480=maybe(count)
+        | {
+            "description": "Extra charge if this aircraft's milestone alone slips eight hours from the frozen forecast. Shared by its SOIs. Never sum across jobs."
+        },
+        review_order=maybe({"type": "integer", "minimum": 1})
+        | {
+            "description": "Intervention order within the selected reporting group. Null outside the review queue. Does not resequence work."
+        },
     )
     paired = record(
         cases=count,
@@ -902,6 +910,11 @@ def fleet_contracts():
             elapsed=count | {"maximum": 480},
             team=maybe(identifier),
             teams=names,
+            level={"enum": ["team", "superintendent", "mbu", "fgi"]},
+            unit=text,
+            organization_model={"const": "synthetic-team-rotation-v1"},
+            units=record(team=names, superintendent=names, mbu=names),
+            to_review=count,
             score=score,
             planned=count,
             planned_minutes=count,

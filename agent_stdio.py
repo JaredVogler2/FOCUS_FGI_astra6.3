@@ -247,11 +247,13 @@ def fleet_tracker(
     elapsed: int = 360,
     team: str = "",
     timeline: Timeline = "control",
+    level: Literal["team", "superintendent", "mbu", "fgi"] = "fgi",
+    unit: str = "",
 ) -> dict[str, Any]:
-    """Use timeline=outlook for the ECD plan. Observe posted evidence on an unchanged fleet plan. Use minute 480 only for a shift with a following cutoff."""
+    """Use timeline=outlook for the ECD plan. Observe posted evidence on a frozen plan. Use minute 480 only with a following cutoff. Use level and unit for an opening reporting group, or team alone. Review order flags exceptions. An aircraft's 8-hour sensitivity is shared across SOIs and cannot be summed."""
     from fleet_follow import tracker
 
-    return tracker(measured(timeline), scene, elapsed, team)
+    return tracker(measured(timeline), scene, elapsed, team, level=level, unit=unit)
 
 
 @mcp.tool(annotations=read, structured_output=True)
