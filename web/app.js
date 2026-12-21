@@ -817,6 +817,19 @@ function openPanel(name, body, subtitle = "") {
   drawer.querySelector("button").focus();
   labelTables();
 }
+// A response belongs to its original open panel. An Escape, a new role or a
+// different action must never let that response replace someone's current draft.
+const activePanel = (node) => drawer.open && drawer.contains(node);
+async function loadPanel(title, message, read) {
+  openPanel(title, `<p class="muted" role="status">${esc(message)}</p>`);
+  const pending = drawer.querySelector("[role=status]");
+  try {
+    const result = await read();
+    if (activePanel(pending)) return result;
+  } catch (err) {
+    if (activePanel(pending)) pending.textContent = err.message;
+  }
+}
 function observationCard(j, t) {
   const r = t.rows.find((x) => x.soi === j.soi);
   const impacts = t.materials.filter((p) => p.soi === j.soi);
@@ -837,14 +850,19 @@ function partDetail(p) {
 async function inspect(k) {
   const j = job(k);
   if (!j) return;
-  stopClock();
-  const [result, t] = await Promise.all([
-    api("jobs/" + k),
-    readTracker(elapsed),
-  ]);
+  const detail = await loadPanel(
+    j.title,
+    "Checking the assignment and latest observations…",
+    async () => {
+      const pair = await Promise.all([api("jobs/" + k), readTracker(elapsed)]);
+      if (pair[0].revision !== D.revision)
+        throw Error("Schedule changed. Refresh this view.");
+      return pair;
+    },
+  );
+  if (!detail) return;
+  const [result, t] = detail;
   progress = t;
-  if (result.revision !== D.revision)
-    throw Error("Schedule changed. Refresh this view.");
   openPanel(
     j.title,
     `<div class="row mt">${status(j)}${j.protected ? badge("Protected", "blue") : ""}${j.rework ? badge("Rework", "orange") : ""}</div>
@@ -1123,7 +1141,7 @@ function ask(k) {
  <form id="ask"><div class="row"><input name="question" placeholder="${ci ? "How many findings are open?" : "Why is WO-4111 blocked?"}" aria-label="Ask about work" required maxlength="500"><button class="btn primary" aria-label="Send question">${ico("send")}</button></div><p class="error" role="alert"></p></form>`,
   );
   conversation();
-  if (k) query("Trace " + k);
+  if (k) return query("Trace " + k);
   else $("#ask input").focus();
 }
 function conversation() {
@@ -1136,23 +1154,38 @@ function conversation() {
   drawer.scrollTop = drawer.scrollHeight;
 }
 async function query(q) {
-  if (
-    ["Shift progress", "Top blockers", "Late parts", "Explain score"].includes(
-      q,
+  const form = $("#ask");
+  if (!activePanel(form) || form.matches('[aria-busy="true"]')) return;
+  const buttons = drawer.querySelectorAll(".suggestions button, #ask button");
+  for (const button of buttons) button.disabled = true;
+  form.querySelector(".error").textContent = "";
+  form.setAttribute("aria-busy", "true");
+  try {
+    if (
+      [
+        "Shift progress",
+        "Top blockers",
+        "Late parts",
+        "Explain score",
+      ].includes(q)
     )
-  )
-    context = "";
-  const r = await api("ask", {
-    question: q,
-    context: isFleet(page) ? fleetView.context() : context,
-    ...(withObservations() ? { elapsed } : {}),
-  });
-  context = r.context;
-  chat.push([q, r]);
-  if ($("#ask")) {
-    $("#ask").reset();
+      context = "";
+    const r = await api("ask", {
+      question: q,
+      context: isFleet(page) ? fleetView.context() : context,
+      ...(withObservations() ? { elapsed } : {}),
+    });
+    if (!activePanel(form)) return;
+    context = r.context;
+    chat.push([q, r]);
+    if (form.elements.question.value === q) form.reset();
     conversation();
-    $("#ask input").focus();
+    form.elements.question.focus();
+  } catch (e) {
+    if (activePanel(form)) form.querySelector(".error").textContent = e.message;
+  } finally {
+    form.removeAttribute("aria-busy");
+    for (const button of buttons) button.disabled = false;
   }
 }
 
@@ -1291,29 +1324,17 @@ async function action(s) {
   if (k === "delta") return showDelta(v);
   if (k === "deltaexport") return downloadDelta();
   if (k === "scaledelta") {
-    openPanel(
+    const close = await loadPanel(
       "Reference closeout",
-      '<p class="muted" role="status">Checking original assignments and the following snapshot…</p>',
+      "Checking original assignments and the following snapshot…",
+      () =>
+        api(
+          "reference/closure?scene=" +
+            v +
+            (ref.sample === "inspections" ? "&sample=inspections" : ""),
+        ),
     );
-    const seq = ++deltaSeq;
-    try {
-      const close = await api(
-        "reference/closure?scene=" +
-          v +
-          (ref.sample === "inspections" ? "&sample=inspections" : ""),
-      );
-      if (
-        seq === deltaSeq &&
-        page === "reference" &&
-        drawer.open &&
-        $("#drawer [role=status]") &&
-        ref.scene === v
-      )
-        showClose(close);
-    } catch (e) {
-      if (seq === deltaSeq && drawer.open && $("#drawer [role=status]"))
-        $("#drawer [role=status]").textContent = e.message;
-    }
+    if (close && page === "reference" && ref.scene === v) showClose(close);
     return;
   }
   if (k === "intervene") return intervene(v);
@@ -1366,7 +1387,13 @@ async function action(s) {
   else if (k === "scenario") return scenario(v);
   else if (k === "print") return window.print();
   else if (k === "ticket") {
-    reviews = await api("reviews");
+    const entries = await loadPanel(
+      "Review",
+      "Checking the current response…",
+      () => api("reviews"),
+    );
+    if (!entries) return;
+    reviews = entries;
     return ticket(v);
   } else
     return {
@@ -1501,7 +1528,8 @@ document.addEventListener("submit", async (e) => {
       });
       handoffs = await api("handoffs");
       render();
-      return await inspect(p.job);
+      if (activePanel(form)) return await inspect(p.job);
+      return toast("Handoff recorded.");
     }
     if (form.id === "reply") {
       p.ticket = +p.ticket;
@@ -1511,9 +1539,12 @@ document.addEventListener("submit", async (e) => {
     const result = await api("reviews", { ...p, revision: D.revision });
     reviews = await api("reviews");
     render();
-    ticket(result.ticket);
+    if (activePanel(form)) ticket(result.ticket);
+    else toast("Feedback recorded.");
   } catch (err) {
-    form.querySelector(".error").textContent = err.message;
+    if (activePanel(form))
+      form.querySelector(".error").textContent = err.message;
+    else toast(err.message);
   } finally {
     button.disabled = false;
   }
@@ -2066,8 +2097,7 @@ function materialLog(rows, name = "ETRAC at planning cutoff") {
   );
 }
 
-let selectedClose,
-  deltaSeq = 0;
+let selectedClose;
 async function showDelta(id) {
   const scoped =
     ["performance", "overview"].includes(page) && management.level !== "fgi";
@@ -2078,8 +2108,10 @@ async function showDelta(id) {
   const c =
     id === D.last_close.plan_id && !scoped
       ? D.last_close
-      : await api("closure?" + args);
-  showClose(c);
+      : await loadPanel("Shift results", "Checking the closing snapshot…", () =>
+          api("closure?" + args),
+        );
+  if (c) showClose(c);
 }
 function showClose(c) {
   selectedClose = c;
