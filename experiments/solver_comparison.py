@@ -8,6 +8,7 @@ proposal. Solver-specific conflicts and MIP nodes are reported separately.
 
 import argparse
 from dataclasses import asdict
+from functools import partial
 from importlib.metadata import version
 import json
 from math import isfinite
@@ -53,7 +54,7 @@ def fingerprint(m):
     )
 
 
-def sat(m, *, nodes, seconds):
+def sat(m, *, nodes, seconds, full_lp=False):
     """One CP worker and no relative objective tolerance. No incumbent on a limit."""
     import numpy as np
     from ortools.sat.python import cp_model as cp
@@ -79,6 +80,8 @@ def sat(m, *, nodes, seconds):
     solver = cp.CpSolver()
     solver.parameters.num_workers = 1
     solver.parameters.random_seed = 107
+    if full_lp:
+        solver.parameters.linearization_level = 2
     solver.parameters.max_time_in_seconds = seconds
     solver.parameters.max_number_of_conflicts = nodes
     outcome = solver.solve(model)
@@ -105,7 +108,11 @@ def sat(m, *, nodes, seconds):
 
 def evaluate(n, lo, hi, radius, engine):
     identity = []
-    original = Model.solve if engine == "highs" else sat
+    original = {
+        "highs": Model.solve,
+        "cp-sat": sat,
+        "cp-sat-lp": partial(sat, full_lp=True),
+    }[engine]
 
     def measured(m, **kwargs):
         identity.append(fingerprint(m))
@@ -138,12 +145,12 @@ def evaluate(n, lo, hi, radius, engine):
         changed=len(changes),
         verified=True,
         window=asdict(result),
-        work_unit="conflicts" if engine == "cp-sat" else "MIP nodes",
+        work_unit="MIP nodes" if engine == "highs" else "conflicts",
         seconds=round(perf_counter() - started, 5),
     )
 
 
-def compare_solvers(home, repeats):
+def compare_solvers(home, repeats, full_lp):
     setup = dict(
         scipy=version("scipy"),
         ortools=version("ortools"),
@@ -157,7 +164,7 @@ def compare_solvers(home, repeats):
             c, base, row = source(home, name, before_crew=True)
             scene = name
         for rep in range(repeats):
-            engines = ("highs", "cp-sat")
+            engines = ("highs", "cp-sat-lp" if full_lp else "cp-sat")
             if (index + rep) % 2:
                 engines = tuple(reversed(engines))
             data = []
@@ -189,5 +196,10 @@ if __name__ == "__main__":
         "--home", type=Path, default=Path("results/capacity-study/development")
     )
     cli.add_argument("--repeats", type=int, choices=(1, 2), default=2)
+    cli.add_argument(
+        "--full-lp",
+        action="store_true",
+        help="Compare against CP-SAT using all linear constraints",
+    )
     for sample in compare_solvers(**vars(cli.parse_args())):
         print(json.dumps(sample, sort_keys=True), flush=True)
