@@ -401,3 +401,8 @@ Each entry pins the tested revision before the log update. Run from the checkout
 
 - PASS `FGI_SCREENSHOTS=results/ci-web-one python check_inspections.py` on Chromium at 1440, 390 and 320 px. All four snapshots and intrashift boundaries, named crews and identifiers, newly blocked work, overrun, evidence links, CSV and customer request isolation passed. Screens showed singular nouns with plural endings for one assignment and one duty. Fixed the text and clarified that new tags enter the next plan.
 - The CI exercise is an independently identified plan. It leaves the existing control room baselines intact. Next test the browser matrix and complete the external and fleet evidence checks.
+
+## Browser matrix 189c03aef7feb10c5328245ccb40244ec53096a1
+
+- PASS `FGI_SCREENSHOTS=results/ci-web-matrix ENGINES=chromium,webkit,firefox python check_inspections.py` (nine journeys at 1440, 390 and 320 px). The local WebKit launcher and Playwright browser directory were selected with `WEBKIT` and `PLAYWRIGHT_BROWSERS_PATH`. These are browser simulations, with no claim about physical devices.
+- Added targeted regression cases for a corrected effective date, equivalent explicit inspection completion, a post-start hold, repeated public SOIs across lines, receipt and predecessor gates, and line identity without an auxiliary index. Next run them unchanged and correct any violations.
