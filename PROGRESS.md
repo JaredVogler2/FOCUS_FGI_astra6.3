@@ -3,7 +3,7 @@
 <!-- release-checklist -->
 ## Release checklist
 
-Updated 2026-12-21 at 21:41 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
+Updated 2026-12-21 at 22:08 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or [review the integration checklist](https://focus-fgi.vercel.app/guide/handoff.html#import). The counts cover many paired experiments on synthetic inputs. One shift uses a single verified solve.
 
 **Phone examples** · [Opening plan](evidence/mobile-outlook.png) · [Lead intervention](evidence/mobile-intervention.png) · [Training needs](evidence/mobile-training.png) · [Scheduling study](evidence/mobile-study.png)
 
@@ -11,11 +11,11 @@ Updated 2026-12-21 at 21:41 UTC. [See the phone walkthrough](SHIFT_REVIEW.md) or
 - [x] Measure the arrivals-only control. 315 of 315 paths recorded.
 - [x] Reopen the control files and validate each shift group. 56 of 56 reconstructed in the fresh full audit.
 - [x] Measure projected arrivals and the 21-day cap. 135 of 135 paths recorded.
-- [ ] Rebuild all forward inputs and recheck every saved plan. 14 of 26 shift groups reconstructed.
+- [ ] Rebuild all forward inputs and recheck every saved plan. 19 of 26 shift groups reconstructed.
 - [ ] Verify the release archive, browsers, APIs, Kiro source import and Posit Connect packages.
 - [ ] Publish main and validate the synthetic Vercel site.
 
-The arrivals-only release passed independent archive and price checks. All 24 browser study comparisons passed. Full forward replay, remaining role tests and transfer checks are still in progress. The public site remains the pilot.
+All 450 timing paths are recorded. The corrected contract check passed 298 responses and 21 rejection checks. All 14 published dashboard projections matched independent reconstruction in the release workspace. The shift-by-shift file audit and browser rechecks continue. Main and the public site still have their earlier versions.
 <!-- /release-checklist -->
 
 Each entry pins the tested revision before the log update. Run from the checkout with Python 3.12 and system tzdata.
@@ -1240,3 +1240,12 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH=.
 - PASS `python -S -u check_training_evidence.py` against the full ECD heavy opening. The next three shifts contain 1,170 crew seats, including 40 fixed. Seven have no qualified backup. Verified 61 proposed options, rejected 34 unqualified substitutions and checked 54 job exposures. No recommendation changes the verified roster.
 - PASS `ENGINES=chromium,webkit,firefox WIDTHS=390,1440,320,768 python check_training.py` (12) and the same settings with `python check_run_times.py` and `python check_run_times.py --connect` (12 each). The screenshots here show synthetic outputs from the 50,000-job candidate. Published work still awaits complete independent reconstruction.
 - Preserved three additional slow responses under concurrent verification. The first organization index reduced team load time but `check_study.py` hit five seconds reading the ECD selection at first visit. Exact study fingerprints now bind that read to a separately recomputed decision. The full 24 study comparisons passed on retry. During the index transition `check_economics.py` took the unindexed fallback for a searched job and missed five seconds. `check_outlook.py` passed ten layouts before the return from Quality to all FGI missed five seconds. Preserve all the timing checks. Next test the updated opening index including committed links and compare as-of tracking with direct computation, then rerun both paths.
+
+## API checker and pending release trials at 5950701cb8554db7bd915a46ecaad677552709bb
+
+- FAIL `FGI_REFERENCE=results/render-verified python check_contracts.py` on the full synthetic inputs under preparation from `b57fe7df548a76cde029db046f5a06286a8733e1`. The inspection payload shadowed the validation counter, causing a TypeError before training validation. The checker commit above gives the count its own variable. PASS the same command with all 298 serialized responses over four shifts and all 21 rejection checks. The full ECD files and read code in these trials are pending the last physical checks. Repeat against the committed files.
+- FAIL `python -B -S -m unittest -v test_fleet_views test_fleet_organization test_forward_release test_fleet_release test_package_connect`. The dependency-free run passed 39 tests and failed executable selection. The `-S` switch disabled the installed SciPy solver, explicitly reported as LIMIT. PASS `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -B -m unittest -q test_fleet_release.ReleaseTests.test_executable_selection`. PASS `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=377 python -B -m unittest -v` in the solver environment with SciPy and OR-Tools (519 tests before the two new read-comparison cases).
+- PASS `PYTHONHASHSEED=7643 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -B -S build_openings.py --verify` on all 14 pending views, both entire decision studies and inventory `48d2b09aea399030b2747b3881c70047ab454fef09b3745420f3fa6c8b7405b1`. PASS `ENGINES=chromium,webkit,firefox WIDTHS=390,1440,320,768 python check_outlook.py` and `python check_fleet_results.py` with those same settings (12 each). An earlier `check_fleet_results.py` stalled switching to All FGI at 320 pixels in WebKit after six passing layouts. Both full matrices passed after reusing verified opening links and crew preferences to calculate the live tracker.
+- FAIL while the full studies, projection rebuild and browser suites were sharing four cores. `python check_mcp.py` reached the 60 second overall limit, `python check_acp.py` hit a 10 second request limit on a closed shift query, `FGI_REFERENCE=results/render-verified python check_ui.py` exceeded 15 seconds reopening the initial historical reference and `ENGINES=chromium,webkit,firefox python check_mobile.py` exceeded five seconds computing If missed. PASS `ENGINES=chromium,webkit,firefox python check_inspections.py` (9 layouts).
+- FAIL with `ENGINES=chromium,webkit,firefox WIDTHS=390,1440,320,768` on `python check_blockers.py` at 320 pixels in Chromium (opening the unresolved list), `python check_hosted.py --connect` at 390 pixels (opening the long part) and `python check_economics.py` at 390 pixels (first Ask FOCUS lower bound). The full response had not arrived at five seconds. No browser or protocol limit was extended.
+- Next finish direct reconstruction from the registered forward inputs. Repeat API, browser and protocol checks with the final evidence, test a single 50,000-SOI shift and reconcile the offline transfer package.
