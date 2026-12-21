@@ -190,6 +190,30 @@ def fleet_study(
 
 
 @mcp.tool(annotations=read, structured_output=True)
+def fleet_training(
+    scene: Scene = "busy",
+    window: Literal["shift", "day", "week"] = "day",
+    level: Literal["team", "superintendent", "mbu", "fgi"] = "fgi",
+    unit: str = "",
+    bemsid: str = "",
+    offset: int = 0,
+    timeline: Timeline = "outlook",
+) -> dict[str, Any]:
+    """Prioritize certification coverage over 1, 3 or 21 shifts. Filter by organization or exact synthetic BEMSID. Read five packages and at most three paths each. No dispatch authority."""
+    from fleet_training import highlights
+
+    return highlights(
+        measured(timeline),
+        scene,
+        window=window,
+        level=level,
+        unit=unit,
+        bemsid=bemsid,
+        offset=offset,
+    )
+
+
+@mcp.tool(annotations=read, structured_output=True)
 def fleet_performance(
     scene: Scene = "removal",
     period: Literal["shift", "day", "range"] = "shift",

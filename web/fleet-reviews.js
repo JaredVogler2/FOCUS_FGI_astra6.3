@@ -118,7 +118,15 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
 
   const choice = (label, id, pairs, value) =>
     `<label>${esc(label)}<select id="${id}">${opts(pairs, value)}</select></label>`;
+  let watching = false;
   function entry() {
+    // The app helpers and hosted-mode flag are available only after boot.
+    if (!watching && !reviewTab.enabled) {
+      window.addEventListener("focus", checkShared);
+      document.addEventListener("visibilitychange", checkShared);
+      setInterval(checkShared, 60000);
+      watching = true;
+    }
     const id = namespace() + ":" + current().plan_id;
     if (id !== horizon) {
       horizon = id;
@@ -151,9 +159,6 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
     )
       refresh(true);
   }
-  window.addEventListener("focus", checkShared);
-  document.addEventListener("visibilitychange", checkShared);
-  setInterval(checkShared, 60000);
   async function refresh(background = false) {
     const panel = $("#brView"),
       d = current(),

@@ -378,6 +378,29 @@ def query(question, context):
             and (not match.group(2) or match[0].upper() == impact["soi"])
         ):
             text += " " + parts()
+    elif re.search(
+        r"\b(excuses?|excused|relief|reason log|missing predecessors?|missing precedence|partial release|searching for (?:a )?part)\b",
+        question,
+        re.I,
+    ):
+        text = (
+            "Every SOI still open at close is logged. Missing links go to Manufacturing engineering and Industrial engineering. "
+            "Missing parts and search time go to Fulfillment. These reports never reduce the target. "
+            "A partial release stays in the log. Finish prerequisites require full SOI completion. "
+            "Signals alone grant no relief. A recorded delay needs both engineering desks to verify unavailability throughout the assignment. "
+            "Only a verified whole miss with technical confirmation and independent approval can adjust the target. "
+            "Use the team reason log to see the reports available in your session."
+        )
+        extra["section"] = "blockers"
+    elif re.search(
+        r"\b(certifications?|scarce certs?|training (?:priorities|needs|opportunities)|courses?|skill gaps?)\b",
+        question,
+        re.I,
+    ):
+        from fleet_training import explain_training
+
+        text, jobs = explain_training(model, scene)
+        extra["section"] = "training"
     elif request := CLOSED_REQUEST.search(question):
         text = closed_results(model, scene, question, request)
     elif METHOD_REQUEST.search(question):

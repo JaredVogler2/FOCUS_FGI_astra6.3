@@ -31,6 +31,7 @@ async def check():
             "fleet_work",
             "fleet_tracker",
             "fleet_runtime",
+            "fleet_training",
             "fleet_performance",
             "fleet_job",
         }
@@ -225,6 +226,14 @@ async def check():
         assert {r["job"] for r in assembly["items"]} == {
             r["job"] for r in tracking["items"] if r["team"] == "work"
         }
+        courses = await tool("fleet_training", scene="busy", window="day")
+        assert courses["complete_cost"] and len(courses["packages"]) <= 5
+        person = courses["packages"][0]["paths"][0]
+        one = await tool("fleet_training", scene="busy", bemsid=person["bemsid"])
+        assert one["plan_id"] == courses["plan_id"] and one["packages"]
+        assert all(
+            t["bemsid"] == person["bemsid"] for p in one["packages"] for t in p["paths"]
+        )
         timers = await tool("fleet_runtime", scene="busy", timeline="outlook")
         assert timers["runs"][-1]["plan_id"] == firm["plan_id"]
         assert (

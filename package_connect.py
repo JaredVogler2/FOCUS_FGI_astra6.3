@@ -29,6 +29,7 @@ fleet_decision fleet_dispatch fleet_evaluation fleet_exchange fleet_explain flee
 fleet_global fleet_intake fleet_limits fleet_neighborhood fleet_oracle fleet_order_check
 fleet_organization fleet_price_lp fleet_quality fleet_ranks fleet_release fleet_results
 fleet_search fleet_slack fleet_source fleet_study_view fleet_suffix forward_archive
+fleet_training training_risk
 forward_audit forward_benchmark forward_decision forward_delivery forward_explain
 forward_impact forward_projection forward_quality forward_release forward_risk
 forward_solver forward_source forward_supply forward_verify hosted inspection_catalog
@@ -39,7 +40,7 @@ shift_cycle verify workforce workload worklog workspace
 WEB = """
 analytics.css analytics.html analytics.js app.js economics.css economics.js
 fleet-board.css fleet-board.js fleet-follow.js fleet-results.css fleet-results.js
-fleet-reviews.css fleet-reviews.js
+fleet-reviews.css fleet-reviews.js fleet-training.css fleet-training.js
 fleet-study.js icons.js index.html inspections.js management.js outlook.css outlook.js
 preview.js style.css
 """.split()

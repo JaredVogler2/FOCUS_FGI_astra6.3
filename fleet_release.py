@@ -643,6 +643,7 @@ def serve(model, namespace, name, params, default):
             "level",
             "unit",
         },
+        namespace + "/training": {"window", "level", "unit"},
         namespace + "/tracker": {"elapsed", "team", "level", "unit"},
         namespace + "/job": {"key"},
     }
@@ -656,6 +657,10 @@ def serve(model, namespace, name, params, default):
         return model.frozen(scene)
     if name == namespace + "/forecast":
         return model.page(scene, **options)
+    if name == namespace + "/training":
+        from fleet_training import training
+
+        return training(model, scene, **options)
     if name == namespace + "/tracker":
         from fleet_follow import tracker
 

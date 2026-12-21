@@ -36,6 +36,7 @@ def catalog(data):
             "fleet_projection": "economics/forecast",
             "fleet_dependency_evidence": "economics/job",
             "fleet_shift_review": "economics/tracker",
+            "fleet_training_needs": "economics/training",
             "fleet_shift_performance": "economics/performance",
             "fleet_method_evidence": "economics/study",
             "arrival_based_plan": "outlook",
@@ -44,6 +45,7 @@ def catalog(data):
             "through_completion": "outlook/forecast",
             "outlook_dependencies": "outlook/job",
             "outlook_provisional": "outlook/tracker",
+            "outlook_training_needs": "outlook/training",
             "planning_runtime": "outlook/runtime",
             "forecast_method_evidence": "outlook/study",
             "outlook_closed_results": "outlook/performance",
@@ -503,6 +505,98 @@ def method_array(item):
     }
 
 
+def training_contract(keys):
+    positive = {"type": "integer", "minimum": 1}
+    example = record(
+        job=identifier,
+        soi=identifier,
+        aircraft=identifier,
+        line_number=maybe(identifier),
+        start=instant,
+        position=count,
+        committed=boolean,
+        conditional=boolean,
+        protected=boolean,
+        backup=boolean,
+        critical=maybe(boolean),
+        tight_links=names,
+        slip_cost=maybe(count),
+    )
+    option = record(
+        bemsid=identifier,
+        learn=names | {"minItems": 1},
+        matches=positive,
+        options=count,
+        coverage=array(
+            record(job=identifier, position=count, exchange=maybe(identifier))
+        ),
+        slack_unknown=count,
+        direct=count,
+        uncovered=count,
+        critical=count,
+        tight=count,
+        slip_cost=maybe(count),
+        example=example,
+        method={"enum": ["capacity", "direct", "exchange"]},
+        exchange=maybe(identifier),
+        priority=maybe(positive),
+        additional=count,
+    )
+    option.update(
+        {
+            "if": record(method={"const": "exchange"}),
+            "then": record(exchange=identifier),
+            "else": record(exchange={"type": "null"}),
+        }
+    )
+    metrics = dict(
+        seats=count,
+        fixed=count,
+        thin=count,
+        no_backup=count,
+        critical=count,
+        tight=count,
+        slack_unknown=count,
+        potential=count,
+        new_coverage=count,
+        committed=count,
+        conditional=count,
+    )
+    package = record(
+        **staff,
+        shift_number=credit["shift_number"],
+        role=identifier,
+        requirements=array(names),
+        rank=positive,
+        band={"enum": ["single", "gap", "flex", "capacity", "review", "covered"]},
+        shortlist=count,
+        **metrics,
+        minimum_qualified=positive,
+        candidates=count,
+        flexible=count,
+        slip_cost=maybe(count),
+        target_cost=maybe(count),
+        examples=array(example),
+        jobs=names,
+        people=array(option),
+    )
+    return record(
+        **keys,
+        window={"enum": ["shift", "day", "week"]},
+        shifts={"enum": [1, 3, 21]},
+        end=instant,
+        level=identifier,
+        unit=text,
+        units=record(team=names, superintendent=names, mbu=names),
+        threshold=positive,
+        complete_cost=boolean,
+        undated=count,
+        unmapped=count,
+        summary=record(**metrics, people=count, support=count),
+        packages=array(package),
+    )
+
+
 def fleet_contracts():
     """Independent Eastern replay. Keep its identity distinct from the UTC demo."""
     keys = dict(
@@ -959,6 +1053,7 @@ def fleet_contracts():
             )
             | {"minItems": 1, "maxItems": 7},
         ),
+        "economics/training": training_contract(keys),
         "economics/performance": record(
             **keys,
             organization_model={"const": "synthetic-team-rotation-v1"},
@@ -1667,6 +1762,7 @@ def describe(paths):
         "reviews": record(ticket=count, version=count, state=identifier),
         "handoffs": record(version=count, state=identifier),
     }
+    posts["ask"]["properties"]["section"] = {"enum": ["training", "blockers"]}
     posts["ask"]["properties"]["study_revision"] = digest | {
         "description": "Present on method-selection answers. Match revision from the corresponding fleet study before combining evidence."
     }

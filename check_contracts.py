@@ -219,6 +219,17 @@ def check(app):
     assigned["items"][0]["conditional"] = True
     if validator("get", "outlook/forecast").is_valid(assigned):
         raise ValueError("A conditional firm assignment passed")
+    for timeline in ("outlook", "economics"):
+        route = timeline + "/training"
+        training = inspect(
+            "get", route, app.read("/api/v1/" + route, dict(scene="busy", window="day"))
+        )
+        first = training["packages"][0]
+        if not first["people"] or training["complete_cost"] != (timeline == "outlook"):
+            raise ValueError("Wrong training scope or price coverage")
+        del first["people"][0]["coverage"]
+        if validator("get", route).is_valid(training):
+            raise ValueError("A course without substitution evidence passed")
     view = app.read("/api/v1/outlook", dict(scene="busy"))
     packet = dict(timeline="outlook", scene="busy", plan_id=view["plan_id"])
     review = inspect(
@@ -289,7 +300,7 @@ def check(app):
     if validator("get", "inspections/customer").is_valid(inspections):
         raise ValueError("Customer inspection projection leaked a crew")
     print(
-        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and nineteen rejected mutations"
+        f"PASS {checks} serialized responses across {len(SHIFTS)} shifts and twenty-one rejected mutations"
     )
 
 

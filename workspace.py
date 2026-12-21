@@ -75,6 +75,7 @@ ECONOMICS = {
     "economics/board": ["scene"],
     "economics/dispatch": ["scene"],
     "economics/job": ["scene", "key"],
+    "economics/training": ["scene", "window", "level", "unit"],
     "economics/tracker": ["scene", "elapsed", "team", "level", "unit"],
     "economics/forecast": [
         "scene",
@@ -215,6 +216,13 @@ def schema():
             for param in get["parameters"]:
                 key = param["name"]
                 if name in ECONOMICS:
+                    if key == "window":
+                        param["schema"].update(
+                            enum=["shift", "day", "week"], default="day"
+                        )
+                        param["description"] = (
+                            "Include the next 1, 3 or 21 shifts starting with the selected cutoff. Each option keeps the booked time."
+                        )
                     if key == "cohort":
                         from fleet_study_view import COHORTS
 
@@ -712,6 +720,8 @@ class Handler(BaseHTTPRequestHandler):
                 "/management.js",
                 "/inspections.js",
                 "/fleet-results.js",
+                "/fleet-training.js",
+                "/fleet-training.css",
                 "/fleet-reviews.js",
                 "/fleet-reviews.css",
                 "/fleet-results.css",

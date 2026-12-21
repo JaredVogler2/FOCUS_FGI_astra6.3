@@ -24,7 +24,7 @@
   <a href="catalog.csv" download>Field list CSV ↓</a>
   <a href="catalog.json" download>Catalog JSON ↓</a>
 </div>
-<p><strong>72 records · 463 fields.</strong> The SQLite tables hold the small workspace journal and frozen plans. Most planning facts enter as typed Python records. Nested lists and maps may require several source tables. One row in the worksheet represents one target field.</p>
+<p><strong>74 records · 482 fields.</strong> The SQLite tables hold the small workspace journal and frozen plans. Most planning facts enter as typed Python records. Nested lists and maps may require several source tables. One row in the worksheet represents one target field.</p>
 <div class="pills" aria-label="Quick filters">
   <button type="button" data-pick="Input">Required inputs</button>
   <button type="button" data-pick="SQLite">SQLite tables</button>
@@ -215,6 +215,43 @@
 <tr><th scope="row"><code>start</code><small>int</small></th><td>Physical minute when the entitlement begins.<small>Search words · effective valid from</small></td></tr>
 <tr><th scope="row"><code>end</code><small>int</small></th><td>Last allowed finish boundary. The entire job must be covered.<small>Search words · expiration valid to</small></td></tr>
 <tr><th scope="row"><code>active</code><small>bool</small></th><td>True only for an effective, usable holding. Resolve revocations and suspensions before assembly.<small>Search words · revoked status suspended</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="fleet-training-seat" data-domain="Staffing &amp; skills" data-layer="Derived">
+<summary><span class="badge derived">Derived</span>
+<span class="name">Training coverage at a booked time<small>fleet_training.Seat</small></span>
+<span class="number">11 fields</span></summary>
+<div class="inside"><div class="src"><span>Staffing &amp; skills · fleet_training.py</span><a href="#fleet-training-seat">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One position in a crew on a synthetic booked SOI. Each alternative is evaluated independently.</dd><dt>How to link</dt><dd>Use the exact forecast revision, job instance and zero-based role position. Reconcile to the roster for that same shift, team and role.</dd>
+<dt>Validate</dt><dd>Only one additional certificate may be assumed. Check every other requirement, protection, budget, transfer and exchange duty. Never grant a credential through this projection.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>key</code><small>str</small></th><td>Unique operation key within the selected forecast.</td></tr>
+<tr><th scope="row"><code>position</code><small>int</small></th><td>Zero-based seat in the crew. Distinct from the superintendent position.</td></tr>
+<tr><th scope="row"><code>role</code><small>str</small></th><td>Roster pool required for this seat. Roles cannot be exchanged between teams.</td></tr>
+<tr><th scope="row"><code>qualified</code><small>int</small></th><td>Count of currently authorized same-role workers, including incumbents, valid throughout the task.</td></tr>
+<tr><th scope="row"><code>required</code><small>int</small></th><td>Seats of this same role needed on the task at its scheduled start.</td></tr>
+<tr><th scope="row"><code>backup</code><small>bool</small></th><td>At least one other currently qualified person could cover at that time in an isolated test.</td></tr>
+<tr><th scope="row"><code>fixed</code><small>bool</small></th><td>Protected job, required pair or lead, mentor or observer coverage. No substitution candidates.</td></tr>
+<tr><th scope="row"><code>critical</code><small>bool | None</small></th><td>Below the verified slack threshold. Null means unknown and confers no training opportunity.</td></tr>
+<tr><th scope="row"><code>price</code><small>int | None</small></th><td>Modeled additional fleet units from this one SOI slipping eight hours, holding crew order fixed. Null when fleet pricing is incomplete.</td></tr>
+<tr><th scope="row"><code>downstream</code><small>set</small></th><td>Set of directly dependent jobs with less than one shift between required release and start.</td></tr>
+<tr><th scope="row"><code>candidates</code><small>list</small></th><td>One-credential paths by BEMSID, course and independent staffing check. Never use as dispatch authority.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="training-eligibility" data-domain="Staffing &amp; skills" data-layer="Proposed">
+<summary><span class="badge proposed">Proposed</span>
+<span class="name">Private course eligibility and work package<small>training_eligibility</small></span>
+<span class="number">8 fields</span></summary>
+<div class="inside"><div class="src"><span>Staffing &amp; skills · Private handoff · proposed eligibility view</span><a href="#training-eligibility">Link to record</a></div>
+<dl class="info"><dt>One row</dt><dd>One worker, authorized work package and course version in a validity interval.</dd><dt>How to link</dt><dd>Identify approved job-to-package and course-to-credential crosswalks before joining roster, skills and training calendars.</dd>
+<dt>Validate</dt><dd>This is a proposed private contract. The synthetic screen only tests future coverage. Require course eligibility, release time and authorization before enrollment or dispatch.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>bemsid</code><small>string</small></th><td>Approved personnel key joining the protected shift roster and learning records.<small>Search words · employee worker staff</small></td></tr>
+<tr><th scope="row"><code>package</code><small>string</small></th><td>Authoritative work package for the task at the applicable source revision.<small>Search words · assignment job family package</small></td></tr>
+<tr><th scope="row"><code>course_version</code><small>string</small></th><td>Training definition and revision accepted for this task and site.<small>Search words · course qualification revision</small></td></tr>
+<tr><th scope="row"><code>certificate</code><small>string</small></th><td>Exact credential that can be issued following approval. Course completion alone is insufficient.<small>Search words · certification authorization skill</small></td></tr>
+<tr><th scope="row"><code>prerequisites_met</code><small>boolean?</small></th><td>Approved readiness evidence as of the decision. Missing evidence blocks enrollment recommendations.<small>Search words · prerequisite course status</small></td></tr>
+<tr><th scope="row"><code>available_from</code><small>instant</small></th><td>Earliest authorized release from assigned duties to attend training.<small>Search words · available training window</small></td></tr>
+<tr><th scope="row"><code>available_until</code><small>instant</small></th><td>End of this release interval in physical time. Recheck roster and duties at booking.<small>Search words · availability expiry training calendar</small></td></tr>
+<tr><th scope="row"><code>recorded_at</code><small>instant</small></th><td>Authoritative time this version became available for decision support.<small>Search words · recorded update capture</small></td></tr>
 </tbody></table></div>
 </details>
 <details class="record" id="organization-history" data-domain="Staffing &amp; skills" data-layer="Proposed">

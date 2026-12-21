@@ -29,6 +29,7 @@ const fleetView = (() => {
     blockers: "Blockers",
     results: "Results",
     people: "Crew",
+    training: "Training",
     evidence: "Evidence",
   };
   const focuses = {
@@ -138,6 +139,14 @@ const fleetView = (() => {
     opts,
     facts,
     partDetail,
+  });
+  const training = fleetTraining({
+    namespace,
+    selection,
+    current: () => data,
+    time,
+    opts,
+    button,
   });
   const reviews = fleetReviews({
     namespace,
@@ -315,6 +324,7 @@ const fleetView = (() => {
     $("#ev").dataset.view = view;
     if (ahead()) outlook.dock(view);
     const url = new URL(location.href);
+    if (view !== "training") url.searchParams.delete("window");
     if (view !== "tracker")
       for (const k of ["at", "queue"]) url.searchParams.delete(k);
     if (unitKey === "fgi:") url.searchParams.delete("scope");
@@ -350,6 +360,7 @@ const fleetView = (() => {
       work,
       parts: outlook.parts,
       tracker: follow.tracker,
+      training,
       blockers: reviews.entry,
       results,
       people,
@@ -761,7 +772,7 @@ const fleetView = (() => {
     function exceptions(name, reasons) {
       return `<section class="evPanel evPad"><h2>${name} · ${fmt(all(reasons))}</h2>${Object.keys(reasons).length ? facts(Object.entries(reasons)) : "<p>None at this cutoff</p>"}</section>`;
     }
-    return `<div class="evColumns">
+    return `<div class="evPortal"><span>${ico("shield", 18)} Find work where an additional certification could provide a backup.</span>${button("Certification &amp; training →", "training", "plain")}</div><div class="evColumns">
        ${targets("Critical work", c.critical, "Prefer higher approved experience below " + data.training_minutes + " minutes of usable slack.")}
        ${targets("Development", c.development, "Prefer lower approved experience with at least " + data.training_minutes + " verified minutes.")}
        ${exceptions("Unmet targets", c.unmet)}${exceptions("Skipped seats", c.skipped)}
@@ -912,6 +923,7 @@ const fleetView = (() => {
       <h3>Check delay exposure</h3><p>Choose 8h delay exposure under Aircraft to price a slip in one release or handoff. Each row is a separate scenario. To review current work, open an aircraft and choose Limited slack. Use the Work list to check Protected and Unknown slack separately.</p>
       <h3>Find an assignment</h3><p>Open the verified lead board to see the frozen SOIs, appointments, assigned crews and protections. In the work list, future bookings are provisional. Use the slash key to search.</p>
       <h3>Choose an organization</h3><p>Task teams own work at the opening cutoff. Each synthetic shift shares one superintendent position across both MBUs. Select an MBU, position or team to narrow aircraft, SOIs, crew and part impacts. Related work may belong to another team. The board and total penalty always cover the full fleet. The Results view uses the roster at the time each shift opened.</p>
+      <h3>Plan training</h3><p>Open Training to check which work packages have no qualified backup. Review the scope, isolated cost of an eight-hour delay and candidate BEMSIDs. Confirm eligibility, credentials, assessment and release time before acting. The review cannot change the schedule.</p>
       <h3>Follow a shift</h3><p>Open Tracker to review the frozen list by team, BEMSID or SOI. Choose an observation time to see only reports available then. At Close, compare the same commitments to the next snapshot. Standard confirmations arrive together in this fixture.</p>
       <h3>Log a reason</h3><p>Choose Blockers or Team reasons in Tracker. Select the opening shift, check team reports, and log what happened against the frozen SOI. Missing links go to Manufacturing engineering and Industrial engineering. Part shortages and searches go to Fulfillment. All three remain in the performance target. A partial release is evidence for review only. The scheduler keeps the full job prerequisite.</p>
       <h3>Read closed results</h3><p>Results compares each earlier frozen list against its next available snapshot. Group shifts by credited day, position, team or MBU. A partial period has no final score. Choose a shift to inspect the original tracker or board. These sparse synthetic postings cannot measure actual team productivity.</p>
@@ -925,7 +937,7 @@ const fleetView = (() => {
       "Ask FOCUS",
       `<p class="muted">${cuts[scene]} · ${time(data.cutoff)} ET · Synthetic fleet · Answers cover all teams</p>
       <div id="conversation"></div>
-      <div class="suggestions">${[...(ahead() ? ["Which ECD was capped?", "Which jobs depend on the valve?", "Part updates"] : []), "Run times for this shift", "Why this method?", "Compare fleet costs", "Missing coverage", "Crew preferences", "Delay exposure", "Which part?", "Tracker at minute 360", "Shift close", "Closed results", "How much better?"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
+      <div class="suggestions">${[...(ahead() ? ["Which ECD was capped?", "Which jobs depend on the valve?", "Part updates"] : []), "Run times for this shift", "Why this method?", "Compare fleet costs", "Missing coverage", "Crew preferences", "Training priorities", "Valid excuses", "Delay exposure", "Which part?", "Tracker at minute 360", "Shift close", "Closed results", "How much better?"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
       <form id="ask"><div class="row"><input name="question" placeholder="How did A02 change?" required aria-label="Ask about work" maxlength="500"><button class="btn primary" aria-label="Send question">${ico("send")}</button></div><p class="error" role="alert"></p></form>`,
     );
     conversation();
@@ -937,10 +949,16 @@ const fleetView = (() => {
       return `<a href="./?cut=${encodeURIComponent(cut)}#${response.source === "outlook" ? "outlook" : "economics"}" class="plain">Open measured cutoff ${ico("arrow", 15)}</a>`;
     if (response.study_revision)
       return `<a href="${esc(studyTarget())}" class="plain">Open scheduling study ${ico("arrow", 15)}</a>`;
+    const section =
+      response.section === "training"
+        ? button("Review training", "training", "btn")
+        : response.section === "blockers"
+          ? button("Open team reason log", "blockers", "btn")
+          : "";
     const jobs = (response.jobs || [])
       .map((k) => follow.link({ job: k }))
       .join("");
-    return `<div class="suggestions">${response.links.map((k) => button(esc(k), "inspect-" + k)).join("")}${jobs}</div>`;
+    return `<div class="suggestions">${section}${response.links.map((k) => button(esc(k), "inspect-" + k)).join("")}${jobs}</div>`;
   }
   function focusTab() {
     const nav = $(".evViews");
@@ -1069,7 +1087,7 @@ const fleetView = (() => {
       reference = "baseline";
       reset();
       if (
-        !["results", "blockers"].includes(view) &&
+        !["results", "blockers", "training"].includes(view) &&
         !(ahead() && view === "parts")
       )
         view = "planes";

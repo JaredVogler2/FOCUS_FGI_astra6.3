@@ -306,6 +306,48 @@ define(
     """,
 )
 define(
+    "fleet_training.Seat",
+    DERIVED,
+    LABOR,
+    "Training coverage at a booked time",
+    "One position in a crew on a synthetic booked SOI. Each alternative is evaluated independently.",
+    "Use the exact forecast revision, job instance and zero-based role position. Reconcile to the roster for that same shift, team and role.",
+    "Only one additional certificate may be assumed. Check every other requirement, protection, budget, transfer and exchange duty. Never grant a credential through this projection.",
+    """
+    key|Unique operation key within the selected forecast.
+    position|Zero-based seat in the crew. Distinct from the superintendent position.
+    role|Roster pool required for this seat. Roles cannot be exchanged between teams.
+    qualified|Count of currently authorized same-role workers, including incumbents, valid throughout the task.
+    required|Seats of this same role needed on the task at its scheduled start.
+    backup|At least one other currently qualified person could cover at that time in an isolated test.
+    fixed|Protected job, required pair or lead, mentor or observer coverage. No substitution candidates.
+    critical|Below the verified slack threshold. Null means unknown and confers no training opportunity.
+    price|Modeled additional fleet units from this one SOI slipping eight hours, holding crew order fixed. Null when fleet pricing is incomplete.
+    downstream|Set of directly dependent jobs with less than one shift between required release and start.
+    candidates|One-credential paths by BEMSID, course and independent staffing check. Never use as dispatch authority.
+    """,
+)
+define(
+    "training_eligibility",
+    PROPOSED,
+    LABOR,
+    "Private course eligibility and work package",
+    "One worker, authorized work package and course version in a validity interval.",
+    "Identify approved job-to-package and course-to-credential crosswalks before joining roster, skills and training calendars.",
+    "This is a proposed private contract. The synthetic screen only tests future coverage. Require course eligibility, release time and authorization before enrollment or dispatch.",
+    """
+    bemsid string|Approved personnel key joining the protected shift roster and learning records.|employee worker staff
+    package string|Authoritative work package for the task at the applicable source revision.|assignment job family package
+    course_version string|Training definition and revision accepted for this task and site.|course qualification revision
+    certificate string|Exact credential that can be issued following approval. Course completion alone is insufficient.|certification authorization skill
+    prerequisites_met boolean?|Approved readiness evidence as of the decision. Missing evidence blocks enrollment recommendations.|prerequisite course status
+    available_from instant|Earliest authorized release from assigned duties to attend training.|available training window
+    available_until instant|End of this release interval in physical time. Recheck roster and duties at booking.|availability expiry training calendar
+    recorded_at instant|Authoritative time this version became available for decision support.|recorded update capture
+    """,
+    source="Private handoff · proposed eligibility view",
+)
+define(
     "organization_history",
     PROPOSED,
     LABOR,

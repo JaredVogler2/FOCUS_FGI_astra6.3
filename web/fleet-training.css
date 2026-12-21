@@ -1,0 +1,470 @@
+/* The course queue and the selected coverage evidence share a single cutoff. */
+.tn {
+  --tn-border: #d7e2ef;
+  --tn-muted: #536680;
+  --tn-blue: #1b56b7;
+  min-width: 0;
+  color: #17324f;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+}
+.tn h2,
+.tn h3,
+.tn h4 {
+  margin: 0;
+  line-height: 1.2;
+  font-weight: 675;
+}
+.tn h2 {
+  font-size: 23px;
+  letter-spacing: -0.6px;
+}
+.tn h3 {
+  font-size: 19px;
+  letter-spacing: -0.4px;
+}
+.tn h4 {
+  font-size: 16px;
+}
+.tn p,
+.tn small,
+.tnPages {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--tn-muted);
+  margin: 0;
+}
+.tn small {
+  display: block;
+  font-size: 12px;
+}
+.tnHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tnHead h2 + p {
+  margin-top: 5px;
+}
+.tnHead .btn {
+  gap: 8px;
+  white-space: normal;
+}
+.tnFilters {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr 1.3fr;
+  gap: 12px;
+}
+.tn label {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 630;
+  color: #3c536f;
+}
+.tn input,
+.tn select {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid #c7d6ea;
+  border-radius: 9px;
+  background: #fff;
+  font: inherit;
+  font-weight: 560;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 9px;
+  color: #17324f;
+}
+.tn input::placeholder {
+  font-weight: 430;
+  color: var(--tn-muted);
+}
+.tn .btn,
+.tn .plain {
+  min-height: 44px;
+}
+.tnStats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+}
+.tnStats > div {
+  padding: 15px 18px;
+  display: flex;
+  flex-direction: column;
+}
+.tnStats > div + div {
+  border-left: 1px solid var(--tn-border);
+}
+.tnStats > div:first-child {
+  background: #102f51;
+  color: white;
+}
+.tnStats > div:first-child small,
+.tnStats > div:first-child .info {
+  color: #cee0f6;
+}
+.tnStats span {
+  font-size: 13px;
+  font-weight: 620;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.tnStats strong {
+  font-size: 27px;
+  letter-spacing: -1px;
+  margin: auto 0 2px;
+  padding-top: 7px;
+}
+.tnStats > div:nth-child(3) strong {
+  color: #087363;
+}
+.tnLayout {
+  display: grid;
+  grid-template-columns: minmax(264px, 0.86fr) minmax(0, 1.6fr);
+  gap: 16px;
+  align-items: start;
+}
+.tnQueue {
+  min-width: 0;
+  overflow: hidden;
+}
+.tnQueue > .tnHead {
+  padding: 17px 18px;
+}
+.tnQueueList {
+  max-height: 860px;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.tnRow,
+.tnPerson {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+  text-align: left;
+  border-top: 1px solid var(--tn-border);
+  align-items: center;
+  line-height: 1.4;
+  font-size: 14px;
+}
+.tnRow {
+  padding: 15px;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: start;
+}
+.tnRow:hover,
+.tnRow:focus-visible,
+.tnPerson:hover,
+.tnPerson:focus-visible {
+  background: #f1f6ff;
+}
+.tnRow:focus-visible,
+.tnPerson:focus-visible {
+  outline-offset: -2px;
+}
+.tnRow[aria-pressed="true"] {
+  background: #edf5ff;
+  box-shadow: inset 4px 0 #245dd1;
+}
+.tnNumber {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #d5e1f1;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 680;
+  background: #f6f8fb;
+  color: #304c71;
+}
+.tnRow[aria-pressed="true"] .tnNumber {
+  background: #2059c9;
+  border-color: #2059c9;
+  color: #fff;
+}
+.tnDescription {
+  display: grid;
+  gap: 4px;
+}
+.tnDescription > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tnDescription strong {
+  font-size: 16px;
+  letter-spacing: -0.3px;
+}
+.tnDescription b {
+  font-size: 13px;
+}
+.tnSelect {
+  display: none;
+}
+.tnDetail,
+.tnPersonPanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+  padding: 22px;
+  min-width: 0;
+}
+.tnPersonPanel {
+  padding: 0;
+}
+.tnDetail h3,
+.tnPersonPanel h3 {
+  font-size: 23px;
+}
+.tnOver {
+  font-size: 12px;
+  letter-spacing: 0.35px;
+  font-weight: 660;
+  color: var(--tn-blue);
+}
+.tnRisk {
+  background: #edf5ff;
+  padding: 17px;
+  border-radius: 11px;
+  margin: 2px 0 6px;
+  line-height: 1.45;
+}
+.tnRisk strong {
+  display: block;
+  font-weight: 650;
+  font-size: 16px;
+  color: #12345d;
+}
+.tnRisk p {
+  margin-top: 5px;
+  color: #385776;
+}
+.tnRisk div {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #cfdeef;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.tnRisk div span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tnRisk div b {
+  font-size: 18px;
+  color: #154882;
+}
+.tnRisk small {
+  margin-top: 4px;
+}
+.tnPerson {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 18px;
+  padding: 14px 3px;
+}
+.tnPerson svg,
+.tnPerson b {
+  color: var(--tn-blue);
+}
+.tnPerson .badge {
+  margin: 3px 0;
+}
+.tnPages {
+  border-top: 1px solid var(--tn-border);
+  padding: 10px 0;
+}
+#tnPeople {
+  margin-bottom: 7px;
+}
+.tnExamples > div {
+  display: grid;
+  grid-template-columns: minmax(104px, 0.6fr) minmax(0, 1.75fr);
+  font-size: 13px;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 0;
+  border-top: 1px solid var(--tn-border);
+}
+.tnExamples .plain {
+  white-space: normal;
+  word-break: break-word;
+  text-align: left;
+  justify-self: start;
+}
+.tnExamples small {
+  margin-top: 5px;
+}
+.tnNotice {
+  background: #fff5df;
+  border-left: 4px solid #b67614;
+  padding: 12px;
+  border-radius: 6px;
+}
+.tn p.tnNotice {
+  color: #704809;
+}
+.tnHelp {
+  padding: 12px 20px;
+}
+.tnHelp summary {
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 620;
+  padding: 10px 0;
+}
+.tnHelp p {
+  margin: 10px 0;
+}
+.tnEmpty {
+  grid-column: 1/-1;
+  padding: 24px;
+  text-align: center;
+  font-size: 14px;
+}
+.tnDetail .tnEmpty {
+  border: 1px dashed var(--tn-border);
+  border-radius: 9px;
+}
+@media (max-width: 1100px) {
+  .tnFilters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tnDetail {
+    padding: 16px;
+  }
+  .tnStats > div {
+    padding: 12px;
+  }
+}
+@media (max-width: 910px) {
+  .tnLayout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+  }
+  .tnSelect {
+    display: block;
+    padding: 0 15px 15px;
+  }
+  .tnQueueList {
+    display: none;
+  }
+  .tnQueue > .tnHead {
+    padding: 14px 15px 8px;
+  }
+}
+@media (max-width: 720px) {
+  .tnStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tnStats > div:nth-child(3) {
+    border-left: 0;
+  }
+  .tnStats > div:nth-child(n + 3) {
+    border-top: 1px solid var(--tn-border);
+  }
+  .tn select,
+  .tn input {
+    font-size: 16px;
+  }
+  .tnStats span {
+    justify-content: space-between;
+  }
+  .tnFilters {
+    gap: 10px;
+  }
+  .tnHead label {
+    width: 100%;
+  }
+  .tnHead .btn {
+    flex-grow: 1;
+  }
+}
+@media (max-width: 500px) {
+  .tnHead h2 {
+    font-size: 21px;
+  }
+  .tnFilters label:first-child,
+  .tnFilters label:last-child {
+    grid-column: 1/-1;
+  }
+  .tnPerson {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 15px;
+    gap: 7px;
+  }
+  .tnExamples > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .tnDetail {
+    padding: 14px;
+  }
+  .tnRisk {
+    padding: 13px;
+  }
+}
+@media (max-width: 375px) {
+  .tnFilters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tnStats > div {
+    padding: 10px;
+  }
+  .tnStats span {
+    font-size: 12px;
+  }
+  .tnPerson {
+    font-size: 13px;
+  }
+}
+
+.tn,
+.tnDetail,
+.tnHelp {
+  scroll-margin-top: 82px;
+}
+.tnEvidence {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #365570;
+}
+.tnEvidence .plain {
+  display: inline-flex;
+  align-items: center;
+  text-align: left;
+}
+.tnPaths {
+  background: #f3f7fb;
+  padding: 0 12px;
+  border-radius: 8px;
+}
+.tnPaths summary {
+  padding: 14px 0;
+  cursor: pointer;
+  font-weight: 620;
+}
+.tnPaths .tnEvidence {
+  border-top: 1px solid #d6e2f1;
+  justify-content: space-between;
+}

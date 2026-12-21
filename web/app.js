@@ -187,6 +187,7 @@ function chrome() {
       "support",
       "engineering",
     ]) +
+    `<a href="./?cut=busy&amp;view=training#outlook" id="trainingLink">${ico("shield")}Certification &amp; training</a>` +
     group("Insights", [
       "economics",
       "performance",

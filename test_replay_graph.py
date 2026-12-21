@@ -1,5 +1,6 @@
 """Only exact physical inputs can accelerate read-only dependency evidence."""
 
+import gzip
 from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
@@ -42,6 +43,23 @@ class ProjectionTests(TestCase):
         self.assertTrue(any(r.active_constraints for r in g.rows))
         self.assertEqual(c.completed, g.completed)
         self.assertGreater(len(g.inspections.activities), 0)
+
+    def test_training_reconstructs_the_physical_people_calendars_and_locks(self):
+        from fleet_training import physical_roster
+
+        c = self.sample.case
+        with TemporaryDirectory() as tmp:
+            file = Path(tmp) / "late.jsonl.gz"
+            file.write_bytes(gzip.compress(self.stream))
+            for n in (1, 3, 21):
+                slots, locks = physical_roster(file, self.signature, c.cutoff, n)
+                self.assertEqual(locks, c.locks)
+                self.assertEqual(slots, tuple(s for s in c.slots if s.shift < n))
+            with self.assertRaisesRegex(ValueError, "cutoff"):
+                physical_roster(file, self.signature, c.cutoff + 480, 1)
+            file.write_bytes(gzip.compress(self.stream + b" "))
+            with self.assertRaisesRegex(ValueError, "Wrong training"):
+                physical_roster(file, self.signature, c.cutoff, 1)
 
     def test_tampering_with_unused_tail_or_dependency_invalidates_all(self):
         with self.assertRaisesRegex(ValueError, "Wrong network source"):

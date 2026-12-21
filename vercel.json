@@ -51,6 +51,10 @@
       "destination": "/api/index?__fgi_path=api/v1/economics/job"
     },
     {
+      "source": "/api/v1/economics/training",
+      "destination": "/api/index?__fgi_path=api/v1/economics/training"
+    },
+    {
       "source": "/api/v1/economics/tracker",
       "destination": "/api/index?__fgi_path=api/v1/economics/tracker"
     },
@@ -77,6 +81,10 @@
     {
       "source": "/api/v1/outlook/job",
       "destination": "/api/index?__fgi_path=api/v1/outlook/job"
+    },
+    {
+      "source": "/api/v1/outlook/training",
+      "destination": "/api/index?__fgi_path=api/v1/outlook/training"
     },
     {
       "source": "/api/v1/outlook/tracker",

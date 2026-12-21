@@ -80,7 +80,8 @@ def exercise(browser, engine, width, url, full, unpacked, index="/index.html"):
         expect(page.locator(".record:visible")).to_have_count(len(catalog))
         capture("guide-catalog")
         page.locator('[data-pick="SQLite"]').click()
-        expect(page.locator(".record:visible")).to_have_count(7)
+        expect(page.locator(".record:visible")).to_have_count(8)
+        expect(page.locator("#blocker-events")).to_be_visible()
         page.locator("#find").fill("ETRAC")
         expect(page.locator("#empty")).to_be_visible()
         page.locator("#clear").click()
@@ -138,7 +139,9 @@ def exercise(browser, engine, width, url, full, unpacked, index="/index.html"):
         total = sum(k in v for v in schema()["paths"].values() for k in ("get", "post"))
         expect(page.locator(".record:visible")).to_have_count(total)
         page.locator('[data-filter="layer"]').select_option("POST")
-        expect(page.locator(".record:visible")).to_have_count(3)
+        expect(page.locator(".record:visible")).to_have_count(4)
+        for endpoint in ("reviews", "handoffs", "ask", "blocker-review"):
+            expect(page.locator("#post-" + endpoint)).to_be_visible()
         page.locator("#clear").click()
         page.locator("#find").fill("/outlook/study")
         expect(page.locator("#get-outlook-study")).to_be_visible()
@@ -148,6 +151,13 @@ def exercise(browser, engine, width, url, full, unpacked, index="/index.html"):
         )
         expect(page.locator("#get-outlook-study .inside")).to_contain_text(
             "cohort=unseen"
+        )
+        fit()
+        page.locator("#find").fill("/outlook/training")
+        expect(page.locator("#get-outlook-training")).to_be_visible()
+        page.locator("#get-outlook-training summary").click()
+        expect(page.locator("#get-outlook-training .inside")).to_contain_text(
+            "new_coverage"
         )
         fit()
         page.locator("#find").fill("/outlook/runtime")

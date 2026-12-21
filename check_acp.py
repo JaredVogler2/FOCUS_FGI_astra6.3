@@ -47,6 +47,8 @@ async def check():
                 )
                 for prompt, expected in [
                     ("Fleet plan busy ECD cap", "2031-01-23 06:00 ET"),
+                    ("Fleet plan busy scarce certifications", "no qualified backup"),
+                    ("Fleet plan busy valid excuses", "Fulfillment"),
                     (
                         "Fleet plan busy which jobs depend on the valve?",
                         "A29 · open review",
