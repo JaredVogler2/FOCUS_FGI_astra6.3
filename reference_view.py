@@ -1,15 +1,16 @@
 """Read-only bridge to the matched reference run, separate from demo work."""
 
 import json
+from functools import cached_property
 from pathlib import Path
 from threading import Lock
 
 from audit_report import audit
-from benchmark import lead, restore
+from benchmark import capture_reference, lead, restore
 from experience_benchmark import load_labor
 from operations import stamp
 from refresh import Store
-from shift_cycle import Completion, compare, freeze
+from shift_cycle import compare
 from verify import verify_board
 from workload import SCENES, Calendar, digest, protected
 
@@ -33,17 +34,28 @@ def readiness(target):
 
 
 class ReferenceView:
-    def __init__(self, home=None):
+    def __init__(self, home=None, inspection_home=None, *, inspection=False):
         self.home = Path(home) if home else None
+        self.inspection_home = inspection_home
+        self.inspection = inspection
         path = (
             self.home / "report.json"
             if home
-            else Path(__file__).parent / "evidence/reference.json"
+            else Path(__file__).parent
+            / "evidence"
+            / ("inspection-scale.json" if inspection else "reference.json")
         )
         self.report = json.loads(path.read_bytes())
-        audit(self.report, self.home)
+        if inspection:
+            from check_inspection_scale import audit as check_ci
+
+            # Rebuild the original census and verify every served cut in _load.
+            # An archived summary has no access to the source or board files.
+            check_ci(self.report)
+        else:
+            audit(self.report, self.home)
         self.current = self.report
-        if not self.home:
+        if not self.home and not inspection:
             self.current = json.loads(
                 path.with_name("render-verified.json").read_bytes()
             )
@@ -52,6 +64,17 @@ class ReferenceView:
         self.lock = Lock()
         self.scene = None
         self.baselines = {}
+
+    @cached_property
+    def inspection_run(self):
+        return ReferenceView(self.inspection_home, inspection=True)
+
+    def select(self, sample):
+        if sample == "inspections":
+            return self.inspection_run
+        if sample not in ("control", "current"):
+            raise ValueError("Unknown reference sample")
+        return self
 
     def _receipt(self, scene):
         return next(
@@ -73,26 +96,39 @@ class ReferenceView:
         c, _, _ = Store(self.calendar).pull(source, scene, "full", pins)
         if "experience" in receipt:
             c, _ = load_labor(source, c, receipt["experience"]["labor"])
+        if self.inspection:
+            from check_inspection_scale import attach
+
+            c = attach(source, c, self.report["inspections"])
         root = self.home / scene / "full"
         forecast = (root / "forecast.json").read_bytes()
         board = (root / "lead.html").read_bytes()
         if digest(forecast) != receipt["forecast"] or digest(board) != receipt["board"]:
             raise ValueError("Plan changed")
         plan = restore(forecast)
-        # The benchmark publishes observations at snapshot boundaries only.
-        # Preserve original finish times. Never synthesize intermediate pull times.
-        span = self.calendar.value
-        confirmations = [
-            Completion(k, c.jobs[k].aircraft, end, c.cutoff)
-            for k, (_, end) in c.completed.items()
-            if c.cutoff - span < end <= c.cutoff
-        ]
-        captured = freeze(
-            c, plan, c.cutoff + span, confirmations, materials=receipt["source"]
+        captured = capture_reference(
+            c,
+            plan,
+            self.calendar.value,
+            receipt["source"],
+            self.report["labor"] if self.inspection else None,
         )
+        if self.inspection:
+            ci = receipt["inspections"]
+            if (
+                captured.id != ci["plan_id"]
+                or captured.inspection_revision != ci["revision"]
+                or len(captured.appointments) != ci["appointments"]
+            ):
+                raise ValueError("Inspection plan changed")
         verify_board(c, plan, board, three_shift=self.calendar is Calendar.THREE_SHIFT)
         shift = set(lead(c, plan))
-        if (len(captured.source.open_work), len(shift), plan.total, len(plan.work)) != (
+        if (
+            len(captured.source.open_work),
+            len(shift),
+            plan.total,
+            sum(c.is_operation(b.key) for b in plan.work),
+        ) != (
             receipt["open"],
             receipt["next_shift"],
             receipt["penalty"],
@@ -104,7 +140,17 @@ class ReferenceView:
         if not include_rows:
             return board
         rows = []
+        identity = {}
+        if self.inspection:
+            for k, state in c.inspections.balances.items():
+                link = state.spec.link
+                identity[k] = (link.soi, link.line_number, "Close baseline")
+                identity.update(
+                    (t.key, (t.key, link.line_number, "CI rework")) for t in state.tags
+                )
         for b in plan.work:
+            if not c.is_operation(b.key):
+                continue
             j = c.jobs[b.key]
             rows.append(
                 (
@@ -119,8 +165,13 @@ class ReferenceView:
                 )
             )
         for k, why in plan.blocked.items():
+            if not c.is_operation(k):
+                continue
             j = c.jobs[k]
             rows.append((k, j.aircraft, "Blocked", None, (), j.rework, False, why))
+        self.identity = identity
+        # Appointments occupy crew capacity, but are kept out of job search
+        # and the SOI performance denominator.
         self.rows = rows
         self.cutoff = stamp(c.cutoff)
         self.scene = scene
@@ -166,7 +217,11 @@ class ReferenceView:
         if scene not in SCENES:
             raise ValueError("Unknown scenario")
         sample = q.get("sample", "control")
-        if sample not in ("current", "control"):
+        if self.inspection != (sample == "inspections") or sample not in (
+            "current",
+            "control",
+            "inspections",
+        ):
             raise ValueError("Unknown reference sample")
         # Explicitly attached local evidence always takes precedence over the samples.
         target = self.current if sample == "current" else self.report
@@ -196,18 +251,28 @@ class ReferenceView:
         with self.lock:
             if scene != self.scene:
                 self._load(scene, receipt)
-            rows, cutoff = self.rows, self.cutoff
+            rows, cutoff, identity = self.rows, self.cutoff, self.identity
             plan = self.baselines[scene]
         records = [
             r
             for r in rows
             if (not state or state == r[2])
-            and (not query or query in r[0] or any(query in name for name in r[4]))
+            and (
+                not query
+                or query in r[0].upper()
+                or query in r[1].upper()
+                or any(query in name.upper() for name in r[4])
+                or any(query in field.upper() for field in identity.get(r[0], ())[:2])
+            )
         ]
         items = [
             dict(
                 job=k,
-                soi=k,
+                soi=identity[k][0] if k in identity else k,
+                line_number=identity[k][1] if k in identity else None,
+                activity=identity[k][2]
+                if k in identity
+                else ("Rework" if rework else "Baseline"),
                 aircraft=a,
                 status=status,
                 start=stamp(t),
@@ -222,6 +287,11 @@ class ReferenceView:
             **response,
             "plan_id": plan.id,
             "cutoff": cutoff,
+            **(
+                {"appointments": [a.public() for a in plan.appointments]}
+                if self.inspection
+                else {}
+            ),
             "count": len(records),
             "items": items,
         }

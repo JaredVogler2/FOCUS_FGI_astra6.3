@@ -182,6 +182,32 @@ def changes(prior, current):
     )
 
 
+def capture_reference(c, plan, span, source_hash, labor_hash=None):
+    """Freeze the source confirmations visible on this cut, including CI work.
+
+    The simulator publishes ordinary completions at snapshot boundaries. A
+    CI event also carries its own physical and recording times.
+    """
+    from shift_cycle import Completion, freeze
+
+    posted = {}
+    if c.inspections:
+        for k, balance in c.inspections.balances.items():
+            if balance.closed is not None:
+                posted[k] = balance.closed_recorded
+            for tag in balance.tags:
+                if tag.state == "resolved":
+                    posted[tag.key] = tag.recorded
+    confirmations = [
+        Completion(k, c.jobs[k].aircraft, end, posted.get(k, c.cutoff))
+        for k, (_, end) in c.completed.items()
+        if c.cutoff - span < end <= c.cutoff
+    ]
+    return freeze(
+        c, plan, c.cutoff + span, confirmations, materials=source_hash, labor=labor_hash
+    )
+
+
 def cycle(
     root,
     out,
@@ -242,9 +268,9 @@ def cycle(
     )
     duties = 0
     if c.inspections:
-        from shift_cycle import freeze
-
-        frozen = freeze(c, p, c.cutoff + calendar.value)
+        frozen = capture_reference(
+            c, p, calendar.value, digest((root / scene).read_bytes()), labor_hash
+        )
         duties = len(frozen.appointments)
         if len(frozen.assignments) != len(lead(c, p)):
             raise ValueError("CI dispatch count differs from frozen plan")
@@ -281,6 +307,9 @@ def cycle(
         jobs = {k: j for k, j in jobs.items() if c.is_operation(k)}
         placed = [b for b in p.work if c.is_operation(b.key)]
         blocked = {k: v for k, v in p.blocked.items() if c.is_operation(k)}
+    prior_duties = None
+    if c.inspections and prior is not None:
+        prior, prior_duties = prior
     daily = Counter((b.start - c.cutoff) // 1440 for b in placed)
     rework = sum(j.rework for j in jobs.values())
     ordinary = scene not in ("initial", "recovery")
@@ -319,6 +348,9 @@ def cycle(
     )
     if c.inspections:
         graph = c.inspections
+        appointments = [
+            b for b in p.work if b.key in graph.activities and b.start < frozen.until
+        ]
         record["inspections"] = dict(
             revision=graph.revision,
             plan_id=frozen.id,
@@ -327,6 +359,14 @@ def cycle(
             placed_estimates=sum(b.key in graph.estimates for b in p.work),
             blocked_estimates=sum(k in graph.estimates for k in p.blocked),
             appointments=duties,
+            duty_churn=changes(prior_duties, appointments)
+            if prior_duties is not None
+            else None,
+            actual_minutes=sum(s.actual_minutes for s in graph.balances.values()),
+            released=sum(
+                max(0, s.spec.expected - len(s.tags) - s.remaining)
+                for s in graph.balances.values()
+            ),
             issued=sum(len(s.tags) for s in graph.balances.values()),
             open_actual=sum(len(s.outstanding) for s in graph.balances.values()),
             closed_writeups=sum(s.writeup is not None for s in graph.balances.values()),
@@ -357,6 +397,17 @@ def cycle(
             peak_credited_day=max(credited_days.values(), default=0),
         )
     next_work = [b for b in placed if c.cutoff + span <= b.start < c.cutoff + 2 * span]
+    if c.inspections:
+        next_work = (
+            next_work,
+            [
+                b
+                for b in p.work
+                if b.key in graph.activities
+                and b.key not in graph.estimates
+                and c.cutoff + span <= b.start < c.cutoff + 2 * span
+            ],
+        )
     return record, next_work
 
 

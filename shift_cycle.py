@@ -223,6 +223,12 @@ def freeze(
                     raise ValueError("inspection line mismatch")
                 line = owner.line_number
                 source_soi = owner.soi if key != owner.soi else None
+            if (
+                case.inspections
+                and key in index
+                and index[key].soi != (source_soi or key)
+            ):
+                raise ValueError("inspection SOI mismatch")
             entry = Assignment(
                 key,
                 j.aircraft,

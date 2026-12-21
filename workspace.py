@@ -70,8 +70,8 @@ def schema():
     """Versioned input contract for synthetic adapters."""
     params = {
         "reference": ["scene", "status", "q", "offset", "sample"],
-        "reference/board": ["scene"],
-        "reference/closure": ["scene"],
+        "reference/board": ["scene", "sample"],
+        "reference/closure": ["scene", "sample"],
         "tracker": ["elapsed", "level", "unit"],
         "inspections": ["elapsed"],
         "calendar": ["at"],
@@ -156,7 +156,7 @@ def schema():
                 key = param["name"]
                 if key == "sample":
                     param["schema"].update(
-                        enum=["current", "control"], default="control"
+                        enum=["current", "control", "inspections"], default="control"
                     )
                 if name == "calendar" and key == "at":
                     param["schema"] = contracts.instant
@@ -281,12 +281,13 @@ class App:
         if not path.startswith("/api/v1/"):
             raise KeyError
         name = path[8:]
-        if name == "reference":
-            return self.reference.page(q)
-        if name == "reference/board":
-            return self.reference.board(q.get("scene", "initial"))
-        if name == "reference/closure":
-            return self.reference.closure(q.get("scene"))
+        if name in ("reference", "reference/board", "reference/closure"):
+            sample = self.reference.select(q.get("sample", "control"))
+            if name == "reference":
+                return sample.page(q) | {"primary_attached": bool(self.reference.home)}
+            if name == "reference/board":
+                return sample.board(q.get("scene", "initial"))
+            return sample.closure(q.get("scene"))
         if name == "inspections/customer":
             if set(q) - {"shift"}:
                 raise ValueError("Customer outlook uses the published cutoff")
@@ -573,9 +574,14 @@ class Handler(BaseHTTPRequestHandler):
         self.handle_api(True)
 
 
-def serve(host, port, path, reference=None):
+def serve(host, port, path, reference=None, *, inspection_reference=None):
     server = ThreadingHTTPServer((host, port), Handler)
-    server.app = App(path, reference)
+    server.app = App(
+        path,
+        ReferenceView(reference, inspection_reference)
+        if inspection_reference
+        else reference,
+    )
     return server
 
 
@@ -585,6 +591,17 @@ if __name__ == "__main__":
     parser.add_argument("--port", default=3000, type=int)
     parser.add_argument("--db", default="results/roster-workspace.sqlite3")
     parser.add_argument("--reference", type=Path, help="Matched 50k run directory")
+    parser.add_argument(
+        "--inspection-reference",
+        type=Path,
+        help="Verified 50k inspection run directory",
+    )
     args = parser.parse_args()
     Path(args.db).parent.mkdir(exist_ok=True, parents=True)
-    serve(args.host, args.port, args.db, args.reference).serve_forever()
+    serve(
+        args.host,
+        args.port,
+        args.db,
+        args.reference,
+        inspection_reference=args.inspection_reference,
+    ).serve_forever()

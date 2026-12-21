@@ -1215,7 +1215,11 @@ async function action(s) {
     );
     const seq = ++deltaSeq;
     try {
-      const close = await api("reference/closure?scene=" + v);
+      const close = await api(
+        "reference/closure?scene=" +
+          v +
+          (ref.sample === "inspections" ? "&sample=inspections" : ""),
+      );
       if (
         seq === deltaSeq &&
         page === "reference" &&
@@ -1365,7 +1369,14 @@ document.addEventListener("change", (e) => {
   }
 
   if (s === "Evidence sample") {
-    ref.sample = t.value === "Three shifts" ? "current" : "control";
+    ref.sample =
+      t.value === "Customer inspections"
+        ? "inspections"
+        : t.value === "12-hour control"
+          ? "control"
+          : "current";
+    ref.offset = 0;
+    ref.q = "";
     return render();
   }
   if (s === "Replay cut" || s === "Replay state") {
@@ -1582,7 +1593,10 @@ const ref = {
   q: "",
   status: "This shift",
   offset: 0,
-  sample: "current",
+  sample:
+    new URLSearchParams(location.search).get("sample") === "inspections"
+      ? "inspections"
+      : "current",
 };
 let generation = 0;
 function readiness(r) {
@@ -1643,6 +1657,41 @@ function readiness(r) {
   </section>`;
 }
 
+function scaleOptions(r) {
+  const values = r.primary_attached
+    ? ["Attached run", "Customer inspections"]
+    : ["Three shifts", "12-hour control", "Customer inspections"];
+  const v =
+    ref.sample === "inspections"
+      ? "Customer inspections"
+      : ref.sample === "control"
+        ? "12-hour control"
+        : values[0];
+  return `<div class="filters"><span class="muted">Evidence sample</span>${choose("Evidence sample", values, v)}</div>`;
+}
+function inspectionScale(r) {
+  const b = r.receipt.inspections;
+  if (!b) return "";
+  return `<section class="panel mb"><div class="between toolbar"><h2>Customer inspection workload</h2>${link("inspections", "Explore tag replay")}</div>
+   <div class="clockStats">
+    <div><small>Forecast only</small><strong>${fmt(b.forecast_only)}</strong><small>${fmt(b.blocked_estimates)} held · ${fmt(b.released)} estimates released</small></div>
+    <div><small>Open actual tags</small><strong>${fmt(b.open_actual)}</strong><small>${fmt(b.issued)} written · ${fmt(b.actual_minutes / 60)} h remaining</small></div>
+    <div><small>Inspection duties</small><strong>${fmt(b.appointments)}</strong><small>In addition to ${fmt(r.receipt.next_shift)} assigned SOIs</small></div>
+   </div>
+   <p class="muted small mt">${fmt(b.families)} baseline inspections · ${fmt(b.closed_writeups)} explicit write-up completions. The full lead board includes the scheduled inspection duties. Only SOIs count in the job list and performance.</p>
+   ${
+     r.appointments?.length
+       ? `<details class="mt"><summary>See ${r.appointments.length} scheduled inspection duties</summary>${table(
+           ["Baseline", "Aircraft", "Line", "Activity", "Crew", "UTC"],
+           r.appointments.map(
+             (a) =>
+               `<tr><td>${esc(a.soi)}</td><td>${esc(a.aircraft)}</td><td>${esc(a.line_number)}</td><td>${a.phase === "opening" ? "Opening" : "Revalidation"}</td><td>${esc(a.crew.join(", "))}</td><td>${esc(a.start.slice(11, 16))}–${esc(a.end.slice(11, 16))}</td></tr>`,
+           ),
+         )}</details>`
+       : ""
+   }
+   </section>`;
+}
 function reference() {
   const id = ++generation;
   api("reference?" + new URLSearchParams(ref))
@@ -1652,17 +1701,16 @@ function reference() {
       const summary = (name, value) =>
         `<div class="metric"><div class="label">${name}</div><div class="value">${fmt(value)}</div></div>`;
       $("#reference").innerHTML =
-        (r.attached
-          ? ""
-          : `<div class="filters">Archived measurements ${choose("Evidence sample", ["Three shifts", "12-hour control"], ref.sample === "current" ? "Three shifts" : "12-hour control")}</div>`) +
+        scaleOptions(r) +
         `<div class="notice evidenceClock">${ico("calendar")}<span>${receipt.shift ? creditLabel(receipt.shift) + " · Physical start " + date(receipt.shift.opening, true) + " UTC · Peak " + fmt(receipt.shift.peak_credited_day) + " jobs per credited day" : "12-hour synthetic control · Separate from the three-shift roster"}${receipt.experience ? " · " + fmt(receipt.experience.transactions) + " clocks · " + receipt.experience.changed + " crew changes, no task moved" : ""}</span></div>
     <div class="grid metrics">
   ${summary("Open jobs", receipt.open)}${summary("Assigned this shift", receipt.next_shift)}${summary("Releases modeled", receipt.covered + " / " + receipt.eligible)}${summary("Penalty units", receipt.penalty)}</div>
   ` +
         readiness(r) +
+        inspectionScale(r) +
         (r.attached
           ? `<div class="between mb"><div><b>Verified plan ${r.plan_id.slice(0, 8)}</b><small class="muted"> · ${date(r.cutoff, true)} UTC</small></div>
- <div class="row boardLinks"><a id="completeBoard" target="_blank" rel="noopener" class="btn primary" href="/api/v1/reference/board?scene=${encodeURIComponent(ref.scene)}">Open all ${fmt(receipt.next_shift)} assignments ${ico("arrow", 15)}</a>
+ <div class="row boardLinks"><a id="completeBoard" target="_blank" rel="noopener" class="btn primary" href="/api/v1/reference/board?scene=${encodeURIComponent(ref.scene)}${receipt.inspections ? "&amp;sample=inspections" : ""}">Open all ${fmt(receipt.next_shift + (receipt.inspections?.appointments || 0))} assignments ${ico("arrow", 15)}</a>
  ${ref.scene !== "initial" ? act("Review prior shift", "scaledelta:" + ref.scene, "btn", "list") : ""}</div></div><form id="replay" class="filters"><input name="q" value="${esc(ref.q)}" placeholder="Aircraft, SOI or person ID" aria-label="Replay search" maxlength="64" style="max-width:300px">${choose("Replay state", ["This shift", "Forecast", "Blocked"], ref.status, "All work")}<button class="btn primary">Search replay</button></form>
   <section class="panel tablepanel"><div class="between toolbar"><h2>${fmt(r.count)} matching ${r.count === 1 ? "job" : "jobs"}</h2><small>Cutoff · ${date(r.cutoff, true)} UTC</small></div>` +
             table(
@@ -1676,11 +1724,11 @@ function reference() {
               ],
               r.items.map(
                 (x) =>
-                  `<tr><td>${esc(x.job)} ${x.protected ? ico("lock", 13) : ""}</td><td>${esc(x.aircraft)}</td><td>${x.rework ? "Rework" : "Baseline"}</td><td>${esc(x.crew.join(", ")) || "—"}</td><td>${x.start ? date(x.start, true) : esc(x.reason)}</td><td>${status(x)}</td></tr>`,
+                  `<tr><td>${esc(x.soi)} ${x.protected ? ico("lock", 13) : ""}${x.line_number ? "<small>Line " + esc(x.line_number) + "</small>" : ""}</td><td>${esc(x.aircraft)}</td><td>${esc(x.activity)}</td><td>${esc(x.crew.join(", ")) || "—"}</td><td>${x.start ? date(x.start, true) : esc(x.reason)}</td><td>${status(x)}</td></tr>`,
               ),
             ) +
             `<div class="between paging"><small>${r.count ? ref.offset + 1 : 0}–${Math.min(ref.offset + 25, r.count)} of ${fmt(r.count)}</small><div class="row"><button class="btn" data-action="rprev" ${ref.offset === 0 ? "disabled" : ""}>Previous</button><button class="btn" data-action="rnext" ${ref.offset + 25 >= r.count ? "disabled" : ""}>Next</button></div></div></section>`
-          : `<div class="notice">Summary only. Start with --reference pointing to a completed 50,000-job run to search its verified bookings.</div>`);
+          : `<div class="notice">Summary only. Start with ${receipt.inspections ? "--inspection-reference" : "--reference"} pointing to a completed 50,000-job run to search its verified bookings.</div>`);
       labelTables();
     })
     .catch((e) => {

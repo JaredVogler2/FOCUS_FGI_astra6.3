@@ -3,10 +3,12 @@
 import argparse
 from dataclasses import replace
 import json
+from datetime import datetime, timedelta, timezone
 from math import isfinite
+from time import perf_counter
 from pathlib import Path
 
-from benchmark import cycle, restore
+from benchmark import capture_reference, cycle, lead, restore
 from experience_benchmark import capture_labor, load_labor
 from inspection_events import Fact, Inspection, Link
 from inspections import prepare
@@ -83,6 +85,26 @@ def audit(report, home=None):
     """Validate the actual SOI and separate conditional census for every measured path."""
     rows = report["rows"]
     require(len(rows) == 21 and report["size"] == SIZE, "Missing inspection path")
+    require(
+        report["display_check"] == "chromium-desktop-and-phone"
+        and report["shift_minutes"] == 480
+        and report["scenario"] == "inspection-reserve",
+        "Wrong inspection display contract",
+    )
+
+    def hash_ok(value):
+        return (
+            isinstance(value, str)
+            and len(value) == 64
+            and all(c in "0123456789abcdef" for c in value)
+        )
+
+    require(
+        hash_ok(report["inspections"]) and hash_ok(report["labor"]),
+        "Missing inspection source",
+    )
+    selected_ids = set()
+    first = datetime(2031, 1, 1, 14, tzinfo=timezone.utc)
     ignore = {
         "mode",
         "fetched",
@@ -112,6 +134,63 @@ def audit(report, home=None):
                 require(common == normalized, "Divergent CI decisions")
             common = normalized
             control = r["inspections"]
+            require(
+                all(
+                    hash_ok(x)
+                    for x in (
+                        r["source"],
+                        r["board"],
+                        r["forecast"],
+                        r["decisions"],
+                        control["plan_id"],
+                        control["revision"],
+                        r["rendered"]["cells"],
+                    )
+                ),
+                "Invalid evidence key",
+            )
+            if not j:
+                require(
+                    control["plan_id"] not in selected_ids, "Repeated inspection plan"
+                )
+                selected_ids.add(control["plan_id"])
+            t = first + timedelta(hours=8 * i)
+            credited = t.date() + timedelta(days=int(t.hour == 22))
+            s = r["shift"]
+            require(
+                s["opening"] == t.isoformat(timespec="minutes")
+                and s["credit_date"] == credited.isoformat()
+                and s["minutes"] == 480
+                and s["shift_number"] == {6: 1, 14: 2, 22: 3}[t.hour]
+                and r["next_shift"] <= s["peak_credited_day"] <= r["planned"],
+                "Wrong inspection calendar",
+            )
+            h = r["experience"]
+            require(
+                h["labor"] == report["labor"]
+                and h["transactions"] > 0
+                and h["threshold"] == 90
+                and h["unchanged_schedule"] is True
+                and h["critical"] + h["development"]
+                == h["changed"]
+                <= r["next_shift"] - r["protected"],
+                "Staffing evidence",
+            )
+            for x, n in [
+                (r["churn"], r["next_shift"]),
+                (control["duty_churn"], control["appointments"]),
+            ]:
+                require(
+                    (not i and x is None)
+                    or (
+                        i
+                        and isinstance(x, dict)
+                        and set(x) == {"kept", "changed", "added", "removed"}
+                        and all(type(a) is int and a >= 0 for a in x.values())
+                        and x["kept"] + x["changed"] + x["added"] == n
+                    ),
+                    "Missing commitment delta",
+                )
             issued = 0 if i < 2 else 312
             active = (0, 0, 312, 182, 182, 0, 0)[i]
             reserve = (8100, 8100, 7788, 7788, 7320, 7320, 7320)[i]
@@ -125,6 +204,10 @@ def audit(report, home=None):
                 and control["placed_estimates"] + control["blocked_estimates"]
                 == reserve
                 and control["reserve_minutes"] == 60 * reserve
+                and control["released"] == (468 if i >= 4 else 0)
+                and control["actual_minutes"] == 90 * active
+                and control["blocked_estimates"] == (0, 270, 270, 540, 0, 240, 240)[i]
+                and control["forecast_only"] + issued + control["released"] == 8100
                 and r["open"]
                 == base + active
                 == r["baseline"] + r["rework"]
@@ -134,6 +217,10 @@ def audit(report, home=None):
             )
             require(
                 r["eligible"] == 30
+                and r["covered"] == (30, 29, 29, 28, 30, 29, 29)[i]
+                and sum(r["blocked"].values())
+                == (0, 1666, 1666, 3317, 0, 1651, 1651)[i]
+                and set(r["blocked"]).issubset({"hold"})
                 and r["verified"] is True
                 and r["protected"] == 8
                 and (not i or r["churn"]["kept"] >= 8),
@@ -143,6 +230,11 @@ def audit(report, home=None):
                 (r["penalty"] is None) == (r["covered"] < 30),
                 "Unknown inspection release priced",
             )
+            if r["covered"] == 30:
+                require(
+                    r["penalty"] == r["known_subtotal"] <= r["count_first_penalty"],
+                    "CI objective regression",
+                )
             require(
                 r["fallback"] == (scene == "fallback" and r["mode"] != "full"),
                 "Fallback",
@@ -165,8 +257,12 @@ def audit(report, home=None):
                 "Incomplete CI display",
             )
             require(
-                0
-                <= r["pull_s"]
+                all(
+                    type(r[k]) in (int, float) and isfinite(r[k])
+                    for k in ("pull_s", "file_s", "desktop_s", "board_s", "forecast_s")
+                )
+                and 0
+                < r["pull_s"]
                 <= r["file_s"]
                 <= r["desktop_s"]
                 <= r["board_s"]
@@ -178,7 +274,8 @@ def audit(report, home=None):
             require(
                 r["ordinary"] is ordinary
                 and (
-                    not ordinary or (r["board_s"] <= 900 and r["within_900s"] is True)
+                    (not ordinary and r["within_900s"] is None)
+                    or (ordinary and r["board_s"] <= 900 and r["within_900s"] is True)
                 ),
                 "Late CI board",
             )
@@ -195,6 +292,21 @@ def audit(report, home=None):
                 plan = restore(forecast)
                 verify(c, plan)
                 cells = verify_board(c, plan, doc, three_shift=True)
+                baseline = capture_reference(c, plan, 480, r["source"], report["labor"])
+                require(
+                    baseline.id == control["plan_id"]
+                    and baseline.inspection_revision == control["revision"]
+                    and len(baseline.appointments) == control["appointments"]
+                    and len(baseline.assignments)
+                    == len(lead(c, plan))
+                    == r["next_shift"]
+                    and len(baseline.source.open_work) == r["open"]
+                    and plan.total == r["penalty"]
+                    and sum(p for p in plan.penalties.values() if p is not None)
+                    == r["known_subtotal"]
+                    and sum(c.is_operation(b.key) for b in plan.work) == r["planned"],
+                    "CI source, plan or workload mismatch",
+                )
                 require(
                     digest(encode(cells)) == evidence["cells"]
                     and len(cells) == evidence["verified_rows"],
@@ -212,7 +324,15 @@ def run(home):
     capture(root, SIZE, CAL)
     labor = capture_labor(root, SIZE, CAL)
     packet = write_feed(root)
-    report = dict(size=SIZE, labor=labor, inspections=packet, rows=[])
+    report = dict(
+        scenario="inspection-reserve",
+        shift_minutes=CAL.value,
+        display_check="chromium-desktop-and-phone",
+        size=SIZE,
+        labor=labor,
+        inspections=packet,
+        rows=[],
+    )
     prior = None
     with browser_probe() as probe:
         for i, scene in enumerate(SCENES):
@@ -226,6 +346,7 @@ def run(home):
                     )
             for j in range(3):
                 mode = MODES[(i + j) % 3]
+                cutoff_clock = perf_counter()
                 row, next_work = cycle(
                     root,
                     home / scene / mode,
@@ -234,6 +355,7 @@ def run(home):
                     scene,
                     prior,
                     pins(i),
+                    cut_clock=cutoff_clock,
                     labor_hash=labor,
                     probe=probe,
                     inspection_input=lambda path, c: attach(path, c, packet),

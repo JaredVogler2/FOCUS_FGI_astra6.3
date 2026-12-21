@@ -15,7 +15,7 @@ from time import perf_counter
 
 from playwright.sync_api import expect, sync_playwright
 
-from audit_delivery import check
+from audit_delivery import check, inspection_rows
 from audit_report import audit
 from check_readiness import DISPLAY, exercise
 from workload import SCENES, digest, encode
@@ -91,18 +91,49 @@ def check_roles(page, url, frozen):
     }
 
 
+def check_inspection_dispatch(page, url):
+    """A new tag changes the observed workload but cannot change the original crew or CSV."""
+    page.goto(url + "?shift=second&elapsed=0#inspections")
+    expected = inspection_rows()
+    expect(page.locator("#ciWritten")).to_have_text("12 written · 30 expected")
+    screen = page.locator("#ciResults tbody tr")
+    expect(screen).to_have_count(len(expected))
+    for index, entry in enumerate(expected):
+        for text in (
+            entry[2],
+            entry[3],
+            entry[4],
+            entry[5],
+            entry[6][11:16],
+            entry[7][11:16],
+            *entry[8].split(" / "),
+            *entry[9].split(" / "),
+        ):
+            expect(screen.nth(index)).to_contain_text(text)
+    with page.expect_download() as download:
+        page.locator('[data-action="ci:export"]').click()
+    with download.value.path().open(encoding="utf-8", newline="") as f:
+        records = list(csv.reader(f))[1:]
+    require(records == expected, "An inspection crew, time or duty was missing")
+    page.locator("#ciMinute").fill("90")
+    expect(page.locator('[data-amount="released"]')).to_have_text("18")
+    expect(page.locator(".ciSource")).to_contain_text(expected[0][0][:10])
+    expect(screen).to_have_count(len(expected))
+    return digest(encode(records))
+
+
 def check_readout(page, scene, report):
     """Check the selected trial and each displayed cumulative time in the workspace."""
     ordinary = [r for r in report["rows"] if r["ordinary"]]
     expect(page.locator("#cycleHealth")).to_contain_text("15/15 within 15 min")
     for index, key in enumerate(("board_s", "forecast_s")):
-        label = page.locator(".clockStats strong").nth(index).inner_text()
+        label = page.locator("#readiness .clockStats strong").nth(index).inner_text()
         require(
             label.endswith(" s")
             and abs(float(label[:-2]) - max(r[key] for r in ordinary)) <= 0.00501,
             "Displayed maximum does not match the trial",
         )
-    expect(page.locator(".clockStats strong").last).to_have_text("2")
+    expect(page.locator("#readiness .clockStats strong").last).to_have_text("2")
     require(
         page.locator("#readiness .tablewrap").evaluate(
             "n => n.scrollWidth <= n.clientWidth + 1"
@@ -142,8 +173,12 @@ def check_client(browser, server, report, phone, since):
             "response", lambda r: errors.append(r.status) if r.status >= 400 else None
         )
         role = check_roles(page, url, server.app.data["frozen"])
-        result = dict(width=width, dispatch=role, role_s=since(), boards=[])
-        page.goto(url + "#reference")
+        inspections = report.get("scenario") == "inspection-reserve"
+        result = dict(width=width, dispatch=role, boards=[])
+        if inspections:
+            result["inspection_export"] = check_inspection_dispatch(page, url)
+        result["role_s"] = since()
+        page.goto(url + ("?sample=inspections" if inspections else "") + "#reference")
         for scene in SCENES:
             r = next(
                 x for x in report["rows"] if x["scene"] == scene and x["mode"] == "full"
@@ -152,10 +187,29 @@ def check_client(browser, server, report, phone, since):
                 page.locator('[data-select="Replay cut"]').select_option(scene)
             link = page.locator("#completeBoard")
             expect(link).to_have_attribute(
-                "href", "/api/v1/reference/board?scene=" + scene, timeout=30000
+                "href",
+                "/api/v1/reference/board?scene="
+                + scene
+                + ("&sample=inspections" if inspections else ""),
+                timeout=30000,
             )
             expect(link).to_be_visible()
             check_readout(page, scene, report)
+            count = r["next_shift"]
+            proof_fields = {}
+            if inspections:
+                ci = r["inspections"]
+                count += ci["appointments"]
+                proof_fields["plan_id"] = ci["plan_id"]
+                expect(page.locator("#reference")).to_contain_text(
+                    "Verified plan " + ci["plan_id"][:8]
+                )
+                expect(page.locator("#reference")).to_contain_text(
+                    f"{ci['forecast_only']:,}"
+                )
+                expect(page.locator("#reference details summary").last).to_contain_text(
+                    f"{ci['appointments']} scheduled"
+                )
             with page.expect_popup() as popup:
                 link.click()
             lead = popup.value
@@ -164,7 +218,8 @@ def check_client(browser, server, report, phone, since):
                 cells = lead.evaluate(DISPLAY)
                 require(
                     cells["width"] == width
-                    and len(cells["body"]) == r["next_shift"] == 365,
+                    and len(cells["body"]) == count == r["rendered"]["verified_rows"]
+                    and r["next_shift"] == 365,
                     "Truncated lead board",
                 )
                 proof = digest(encode(cells["body"]))
@@ -173,7 +228,13 @@ def check_client(browser, server, report, phone, since):
                     "Delivered cells differ from verified board",
                 )
                 result["boards"].append(
-                    dict(scene=scene, rows=365, cells=proof, elapsed_s=since())
+                    dict(
+                        scene=scene,
+                        rows=count,
+                        cells=proof,
+                        elapsed_s=since(),
+                        **proof_fields,
+                    )
                 )
                 print("User interface", width, scene, since(), flush=True)
             finally:
@@ -186,7 +247,29 @@ def check_client(browser, server, report, phone, since):
 
 def inspect(home, since):
     report = json.loads((home / "report.json").read_bytes())
-    worst = audit(report, home)
+    inspections = report.get("scenario") == "inspection-reserve"
+    if inspections:
+        from check_inspection_scale import audit as verify_ci
+
+        worst = verify_ci(report)
+        # Check all captured files again before either client sees a cut. A
+        # second offline independent reconstruction follows the timed batch.
+        for row in report["rows"]:
+            for key, filename in [
+                ("board", "lead.html"),
+                ("forecast", "forecast.json"),
+            ]:
+                require(
+                    digest((home / row["scene"] / row["mode"] / filename).read_bytes())
+                    == row[key],
+                    "CI file changed before delivery",
+                )
+            require(
+                digest((home / "source" / row["scene"]).read_bytes()) == row["source"],
+                "CI source changed",
+            )
+    else:
+        worst = audit(report, home)
     result = dict(
         worst_ordinary_s=worst,
         paths=21,
@@ -195,7 +278,13 @@ def inspect(home, since):
     )
     with (
         TemporaryDirectory() as tmp,
-        serve("127.0.0.1", 0, Path(tmp) / "fresh.db", home) as server,
+        serve(
+            "127.0.0.1",
+            0,
+            Path(tmp) / "fresh.db",
+            None if inspections else home,
+            inspection_reference=home if inspections else None,
+        ) as server,
     ):
         Thread(target=server.serve_forever, daemon=True).start()
         try:
@@ -218,7 +307,7 @@ def inspect(home, since):
     return result
 
 
-def run(home):
+def run(home, inspections=False):
     if home.exists():
         raise ValueError(
             "Choose a fresh output directory to preserve previous evidence"
@@ -228,7 +317,12 @@ def run(home):
     def since():
         return round(perf_counter() - start, 4)
 
-    exercise(home, 50000)
+    if inspections:
+        from check_inspection_scale import run as measure_inspections
+
+        measure_inspections(home)
+    else:
+        exercise(home, 50000)
     receipt = inspect(home, since)
     elapsed = perf_counter() - start
     receipt["charged_s"] = round(elapsed, 4)
@@ -249,5 +343,10 @@ def run(home):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--inspections",
+        action="store_true",
+        help="Add conditional CI workload and verify the inspection screen and export.",
+    )
     args = parser.parse_args()
-    run(args.out)
+    run(args.out, args.inspections)

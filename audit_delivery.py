@@ -43,6 +43,49 @@ def role_evidence():
     return dict(plan_id=plan["id"], rows=len(rows), export=digest(encode(rows)))
 
 
+def inspection_rows():
+    """Expected contractual CSV cells at the partial-write-up cutoff."""
+    from inspection_view import view
+
+    packet = view("second", 0)
+    rows = []
+    for a in packet["assignments"] + packet["appointments"]:
+        phase = a.get("phase")
+        activity = (
+            "Open inspection"
+            if phase == "opening"
+            else "Revalidation"
+            if phase
+            else "Protected"
+            if a["protected"]
+            else "CI rework"
+        )
+        rows.append(
+            [
+                packet["plan_id"],
+                packet["cutoff"],
+                a["soi"],
+                a["aircraft"],
+                a["line_number"],
+                activity,
+                a["start"],
+                a["end"],
+                " / ".join(a["crew"]),
+                " / ".join(a["bemsids"]),
+                packet["asof"],
+                "Scheduled" if phase else a["state"],
+                "false" if phase else "true",
+            ]
+        )
+    if (
+        len(rows) != 8
+        or len(packet["appointments"]) != 1
+        or len(packet["assignments"]) != 7
+    ):
+        raise ValueError("Wrong partial-write-up inspection plan")
+    return sorted(rows, key=lambda r: (r[6], r[2]))
+
+
 def check(raw_report, receipt, home=None):
     """Validate the reported sequence, counts, costs, clocks and client cell evidence."""
 
@@ -59,7 +102,13 @@ def check(raw_report, receipt, home=None):
 
     require(receipt["report"] == digest(raw_report), "Different benchmark report")
     report = json.loads(raw_report)
-    worst = audit(report, home)
+    inspections = report.get("scenario") == "inspection-reserve"
+    if inspections:
+        from check_inspection_scale import audit as verify_ci
+
+        worst = verify_ci(report, home)
+    else:
+        worst = audit(report, home)
     rows = report["rows"]
     require(
         report.get("display_check") == "chromium-desktop-and-phone"
@@ -79,6 +128,11 @@ def check(raw_report, receipt, home=None):
         layout = receipt[client]
         require(layout["width"] == width, "Wrong viewport")
         require(layout["dispatch"] == expected, "Wrong plan or dispatch export")
+        if inspections:
+            require(
+                layout["inspection_export"] == digest(encode(inspection_rows())),
+                "Wrong inspection dispatch export",
+            )
         require(previous < elapsed(layout["role_s"]), "Missing role display time")
         previous = layout["role_s"]
         require(len(layout["boards"]) == len(SCENES), "Missing board")
@@ -86,7 +140,13 @@ def check(raw_report, receipt, home=None):
             ref = first[scene]
             require(
                 item["scene"] == scene
-                and item["rows"] == ref["next_shift"] == 365
+                and ref["next_shift"] == 365
+                and item["rows"]
+                == ref["next_shift"]
+                + (ref["inspections"]["appointments"] if inspections else 0)
+                and (
+                    not inspections or item["plan_id"] == ref["inspections"]["plan_id"]
+                )
                 and item["cells"] == ref["rendered"]["cells"],
                 "Wrong board, assignment count or cells",
             )
