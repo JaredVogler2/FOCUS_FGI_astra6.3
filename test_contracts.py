@@ -73,12 +73,13 @@ class ContractTests(unittest.TestCase):
                     self.assertIn("schema", content["application/json"])
         self.assertIn("post_blocker_review", ids)
         self.assertIn("get_blocker_review", ids)
-        self.assertEqual(len(ids), 57)
+        self.assertEqual(len(ids), 58)
         self.assertEqual(
             {k for k in ids if k.startswith("get_outlook")},
             {
                 "get_outlook",
                 "get_outlook_parts",
+                "get_outlook_decisions",
                 "get_outlook_study",
                 "get_outlook_forecast",
                 "get_outlook_job",

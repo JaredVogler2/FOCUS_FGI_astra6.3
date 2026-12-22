@@ -125,6 +125,17 @@ def check(app):
             measured["results"]["score"] = 100
             if validator("get", name).is_valid(measured):
                 raise ValueError("Scored an incomplete reporting period")
+    for panel in ("overview", "interventions", "impact", "risk"):
+        for scene in ("initial", "busy", "late", "recovery"):
+            query = dict(panel=panel, scene=scene)
+            data = inspect(
+                "get", "outlook/decisions", app.read("/api/v1/outlook/decisions", query)
+            )
+            if not data["study"]["available"]:
+                raise ValueError("Missing verified decision evidence")
+        data["authority"] = "dispatch"
+        if validator("get", "outlook/decisions").is_valid(data):
+            raise ValueError("A decision response cannot authorize dispatch")
     for name in ("economics/study", "outlook/study"):
         d = inspect(
             "get",

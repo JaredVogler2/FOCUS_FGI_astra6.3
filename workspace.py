@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from uuid import uuid4
 
 import contracts
+from decision_service import FILTERS as DECISION_FILTERS, PANELS
 import etrac
 import fleet_release
 from fleet_results import FILTERS as PERFORMANCE_FILTERS
@@ -131,6 +132,7 @@ ECONOMICS = {
 }
 OUTLOOK = {k.replace("economics", "outlook", 1): v for k, v in ECONOMICS.items()}
 OUTLOOK["outlook/parts"] = ["scene", "impact", "offset", "level", "unit"]
+OUTLOOK["outlook/decisions"] = list(DECISION_FILTERS)
 ECONOMICS.update(OUTLOOK)
 BOARDS = ("reference/board", "economics/board", "outlook/board")
 PATHS = [
@@ -320,7 +322,22 @@ def schema():
                             "Filter committed SOIs by protected status, slack or verified development opportunity. Can only be combined with the Committed status."
                         )
                     if key == "q":
-                        param["schema"].update(maxLength=150)
+                        param["schema"].update(
+                            maxLength=80 if name == "outlook/decisions" else 150
+                        )
+                    if key == "panel":
+                        param["schema"].update(enum=list(PANELS), default="overview")
+                        param["description"] = (
+                            "Read opening economics and as-of observations separately. Impact and interventions support search and 20-row pages."
+                        )
+                    if key == "filter":
+                        from interventions import ORDER
+                        from decision_data import IMPACTS
+
+                        param["schema"].update(enum=[*ORDER, *IMPACTS])
+                        param["description"] = (
+                            "Use an action tier for interventions or a scenario kind for impact. Omit for all."
+                        )
                 if key == "sample":
                     param["schema"].update(
                         enum=["current", "control", "inspections"], default="control"
@@ -333,6 +350,7 @@ def schema():
                     "outlook/forecast",
                     "economics/forecast",
                     "outlook/parts",
+                    "outlook/decisions",
                 ):
                     param["description"] = (
                         "Select one opening organization before pagination. Supply unit with team, mbu or superintendent. The scope object counts its whole workload before search. Aircraft prices and material history cover the full plan."
@@ -357,7 +375,8 @@ def schema():
                     param["schema"].update(
                         minimum=0,
                         maximum=SPAN
-                        if name in ("economics/tracker", "outlook/tracker")
+                        if name
+                        in ("economics/tracker", "outlook/tracker", "outlook/decisions")
                         else SPAN - 1,
                         **(
                             {}
@@ -365,7 +384,12 @@ def schema():
                             else {
                                 "default": 360
                                 if name
-                                in ("tracker", "economics/tracker", "outlook/tracker")
+                                in (
+                                    "tracker",
+                                    "economics/tracker",
+                                    "outlook/tracker",
+                                    "outlook/decisions",
+                                )
                                 else 0
                             }
                         ),
@@ -837,6 +861,8 @@ class Handler(BaseHTTPRequestHandler):
                 "/fleet-follow.js",
                 "/fleet-study.js",
                 "/economics.js",
+                "/command.js",
+                "/command.css",
                 "/economics.css",
                 "/outlook.js",
                 "/roles.css",

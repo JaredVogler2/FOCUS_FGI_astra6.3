@@ -299,6 +299,11 @@ def replay():
 
 
 def get(name, params):
+    if name == "outlook/decisions":
+        from decision_service import FILTERS, get as decisions
+
+        require(not params.keys() - set(FILTERS), "Unsupported decision option")
+        return decisions(replay(), **params)
     if name == "outlook/study":
         from fleet_study_view import results
 

@@ -15,6 +15,10 @@
     },
     { "source": "/analytics", "destination": "/analytics.html" },
     {
+      "source": "/api/v1/outlook/decisions",
+      "destination": "/api/index?__fgi_path=api/v1/outlook/decisions"
+    },
+    {
       "source": "/api/v1/outlook/study",
       "destination": "/api/index?__fgi_path=api/v1/outlook/study"
     },

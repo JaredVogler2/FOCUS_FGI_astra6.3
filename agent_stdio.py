@@ -304,6 +304,35 @@ def fleet_runtime(
 
 
 @mcp.tool(annotations=read, structured_output=True)
+def fleet_decisions(
+    scene: Scene = "busy",
+    panel: Literal["overview", "interventions", "impact", "risk"] = "overview",
+    elapsed: int = 360,
+    level: Literal["team", "superintendent", "mbu", "fgi"] = "fgi",
+    unit: str = "",
+    aircraft: str = "",
+    filter: str = "",
+    q: str = "",
+    offset: int = 0,
+) -> dict[str, Any]:
+    """Read synthetic ECD command views. Interventions are as of elapsed minutes and never replan. Impact compares one verified forecast alternative at a time, never sum effects. Risk uses illustrative weighted paths. Costs stay fleet-wide. Follow next_offset in page."""
+    from decision_service import get
+
+    return get(
+        measured("outlook"),
+        scene,
+        panel=panel,
+        elapsed=elapsed,
+        level=level,
+        unit=unit,
+        aircraft=aircraft,
+        filter=filter,
+        q=q,
+        offset=offset,
+    )
+
+
+@mcp.tool(annotations=read, structured_output=True)
 def fleet_tracker(
     scene: Scene = "removal",
     elapsed: int = 360,

@@ -30,6 +30,7 @@ async def check():
             "fleet_study",
             "fleet_work",
             "fleet_tracker",
+            "fleet_decisions",
             "fleet_runtime",
             "fleet_training",
             "fleet_inspections",
@@ -168,6 +169,26 @@ async def check():
             and "28 have prices" in answer["answer"]
         )
         forward = await tool("fleet_plan", scene="busy")
+        command = await tool("fleet_decisions", scene="busy", panel="overview")
+        assert (
+            command["plan_id"] == forward["plan_id"]
+            and command["selection"]["commitments"] == 390
+        )
+        assert (
+            command["study"]["available"] and command["selection"]["counts"]["act"] == 5
+        )
+        test = await tool(
+            "fleet_decisions", scene="busy", panel="impact", filter="supplier"
+        )
+        assert test["page"]["items"][0]["delta"] == 81600
+        assert test["forecast_revision"] == forward["forecast_revision"]
+        partial = await tool("fleet_decisions", scene="late", panel="risk")
+        assert partial["risk"]["fleet"]["cost"]["p90"] is None
+        assert (
+            await client.call_tool(
+                "fleet_decisions", {"scene": "recovery", "elapsed": 480}
+            )
+        ).isError
         part = await tool("planning_dates", scene="busy")
         assert (
             forward["finished"] == forward["priced"] == 30

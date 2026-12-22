@@ -53,6 +53,7 @@ def catalog(data):
             "planning_runtime": "outlook/runtime",
             "forecast_method_evidence": "outlook/study",
             "outlook_closed_results": "outlook/performance",
+            "outlook_shift_decisions": "outlook/decisions",
         },
         "identity": {
             "job": ["soi"],
@@ -1459,6 +1460,11 @@ def forward_contracts():
                 ),
             )
         ),
+    )
+    from decision_contract import contract
+
+    schemas["outlook/decisions"] = contract(
+        {k: schemas["outlook"]["properties"][k] for k in keys}
     )
     for key, target in schemas.items():
         if key == "outlook/visits":
