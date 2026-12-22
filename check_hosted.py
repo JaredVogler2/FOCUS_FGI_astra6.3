@@ -70,6 +70,7 @@ def exercise(browser, engine, width, url, count, hosted):
     sizes = []
     errors = []
     routes = []
+    journal_requests = []
     mount = urlsplit(url).path
 
     def fresh():
@@ -93,6 +94,12 @@ def exercise(browser, engine, width, url, count, hosted):
                 errors.append((r.status, path))
             sizes.append(int(r.headers.get("content-length", "0")))
 
+        def track_journal(request):
+            if urlsplit(request.url).path == mount + "/api/v1/demo-journal":
+                data = request.post_data_json
+                journal_requests.append((data["path"], "body" in data))
+
+        page.on("request", track_journal)
         page.on("response", observe)
         return page
 
@@ -212,17 +219,29 @@ def exercise(browser, engine, width, url, count, hosted):
         loc("#report textarea").fill("Review synthetic predecessor <example>")
         click("#report button")
         expect(loc(".entry p")).to_have_text("Review synthetic predecessor <example>")
+        # Saving refreshes the mechanic's tracker as well as the report.
+        # Finish checking that read before measuring the engineering reload.
+        expect(loc("#watch")).to_have_attribute("aria-busy", "false")
+        assert loc("#watch .confirmed").inner_text().isdigit()
+        assert loc("#watch .attentionCount").inner_text().isdigit()
         click('[aria-label="Close panel"]')
         page.goto(url + "/#engineering")
         expect(loc("h1")).to_have_text("Engineering feedback")
         expect(loc('[data-action="ticket:1"]')).to_be_visible()
         before = routes.count("/api/v1/demo-journal")
+        assert len(journal_requests) == before, journal_requests
+        start = len(routes)
         page.reload()
         expect(loc('[data-action="ticket:1"]')).to_be_visible()
-        assert routes.count("/api/v1/demo-journal") == before + 1, routes[before:]
+        assert routes.count("/api/v1/demo-journal") == before + 1, routes[start:]
+        assert journal_requests[before:] == [("state", False)], journal_requests
         click('[data-action="ticket:1"]')
         expect(loc("#reply")).to_be_visible()
-        assert routes.count("/api/v1/demo-journal") == before + 2, routes[before:]
+        assert routes.count("/api/v1/demo-journal") == before + 2, routes[start:]
+        assert journal_requests[before:] == [
+            ("state", False),
+            ("reviews", False),
+        ], journal_requests
         loc("#reply [name=state]").select_option("In review")
         loc("#reply textarea").fill("Checking synthetic network")
         click("#reply button")
