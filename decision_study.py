@@ -29,7 +29,7 @@ from model import Booking, goal
 from refresh import Store
 from workload import digest, encode
 
-FORMAT = 1
+FORMAT = 2
 # Joint stress assumptions with explicit weights. No sampling or future source reads.
 # Each path constrains the last eligible forecast SOI in the named category
 # per aircraft unless it names a specific material impact.
@@ -123,7 +123,15 @@ def definitions(lab):
             yield Trial(
                 "soi-" + a,
                 "job",
-                "Late readiness of a final SOI",
+                "Last movable SOI delayed one shift",
+                {b.key: b.start + CAL.value},
+            )
+        if category in ("qa", "work") and b != last["last", a]:
+            yield Trial(
+                category + "-" + a,
+                "quality" if category == "qa" else "assembly",
+                ("Inspection" if category == "qa" else "Assembly")
+                + " SOI delayed one shift",
                 {b.key: b.start + CAL.value},
             )
     # Look for handoffs from the current board to the first forecast shift.
@@ -146,7 +154,7 @@ def definitions(lab):
                     and b.start < lab.until + CAL.value
                 ):
                     options.append((b.start, -parent.start, parent.key, k))
-        for _, __, parent, k in sorted(options)[:4]:
+        for _, __, parent, k in sorted(options):
             yield Trial(
                 "handoff-" + k + "-" + parent,
                 "handoff",
@@ -191,7 +199,14 @@ def fleets(before, after):
         )
 
     left, right = missing(before), missing(after)
-    covered = left == right
+    covered = (
+        left == right
+        and len(left) < len(before.finish)
+        and {a for a, t in before.finish.items() if t is None}
+        == {a for a, t in after.finish.items() if t is None}
+        and {a for a, p in before.penalties.items() if p is None}
+        == {a for a, p in after.penalties.items() if p is None}
+    )
     delta = (
         None
         if not covered
@@ -237,6 +252,7 @@ def evaluate(lab, trial, *, stored=None):
         **asdict(trial),
         verified=True,
         reason=None,
+        exchanges=len(moves.keys() - lab.successors(trial.gates)),
         changes=sorted((k, x.start, x.crew) for k, x in moves.items()),
         finishes=plan.finish,
         prices=plan.penalties,
@@ -274,6 +290,15 @@ def analyze(model, source, scene, archive=None):
     trials = list(definitions(lab))
     keys = set().union(*(d.gates.keys() for d in trials))
     jobs = {}
+    teams = {}
+    for b in plan.work:
+        if case.is_operation(b.key):
+            job = case.jobs[b.key]
+            teams.setdefault(job.team, Counter())[job.aircraft] += 1
+    require(
+        sum(sum(rows.values()) for rows in teams.values()) == entry["placed"],
+        "Unexpected scheduled SOI count",
+    )
     for k in sorted(keys):
         b = lab.booked[k]
         j = case.jobs[k]
@@ -281,6 +306,9 @@ def analyze(model, source, scene, archive=None):
             aircraft=j.aircraft,
             start=b.start,
             team=j.team,
+            minutes=j.minutes,
+            tool=j.tool or None,
+            rework=j.rework,
             children=sum(case.is_operation(s) for s in lab.successors([k]) - {k}),
             conditional=k in checked.conditional,
         )
@@ -329,6 +357,8 @@ def analyze(model, source, scene, archive=None):
         identity=model.identity(scene),
         inputs=digest(encode(entry)),
         jobs=jobs,
+        teams=teams,
+        parts={p.impact: asdict(p) for p in view.parts if p.soi in keys},
         target=stop,
         finish=plan.finish,
         price=plan.penalties,

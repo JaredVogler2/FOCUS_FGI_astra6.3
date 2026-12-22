@@ -2,7 +2,8 @@
 
 Keep the measured schedule, staffing windows, activation, locks and all other
 constraints. A trial can change only forecast bookings in a declared set of
-jobs and their dependent work. No assumption is evidence of actual clearance.
+jobs, their dependent work and a matched earlier exchange for each displaced
+booking. No assumption is evidence of actual clearance.
 """
 
 from bisect import bisect_left
@@ -11,7 +12,7 @@ from dataclasses import replace
 
 from etrac import stamp
 from fleet_intake import require
-from fleet_oracle import candidate
+from fleet_oracle import candidate, qualified
 from fleet_slack import Duties, substitute
 from forward_projection import check, material_case, site_windows
 from forward_supply import estimate
@@ -60,8 +61,28 @@ def transfer(duties, job, old, new):
                 duties.owner[b.start, name] = b.key
 
 
+def fits(duties, slot, crew, job, replaced):
+    """Check a substitution in place. The same staff remain on duty."""
+    return (
+        slot.start >= job.earliest
+        and job.aircraft in slot.allowed
+        and slot.start + job.minutes <= slot.end
+        and (job.latest is None or slot.start + job.minutes <= job.latest)
+        and (
+            not job.tool
+            or job.tool == replaced.tool
+            or duties.tools[slot.start, job.tool] < slot.tools.get(job.tool, 0)
+        )
+        and all(
+            qualified(slot.roster[name], role, job, slot.start)
+            and duties.possible(name, slot, slot.start, job)
+            for name, role in zip(crew, job.roles, strict=True)
+        )
+    )
+
+
 class Neighborhood:
-    """Keep relatives in chronological order and all unrelated work fixed.
+    """Keep relatives in chronological order and unrelated delays out.
 
     Dedicated lead/mentor roles, inspection gates and crew eligibility still
     apply. Only finish-gated chains can be moved by this local algorithm. A
@@ -78,11 +99,63 @@ class Neighborhood:
             b.key for b in c.locks
         }
         self.children = defaultdict(list)
+        self.open_seats = defaultdict(list)
         self.starts = [s.start for s in c.slots]
-        for key in self.booked:
-            for edge in c.jobs[key].parents:
+        for key, b in self.booked.items():
+            job = c.jobs[key]
+            if key not in self.fixed and c.is_operation(key):
+                self.open_seats[b.start, job.roles].append(b)
+            for edge in job.parents:
                 self.children[edge.parent].append((key, edge))
         self.paired = {k for pair in c.required_pairs for k in pair}
+
+    def exchange(self, c, duties, keys, changes, old, s, timing):
+        """Fill the vacated slot with a ready SOI. Never delay a donor."""
+        job = c.jobs[old.key]
+        origin = duties.slots[old.start]
+        for later in self.open_seats.get((s.start, job.roles), ()):
+            d = later.key
+            if d in keys or d in changes or d in self.paired:
+                continue
+            # If both calendars overlap, an isolated transfer check for each
+            # substitution would be insufficient to prove the paired exchange.
+            if s.shift == origin.shift and set(later.crew).intersection(old.crew):
+                continue
+            incoming = c.jobs[d]
+            if any(
+                edge.kind not in ("FS", "AFTER") for _, edge in self.children.get(d, ())
+            ):
+                continue
+            if not respects(
+                incoming,
+                old.start,
+                {e.parent: timing(e.parent) for e in incoming.parents},
+            ):
+                continue
+            if not (
+                fits(duties, origin, old.crew, incoming, job)
+                and fits(duties, s, later.crew, job, incoming)
+            ):
+                continue
+            for seat, k, work, removed in (
+                (later, old.key, job, incoming),
+                (old, d, incoming, job),
+            ):
+                slot = duties.slots[seat.start]
+                if work.tool:
+                    duties.tools[seat.start, work.tool] += 1
+                if removed.tool:
+                    duties.tools[seat.start, removed.tool] -= 1
+                for name in seat.crew:
+                    duties.spans[slot.shift, name][slot.start] = (
+                        slot.start + work.minutes,
+                        work.aircraft,
+                        slot.end,
+                    )
+                    duties.owner[slot.start, name] = k
+                changes[k] = replace(seat, key=k)
+            return True
+        return False
 
     def successors(self, roots):
         seen = set(roots)
@@ -152,21 +225,24 @@ class Neighborhood:
                     job.aircraft not in s.allowed
                     or s.start + job.minutes > s.end
                     or (s.last_start is not None and s.start > s.last_start)
-                    or (
-                        job.tool
-                        and duties.tools[s.start, job.tool] >= s.tools.get(job.tool, 0)
-                    )
                 ):
                     continue
-                names = substitute(duties, job, old, s)
+                tool_full = job.tool and duties.tools[s.start, job.tool] >= s.tools.get(
+                    job.tool, 0
+                )
+                names = None if tool_full else substitute(duties, job, old, s)
                 if names:
                     move = Booking(k, s.start, names)
                     transfer(duties, job, old, move)
                     changes[k] = move
                     break
+                if not earlier and self.exchange(
+                    c, duties, keys, changes, old, s, timing
+                ):
+                    break
             if need and k not in changes:
                 raise NoRepair(
-                    "No room in the supplied calendars with other work held fixed"
+                    "No available or exchangeable booking in the supplied calendars"
                 )
         return changes
 
@@ -180,16 +256,32 @@ class Neighborhood:
             "Incomplete opening or assumptions",
         )
         require(view.physical == self.view.physical, "Physical evidence changed")
+        affected = self.successors(gates)
         require(
-            patch.keys() <= self.successors(gates) and not patch.keys() & self.fixed,
-            "Changed unrelated, protected or frozen work",
+            patch.keys() <= self.booked.keys()
+            and not patch.keys() & (self.fixed | self.paired),
+            "Changed unknown, protected, paired or frozen work",
         )
+        exchangeable = {(b.start, b.crew): k for k, b in patch.items() if k in affected}
         for k, b in patch.items():
             before = self.booked[k]
+            if k not in affected:
+                donor_for = exchangeable.get((before.start, before.crew))
+                require(
+                    not earlier
+                    and donor_for is not None
+                    and c.is_operation(k)
+                    and b == replace(self.booked[donor_for], key=k),
+                    "Unrelated move is not a reciprocal exchange",
+                )
             require(
                 k == b.key
                 and b.start >= self.until
-                and (b.start < before.start if earlier else b.start > before.start),
+                and (
+                    b.start < before.start
+                    if earlier or k not in affected
+                    else b.start > before.start
+                ),
                 "Invalid booking direction",
             )
         result = candidate(c, [patch.get(b.key, b) for b in self.plan.work], {})
