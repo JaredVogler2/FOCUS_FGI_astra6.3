@@ -74,6 +74,13 @@ def pages(app):
         require(
             api == json.loads(fetch(app, route)), "Published OpenAPI contract drift"
         )
+    private = json.loads(fetch(app, "/api-docs/service-openapi.json"))
+    require(
+        private == json.loads(fetch(app, "/guide/service-openapi.json"))
+        and "/api/v1/changes" in private["paths"]
+        and "/api/v1/changes" not in api["paths"],
+        "Documentation mixed the public and private API contracts",
+    )
     for route in (
         "/api/v1/snapshot?shift=night",
         "/api/v1/inspections?shift=day&elapsed=120",
@@ -205,6 +212,10 @@ def profile(app, model, import_s):
         "outlook/study",
         "economics/study",
     ]
+    panels = [
+        "outlook/decisions?scene=busy&elapsed=360&panel=" + panel
+        for panel in ("overview", "interventions", "impact", "risk")
+    ]
     first = measure(read, board)
     # Only access the model after the initial cold requests.
     replay = model()
@@ -216,15 +227,20 @@ def profile(app, model, import_s):
     )
     burst = measure(read, roles, overlap=True)
     reports = measure(read, analysis)
+    panel_burst = measure(read, panels, overlap=True)
     warm = measure(read, board)
     serial_roles = measure(read, roles)
     warm_burst = measure(read, roles, overlap=True)
     warm_reports = measure(read, analysis)
+    panel_serial = measure(read, panels)
+    panel_warm = measure(read, panels, overlap=True)
     for initial, again in [
         (first, warm),
         (serial_roles, burst),
         (serial_roles, warm_burst),
         (reports, warm_reports),
+        (panel_serial, panel_burst),
+        (panel_serial, panel_warm),
     ]:
         same_responses(initial, again)
     return dict(
@@ -240,6 +256,9 @@ def profile(app, model, import_s):
         first=first,
         first_parallel_roles=burst,
         first_reports=reports,
+        first_parallel_panels=panel_burst,
+        warm_parallel_panels=panel_warm,
+        warm_serial_panels=panel_serial,
         warm=warm,
         warm_serial_roles=serial_roles,
         warm_parallel_roles=warm_burst,

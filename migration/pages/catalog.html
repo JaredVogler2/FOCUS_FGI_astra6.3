@@ -3,13 +3,14 @@
   <a href="catalog.csv" download>Field list CSV ↓</a>
   <a href="catalog.json" download>Catalog JSON ↓</a>
 </div>
-<p><strong>{{records}} records · {{fields}} fields.</strong> The SQLite tables hold the small workspace journal and frozen plans. Most planning facts enter as typed Python records. Nested lists and maps may require several source tables. One row in the worksheet represents one target field.</p>
+<p><strong>{{records}} records · {{fields}} fields.</strong> Eight SQLite tables support the existing local exercises. Four additional tables belong to the separate private service rehearsal. Most planning facts enter as typed Python records. Nested lists and maps may require several source tables. One row in the worksheet represents one target field.</p>
 <p>Column C, <code>suggested_table_name</code>, groups fields by proposed FGI destination. For example, search for <code>WEB_APP.FOCUS_FGI_ETRAC_PART_IMPACTS</code> to find the fields for an ETRAC impact. A suggestion describes a logical record. You can implement it as a table, a view or a calculation.</p>
 <div class="pills" aria-label="Quick filters">
   <button type="button" data-pick="Input">Required inputs</button>
   <button type="button" data-pick="SQLite">SQLite tables</button>
   <button type="button" data-pick="Policy">Policies</button>
   <a href="#etrac-impact">ETRAC</a><a href="#model-job">Job</a><a href="#run-measurement">Timings</a>
+  <a href="#interventions-signal">Support calls</a><a href="#decision-study-trial">Risk cases</a><a href="#publications">Publishing</a>
 </div>
 <details class="query"><summary>How to read a record</summary>
   <p><strong>Input</strong> represents facts needed by the application. Whether a field can be absent depends on the task and data contract. <strong>Policy</strong> needs a rule owner. <strong>Fixture</strong> belongs to sample generation. <strong>Derived</strong> and <strong>Output</strong> explain how a source becomes a decision.</p>

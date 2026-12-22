@@ -21,7 +21,7 @@ from decision_data import IMPACTS, STUDY
 from interventions import ORDER
 
 
-def contract(keys):
+def contract(keys, *, personnel_optional=False):
     integer = {"type": "integer"}
     delta = maybe(integer)
     percent = maybe(count | {"maximum": 100})
@@ -112,6 +112,7 @@ def contract(keys):
         slack=maybe(count),
         tier=tiers,
         cause=name,
+        report_cause=maybe({"enum": ["material", "inspection", "tool", "missing"]}),
         owner=name,
         action=name,
         remaining=integer,
@@ -134,6 +135,9 @@ def contract(keys):
         delta=delta,
         alternatives=count,
     )
+    if personnel_optional:
+        # Only the separate trusted service redacts personnel from some reads.
+        action["required"].remove("bemsids")
     movement = record(
         aircraft=name, minutes=integer, before=instant, after=instant, delta=delta
     )

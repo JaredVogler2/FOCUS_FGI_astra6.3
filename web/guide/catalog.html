@@ -24,13 +24,14 @@
   <a href="catalog.csv" download>Field list CSV ↓</a>
   <a href="catalog.json" download>Catalog JSON ↓</a>
 </div>
-<p><strong>74 records · 482 fields.</strong> The SQLite tables hold the small workspace journal and frozen plans. Most planning facts enter as typed Python records. Nested lists and maps may require several source tables. One row in the worksheet represents one target field.</p>
+<p><strong>83 records · 540 fields.</strong> Eight SQLite tables support the existing local exercises. Four additional tables belong to the separate private service rehearsal. Most planning facts enter as typed Python records. Nested lists and maps may require several source tables. One row in the worksheet represents one target field.</p>
 <p>Column C, <code>suggested_table_name</code>, groups fields by proposed FGI destination. For example, search for <code>WEB_APP.FOCUS_FGI_ETRAC_PART_IMPACTS</code> to find the fields for an ETRAC impact. A suggestion describes a logical record. You can implement it as a table, a view or a calculation.</p>
 <div class="pills" aria-label="Quick filters">
   <button type="button" data-pick="Input">Required inputs</button>
   <button type="button" data-pick="SQLite">SQLite tables</button>
   <button type="button" data-pick="Policy">Policies</button>
   <a href="#etrac-impact">ETRAC</a><a href="#model-job">Job</a><a href="#run-measurement">Timings</a>
+  <a href="#interventions-signal">Support calls</a><a href="#decision-study-trial">Risk cases</a><a href="#publications">Publishing</a>
 </div>
 <details class="query"><summary>How to read a record</summary>
   <p><strong>Input</strong> represents facts needed by the application. Whether a field can be absent depends on the task and data contract. <strong>Policy</strong> needs a rule owner. <strong>Fixture</strong> belongs to sample generation. <strong>Derived</strong> and <strong>Output</strong> explain how a source becomes a decision.</p>
@@ -1263,6 +1264,154 @@
 <tr><th scope="row"><code>staffed</code><small>model.Plan</small></th><td>Verified solution with assignment preferences applied.</td></tr>
 <tr><th scope="row"><code>verified_opportunities</code><small>int</small></th><td>Count of demonstrated training alternatives.</td></tr>
 <tr><th scope="row"><code>bound</code><small>fleet_bound.Bound</small></th><td>Supporting lower-bound evidence.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="interventions-signal" data-domain="Shift operations" data-layer="Input">
+<summary><span class="badge input">Input</span>
+<span class="name">Intrashift support observation<small>interventions.Signal</small></span>
+<span class="number">5 fields</span></summary>
+<div class="inside"><div class="src"><span>Shift operations · interventions.py</span><a href="#interventions-signal">Link to record</a></div>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SUPPORT_OBSERVATIONS</code></dd>
+<dt>One row</dt><dd>One synthetic observation on a committed SOI. Persist the actual opening plan and source revision alongside it privately.</dd><dt>How to link</dt><dd>Bind site, line, job, plan and feed event ID before resolving the canonical job. Retain all corrections with their original times.</dd>
+<dt>Validate</dt><dd>Both clocks must be visible. A request or clearance cannot change a booking, prove completion, release a successor or establish score relief.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>job</code><small>str</small></th><td>Committed job key in the opening dispatch list. Match the exact line and SOI.<small>Search words · shop order operation line task</small></td></tr>
+<tr><th scope="row"><code>kind</code><small>str</small></th><td>Material, tool, inspection, missing link, crew, pace, posting or clearance event. Preserve a separate completion feed.<small>Search words · station help call hold exception andon</small></td></tr>
+<tr><th scope="row"><code>effective</code><small>int</small></th><td>Instant the condition was observed, in epoch minutes.<small>Search words · observed time problem start</small></td></tr>
+<tr><th scope="row"><code>recorded</code><small>int</small></th><td>Earliest time this observation was available to FGI. Never backdate a later correction.<small>Search words · posting recorded ingestion</small></td></tr>
+<tr><th scope="row"><code>estimate</code><small>int | None</small></th><td>Optional predicted SOI finish in epoch minutes for a pace signal. Missing estimates remain unknown.<small>Search words · estimated finish remaining time</small></td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="interventions-policy" data-domain="Shift operations" data-layer="Policy">
+<summary><span class="badge policy">Policy</span>
+<span class="name">Support response targets<small>interventions.Policy</small></span>
+<span class="number">2 fields</span></summary>
+<div class="inside"><div class="src"><span>Shift operations · interventions.py</span><a href="#interventions-policy">Link to record</a></div>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_INTERVENTION_RULES</code></dd>
+<dt>One row</dt><dd>One approved rule set per site and effective interval. Demonstration values are synthetic.</dd><dt>How to link</dt><dd>Record the revision with the intrashift observation time. Retain thresholds used when a lead saw the queue.</dd>
+<dt>Validate</dt><dd>Use positive minutes. Confirm with support owners before measuring response performance.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>response_minutes</code><small>int</small></th><td>Follow-up target from the active report posting or planned start for an ETRAC. A nearer planned finish shortens the target.</td></tr>
+<tr><th scope="row"><code>refresh_minutes</code><small>int</small></th><td>Maximum age of a usable observation. Older signals need a fresh status check.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="decision-study-trial" data-domain="Fleet economics" data-layer="Policy">
+<summary><span class="badge policy">Policy</span>
+<span class="name">Synthetic forecast test definition<small>decision_study.Trial</small></span>
+<span class="number">7 fields</span></summary>
+<div class="inside"><div class="src"><span>Fleet economics · decision_study.py</span><a href="#decision-study-trial">Link to record</a></div>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_FORECAST_SCENARIOS</code></dd>
+<dt>One row</dt><dd>One forecast readiness test per opening and scenario name.</dd><dt>How to link</dt><dd>Pin to accepted plan, verified forecast, availability and effective economic rules. Derive gates from the opening only.</dd>
+<dt>Validate</dt><dd>Fix all current commitments. Weight only the joint paths, whose positive integer percentages must sum to 100. Do not infer frequencies from this exercise.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>name</code><small>str</small></th><td>Unique scenario key within the published opening.</td></tr>
+<tr><th scope="row"><code>kind</code><small>str</small></th><td>One job, handoff, material test or joint path. Single tests are independent comparisons.</td></tr>
+<tr><th scope="row"><code>label</code><small>str</small></th><td>Short explanation of the assumed change.</td></tr>
+<tr><th scope="row"><code>gates</code><small>dict[str, int]</small></th><td>Map of affected job keys to earliest hypothetical ready instants in UTC epoch minutes.</td></tr>
+<tr><th scope="row"><code>weight</code><small>int</small></th><td>Joint path weight in percent. Zero excludes a standalone test from the distribution.</td></tr>
+<tr><th scope="row"><code>impact</code><small>str</small></th><td>Exact synthetic material impact identifier for a supplier or expedite case. Empty otherwise.</td></tr>
+<tr><th scope="row"><code>parent</code><small>str</small></th><td>Committed predecessor of the affected forecast handoff. Empty for other tests.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="decision-witness" data-domain="Fleet economics" data-layer="Output">
+<summary><span class="badge output">Output</span>
+<span class="name">Checked fleet comparison<small>decision_witness</small></span>
+<span class="number">8 fields</span></summary>
+<div class="inside"><div class="src"><span>Fleet economics · decision_study.py · evaluate</span><a href="#decision-witness">Link to record</a></div>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SCENARIO_RESULTS</code></dd>
+<dt>One row</dt><dd>One bounded search result per scenario, input fingerprint and opening forecast.</dd><dt>How to link</dt><dd>Verify against the exact base schedule. Reconstruct all changed bookings before checking constraints and repricing the full fleet.</dd>
+<dt>Validate</dt><dd>Reject unverified weighted paths. Withhold full costs on incomplete coverage. Never sum independent effects or move protected work.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>name</code><small>string</small></th><td>Scenario definition for the selected study revision.</td></tr>
+<tr><th scope="row"><code>verified</code><small>bool</small></th><td>True after independent checks of the resulting schedule, costs and current commitments.</td></tr>
+<tr><th scope="row"><code>reason</code><small>string?</small></th><td>Explanation when the bounded search did not produce a verified comparison.</td></tr>
+<tr><th scope="row"><code>changes</code><small>array</small></th><td>Changed booking tuples with normalized job, UTC start minute and qualified crew. The public study uses synthetic crews.</td></tr>
+<tr><th scope="row"><code>exchanges</code><small>integer?</small></th><td>Number of moved bookings outside the original jobs and their descendants.</td></tr>
+<tr><th scope="row"><code>finishes</code><small>map?</small></th><td>Forecast finish per eligible aircraft after this single hypothetical change.</td></tr>
+<tr><th scope="row"><code>prices</code><small>map?</small></th><td>Modeled penalty by aircraft under the configured finish clock. Unknown terms stay null.</td></tr>
+<tr><th scope="row"><code>cost</code><small>object?</small></th><td>Unknown aircraft before and after, matched change, whole-fleet change and forecast total when permitted.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="service-watermark" data-domain="Run times &amp; lineage" data-layer="Proposed">
+<summary><span class="badge proposed">Proposed</span>
+<span class="name">Complete-through source evidence<small>service_watermark</small></span>
+<span class="number">3 fields</span></summary>
+<div class="inside"><div class="src"><span>Run times &amp; lineage · service_lab/manifest.py · checkpoints</span><a href="#service-watermark">Link to record</a></div>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SOURCE_WATERMARKS</code></dd>
+<dt>One row</dt><dd>One named source group per candidate publication. The rehearsal uses four synthetic groups.</dd><dt>How to link</dt><dd>Key by source, site, cut and extraction version. The manifest binds the source label to a revision and complete-through instant.</dd>
+<dt>Validate</dt><dd>Obtain independently issued marks and verify sequence gaps and correction windows. The latest row timestamp alone cannot prove completeness.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>source</code><small>string</small></th><td>Authoritative input group for scope and constraints, availability, roster and assumptions, or penalty terms.</td></tr>
+<tr><th scope="row"><code>revision</code><small>string</small></th><td>Immutable as-known version or fingerprint. Pin a schema and extraction policy with it.</td></tr>
+<tr><th scope="row"><code>through</code><small>timestamp</small></th><td>Latest instant for which the source owner attests coverage, with zone. Must cover the physical cutoff.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="publications" data-domain="Run times &amp; lineage" data-layer="SQLite">
+<summary><span class="badge sqlite">SQLite</span>
+<span class="name">Private rehearsal publication journal<small>publications</small></span>
+<span class="number">7 fields</span></summary>
+<div class="inside"><div class="src"><span>Run times &amp; lineage · service_lab/ledger.py · publications</span><a href="#publications">Link to record</a></div>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_PLAN_PUBLICATIONS</code></dd>
+<dt>One row</dt><dd>One append-only accepted publication or withdrawal on the synthetic service timeline.</dd><dt>How to link</dt><dd>Use epoch for concurrency and plan for the frozen work. Bind source marks, plan, forecast, scope and board fingerprints in the document.</dd>
+<dt>Validate</dt><dd>Reject stale generations. Never silently dispatch a historical plan after withdrawal or shift expiry.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>epoch</code><small>INTEGER PK</small></th><td>Monotone generation. Require the previous generation when publishing.</td></tr>
+<tr><th scope="row"><code>kind</code><small>TEXT required</small></th><td>Publish exposes a verified result. Withdraw blocks active use.</td></tr>
+<tr><th scope="row"><code>plan</code><small>TEXT required</small></th><td>Immutable accepted dispatch plan identifier.</td></tr>
+<tr><th scope="row"><code>scene</code><small>TEXT required</small></th><td>Synthetic input cutoff label. Use physical site and cutoff keys privately.</td></tr>
+<tr><th scope="row"><code>at</code><small>INTEGER required</small></th><td>Server publication or withdrawal instant in epoch minutes on the fixture clock.</td></tr>
+<tr><th scope="row"><code>document</code><small>BLOB required</small></th><td>Canonical manifest bytes including validity, revisions, stage timings and original board identity.</td></tr>
+<tr><th scope="row"><code>fingerprint</code><small>TEXT required</small></th><td>Digest over exact document bytes. Verify against independent approved artifacts.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="reason-events" data-domain="Engineering feedback" data-layer="SQLite">
+<summary><span class="badge sqlite">SQLite</span>
+<span class="name">Private rehearsal team reason journal<small>reason_events</small></span>
+<span class="number">9 fields</span></summary>
+<div class="inside"><div class="src"><span>Engineering feedback · service_lab/ledger.py · reason_events</span><a href="#reason-events">Link to record</a></div>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_REASON_HISTORY</code></dd>
+<dt>One row</dt><dd>One validated report, added observation, technical decision, ownership acknowledgement, relief decision or reversal.</dd><dt>How to link</dt><dd>Join publication by epoch, group by case ID in fact, link by frozen plan and SOI. Scope the idempotency key to the authenticated actor.</dd>
+<dt>Validate</dt><dd>Append the authoritative event, outbox reference and audit row in one transaction. Restrict raw notes and personnel to authorized roles.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>serial</code><small>INTEGER PK</small></th><td>Monotone journal version. The first report serial identifies its case.</td></tr>
+<tr><th scope="row"><code>actor</code><small>TEXT required</small></th><td>Trusted principal derived on the server. No caller-selected role or person.</td></tr>
+<tr><th scope="row"><code>request_id</code><small>TEXT required</small></th><td>Caller retry key unique within the authenticated principal.</td></tr>
+<tr><th scope="row"><code>command_hash</code><small>TEXT required</small></th><td>Digest of the original request. A different payload cannot reuse the key.</td></tr>
+<tr><th scope="row"><code>epoch</code><small>INTEGER required</small></th><td>Active publication when the event was accepted. The cited opening can be earlier.</td></tr>
+<tr><th scope="row"><code>occurred</code><small>INTEGER required</small></th><td>Service recording time in epoch minutes. Keep claimed observation time separate.</td></tr>
+<tr><th scope="row"><code>team</code><small>TEXT required</small></th><td>Team owning the frozen assignment, resolved from opening evidence.</td></tr>
+<tr><th scope="row"><code>fact</code><small>BLOB required</small></th><td>Canonical validated event with derived role, source references and permitted text.</td></tr>
+<tr><th scope="row"><code>fingerprint</code><small>TEXT required</small></th><td>Integrity digest for the persisted fact bytes.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="outbox" data-domain="Run times &amp; lineage" data-layer="SQLite">
+<summary><span class="badge sqlite">SQLite</span>
+<span class="name">Private rehearsal consumer feed<small>outbox</small></span>
+<span class="number">6 fields</span></summary>
+<div class="inside"><div class="src"><span>Run times &amp; lineage · service_lab/ledger.py · outbox</span><a href="#outbox">Link to record</a></div>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_CHANGE_EVENTS</code></dd>
+<dt>One row</dt><dd>One durable reference committed with a publication, withdrawal or accepted team event.</dd><dt>How to link</dt><dd>Consume by exclusive cursor under the same principal and scope. Maintain a private consumer checkpoint after durable processing.</dd>
+<dt>Validate</dt><dd>Expect retries. Deduplicate by stream and cursor. Keep notes, credentials and worker identifiers out of event payloads.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>cursor</code><small>INTEGER PK</small></th><td>Ordered stream identifier. Gaps are possible after authorization filtering.</td></tr>
+<tr><th scope="row"><code>epoch</code><small>INTEGER required</small></th><td>Publication generation that produced this reference.</td></tr>
+<tr><th scope="row"><code>occurred</code><small>INTEGER required</small></th><td>Recording time on the service clock, in UTC epoch minutes.</td></tr>
+<tr><th scope="row"><code>topic</code><small>TEXT required</small></th><td>Publication change or type of accepted review action.</td></tr>
+<tr><th scope="row"><code>team</code><small>TEXT nullable</small></th><td>Owning team when relevant. Global publication notifications have no team.</td></tr>
+<tr><th scope="row"><code>serial</code><small>INTEGER nullable</small></th><td>Optional reference to reason history. It confers no read permission.</td></tr>
+</tbody></table></div>
+</details>
+<details class="record" id="access-log" data-domain="Run times &amp; lineage" data-layer="SQLite">
+<summary><span class="badge sqlite">SQLite</span>
+<span class="name">Private rehearsal access trail<small>access_log</small></span>
+<span class="number">11 fields</span></summary>
+<div class="inside"><div class="src"><span>Run times &amp; lineage · service_lab/ledger.py · access_log</span><a href="#access-log">Link to record</a></div>
+<dl class="info"><dt>Suggested table</dt><dd><code>WEB_APP.FOCUS_FGI_SERVICE_AUDIT</code></dd>
+<dt>One row</dt><dd>One service operation, publication decision or denied request.</dd><dt>How to link</dt><dd>Join publication generation, optional reason serial and the server trace. Retain independently and restrict access in the approved environment.</dd>
+<dt>Validate</dt><dd>Never log tokens, prompts, report text or raw headers. Forward to a protected audit sink and test loss of the sink before use.</dd></dl>
+<table class="fields"><thead><tr><th>Field and type</th><th>Meaning and discovery terms</th></tr></thead><tbody><tr><th scope="row"><code>n</code><small>INTEGER PK</small></th><td>Stable local sequence for paged audit retrieval.</td></tr>
+<tr><th scope="row"><code>request_id</code><small>TEXT required</small></th><td>Unique server trace returned for successful service calls, separate from the client retry key.</td></tr>
+<tr><th scope="row"><code>recorded_utc</code><small>TEXT required</small></th><td>Actual host time when the service wrote the audit record.</td></tr>
+<tr><th scope="row"><code>at</code><small>INTEGER required</small></th><td>Simulated observation time in epoch minutes. Keep distinct from host time.</td></tr>
+<tr><th scope="row"><code>actor</code><small>TEXT required</small></th><td>Server-resolved subject, worker identity or unbound on an unknown user.</td></tr>
+<tr><th scope="row"><code>role</code><small>TEXT required</small></th><td>Grant used for this operation, independent of the view selector.</td></tr>
+<tr><th scope="row"><code>channel</code><small>TEXT required</small></th><td>HTTP, MCP, ACP or publication worker.</td></tr>
+<tr><th scope="row"><code>operation</code><small>TEXT required</small></th><td>Allowlisted operation or generic transport denial.</td></tr>
+<tr><th scope="row"><code>status</code><small>INTEGER required</small></th><td>Numeric success, refusal, conflict or service error code.</td></tr>
+<tr><th scope="row"><code>epoch</code><small>INTEGER required</small></th><td>Publication generation at the decision. Zero before first publication.</td></tr>
+<tr><th scope="row"><code>serial</code><small>INTEGER nullable</small></th><td>Accepted reason event serial when relevant.</td></tr>
 </tbody></table></div>
 </details></div>
 <footer><a href="handoff.html">← Codex to Kiro</a><a href="discovery.html">Database discovery →</a></footer><small>FOCUS FGI · Synthetic reference · No live data</small>

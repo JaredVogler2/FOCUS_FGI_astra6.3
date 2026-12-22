@@ -23,6 +23,7 @@ from migration.site import (
     shell,
 )
 from workspace import schema
+from service_lab.contract import schema as service_schema
 
 TARGET = ROOT / "web"
 BASIC = (
@@ -210,6 +211,7 @@ def render():
         "guide.css": (BASE / "guide.css").read_bytes(),
         "guide.js": (BASE / "guide.js").read_bytes(),
         "openapi.json": serialize(raw),
+        "service-openapi.json": serialize(service_schema()),
     }
     api = {**shared, "index.html": page("api", standalone=True)}
     api["api-docs.zip"] = bundle_copy(api, ["api-docs.zip"])

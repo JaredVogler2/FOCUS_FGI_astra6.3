@@ -10,6 +10,8 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
     queueMode = "all",
     teamSearch = "",
     selectedJob = "",
+    focusJob,
+    jumpToTeam = false,
     jumpToMisses = false,
     step = 0,
     pageAt = 0,
@@ -158,23 +160,41 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
       currentOpening = undefined;
       filter = "";
       selectedJob = "";
+      jumpToTeam = false;
       jumpToMisses = false;
       missGroup = "";
       needSearch = "";
     }
     pageAt = 0;
     const queue = shortcut === "team-queue";
+    if (focusJob) {
+      const { timeline, opening, scene, job, destination } = focusJob;
+      focusJob = undefined;
+      if (timeline === namespace() && scene === current().scene) {
+        pick(opening);
+        if (destination === "team") {
+          teamSearch = job;
+          logPeriod = "shift";
+          jumpToTeam = true;
+        } else {
+          needSearch = job;
+          jumpToMisses = true;
+          missGroup = destination === "unresolved" ? "unresolved" : "";
+        }
+      }
+    }
     if (queue) pick(current().scene);
     queueMicrotask(() => refresh(false, queue));
     return '<section class="br" id="brView" aria-label="Blocker review"><p class="evHint" role="status">Checking frozen work and review history…</p></section>';
   }
-  function pick(opening, job = "", followup = false) {
+  function pick(opening, job = "", followup = false, suggestion) {
     horizon = namespace() + ":" + current().plan_id;
     currentOpening = opening;
     teamSearch = "";
     queueMode = "all";
-    selectedJob = job;
+    selectedJob = job ? { key: job, suggestion } : "";
     jumpToMisses = followup;
+    jumpToTeam = false;
     missGroup = followup ? "automatic" : "";
     needSearch = "";
     filter = "";
@@ -233,9 +253,15 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
       // A shortcut may select the waiting list. Never infer a reviewer.
       if (queue && !drawer.open) $("#brGoQueue").click();
       if (selectedJob) {
-        const key = selectedJob;
+        const { key, suggestion } = selectedJob;
         selectedJob = "";
-        if (!drawer.open && info.duties.some((x) => x.job === key)) report(key);
+        if (!drawer.open && info.duties.some((x) => x.job === key))
+          report(
+            key,
+            "",
+            suggestion === null ? "other" : suggestion,
+            suggestion !== undefined,
+          );
         else
           toast(
             "Choose the opening shift and organization for this assignment.",
@@ -446,6 +472,10 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
     if (jumpToMisses && m) {
       jumpToMisses = false;
       jump("#brLedger");
+    }
+    if (jumpToTeam) {
+      jumpToTeam = false;
+      jump("#brLog");
     }
   }
 
@@ -889,7 +919,12 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
     return fields;
   }
 
-  function report(job = "", predecessor = "", initialCause = "missing") {
+  function report(
+    job = "",
+    predecessor = "",
+    initialCause = "missing",
+    fromQueue = false,
+  ) {
     if (!live.duties.length) return;
     const initial =
       job ||
@@ -909,6 +944,7 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
       ${choice("Impacted SOI", "brJob", choices, initial)}
       <p id="brTask"></p>
       ${choice("What blocked the work?", "brCause", live.labels, predecessor ? "delay" : initialCause)}
+      ${fromQueue ? '<p id="brSuggestion">Review this category before sending. The support signal cannot establish a reason on its own.</p>' : ""}
       <div id="brReference"></div>
       <div id="brReleaseChoice" hidden>${choice("Prerequisite status", "brRelease", live.release_checks, "unknown")}
       <p>Choose partial release if a completed step allowed downstream work. Only the reason log changes. Scheduling waits for full SOI completion.</p></div>
@@ -938,6 +974,8 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
           " person-minutes"
         : "No matching SOI.";
       const kind = $("#brCause").value;
+      if (fromQueue)
+        $("#brSuggestion").hidden = d?.job !== initial || kind !== initialCause;
       $("#brRoute").textContent =
         "Send to " +
         live.routes[kind].join(" and ") +
@@ -977,12 +1015,14 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
       );
       $("#brJob").innerHTML = opts(visible, selected);
       if (selected !== $("#brJob").value) {
+        if (fromQueue) $("#brCause").value = "other";
         $("#brRef").value = "";
         $("#brRelease").value = "unknown";
       }
       arrange();
     };
     $("#brJob").onchange = () => {
+      if (fromQueue) $("#brCause").value = "other";
       $("#brRef").value = "";
       $("#brRelease").value = "unknown";
       arrange();
@@ -1399,5 +1439,8 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
         root.innerHTML = `<p>Adjusted result unavailable. ${esc(err.message)}</p>${link}`;
     }
   }
-  return { entry, pick, scores };
+  function focus(opening, scene, job, destination) {
+    focusJob = { timeline: namespace(), opening, scene, job, destination };
+  }
+  return { entry, pick, scores, focus };
 }

@@ -253,6 +253,10 @@ class ReadProfile(unittest.TestCase):
             metrics = probe.profile(None, lambda: replay, 0.125)
             self.assertEqual(metrics["plan"], row["plan_id"])
             self.assertEqual(metrics["threads"], 4)
+            self.assertEqual(len(metrics["warm_parallel_panels"]["reads"]), 4)
+            probe.same_responses(
+                metrics["first_parallel_panels"], metrics["warm_serial_panels"]
+            )
             self.assertEqual(metrics["import_s"], 0.125)
             for update in (dict(placed=49999), dict(board="b" * 64)):
                 replay.row.return_value = row | update

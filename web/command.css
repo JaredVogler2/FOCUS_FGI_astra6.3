@@ -396,6 +396,11 @@
   font-size: 14px;
   overflow-wrap: anywhere;
 }
+.cmFirst .cmExposure {
+  color: #954221;
+  font-weight: 600;
+  font-size: 12px;
+}
 .cmWhen,
 .cmCaseLink strong {
   font-size: 12px;

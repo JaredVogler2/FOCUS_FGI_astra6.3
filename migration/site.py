@@ -73,6 +73,7 @@ def shell(key, body, *, standalone=False):
             "#first-request": "First request",
             "#rest": "REST endpoints",
             "#agents": "MCP and ACP",
+            "#service-lab": "Private service",
             "#safety": "Service boundaries",
         }
         links = "".join(f'<a href="{url}">{x}</a>' for url, x in ways.items())

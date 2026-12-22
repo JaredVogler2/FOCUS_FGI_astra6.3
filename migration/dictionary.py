@@ -35,13 +35,19 @@ RUN = "Run times & lineage"
 def sqlite_layouts():
     """Inspect only literal table definitions in the local journals."""
     with sqlite3.connect(":memory:") as db:
-        for filename in ["worklog.py", "shift_cycle.py", "fleet_claims.py"]:
+        for filename in [
+            "worklog.py",
+            "shift_cycle.py",
+            "fleet_claims.py",
+            "service_lab/ledger.py",
+        ]:
             tree = ast.parse((ROOT / filename).read_text())
             for node in ast.walk(tree):
                 if isinstance(node, ast.Constant) and isinstance(node.value, str):
                     sql = node.value.strip()
                     if sql.startswith("CREATE TABLE IF NOT EXISTS "):
-                        db.execute(sql)
+                        # The isolated service journal defines four tables in one DDL literal.
+                        db.executescript(sql)
         return {
             key: {
                 name: typ + (" PK" if pk else " required" if required else " nullable")
@@ -1517,4 +1523,178 @@ define(
     verified_opportunities|Count of demonstrated training alternatives.
     bound|Supporting lower-bound evidence.
     """,
+)
+
+
+define(
+    "interventions.Signal",
+    "SUPPORT_OBSERVATIONS",
+    SOURCE,
+    OPS,
+    "Intrashift support observation",
+    "One synthetic observation on a committed SOI. Persist the actual opening plan and source revision alongside it privately.",
+    "Bind site, line, job, plan and feed event ID before resolving the canonical job. Retain all corrections with their original times.",
+    "Both clocks must be visible. A request or clearance cannot change a booking, prove completion, release a successor or establish score relief.",
+    """
+    job|Committed job key in the opening dispatch list. Match the exact line and SOI.|shop order operation line task
+    kind|Material, tool, inspection, missing link, crew, pace, posting or clearance event. Preserve a separate completion feed.|station help call hold exception andon
+    effective|Instant the condition was observed, in epoch minutes.|observed time problem start
+    recorded|Earliest time this observation was available to FGI. Never backdate a later correction.|posting recorded ingestion
+    estimate|Optional predicted SOI finish in epoch minutes for a pace signal. Missing estimates remain unknown.|estimated finish remaining time
+    """,
+)
+define(
+    "interventions.Policy",
+    "INTERVENTION_RULES",
+    SETTING,
+    OPS,
+    "Support response targets",
+    "One approved rule set per site and effective interval. Demonstration values are synthetic.",
+    "Record the revision with the intrashift observation time. Retain thresholds used when a lead saw the queue.",
+    "Use positive minutes. Confirm with support owners before measuring response performance.",
+    """
+    response_minutes|Follow-up target from the active report posting or planned start for an ETRAC. A nearer planned finish shortens the target.
+    refresh_minutes|Maximum age of a usable observation. Older signals need a fresh status check.
+    """,
+)
+define(
+    "decision_study.Trial",
+    "FORECAST_SCENARIOS",
+    SETTING,
+    COST,
+    "Synthetic forecast test definition",
+    "One forecast readiness test per opening and scenario name.",
+    "Pin to accepted plan, verified forecast, availability and effective economic rules. Derive gates from the opening only.",
+    "Fix all current commitments. Weight only the joint paths, whose positive integer percentages must sum to 100. Do not infer frequencies from this exercise.",
+    """
+    name|Unique scenario key within the published opening.
+    kind|One job, handoff, material test or joint path. Single tests are independent comparisons.
+    label|Short explanation of the assumed change.
+    gates|Map of affected job keys to earliest hypothetical ready instants in UTC epoch minutes.
+    weight|Joint path weight in percent. Zero excludes a standalone test from the distribution.
+    impact|Exact synthetic material impact identifier for a supplier or expedite case. Empty otherwise.
+    parent|Committed predecessor of the affected forecast handoff. Empty for other tests.
+    """,
+)
+define(
+    "decision_witness",
+    "SCENARIO_RESULTS",
+    OUTPUT,
+    COST,
+    "Checked fleet comparison",
+    "One bounded search result per scenario, input fingerprint and opening forecast.",
+    "Verify against the exact base schedule. Reconstruct all changed bookings before checking constraints and repricing the full fleet.",
+    "Reject unverified weighted paths. Withhold full costs on incomplete coverage. Never sum independent effects or move protected work.",
+    """
+    name string|Scenario definition for the selected study revision.
+    verified bool|True after independent checks of the resulting schedule, costs and current commitments.
+    reason string?|Explanation when the bounded search did not produce a verified comparison.
+    changes array|Changed booking tuples with normalized job, UTC start minute and qualified crew. The public study uses synthetic crews.
+    exchanges integer?|Number of moved bookings outside the original jobs and their descendants.
+    finishes map?|Forecast finish per eligible aircraft after this single hypothetical change.
+    prices map?|Modeled penalty by aircraft under the configured finish clock. Unknown terms stay null.
+    cost object?|Unknown aircraft before and after, matched change, whole-fleet change and forecast total when permitted.
+    """,
+    source="decision_study.py · evaluate",
+)
+define(
+    "service_watermark",
+    "SOURCE_WATERMARKS",
+    PROPOSED,
+    RUN,
+    "Complete-through source evidence",
+    "One named source group per candidate publication. The rehearsal uses four synthetic groups.",
+    "Key by source, site, cut and extraction version. The manifest binds the source label to a revision and complete-through instant.",
+    "Obtain independently issued marks and verify sequence gaps and correction windows. The latest row timestamp alone cannot prove completeness.",
+    """
+    source string|Authoritative input group for scope and constraints, availability, roster and assumptions, or penalty terms.
+    revision string|Immutable as-known version or fingerprint. Pin a schema and extraction policy with it.
+    through timestamp|Latest instant for which the source owner attests coverage, with zone. Must cover the physical cutoff.
+    """,
+    source="service_lab/manifest.py · checkpoints",
+)
+define(
+    "publications",
+    "PLAN_PUBLICATIONS",
+    LOCAL,
+    RUN,
+    "Private rehearsal publication journal",
+    "One append-only accepted publication or withdrawal on the synthetic service timeline.",
+    "Use epoch for concurrency and plan for the frozen work. Bind source marks, plan, forecast, scope and board fingerprints in the document.",
+    "Reject stale generations. Never silently dispatch a historical plan after withdrawal or shift expiry.",
+    """
+    epoch|Monotone generation. Require the previous generation when publishing.
+    kind|Publish exposes a verified result. Withdraw blocks active use.
+    plan|Immutable accepted dispatch plan identifier.
+    scene|Synthetic input cutoff label. Use physical site and cutoff keys privately.
+    at|Server publication or withdrawal instant in epoch minutes on the fixture clock.
+    document|Canonical manifest bytes including validity, revisions, stage timings and original board identity.
+    fingerprint|Digest over exact document bytes. Verify against independent approved artifacts.
+    """,
+    source="service_lab/ledger.py · publications",
+)
+define(
+    "reason_events",
+    "REASON_HISTORY",
+    LOCAL,
+    FEED,
+    "Private rehearsal team reason journal",
+    "One validated report, added observation, technical decision, ownership acknowledgement, relief decision or reversal.",
+    "Join publication by epoch, group by case ID in fact, link by frozen plan and SOI. Scope the idempotency key to the authenticated actor.",
+    "Append the authoritative event, outbox reference and audit row in one transaction. Restrict raw notes and personnel to authorized roles.",
+    """
+    serial|Monotone journal version. The first report serial identifies its case.
+    actor|Trusted principal derived on the server. No caller-selected role or person.
+    request_id|Caller retry key unique within the authenticated principal.
+    command_hash|Digest of the original request. A different payload cannot reuse the key.
+    epoch|Active publication when the event was accepted. The cited opening can be earlier.
+    occurred|Service recording time in epoch minutes. Keep claimed observation time separate.
+    team|Team owning the frozen assignment, resolved from opening evidence.
+    fact|Canonical validated event with derived role, source references and permitted text.
+    fingerprint|Integrity digest for the persisted fact bytes.
+    """,
+    source="service_lab/ledger.py · reason_events",
+)
+define(
+    "outbox",
+    "CHANGE_EVENTS",
+    LOCAL,
+    RUN,
+    "Private rehearsal consumer feed",
+    "One durable reference committed with a publication, withdrawal or accepted team event.",
+    "Consume by exclusive cursor under the same principal and scope. Maintain a private consumer checkpoint after durable processing.",
+    "Expect retries. Deduplicate by stream and cursor. Keep notes, credentials and worker identifiers out of event payloads.",
+    """
+    cursor|Ordered stream identifier. Gaps are possible after authorization filtering.
+    epoch|Publication generation that produced this reference.
+    occurred|Recording time on the service clock, in UTC epoch minutes.
+    topic|Publication change or type of accepted review action.
+    team|Owning team when relevant. Global publication notifications have no team.
+    serial|Optional reference to reason history. It confers no read permission.
+    """,
+    source="service_lab/ledger.py · outbox",
+)
+define(
+    "access_log",
+    "SERVICE_AUDIT",
+    LOCAL,
+    RUN,
+    "Private rehearsal access trail",
+    "One service operation, publication decision or denied request.",
+    "Join publication generation, optional reason serial and the server trace. Retain independently and restrict access in the approved environment.",
+    "Never log tokens, prompts, report text or raw headers. Forward to a protected audit sink and test loss of the sink before use.",
+    """
+    n|Stable local sequence for paged audit retrieval.
+    request_id|Unique server trace returned for successful service calls, separate from the client retry key.
+    recorded_utc|Actual host time when the service wrote the audit record.
+    at|Simulated observation time in epoch minutes. Keep distinct from host time.
+    actor|Server-resolved subject, worker identity or unbound on an unknown user.
+    role|Grant used for this operation, independent of the view selector.
+    channel|HTTP, MCP, ACP or publication worker.
+    operation|Allowlisted operation or generic transport denial.
+    status|Numeric success, refusal, conflict or service error code.
+    epoch|Publication generation at the decision. Zero before first publication.
+    serial|Accepted reason event serial when relevant.
+    """,
+    source="service_lab/ledger.py · access_log",
 )

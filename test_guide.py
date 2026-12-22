@@ -14,6 +14,7 @@ from zipfile import ZipFile
 
 import build_guide as build
 from migration.dictionary import catalog
+from service_lab.contract import schema as service_schema
 from migration.site import PAGES
 from workspace import DOCS, WEB, schema
 
@@ -124,10 +125,19 @@ class Guide(unittest.TestCase):
                 )
                 self.inspect_site({n: z.read(n) for n in z.namelist()})
                 self.assertEqual(json.loads(z.read("openapi.json")), schema())
+                self.assertEqual(
+                    json.loads(z.read("service-openapi.json")), service_schema()
+                )
                 if name.endswith("api-docs.zip"):
                     self.assertEqual(
                         set(z.namelist()),
-                        {"openapi.json", "guide.css", "guide.js", "index.html"},
+                        {
+                            "openapi.json",
+                            "service-openapi.json",
+                            "guide.css",
+                            "guide.js",
+                            "index.html",
+                        },
                     )
                 elif name.endswith("guide-site.zip"):
                     self.assertEqual(

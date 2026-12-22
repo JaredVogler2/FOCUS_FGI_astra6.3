@@ -290,6 +290,11 @@ class TestSignals(TestCase):
             view([replace(e, effective=t - 95)])["cause"], "Stale support report"
         )
         network = view([replace(e, kind="missing")])
+        self.assertEqual(network["report_cause"], "missing")
+        for kind in ("material", "inspection", "tool"):
+            self.assertEqual(view([replace(e, kind=kind)])["report_cause"], kind)
+        for obs in (replace(e, effective=t - 95), clear, replace(e, kind="crew")):
+            self.assertIsNone(view([obs])["report_cause"])
         self.assertIn("Manufacturing engineering", network["owner"])
         self.assertIn("Industrial engineering", network["owner"])
         self.assertIn("Fulfillment", view([replace(e, kind="material")])["owner"])

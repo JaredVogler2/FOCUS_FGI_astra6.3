@@ -1236,11 +1236,27 @@ const fleetView = (() => {
       return location.assign(
         "./analytics?cut=" + scene + "&timeline=" + namespace(),
       );
-    if (key === "close-reasons" || key === "close-results") {
+    if (view === "command" && key.startsWith("joblog-")) {
+      reviews.focus(scene, scene, decodeURIComponent(key.slice(7)), "team");
+      view = "blockers";
+      body(false);
+      focusTab();
+      return;
+    }
+    const closedJob =
+      view === "command" && /^(miss|unresolved)-(.+)$/.exec(key);
+    if (key === "close-reasons" || key === "close-results" || closedJob) {
       const control = $("#evCut");
       if (control.selectedIndex + 1 < control.options.length) {
         view = key === "close-results" ? "results" : "blockers";
         control.selectedIndex++;
+        if (closedJob)
+          reviews.focus(
+            scene,
+            control.value,
+            decodeURIComponent(closedJob[2]),
+            closedJob[1],
+          );
         control.dispatchEvent(new Event("change", { bubbles: true }));
       }
       return;
@@ -1251,9 +1267,15 @@ const fleetView = (() => {
       key.startsWith("gaps-")
     ) {
       if (drawer.open) drawer.close();
-      if (key.startsWith("report-"))
-        reviews.pick(scene, decodeURIComponent(key.slice(7)));
-      else if (key.startsWith("gaps-")) reviews.pick(key.slice(5), "", true);
+      if (key.startsWith("report-")) {
+        const job = decodeURIComponent(key.slice(7));
+        reviews.pick(
+          scene,
+          job,
+          false,
+          view === "command" ? command.suggestion(job) : undefined,
+        );
+      } else if (key.startsWith("gaps-")) reviews.pick(key.slice(5), "", true);
       else reviews.pick(key.slice(6) || undefined);
       view = "blockers";
       body(false);

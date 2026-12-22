@@ -49,7 +49,7 @@ walkthrough.html walkthrough.css walkthrough.js walkthrough.vtt walkthrough.mp4
 walkthrough.webp shift-card.pdf video-qr.png
 preview.js style.css
 """.split()
-DOCS = "index.html guide.css guide.js openapi.json api-docs.zip".split()
+DOCS = "index.html guide.css guide.js openapi.json service-openapi.json api-docs.zip".split()
 GUIDE = (
     DOCS
     + """api.html ask-focus.html catalog.csv catalog.html catalog.json

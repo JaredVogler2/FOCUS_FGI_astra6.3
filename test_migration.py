@@ -23,8 +23,21 @@ class SourceHandoff(unittest.TestCase):
         self.assertEqual(
             set(SCHEMAS), {d["contract"] for d in catalog if d["layer"] == "SQLite"}
         )
-        self.assertIn("blocker_events", SCHEMAS)
-        self.assertEqual(len(SCHEMAS), 8)
+        from service_lab.ledger import SCHEMA_TABLES
+
+        existing = {
+            "events",
+            "handoffs",
+            "proposals",
+            "handoff_time",
+            "review_sources",
+            "review_facts",
+            "frozen_shifts",
+            "blocker_events",
+        }
+        private = {"publications", "reason_events", "outbox", "access_log"}
+        self.assertEqual(set(SCHEMA_TABLES), private)
+        self.assertEqual(set(SCHEMAS), existing | private)
         modules = set()
         typed = set()
         for record in catalog:

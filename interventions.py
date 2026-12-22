@@ -207,6 +207,12 @@ def prioritize(ledger, members, economics, *, events=None, policy=Policy()):
         due = minute(r["end"])
         # A response target is deliberately separate from certified slack.
         respond = None
+        suggestion = None
+        if tier == "act":
+            if r["state"] == "Blocked" and r["etracs"]:
+                suggestion = "material"
+            elif event and event.kind in ROUTES:
+                suggestion = event.kind
         if tier in ("act", "watch"):
             since = event.recorded if event and not r["etracs"] else minute(r["start"])
             respond = min(due, since + policy.response_minutes)
@@ -232,6 +238,7 @@ def prioritize(ledger, members, economics, *, events=None, policy=Policy()):
                 slack=r["slack_minutes"],
                 tier=tier,
                 cause=cause,
+                report_cause=suggestion,
                 owner=owner,
                 action=action,
                 remaining=due - at,

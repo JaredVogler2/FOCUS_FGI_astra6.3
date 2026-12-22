@@ -76,6 +76,7 @@ function fleetCommand({
     `<div class="cmTitle"><h2>${label}</h2>${more}</div>`;
   const materialDate = (d) => (d && d.length === 10 ? date(d) : time(d));
   const picked = () => selection.unit().split(":");
+  const suggestions = new Map();
   let panel = "overview",
     at = 360,
     filter = "",
@@ -182,6 +183,7 @@ function fleetCommand({
       d = current(),
       v = ++serial;
     if (!root || !slot || !d) return;
+    suggestions.clear();
     const [level, unit] = picked();
     if (
       !Object.hasOwn(fleetScopeOptions(d.reporting.units), selection.unit())
@@ -231,6 +233,10 @@ function fleetCommand({
         throw Error(
           "Plan, scope or forecast evidence changed. Reopen the current cutoff.",
         );
+      if (panel === "interventions") {
+        for (const row of payload.page.items)
+          suggestions.set(row.job, row.report_cause);
+      }
       slot.innerHTML = screen(payload);
       if (target === "list") {
         $("#cmdList")?.scrollIntoView({ block: "start" });
@@ -399,7 +405,8 @@ function fleetCommand({
   }
   function shortAction(r) {
     return go(
-      `<span class="cmFirst">${tag(r.tier)} <b>${esc(r.soi)}</b> · ${esc(r.aircraft)}<small>${esc(r.cause)} · ${esc(r.owner)}</small></span>
+      `<span class="cmFirst">${tag(r.tier)} <b>${esc(r.soi)}</b> · ${esc(r.aircraft)}<small>${esc(r.cause)} · ${esc(r.owner)}</small>
+      ${r.delta > 0 ? `<small class="cmExposure">Tested handoff · ${sign(r.delta)} fleet units</small>` : ""}</span>
        <span class="cmWhen">${esc(response(r))} ${ico("right", 14)}</span>`,
       "interventions",
       { test: r.job, classes: "cmRow" },
@@ -480,8 +487,8 @@ function fleetCommand({
        ${r.etracs.length ? `<p>Active part restrictions · ${r.etracs.map((x) => esc(x)).join(" · ")}</p>` : ""}
        ${r.scenario ? go(`Tested handoff · ${r.delta == null ? "Fleet change unknown" : sign(r.delta) + " fleet units"} ${ico("arrow", 14)}`, "impact", { test: r.scenario, classes: "plain cmExplain" }) : `<p>Job-level cost unavailable for this assignment.</p>`}
        <div class="cmLinks">${button("SOI details", "trace-" + encodeURIComponent(r.job), "btn", "list")}
-       ${attention ? button(d.closed ? "Review at next cutoff" : "Log a reason", d.closed ? "close-reasons" : "report-" + encodeURIComponent(r.job), "btn", "flag") : ""}
-       ${!d.closed ? button("Team reasons", "cases-" + d.scene, "plain") : ""}</div></details></article>`;
+       ${attention ? button(d.closed ? "Review at next cutoff" : "Log a reason", (d.closed ? (r.tier === "handoff" ? "miss-" : "unresolved-") : "report-") + encodeURIComponent(r.job), "btn", "flag") : ""}
+       ${!d.closed ? button("Team reasons for this SOI", "joblog-" + encodeURIComponent(r.job), "plain") : ""}</div></details></article>`;
   }
   function facts(label, value) {
     return `<div><small>${esc(label)}</small><b>${esc(value)}</b></div>`;
@@ -554,7 +561,7 @@ function fleetCommand({
     <div class="cmRiskTop">
       <div><div class="cmOver">Fleet outlook · Synthetic</div><h2>What if work slips?</h2>
         <p>${fmt(f.paths.length)} weighted scenarios. The weights are synthetic assumptions for testing.</p></div>
-      <div><small>All aircraft hold forecast</small><strong>${hold}</strong><small class="cmWide">of scenario weight</small></div>
+      <div><small>Scenario weight where all aircraft hold</small><strong>${hold}</strong></div>
       <div><small>P50 fleet cost</small><strong>${fmt(f.cost.p50)}</strong><small>synthetic units</small></div>
       <div><small>P90 fleet cost</small><strong>${fmt(f.cost.p90)}</strong><small>synthetic units</small></div>
     </div>
@@ -567,7 +574,7 @@ function fleetCommand({
     </section>
     <section class="cmCard cmList">
      ${title("Aircraft confidence", planePicker(d))}
-     <p class="cmSub">Lowest chance of holding the forecast first. Each bar shows scenario weight at or before the opening finish.</p>
+     <p class="cmSub">Each bar shows the weight of scenarios that finish by the opening forecast. The lowest values appear first.</p>
      <div class="cmRiskRows">${rows.length ? rows.map((r, i) => riskRow(r, i)).join("") : empty("No open aircraft in this selection.")}</div></section></div>`;
   }
   function riskRow(r, i) {
@@ -643,5 +650,10 @@ function fleetCommand({
     offset = 0;
     update("list");
   });
-  return { page, select, observation: () => at };
+  return {
+    page,
+    select,
+    observation: () => at,
+    suggestion: (job) => suggestions.get(job) ?? null,
+  };
 }

@@ -110,6 +110,37 @@ curl -fsS "$ROOT/economics/study?cohort=unseen&amp;against=baseline"</code></pre
 <p><code>miss_census</code> is absent as a count until close. Each still-open duty has one automatic <code>capture</code>, plus <code>reports</code> by serial and any <code>delayed</code> prerequisites. <code>reason_status</code> separates manual, signal, combined and unreported misses. An unresolved outcome is separate. Use <code>feedback_only</code> to distinguish missing links, missing parts, searches and other feedback from potentially eligible issues. Acknowledgments and signals never change scores.</p>
 <p>Use the <code>cases</code> array for the selected organization across all visible openings. A desk has a pending action if it appears in <code>pending</code>. Include the independent reviewer when status is <code>Awaiting decision</code> or <code>recheck</code> is true. Include the known predecessor team until <code>seen</code> is true. Deduplicate by report ID within one trial for the overall backlog. Responding for one group leaves the other group’s work open. A filtered CSV export in the UI covers all matching pages. Retain the original evidence separately in the authorized journal.</p>
 <p>Local and hosted roles are simulated. A private deployment must enforce identity, independent reviews, time-stamped evidence, owner validation and permission checks on the server. Never load client-supplied journals into a production ledger.</p>
+<h2 id="service-lab">Private service rehearsal</h2>
+<div class="actions"><a class="primary" href="service-openapi.json" download>Private OpenAPI JSON ↓</a></div>
+<p><strong>Separate base address, synthetic data only.</strong> The main OpenAPI download covers the application above. This second contract describes <code>service_lab.http.Application</code> in the source checkout. Neither the public website nor the Connect review mounts that adapter. It has no login provider. Keep it isolated until a trusted gateway and a shared database are in place.</p>
+<p>Use the full source checkout to run <code>python -B -S -m unittest -v test_service_lab</code>. With the optional SDKs, run <code>python -B check_service.py</code> and <code>python -B check_service_contract.py</code>. The exercise uses generated source marks, synthetic assignments, a local journal and a simulated clock. Each REST response identifies <code>fgi-service-v1</code>, a publication number, plan, forecast, material and source revisions, physical cutoff, credit date, server observation time and expiry.</p>
+<table><thead><tr><th>Private operation</th><th>Consumer rule</th></tr></thead><tbody>
+<tr><th>GET /api/v1/status</th><td>Check <code>status=current</code> and confirm complete-through marks with a permitted manager or consumer account. Expired, future and withdrawn plans cannot dispatch. A historical reference is for review only.</td></tr>
+<tr><th>GET /api/v1/outlook/dispatch</th><td>Read the active frozen board in the allowed scope. Optionally filter one aircraft. Mechanic reads use the assigned identity. Service accounts receive no crew identifiers.</td></tr>
+<tr><th>GET /api/v1/outlook/decisions</th><td>Pin the publication returned with each page. Leads and mechanics receive team interventions. Authorized managers and consumers may also read the overview, impact and risk panels. The server chooses the clock and plan. A client cannot supply <code>scene</code> or <code>elapsed</code>.</td></tr>
+<tr><th>GET and POST /api/v1/reasons</th><td>Authorized staff read a scoped log. Only a server-approved writer may append an event using the current epoch, plan ID, log version and retry key. An exact retry returns the first serial. On conflict reload before deciding whether to submit a new action.</td></tr>
+<tr><th>GET /api/v1/results</th><td>Read the previous shift’s original and separately reviewed performance. A report alone earns no relief. Technical confirmation and an independent decision are distinct.</td></tr>
+<tr><th>GET /api/v1/changes</th><td>Poll with <code>after=0</code> on first use. Deduplicate by stream and event ID, persist <code>next_cursor</code> only after processing, repeat while <code>more</code> is true. Recheck status after publication changes. The stream contains references only.</td></tr>
+<tr><th>GET /api/v1/audit</th><td>Managers may read up to 50 records after a sequence. Audit carries route, server subject, status and trace identifiers. Keep access logs out of chat context.</td></tr>
+</tbody></table>
+<details class="query"><summary>Worked example · record a missing part without excusing the SOI</summary>
+<p>In an empty rehearsal, publish the busy opening first. An authenticated, assigned mechanic loads the board and reason version. The example uses the fixture at minute 360. Copy the current <code>publication</code> to <code>epoch</code> and use the board’s exact plan ID. A browser cannot select the reporting actor or authorize a write. Use only synthetic text here.</p>
+<pre tabindex="0"><code>{
+  "epoch": 1,
+  "plan_id": "d5854b053b2c7f11318550b6c067f295ca6b7cb83aef8b8752f465373587603b",
+  "version": 0,
+  "key": "synthetic-kit-01",
+  "event": {
+    "action": "report",
+    "job": "A14-0001",
+    "cause": "material",
+    "note": "Synthetic kit missing at station",
+    "observed_minute": 340
+  }
+}</code></pre>
+<p>The response contains <code>serial=1</code> and <code>version=1</code>. The team and Fulfillment can see the report. The original assignment and earned minutes stay fixed. For a late entry, set <code>event.opening</code> to the previously published shift and keep the current publication in the envelope.</p></details>
+<h3>Private agent boundary</h3>
+<p>A trusted launcher selects one read-only subject for the MCP server. The five tools are <code>fgi_status</code>, <code>fgi_dispatch</code>, <code>fgi_decisions</code>, <code>fgi_changes</code> and <code>fgi_guide</code>. Read <code>fgi://release/current</code> before a multi-step answer. The ACP subset uses <code>/ping</code>, <code>/agents</code>, <code>/agents/fgi-guide</code> and synchronous <code>POST /runs</code>. Ask “Job impact for SIM-LONG” to verify the pinned scenario. The deterministic guide cites the plan, forecast, time and study. No model key is needed. No agent can submit reasons, change a shift or approve relief.</p>
 <h2 id="safety">Service boundaries and failures</h2>
 <ul>
 <li><strong>400</strong> · Inspect the field type, supported parameter combination, time, key or revision. URL-encode values. Avoid repeated query parameters. JSON bodies are limited to 16 KiB on the demonstration HTTP handler.</li>

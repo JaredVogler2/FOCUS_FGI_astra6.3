@@ -89,6 +89,7 @@ def exercise(browser, engine, width, url, timeline):
         see(".cmKpis", "7,983,336")
         see(".cmKpis", "8,432,797")
         see("#cmdBody", "390 frozen SOIs")
+        see(".cmExposure", "+12,900 fleet units")
         expect(loc("#cmdAt")).to_have_value("360")
         capture("overview", top=True)
         # One click from the priority list opens the corresponding assignment.
@@ -106,8 +107,41 @@ def exercise(browser, engine, width, url, timeline):
         page.keyboard.press("Escape")
         click(".cmItem [data-action^='econ:report-']")
         expect(loc("#brJob")).to_have_value(key, timeout=35000)
+        expect(loc("#brCause")).to_have_value("material")
+        see("#brRoute", "Fulfillment")
+        see("#brSuggestion", "Review this category")
+        loc("#brCause").select_option("missing")
+        expect(loc("#brSuggestion")).to_be_hidden()
+        see("#brRoute", "Manufacturing engineering")
+        see("#brRoute", "Industrial engineering")
+        loc("#brJob").select_option("A00-0180")
+        expect(loc("#brCause")).to_have_value("other")
+        expect(loc("#brSuggestion")).to_be_hidden()
         expect(loc("#brNote")).to_have_value("")
         page.keyboard.press("Escape")
+        page.goto(
+            url
+            + "/?view=command&cut=busy&panel=interventions&trial="
+            + key
+            + "#outlook"
+        )
+        done("interventions")
+        click(".cmItem [data-action^='econ:joblog-']")
+        expect(loc("#brRange")).to_have_value("shift", timeout=35000)
+        expect(loc("#brFind")).to_have_value(key)
+        expect(loc("#brOpening")).to_have_value("busy")
+        page.goto(
+            url
+            + "/?view=command&cut=busy&panel=interventions&at=close&trial="
+            + key
+            + "#outlook"
+        )
+        done("interventions")
+        click(".cmItem [data-action^='econ:miss-']")
+        expect(loc("#brNeedle")).to_have_value(key, timeout=35000)
+        expect(loc("#evCut")).to_have_value("late")
+        expect(loc("#brOpening")).to_have_value("busy")
+        see("#brMisses", key)
         page.goto(url + "/?view=command&cut=busy&panel=interventions&at=465#outlook")
         done("interventions")
         see("[data-cmd-filter=act]", "1")

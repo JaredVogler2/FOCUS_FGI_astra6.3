@@ -81,7 +81,14 @@ DOC_MIME = {
     ".csv": "text/csv",
     ".zip": "application/zip",
 }
-DOC_PAGES = {"index.html", "guide.js", "guide.css", "openapi.json", "api-docs.zip"}
+DOC_PAGES = {
+    "index.html",
+    "guide.js",
+    "guide.css",
+    "openapi.json",
+    "service-openapi.json",
+    "api-docs.zip",
+}
 DOCS = {"/api-docs/" + f for f in DOC_PAGES} | {
     "/guide/" + f
     for f in DOC_PAGES
