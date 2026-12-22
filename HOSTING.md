@@ -4,6 +4,8 @@ The hosted application presents verified synthetic replays. It has no operationa
 
 ## What to try
 
+The [6:48 video](https://focus-fgi.vercel.app/walkthrough.html) follows the heavy shift, then uses the next cutoff to find the final score. **Fleet guide → Video QR code & shift card** displays a code to scan at a desktop. The [printable card](web/shift-card.pdf) also works as a clickable PDF.
+
 Choose a role on the [Fleet plan](https://focus-fgi.vercel.app/?cut=busy#outlook) and open **Practice a shift**. The [role guide](WORKSPACE.md#your-first-shift) explains how to change or clear the view. The picker is temporary personalization. It never authenticates a visitor, gives review authority or restricts access to internal routes. Keep this deployment synthetic.
 
 The root opens the Eastern heavy-shift example. On phones, **More** and the menu button open links for the selected fleet. Change the cutoff and check the lead board, Quality, customer visits and Run times against it. **Team reasons** and **Performance** follow the selected reporting group. Use **12-aircraft overview** to open the separate UTC role exercise.
@@ -29,6 +31,14 @@ Open [Run times](https://focus-fgi.vercel.app/analytics) and select the build li
 
 Vercel supplies the source revision when its system Git variables are present. The offline Connect packager writes a single checked Git SHA to `review-commit.txt`. The app returns only a recognized origin label and a valid SHA in `X-FGI-Release`. The local development workspace can lack this header. In that case the app commit is unavailable and the CSV fields are blank. No request parameter or incoming header can set the value. No branch lookup or third-party script runs in the browser.
 
+## Video and QR handoff
+
+Keep `walkthrough.html` stable when refreshing the lesson. Both the PNG and the printed QR encode `https://focus-fgi.vercel.app/walkthrough.html`. That public destination contains only synthetic examples. It has no session, job, team or identity parameters. The player waits for a tap before playing with sound. A chapter link such as `walkthrough.html#tracker` opens the lesson at that chapter. The transcript is in the HTML so the instructions remain readable with media blocked.
+
+The player, script, stylesheet, poster, movie, captions and handouts are same-origin files under `web/`. The app does not load the movie on a board read. Vercel serves it as a static asset outside the Python bundle. The local and Connect handlers stream single byte ranges in chunks of at most 256 KiB. Test range requests through the actual internal proxy before issuing cards. No streaming service or speech API is required. The recording uses an offline synthetic English voice (Kokoro-82M, `af_heart` via kokoro-onnx). Model weights and capture tools are outside the deployment.
+
+For a private edition, replace both QR images and the links in the PDF with reviewed internal addresses before distribution. Update the public-site wording in Help and on the video page. Re-record in a clean synthetic tab if the screens, shift evidence or role policy change. Keep the player links relative to the Connect mount. Preserve the portrait H.264/AAC fast-start MP4, visible captions, timed VTT and matching transcript. Test all chapter links before updating the reviewed file hashes in `test_walkthrough.py`. Scan the PNG, the displayed code in Help and prints of the PDF. Confirm that they reach the same approved page on a phone with sound enabled. The web tests use browser engines and viewport sizes. They cannot verify a physical camera, speaker or private network.
+
 ## Review data
 
 Only use synthetic examples. Do not enter personal, proprietary or production information. Standard HTTP requests still reach the host. This public exercise does not provide operator authentication or a multi-user coordination service.
@@ -43,6 +53,11 @@ An empty hosted tab starts without downloading two blank logs. A returning tab r
 
 ```sh
 python -S -m unittest -q test_hosted
+python -B -S -m unittest -q test_first_shift test_walkthrough
+ffprobe -v error -show_streams -show_chapters -show_format web/walkthrough.mp4
+ffmpeg -nostdin -v error -xerror -i web/walkthrough.mp4 -f null -
+ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_walkthrough.py --connect
+ENGINES=chromium WIDTHS=390,1440 python check_walkthrough.py --url https://focus-fgi.vercel.app
 ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_hosted.py
 ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_roles.py
 ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_roles.py --connect

@@ -44,6 +44,8 @@ fleet-reviews.css fleet-reviews.js fleet-training.css fleet-training.js
 fleet-inspections.css fleet-inspections.js visits.html visits.js
 fleet-study.js icons.js index.html inspections.js management.js outlook.css outlook.js
 roles.css roles.js shift-practice.js
+walkthrough.html walkthrough.css walkthrough.js walkthrough.vtt walkthrough.mp4
+walkthrough.webp shift-card.pdf video-qr.png
 preview.js style.css
 """.split()
 DOCS = "index.html guide.css guide.js openapi.json api-docs.zip".split()

@@ -41,19 +41,26 @@ class Request(Handler):
     """
 
     def __init__(self, env):
+        self.command = env["REQUEST_METHOD"]
         self.headers = Message()
         for incoming, header in (
             ("CONTENT_TYPE", "Content-Type"),
             ("CONTENT_LENGTH", "Content-Length"),
             ("HTTP_SEC_FETCH_SITE", "Sec-Fetch-Site"),
+            ("HTTP_RANGE", "Range"),
+            ("HTTP_IF_RANGE", "If-Range"),
         ):
             if env.get(incoming):
                 self.headers[header] = env[incoming]
         self.rfile = env["wsgi.input"]
         self.wfile = BytesIO()
+        self.stream = None
         self.response_headers = []
         self.code = None
         self.path = ""
+
+    def write_walkthrough(self, blocks):
+        self.stream = blocks
 
     def application(self):
         return Review(snapshot())
@@ -122,6 +129,8 @@ def app(environ, start_response):
     request.handle(environ)
     status = request.code
     start_response(f"{status.value} {status.phrase}", request.response_headers)
+    if request.stream is not None:
+        return request.stream
     return [] if environ["REQUEST_METHOD"] == "HEAD" else [request.wfile.getvalue()]
 
 

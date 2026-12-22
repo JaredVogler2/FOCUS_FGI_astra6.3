@@ -19,7 +19,7 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def fetch(application, url):
+def fetch(application, url, byte_range=None):
     env = {}
     setup_testing_defaults(env)
     path = urlsplit(url)
@@ -30,6 +30,8 @@ def fetch(application, url):
         REQUEST_METHOD="GET",
     )
     env["wsgi.input"] = BytesIO()
+    if byte_range:
+        env["HTTP_RANGE"] = byte_range
     reply = []
 
     def start(status, headers, exc_info=None):
@@ -42,7 +44,7 @@ def fetch(application, url):
         it.close()
     [(status, headers)] = reply
     require(
-        status.startswith("200 ")
+        status.startswith("206 " if byte_range else "200 ")
         and headers["X-FGI-Workspace"] == "synthetic-tab"
         and headers.get("X-FGI-Release")
         == "connect-bundle/" + Path("review-commit.txt").read_text().strip()
@@ -59,10 +61,14 @@ def pages(app):
         "/",
         "/customer",
         "/analytics",
+        "/walkthrough.html",
         "/guide/index.html",
         "/api-docs/index.html",
     ):
         require(b"<html" in fetch(app, route).lower(), "Missing HTML at " + route)
+    require(fetch(app, "/walkthrough.vtt").startswith(b"WEBVTT"), "Missing captions")
+    movie = fetch(app, "/walkthrough.mp4", "bytes=0-11")
+    require(len(movie) == 12 and movie[4:8] == b"ftyp", "Video seeking failed")
     api = json.loads(fetch(app, "/openapi.json"))
     for route in ("/guide/openapi.json", "/api-docs/openapi.json"):
         require(

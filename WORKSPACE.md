@@ -4,6 +4,26 @@ Run `python workspace.py` with Python 3.12 and open [the local workspace](http:/
 
 ## Your first shift
 
+Scan the [shift card](web/shift-card.pdf) or choose **Watch video** on the welcome card, in the role picker or under the question mark. Tap **Play walkthrough** for narration. The video opens in another tab, so you can pause and try each step on your own screen. In **Fleet guide**, expand **Video QR code & shift card** to show the code at a huddle or save it for printing. The code opens the [public synthetic walkthrough](https://focus-fgi.vercel.app/walkthrough.html). No sign-in is required.
+
+Use the chapter selector under the video or tap a title to jump. **Transcript** shows the spoken instructions even if playback is unavailable. **Open Fleet plan** opens a fresh tab for the example.
+
+|Start|What to try on your screen|
+|---|---|
+|[0:00](https://focus-fgi.vercel.app/walkthrough.html#start)|Choose a role and find its shortcuts.|
+|[0:25](https://focus-fgi.vercel.app/walkthrough.html#scope)|Confirm the local cutoff, credited shift and organization.|
+|[0:52](https://focus-fgi.vercel.app/walkthrough.html#board)|Find the protected job and its times on the lead board.|
+|[1:21](https://focus-fgi.vercel.app/walkthrough.html#mechanic)|Look up the mechanic's committed work and check the assignment.|
+|[1:49](https://focus-fgi.vercel.app/walkthrough.html#reasons)|Log a missing predecessor. Review who gets the report and whether it changes credit.|
+|[2:28](https://focus-fgi.vercel.app/walkthrough.html#desks)|Trace the report to the engineering desks or a missing part to Fulfillment.|
+|[2:55](https://focus-fgi.vercel.app/walkthrough.html#tracker)|Compare a late posting with a missed commitment before intervening.|
+|[3:33](https://focus-fgi.vercel.app/walkthrough.html#results)|Check which shift closed and calculate its score from standard minutes.|
+|[4:18](https://focus-fgi.vercel.app/walkthrough.html#risk)|Read fleet exposure and distinguish modeled cost from a shift score.|
+|[4:44](https://focus-fgi.vercel.app/walkthrough.html#parts)|Trace an ETRAC to the affected jobs. Compare the supplier date with the capped date.|
+|[5:12](https://focus-fgi.vercel.app/walkthrough.html#quality)|Distinguish inspection reserves, actual findings and customer visits.|
+|[5:51](https://focus-fgi.vercel.app/walkthrough.html#training)|Review scarce credentials and possible training.|
+|[6:12](https://focus-fgi.vercel.app/walkthrough.html#help)|Use Ask FOCUS, check run times and start a practice shift.|
+
 Open [Fleet plan](http://127.0.0.1:3000/?cut=busy#outlook). The hosted review opens here automatically. The local root also offers a separate UTC exercise. Use the **role button** at the top of the Eastern plan, or **All roles** on the welcome card. On a phone, the button shows **Role** or the current role. Changing it preserves your cutoff, organization, active page and tracker time. To see your shortcuts from another page, select **Fleet** on a phone, **Fleet plan** in the sidebar or **Go to my Fleet plan** in the role menu. **Clear role** brings back the welcome card.
 
 Start with **Practice a shift**. It follows one synthetic shop order identifier (SOI) on Jan 2, 2031. Each question shows evidence from the archived plan. Open its link in a new tab to see the same record in the full workspace. Your current shift and team stay in place. Practice answers are discarded when you leave the lesson. The question mark in the header gives help for the current page and role.

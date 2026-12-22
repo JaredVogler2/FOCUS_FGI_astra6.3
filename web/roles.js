@@ -97,6 +97,8 @@ const shiftStart = (() => {
   }
   const practice = () =>
     `<button type="button" class="rsPractice" data-start="practice">${ico("help", 17)}Practice a shift</button>`;
+  const film = () =>
+    `<a class="rsFilm" href="./walkthrough.html" target="_blank" rel="noopener noreferrer" aria-label="Watch the narrated walkthrough in a new tab"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="9" stroke="currentColor" stroke-width="1.6"/><path fill="currentColor" d="M8 5.6l6.3 4.4L8 14.4z"/></svg>Watch video</a>`;
   function switcher(place) {
     const item = role();
     return `<button type="button" class="rsSwitch" data-start="choose" data-place="${place}" aria-haspopup="dialog" aria-label="${item ? "Change role, current view " + item.name : "Choose role"}" title="${item ? item.name + " · Change role" : "Choose role"}">
@@ -127,7 +129,7 @@ const shiftStart = (() => {
             `<button type="button" data-role-choice="${id}" aria-pressed="${selected === id}">${ico(r.icon, 20)}<span><b>${r.name}</b><small>${r.task}</small></span>${ico(selected === id ? "check" : "right", 17)}</button>`,
         )
         .join("")}</div>
-      <div class="rsTools">${current ? '<button type="button" class="plain" data-role-choice="">Clear role</button>' : ""}${practice()}</div></div>`,
+      <div class="rsTools">${current ? '<button type="button" class="plain" data-role-choice="">Clear role</button>' : ""}${film()}${practice()}</div></div>`,
     );
   }
   function change(id) {
@@ -193,7 +195,7 @@ const shiftStart = (() => {
     const r = role();
     const title = (s) => `<h2 id="roleTitle" tabindex="-1">${s}</h2>`;
     if (!r)
-      return `<div class="rsWelcome"><div>${title("What’s your role?")}<p>Get shortcuts for your shift. Switch any time.</p></div>
+      return `<div class="rsWelcome"><div>${title("What’s your role?")}${film()}</div>
         <div class="rsPopular">${["lead", "mechanic", "manager"].map((id) => `<button type="button" data-role-choice="${id}">${ico(roles[id].icon, 16)}${roles[id].name}</button>`).join("")}
         <button type="button" data-start="choose" aria-haspopup="dialog">All roles ${ico("right", 15)}</button></div>${practice()}</div>`;
     const s = scope || d;
@@ -403,7 +405,16 @@ const shiftStart = (() => {
         ];
     return `<section class="rsGuide"><h3>${title}</h3><p>${help}</p>
       ${r && ahead ? `<h3>${r.name} guide</h3><p>${r.tip}</p>` : ""}
-      <div class="rsTools">${practice()}${switcher("help")}</div></section>`;
+      <div class="rsTools">${film()}${practice()}${switcher("help")}</div>
+      <details class="rsQR">
+        <summary>Video QR code &amp; shift card</summary>
+        <img src="./video-qr.png" loading="lazy" width="205" height="205" alt="QR code for the narrated walkthrough on the public FOCUS FGI demo">
+        <span>Scan to watch the 6:48 walkthrough on the public demo site.</span>
+        <div class="rsTools">
+          <a href="./video-qr.png" download="FOCUS-FGI-video-QR.png">Save QR code</a>
+          <a href="./shift-card.pdf" target="_blank" rel="noopener noreferrer">Print shift card (PDF)</a>
+        </div>
+      </details></section>`;
   }
   function prompts(items, ahead) {
     const first = ahead && role()?.ask;

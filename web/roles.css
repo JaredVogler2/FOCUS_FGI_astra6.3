@@ -152,7 +152,6 @@
   background: linear-gradient(105deg, #e6f1ff 0%, #f1f7ff 64%, #fff);
   border-radius: 14px;
 }
-.rsWelcome p,
 .rsCard small,
 .rsChoices small {
   font-size: 13px;
@@ -160,6 +159,19 @@
   margin-top: 3px;
   font-weight: 400;
   line-height: 1.4;
+}
+.rsFilm {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 42px;
+  font-size: 13px;
+  color: #1553b0;
+  font-weight: 600;
+}
+.rsFilm:hover,
+.rsFilm:focus-visible {
+  text-decoration: underline;
 }
 .rsPractice,
 .rsTry {
@@ -315,6 +327,25 @@
 .rsGuide .rsPractice {
   padding-left: 0;
 }
+.rsQR {
+  margin-top: 10px;
+  border-top: 1px solid #c8dcf6;
+  font-size: 13px;
+}
+.rsQR summary,
+.rsQR a {
+  color: #1553b0;
+  font-weight: 600;
+  padding-block: 13px;
+}
+.rsQR img,
+.rsQR span {
+  display: block;
+  text-align: center;
+  margin: 0 auto 8px;
+  max-width: 100%;
+  height: auto;
+}
 /* Practice uses the same keyboard and scrolling panel as job details. */
 .rsSteps {
   display: grid;
@@ -455,6 +486,7 @@
   }
   .rsWelcome .rsPractice {
     order: 1;
+    align-self: flex-end;
   }
   .rsPopular {
     width: 100%;
@@ -517,9 +549,9 @@
     display: grid;
     grid-template-columns: 1fr auto;
   }
-  .rsWelcome p {
+  .rsFilm {
     font-size: 12px;
-    margin-top: 2px;
+    min-height: 44px;
   }
   .rsPopular {
     gap: 5px;

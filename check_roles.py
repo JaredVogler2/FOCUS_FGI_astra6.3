@@ -330,6 +330,7 @@ def exercise(browser, engine, width, url, timeline):
         assert page.url == root + "?cut=busy#outlook"
         expect(loc("#evBoard")).to_be_in_viewport()
         expect(loc("#roleTitle")).to_have_text("What’s your role?")
+        expect(loc("#roleHome .rsFilm")).to_have_attribute("href", "./walkthrough.html")
         expect(loc("#shiftContext")).to_contain_text("Shift 1")
         assert not saved() and not writes
         assert not any("tracker?" in req for req in requests), requests
@@ -337,6 +338,7 @@ def exercise(browser, engine, width, url, timeline):
         loc("#top .rsSwitch").focus()
         page.keyboard.press("Enter")
         expect(loc("#drawer")).to_be_visible()
+        expect(loc(".rsPicker .rsFilm")).to_have_attribute("href", "./walkthrough.html")
         view("chooser")
         page.keyboard.press("Escape")
         expect(loc("#top .rsSwitch")).to_be_focused()
@@ -414,7 +416,18 @@ def exercise(browser, engine, width, url, timeline):
         click("#top [aria-label='Fleet guide']")
         expect(loc(".rsGuide")).to_contain_text("Find an assignment")
         expect(loc(".rsGuide")).to_contain_text("Mechanic guide")
+        expect(loc(".rsGuide .rsFilm")).to_have_attribute("href", "./walkthrough.html")
         view("help")
+        click(".rsQR summary")
+        qr = loc(".rsQR img")
+        expect(qr).to_be_visible()
+        qr.scroll_into_view_if_needed()
+        assert qr.evaluate(
+            "async img=>{await img.decode(); return img.naturalWidth===1230 && img.naturalHeight===1230}"
+        )
+        expect(loc(".rsQR [download]")).to_have_attribute("href", "./video-qr.png")
+        expect(loc(".rsQR [target]")).to_have_attribute("href", "./shift-card.pdf")
+        view("video-qr")
         click("#drawer [data-action=close]")
         click("#evAsk")
         expect(loc("#drawer .suggestions button").first).to_have_text("Valid excuses")

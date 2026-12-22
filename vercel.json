@@ -5,7 +5,7 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 180,
-      "excludeFiles": "{test_*.py,experiments/**,results/**,.git/**,**/__pycache__/**,evidence/*.png}"
+      "excludeFiles": "{test_*.py,experiments/**,results/**,.git/**,**/__pycache__/**,evidence/*.png,web/walkthrough.mp4}"
     }
   },
   "rewrites": [
@@ -283,6 +283,19 @@
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; object-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/walkthrough.html",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
         },
         {
           "key": "Cache-Control",

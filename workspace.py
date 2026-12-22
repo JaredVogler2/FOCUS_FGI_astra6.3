@@ -4,6 +4,7 @@ import argparse
 from base64 import b64encode
 from hashlib import sha256
 import json
+import re
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -33,6 +34,44 @@ from shift_cycle import Archive
 from worklog import RECIPIENTS, ROUTES, TRANSITIONS, Conflict, Log
 
 WEB = Path(__file__).parent / "web"
+WALKTHROUGH = {
+    "/walkthrough.html": "text/html",
+    "/walkthrough.css": "text/css",
+    "/walkthrough.js": "text/javascript",
+    "/walkthrough.vtt": "text/vtt",
+    "/walkthrough.webp": "image/webp",
+    "/walkthrough.mp4": "video/mp4",
+    "/video-qr.png": "image/png",
+    "/shift-card.pdf": "application/pdf",
+}
+
+
+def video_range(header, length):
+    """One HTTP byte range for a phone player. Return start and exclusive stop."""
+    match = re.fullmatch(r"bytes=([0-9]{0,18})-([0-9]{0,18})", header.strip(), re.I)
+    if not match or not any(match.groups()):
+        return None
+    left, right = match.groups()
+    if left:
+        start = int(left)
+        stop = min(length, int(right) + 1) if right else length
+    else:
+        start, stop = max(0, length - int(right)), length
+    return (start, stop) if start < stop else None
+
+
+def walkthrough_blocks(source, start, stop):
+    """Serve only the requested bytes. A closed WSGI iterator releases the file."""
+    with source.open("rb") as stream:
+        stream.seek(start)
+        while start < stop:
+            block = stream.read(min(256 * 1024, stop - start))
+            if not block:
+                break
+            yield block
+            start += len(block)
+
+
 DOC_MIME = {
     ".html": "text/html",
     ".css": "text/css",
@@ -657,6 +696,56 @@ class Handler(BaseHTTPRequestHandler):
     def application(self):
         return self.server.app
 
+    def walkthrough(self, path):
+        # These files are static even on a nested Connect mount. No snapshot,
+        # planner, identity, review journal or other application data is read.
+        source = WEB / path[1:]
+        mime = WALKTHROUGH[path]
+        length = source.stat().st_size
+        start, stop, status = 0, length, 200
+        partial = None
+        if (
+            mime == "video/mp4"
+            and self.command == "GET"
+            and "Range" in self.headers
+            and "If-Range" not in self.headers
+        ):
+            interval = video_range(self.headers["Range"], length)
+            if interval:
+                start, stop = interval
+                status = 206
+                partial = f"bytes {start}-{stop - 1}/{length}"
+            else:
+                stop, status = 0, 416
+                partial = f"bytes */{length}"
+        self.send_response(status)
+        if mime.startswith("text/"):
+            mime += "; charset=utf-8"
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(stop - start))
+        if mime == "video/mp4":
+            self.send_header("Accept-Ranges", "bytes")
+        if partial:
+            self.send_header("Content-Range", partial)
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+        )
+        try:
+            self.end_headers()
+            if self.command == "HEAD" or start == stop:
+                return
+            self.write_walkthrough(walkthrough_blocks(source, start, stop))
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            # A seek can cancel the current download.
+            self.close_connection = True
+
+    def write_walkthrough(self, blocks):
+        for block in blocks:
+            self.wfile.write(block)
+
     def send(self, value, status=200, ctype="application/json"):
         buf = (
             value
@@ -721,6 +810,8 @@ class Handler(BaseHTTPRequestHandler):
             if path in DOCS:
                 doc = WEB / path[1:]
                 return self.send(doc.read_bytes(), 200, DOC_MIME[doc.suffix])
+            if path in WALKTHROUGH:
+                return self.walkthrough(path)
             if path == "/customer":
                 path = "/"
             if path == "/analytics":
@@ -784,6 +875,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         self.handle_api(False)
+
+    def do_HEAD(self):
+        if unquote(urlsplit(self.path).path) in WALKTHROUGH:
+            self.handle_api(False)
+        else:
+            self.send_error(501)
 
     def do_POST(self):
         self.handle_api(True)

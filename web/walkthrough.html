@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0d2746" />
+    <meta
+      name="description"
+      content="Follow a protected job from dispatch through close in the synthetic FOCUS FGI workspace. Phone walkthrough with narration, captions and chapter links."
+    />
+    <title>Your first shift · FOCUS FGI</title>
+    <link rel="stylesheet" href="./walkthrough.css" />
+    <script defer src="./walkthrough.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <span class="brand"
+          ><svg viewBox="0 0 34 34" aria-hidden="true">
+            <path d="M1 6h32l-5 6H6z" fill="#e9f3ff" />
+            <path d="M8 15h18l-5 6h-8z" fill="#8ccaff" />
+            <path d="M14 24h6l-3 5z" fill="#438dff" /></svg
+          >FOCUS <b>FGI</b></span
+        >
+        <a
+          class="open"
+          href="./?cut=busy#outlook"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Open Fleet plan
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M5 15 15 5M6 5h9v9" /></svg
+        ></a>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <div class="kicker">
+          Video guide <i></i> 6:48 <i></i> Synthetic data
+        </div>
+        <h1>Your first shift</h1>
+        <p>
+          A protected job is past due. Follow <b>A00-0180</b> from the lead
+          board to the next snapshot. Find the mechanic, check the delay and see
+          what counted at close.
+        </p>
+      </div>
+      <section class="player" aria-label="Narrated phone walkthrough">
+        <div class="stage">
+          <video
+            id="video"
+            src="./walkthrough.mp4"
+            preload="metadata"
+            poster="./walkthrough.webp"
+            controls
+            playsinline
+            width="1080"
+            height="1920"
+            aria-label="Your first shift in FOCUS FGI"
+            aria-describedby="about"
+          >
+            <track
+              label="English"
+              kind="captions"
+              srclang="en"
+              src="./walkthrough.vtt"
+            />
+            <a href="./walkthrough.mp4">Open the narrated MP4</a>
+          </video>
+          <button id="startFilm" hidden type="button">
+            <svg viewBox="0 0 22 22" aria-hidden="true">
+              <path d="M5 2.8 19.4 11 5 19.2Z" /></svg
+            ><span>Play walkthrough</span>
+          </button>
+        </div>
+        <div id="alert" role="status" hidden>
+          <p></p>
+          <a href="./walkthrough.mp4">Open the MP4</a> or
+          <a href="#chapters" id="readInstead">read the transcript</a>.
+        </div>
+        <div class="controls" hidden>
+          <button
+            id="previous"
+            type="button"
+            aria-label="Previous chapter"
+            title="Previous chapter"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m15 6-6 6 6 6" />
+            </svg>
+          </button>
+          <label class="picker"
+            ><span class="sr">Jump to chapter</span
+            ><select id="pick"></select
+          ></label>
+          <button
+            id="next"
+            type="button"
+            aria-label="Next chapter"
+            title="Next chapter"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+      </section>
+      <section id="chapters" aria-label="Walkthrough chapters and transcript">
+        <div class="tabs" hidden>
+          <button
+            type="button"
+            id="listMode"
+            aria-pressed="true"
+            aria-controls="segments"
+          >
+            Chapters
+          </button>
+          <button
+            type="button"
+            id="textMode"
+            aria-pressed="false"
+            aria-controls="segments"
+          >
+            Transcript
+          </button>
+          <label class="speed"
+            ><span class="sr">Playback speed</span
+            ><select id="rate">
+              <option value="0.75">0.75×</option>
+              <option selected value="1">1× speed</option>
+              <option value="1.25">1.25×</option>
+              <option value="1.5">1.5×</option>
+              <option value="2">2×</option>
+            </select></label
+          >
+        </div>
+        <noscript
+          >Use the video controls or read the transcript below. Chapter jumps
+          need JavaScript.</noscript
+        >
+        <ol id="segments">
+          <li>
+            <a class="cue" data-seconds="0.0" href="#start">
+              <span class="time">0:00</span>
+              <span class="title">Find your role</span>
+              <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
+                <path d="M5 3l7 5-7 5Z" />
+              </svg>
+            </a>
+            <p class="words">
+              Fifteen minutes left. This protected job was due hours ago. Did
+              the crew miss it? Welcome to FOCUS FGI. Let's follow one job
+              through a synthetic shift. On Fleet plan, choose Heavy changes.
+              Check January 2, shift one, at six Eastern. Tap Lead. Each role
+              gives you three shortcuts. Start with Check assignments. This
+              shift has 390 committed jobs.
+            </p>
+          </li>
+          <li>
+            <a class="cue" data-seconds="24.92" href="#scope">
+              <span class="time">0:25</span>
+              <span class="title">Set the right scope</span>
+              <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
+                <path d="M5 3l7 5-7 5Z" />
+              </svg>
+            </a>
+            <p class="words">
+              Tap All FGI to narrow the list by business unit, position, or
+              team. Choose the Quality team. The opening count drops to nine
+              jobs. Your shortcuts follow that filter. The full lead board still
+              covers the fleet. Choose All FGI again for this example. Frozen
+              SOIs are the assignments accepted at the start of the shift.
+              Conditional jobs are forecasts. Check the outstanding restrictions
+              before dispatch.
+            </p>
+          </li>
+          <li>
+            <a class="cue" data-seconds="51.6" href="#board">
+              <span class="time">0:52</span>
+              <span class="title">Read the lead board</span>
+              <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
+                <path d="M5 3l7 5-7 5Z" />
+              </svg>
+            </a>
+            <p class="words">
+              Scroll up and tap Open lead board. The dispatch list opens in a
+              new tab. Scroll down to Search. Enter the shop order identifier,
+              or SOI, shown here. Search for A00-0180. If the rows show UTC, tap
+              Show site times. Open the matching job. Protected means the crew
+              and start are fixed. It's booked from 6:15 to 7:45. BEMSID
+              identifies the mechanic.
+            </p>
+          </li>
+          <li>
+            <a class="cue" data-seconds="80.96" href="#mechanic">
+              <span class="time">1:21</span>
+              <span class="title">Find your assignment</span>
+              <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
+                <path d="M5 3l7 5-7 5Z" />
+              </svg>
+            </a>
+            <p class="words">
+              Return to the Fleet tab. Tap the current role at the top. Choose
+              Mechanic. Switching views changes guidance only. It grants no
+              access. In Find committed work, enter the mechanic ID from the
+              board. Here that's SIM-P401. Tap the arrow. Work list opens with
+              Committed selected. Open the same SOI. Check the aircraft, crew,
+              and start time. Review the requirements and dependencies before
+              starting work.
+            </p>
+          </li>
+          <li>
+            <a class="cue" data-seconds="109.04" href="#reasons">
+              <span class="time">1:49</span>
+              <span class="title">Report a blocker</span>
+              <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
+                <path d="M5 3l7 5-7 5Z" />
+              </svg>
+            </a>
+            <p class="words">
+              If work stops, tap Report a blocker. Let's practice a missing
+              link. Confirm the affected job. Choose Missing precedence. Enter
+              the proposed predecessor if known. Both engineering groups review
+              it. Partial release is a note. Scheduling still requires the full
+              predecessor SOI. Missing parts and time spent searching go to
+              Fulfillment. These reports document the problem. They don't reduce
+              the target. Back on Missing precedence, check who is reporting and
+              when it happened. Describe what you saw, then tap Send for review.
+              The review now shows both owners. This demo saves reports only in
+              this tab.
+            </p>
+          </li>
+          <li>
+            <a class="cue" data-seconds="147.68" href="#desks">
+              <span class="time">2:28</span>
+              <span class="title">Follow up as a team</span>
+              <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
+                <path d="M5 3l7 5-7 5Z" />
+              </svg>
+            </a>
+            <p class="words">
+              Return to Fleet. Open the role menu and choose Engineering. Tap
+              Review missing links. Choose Manufacturing Engineering. Show
+              reports waiting for action. Industrial Engineering also needs to
+              review this proposed link. In Team reasons, teammates can see the
+              observation and who reported it. In the Support desk view, choose
+              Review team reports. Pick your desk, such as Tool support. Check
+              the evidence before responding.
+            </p>
+          </li>
+          <li>
+            <a class="cue" data-seconds="174.6" href="#tracker">
+              <span class="time">2:55</span>
+              <span class="title">Check progress</span>
+              <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
+                <path d="M5 3l7 5-7 5Z" />
+              </svg>
+            </a>
+            <p class="words">
+              Switch back to Lead to check progress before the shift ends. Tap
+              Review progress. The queue helps you decide who needs help first.
+              Set Observation to 13:45 Eastern. Our protected job comes first.
+              The cost shown is for an eight-hour delay to that aircraft. Search
+              for the SOI or mechanic ID under Find assignment. Due unconfirmed
+              means there's no completion on file yet. Ask the crew about
+              progress and posting time. The opening plan stays fixed. Now set
+              Observation to 14:00, the shift close. Completed. The posting
+              arrived at two. The exact finish time may differ.
+            </p>
+          </li>
+          <li>
+            <a class="cue" data-seconds="212.88" href="#results">
+              <span class="time">3:33</span>
+              <span class="title">Read the final score</span>
+              <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
+                <path d="M5 3l7 5-7 5Z" />
+              </svg>
+            </a>
+            <p class="words">
+              To see the next snapshot, return to the top and select Late
+              corrections. Shift two is open. Tap Results to review shift one.
+              Check the date, closed shift, and scope first. This score covers
+              all FGI. Divide earned standard minutes by frozen standard
+              minutes, then multiply by 100. Here, 720 out of 35,145 gives 2.0
+              out of 100. Postings are sparse in this demo. Use the score to
+              investigate plan gaps. Choose a shift, day, or date range. Match
+              the scope before comparing teams. Under Break down by, select
+              superintendent position. Review the minutes still due and verify
+              that every shift has closed.
+            </p>
+          </li>
+          <li>
+            <a class="cue" data-seconds="257.6" href="#risk">
+              <span class="time">4:18</span>
+              <span class="title">Prioritize fleet risk</span>
+              <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
+                <path d="M5 3l7 5-7 5Z" />
+              </svg>
+            </a>
+            <p class="words">
+              For the next examples, reopen Heavy changes and choose Manager.
+              You're back at six. The 4.8 belongs to the previous shift across
+              all FGI. Tap Check delay risk to see which aircraft need
+              attention. An eight-hour slip for A24 adds 16,800 modeled units if
+              other finishes stay fixed. Compare these scenarios one at a time.
+              Adding them across jobs overstates risk.
+            </p>
+          </li>
+          <li>
+            <a class="cue" data-seconds="284.0" href="#parts">
+              <span class="time">4:44</span>
+              <span class="title">Trace a late part</span>
+              <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
+                <path d="M5 3l7 5-7 5Z" />
+              </svg>
+            </a>
+            <p class="words">
+              Switch to Supply chain and tap Review part dates. Match the ETRAC
+              to the part, line number, and affected SOI. The valve's original
+              ECD is February 12. The three-week cap uses January 23. An
+              estimate cannot confirm arrival. Tap View linked SOIs. Nine jobs
+              depend on the valve. The first is directly affected. Check each
+              successor for other holds. Here an open review also blocks work.
+            </p>
+          </li>
+          <li>
+            <a class="cue" data-seconds="312.04" href="#quality">
+              <span class="time">5:12</span>
+              <span class="title">Check inspections</span>
+              <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
+                <path d="M5 3l7 5-7 5Z" />
+              </svg>
+            </a>
+            <p class="words">
+              In Quality, tap Inspect findings. Filter to aircraft A06 and
+              confirm the line. Twelve findings have replaced twelve estimates.
+              Eighteen remain in reserve. Write-up is still open. Expand
+              Findings and baseline SOI. An explicit write-up completion
+              releases unused reserve. Resolve the actual findings before
+              revalidation and final sign-off. For a customer conversation,
+              choose Customer liaison and open Customer visits. Select the
+              aircraft and visit status in this separate view. The initial
+              inspection is recorded. Revalidation is still a forecast.
+            </p>
+          </li>
+          <li>
+            <a class="cue" data-seconds="350.84" href="#training">
+              <span class="time">5:51</span>
+              <span class="title">Find training opportunities</span>
+              <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
+                <path d="M5 3l7 5-7 5Z" />
+              </svg>
+            </a>
+            <p class="words">
+              In Training, tap Find coverage gaps. The No backup filter flags
+              seven seats across the next three shifts. Open a priority package.
+              Check the required credentials and timing. Tap a shortlisted
+              mechanic to inspect the proposed coverage. This opportunity needs
+              certification. It doesn't change anyone's assignment.
+            </p>
+          </li>
+          <li>
+            <a class="cue" data-seconds="371.52" href="#help">
+              <span class="time">6:12</span>
+              <span class="title">Get help and practice</span>
+              <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
+                <path d="M5 3l7 5-7 5Z" />
+              </svg>
+            </a>
+            <p class="words">
+              Tap the sparkle icon for Ask FOCUS. Choose Training priorities to
+              see the evidence behind the recommendation. Check the cutoff and
+              scope. Follow the link back to the underlying records. To check
+              how long a schedule took, open More. Choose Run times. Pick a run.
+              The verified board and forecast have separate readiness times.
+              Expand a stage to see where the time went. Back on Fleet, tap the
+              question mark for help with your current view. Choose Practice a
+              shift to try it yourself. Find the mechanic, explain the alert,
+              and check the outcome at close.
+            </p>
+          </li>
+        </ol>
+        <aside>
+          <h2>Take it to the shift huddle</h2>
+          <p id="about">
+            The video uses a synthetic voice and includes English captions on
+            screen. The QR code opens this guide on the public demo site.
+          </p>
+          <div class="downloads">
+            <a href="./shift-card.pdf" target="_blank" rel="noopener"
+              >Shift card <span>PDF</span></a
+            >
+            <a href="./video-qr.png" download="FOCUS-FGI-video-QR.png"
+              >Video QR code <span>PNG</span></a
+            >
+            <a href="./walkthrough.mp4" download="FOCUS-FGI-first-shift.mp4"
+              >Video <span>MP4 · 21.3 MB</span></a
+            >
+            <a href="./walkthrough.vtt" download="FOCUS-FGI-captions.vtt"
+              >Captions <span>VTT</span></a
+            >
+          </div>
+        </aside>
+      </section>
+    </main>
+  </body>
+</html>

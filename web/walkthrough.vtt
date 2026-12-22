@@ -1,0 +1,455 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:05.560
+Fifteen minutes left. This protected job
+was due hours ago. Did the crew miss it?
+
+2
+00:00:05.560 --> 00:00:10.800
+Welcome to FOCUS FGI. Let's follow one job
+through a synthetic shift.
+
+3
+00:00:10.800 --> 00:00:16.840
+On Fleet plan, choose Heavy changes. Check
+January 2, shift one, at six Eastern.
+
+4
+00:00:16.840 --> 00:00:19.840
+Tap Lead. Each role gives you three
+shortcuts.
+
+5
+00:00:19.840 --> 00:00:24.920
+Start with Check assignments. This shift
+has 390 committed jobs.
+
+6
+00:00:24.920 --> 00:00:29.880
+Tap All FGI to narrow the list by business
+unit, position, or team.
+
+7
+00:00:29.880 --> 00:00:33.960
+Choose the Quality team. The opening count
+drops to nine jobs.
+
+8
+00:00:33.960 --> 00:00:38.680
+Your shortcuts follow that filter. The full
+lead board still covers the fleet.
+
+9
+00:00:38.680 --> 00:00:41.640
+Choose All FGI again for this example.
+
+10
+00:00:41.640 --> 00:00:46.200
+Frozen SOIs are the assignments accepted at
+the start of the shift.
+
+11
+00:00:46.200 --> 00:00:51.600
+Conditional jobs are forecasts. Check the
+outstanding restrictions before dispatch.
+
+12
+00:00:51.600 --> 00:00:54.200
+Scroll up and tap Open lead board.
+
+13
+00:00:54.200 --> 00:00:58.360
+The dispatch list opens in a new tab.
+Scroll down to Search.
+
+14
+00:00:58.360 --> 00:01:02.280
+Enter the shop order identifier, or SOI,
+shown here.
+
+15
+00:01:02.280 --> 00:01:09.600
+Search for A00-0180. If the rows show UTC,
+tap Show site times.
+
+16
+00:01:09.600 --> 00:01:14.160
+Open the matching job. Protected means the
+crew and start are fixed.
+
+17
+00:01:14.160 --> 00:01:20.960
+It's booked from 6:15 to 7:45. BEMSID
+identifies the mechanic.
+
+18
+00:01:20.960 --> 00:01:24.720
+Return to the Fleet tab. Tap the current
+role at the top.
+
+19
+00:01:24.720 --> 00:01:30.160
+Choose Mechanic. Switching views changes
+guidance only. It grants no access.
+
+20
+00:01:30.160 --> 00:01:34.120
+In Find committed work, enter the mechanic
+ID from the board.
+
+21
+00:01:34.120 --> 00:01:38.120
+Here that's SIM-P401. Tap the arrow.
+
+22
+00:01:38.120 --> 00:01:40.840
+Work list opens with Committed selected.
+
+23
+00:01:40.840 --> 00:01:45.320
+Open the same SOI. Check the aircraft,
+crew, and start time.
+
+24
+00:01:45.320 --> 00:01:49.040
+Review the requirements and dependencies
+before starting work.
+
+25
+00:01:49.040 --> 00:01:53.640
+If work stops, tap Report a blocker. Let's
+practice a missing link.
+
+26
+00:01:53.640 --> 00:01:57.200
+Confirm the affected job. Choose Missing
+precedence.
+
+27
+00:01:57.200 --> 00:02:01.960
+Enter the proposed predecessor if known.
+Both engineering groups review it.
+
+28
+00:02:01.960 --> 00:02:07.720
+Partial release is a note. Scheduling still
+requires the full predecessor SOI.
+
+29
+00:02:07.720 --> 00:02:11.320
+Missing parts and time spent searching go
+to Fulfillment.
+
+30
+00:02:11.320 --> 00:02:15.280
+These reports document the problem. They
+don't reduce the target.
+
+31
+00:02:15.280 --> 00:02:19.400
+Back on Missing precedence, check who is
+reporting and when it happened.
+
+32
+00:02:19.400 --> 00:02:22.640
+Describe what you saw, then tap Send for
+review.
+
+33
+00:02:22.640 --> 00:02:27.680
+The review now shows both owners. This demo
+saves reports only in this tab.
+
+34
+00:02:27.680 --> 00:02:31.720
+Return to Fleet. Open the role menu and
+choose Engineering.
+
+35
+00:02:31.720 --> 00:02:33.560
+Tap Review missing links.
+
+36
+00:02:33.560 --> 00:02:37.960
+Choose Manufacturing Engineering. Show
+reports waiting for action.
+
+37
+00:02:37.960 --> 00:02:42.040
+Industrial Engineering also needs to review
+this proposed link.
+
+38
+00:02:42.040 --> 00:02:46.520
+In Team reasons, teammates can see the
+observation and who reported it.
+
+39
+00:02:46.520 --> 00:02:49.880
+In the Support desk view, choose Review
+team reports.
+
+40
+00:02:49.880 --> 00:02:54.600
+Pick your desk, such as Tool support. Check
+the evidence before responding.
+
+41
+00:02:54.600 --> 00:02:58.280
+Switch back to Lead to check progress
+before the shift ends.
+
+42
+00:02:58.280 --> 00:03:02.560
+Tap Review progress. The queue helps you
+decide who needs help first.
+
+43
+00:03:02.560 --> 00:03:05.840
+Set Observation to 13:45 Eastern.
+
+44
+00:03:05.840 --> 00:03:11.400
+Our protected job comes first. The cost
+shown is for an eight-hour delay to that
+aircraft.
+
+45
+00:03:11.400 --> 00:03:15.800
+Search for the SOI or mechanic ID under
+Find assignment.
+
+46
+00:03:15.800 --> 00:03:19.640
+Due unconfirmed means there's no completion
+on file yet.
+
+47
+00:03:19.640 --> 00:03:24.400
+Ask the crew about progress and posting
+time. The opening plan stays fixed.
+
+48
+00:03:24.400 --> 00:03:28.120
+Now set Observation to 14:00, the shift
+close.
+
+49
+00:03:28.120 --> 00:03:32.880
+Completed. The posting arrived at two. The
+exact finish time may differ.
+
+50
+00:03:32.880 --> 00:03:37.480
+To see the next snapshot, return to the top
+and select Late corrections.
+
+51
+00:03:37.480 --> 00:03:41.400
+Shift two is open. Tap Results to review
+shift one.
+
+52
+00:03:41.400 --> 00:03:46.880
+Check the date, closed shift, and scope
+first. This score covers all FGI.
+
+53
+00:03:46.880 --> 00:03:52.440
+Divide earned standard minutes by frozen
+standard minutes, then multiply by 100.
+
+54
+00:03:52.440 --> 00:04:00.160
+Here, 720 out of 35,145 gives 2.0 out of
+100.
+
+55
+00:04:00.160 --> 00:04:05.200
+Postings are sparse in this demo. Use the
+score to investigate plan gaps.
+
+56
+00:04:05.200 --> 00:04:10.120
+Choose a shift, day, or date range. Match
+the scope before comparing teams.
+
+57
+00:04:10.120 --> 00:04:13.640
+Under Break down by, select superintendent
+position.
+
+58
+00:04:13.640 --> 00:04:17.600
+Review the minutes still due and verify
+that every shift has closed.
+
+59
+00:04:17.600 --> 00:04:21.960
+For the next examples, reopen Heavy changes
+and choose Manager.
+
+60
+00:04:21.960 --> 00:04:27.800
+You're back at six. The 4.8 belongs to the
+previous shift across all FGI.
+
+61
+00:04:27.800 --> 00:04:31.440
+Tap Check delay risk to see which aircraft
+need attention.
+
+62
+00:04:31.440 --> 00:04:38.600
+An eight-hour slip for A24 adds 16,800
+modeled units if other finishes stay fixed.
+
+63
+00:04:38.600 --> 00:04:44.000
+Compare these scenarios one at a time.
+Adding them across jobs overstates risk.
+
+64
+00:04:44.000 --> 00:04:47.560
+Switch to Supply chain and tap Review part
+dates.
+
+65
+00:04:47.560 --> 00:04:51.720
+Match the ETRAC to the part, line number,
+and affected SOI.
+
+66
+00:04:51.720 --> 00:04:58.400
+The valve's original ECD is February 12.
+The three-week cap uses January 23.
+
+67
+00:04:58.400 --> 00:05:02.960
+An estimate cannot confirm arrival. Tap
+View linked SOIs.
+
+68
+00:05:02.960 --> 00:05:07.400
+Nine jobs depend on the valve. The first is
+directly affected.
+
+69
+00:05:07.400 --> 00:05:12.040
+Check each successor for other holds. Here
+an open review also blocks work.
+
+70
+00:05:12.040 --> 00:05:14.880
+In Quality, tap Inspect findings.
+
+71
+00:05:14.880 --> 00:05:18.720
+Filter to aircraft A06 and confirm the
+line.
+
+72
+00:05:18.720 --> 00:05:23.480
+Twelve findings have replaced twelve
+estimates. Eighteen remain in reserve.
+
+73
+00:05:23.480 --> 00:05:28.040
+Write-up is still open. Expand Findings and
+baseline SOI.
+
+74
+00:05:28.040 --> 00:05:32.160
+An explicit write-up completion releases
+unused reserve.
+
+75
+00:05:32.160 --> 00:05:36.960
+Resolve the actual findings before
+revalidation and final sign-off.
+
+76
+00:05:36.960 --> 00:05:42.560
+For a customer conversation, choose
+Customer liaison and open Customer visits.
+
+77
+00:05:42.560 --> 00:05:46.160
+Select the aircraft and visit status in
+this separate view.
+
+78
+00:05:46.160 --> 00:05:50.840
+The initial inspection is recorded.
+Revalidation is still a forecast.
+
+79
+00:05:50.840 --> 00:05:53.680
+In Training, tap Find coverage gaps.
+
+80
+00:05:53.680 --> 00:05:57.920
+The No backup filter flags seven seats
+across the next three shifts.
+
+81
+00:05:57.920 --> 00:06:02.440
+Open a priority package. Check the required
+credentials and timing.
+
+82
+00:06:02.440 --> 00:06:06.640
+Tap a shortlisted mechanic to inspect the
+proposed coverage.
+
+83
+00:06:06.640 --> 00:06:11.520
+This opportunity needs certification. It
+doesn't change anyone's assignment.
+
+84
+00:06:11.520 --> 00:06:14.480
+Tap the sparkle icon for Ask FOCUS.
+
+85
+00:06:14.480 --> 00:06:18.960
+Choose Training priorities to see the
+evidence behind the recommendation.
+
+86
+00:06:18.960 --> 00:06:23.560
+Check the cutoff and scope. Follow the link
+back to the underlying records.
+
+87
+00:06:23.560 --> 00:06:26.640
+To check how long a schedule took, open
+More.
+
+88
+00:06:26.640 --> 00:06:28.280
+Choose Run times.
+
+89
+00:06:28.280 --> 00:06:33.040
+Pick a run. The verified board and forecast
+have separate readiness times.
+
+90
+00:06:33.040 --> 00:06:35.680
+Expand a stage to see where the time went.
+
+91
+00:06:35.680 --> 00:06:39.680
+Back on Fleet, tap the question mark for
+help with your current view.
+
+92
+00:06:39.680 --> 00:06:42.360
+Choose Practice a shift to try it yourself.
+
+93
+00:06:42.360 --> 00:06:47.960
+Find the mechanic, explain the alert, and
+check the outcome at close.
