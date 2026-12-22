@@ -121,6 +121,9 @@ kiro-cli chat --no-interactive "Use only the following synthetic finding. A goal
 <li>Use <a href="discovery.html#worksheet-check">check_mapping.py</a> before Kiro review. Correct missing references, cycles and incomplete forms locally. Reserve Kiro time for source semantics or conflicts that still need internal evidence.</li>
 <li>Measure agent invocations, repeated catalog pulls and accepted mappings per domain. Track unresolved high-risk issues alongside consumption. Saving requests never justifies skipping a required proof.</li>
 </ul>
+<h2 id="private-proof">Prove the integration boundary on synthetic fixtures</h2>
+<p>In the complete checkout, run the four checks from <code>service_lab/README.md</code> before asking a model to author service code. Save the exact revision, SDK versions, output and failure cases. Kiro can compare an approved internal implementation with the same tests. See <a href="connect.html#rehearse">Connect rehearsal</a> and the <a href="api.html#service-lab">private service operations</a>.</p>
+<p>For a future BLACKBOX, NEO or NEXUS integration, agree on the owner, supported fields and refresh interval separately. Start with a redacted read consumer and a resumable cursor in a non-operational environment. A versioned route alone cannot establish which application owns a fact. Prove that a repeat event, changed publication, expired grant and slow consumer never produce a stale assignment or a duplicated action.</p>
 <h2>Private release blockers</h2>
 <p>The owner-approved real data mapping, identity controls, persistent store, live worker, source freshness checks, business terms and observed end-to-end times remain private work. The guide cannot establish these from a synthetic replay. Use the <a href="cutover.html">acceptance checklist</a> to close each item.</p>
 <h3>Official Kiro references</h3>

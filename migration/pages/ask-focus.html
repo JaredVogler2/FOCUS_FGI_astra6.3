@@ -24,6 +24,9 @@
 <tr><th>Run times for this shift</th><td><code>outlook:busy</code></td><td>Collection, solve, checks, preparation and display, verified board and separate forecast readiness.</td></tr>
 </tbody></table>
 <p>For the small shift demo, use <code>shift=day</code> and a question such as <code>Why WO-4111?</code>. Supply <code>elapsed</code> for a supported intrashift observation. The <code>economics</code> family uses an arrivals-only control. Never combine its commitments with the forward plan.</p>
+<h3>Ask about a decision</h3>
+<p>Use <code>context=outlook:busy</code> in the synthetic app. Ask “Interventions at minute 360”, “Job impact for SIM-LONG” or “Forecast risk A29”. The first answer uses the observation clock. The other two use the saved opening and the verified study. Compare the plan and study revisions before showing details. Generic questions in another exercise must stay in that exercise.</p>
+<p>The separate <a href="api.html#service-lab">private rehearsal</a> fixes the active publication and minute on the server. It accepts “Interventions” without a time override. It rejects requests that select another minute. The application can answer these questions deterministically. Keep the initial model pilot limited to the approved intents in the handoff. Do not upload reason notes, crew IDs or whole source records to an agent.</p>
 <h2 id="sources">Choose the authority for each question</h2>
 <table><thead><tr><th>Intent</th><th>First approved read</th><th>What the answer must disclose</th></tr></thead><tbody>
 <tr><th>Lead or mechanic</th><td>Accepted dispatch, exact SOI, team and scoped assignment evidence.</td><td>Plan ID, time, required seats and current stop conditions. Only authorized viewers can see employee-level data.</td></tr>

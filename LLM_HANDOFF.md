@@ -93,6 +93,16 @@ Today the fleet drawer warns that answers cover all teams. Keep private chat off
 
 For “Has it arrived yet?” after a blocker explanation, offer the permitted part link. Use that explicit selection for the follow-up. If more than one impact is possible, offer only authorized choices. Cancel pending replies when switching a shift, team, task or plan. On mobile, put the status, next check and evidence link above the longer explanation. Make the original ECD and cap accessible by touch and keyboard.
 
+### Reuse the current decision evidence
+
+The ECD command center has one deterministic read for the overview, interventions, job impact and forecast risk. See `decision_service.get`, `decision_explain.explain` and `test_decision_explain.py`. The synthetic HTTP path is `GET /api/v1/outlook/decisions`. The equivalent public testing tool is `fleet_decisions`. Opening the command center binds an observation minute for provisional interventions. A forecast study is pinned to the opening. A generic question in a different exercise must stay on its own timeline.
+
+In the full checkout read `service_lab/README.md`, `service_lab/service.py` and `service_lab/contract.py`. The separate private service rehearsal exercises trusted grants, worker publication, redacted consumer reads and concurrent reason logging. The accompanying `service-openapi.json` describes a proposed private base. It is documentation on the hosted demo. The private stdio and synchronous ACP adapters reuse the deterministic decisions guide. They are test entry points. No enterprise authentication, model call or live source connection is supplied.
+
+Keep the approved classifier pilot below limited to its existing label set. A later extension can recognize an authorized decision topic only after its paired tests pass. For example, “Job impact for SIM-LONG” at the busy cutoff returns a verified +81,600 unit scenario change. The next cutoff has incomplete prices. “Forecast risk A29” must identify illustrative weights. “Who needs help?” must match the selected time, including an empty opening. The assistant cannot interpret weighted paths as calibrated odds, present a handoff test as proved loss, count old statuses as misses, add overlapping impacts or change the dispatch list.
+
+Before combining reads, pin the active publication, authorized scope and source, forecast, material and study revisions. Reject a response if the publication expires or changes. A consumer can see internal economic outcomes. Use a distinct customer view with its own authorization. Never send crew IDs, free-text reason notes, unrestricted role views, audit streams or raw change data into model context.
+
 ## Gateway checks
 
 The term “OpenAI-compatible” describes a family of possible interfaces. Ask the internal platform team for the approved service contract, then record the answers in the **private** integration notes. No personal OpenAI subscription, public API key or external vector database is required by this design. The internal service may require its own credentials.

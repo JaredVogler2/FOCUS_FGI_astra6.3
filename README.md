@@ -4,6 +4,16 @@ FOCUS FGI builds a verified next-shift work list and a separate fleet forecast u
 
 Open [Run times](http://127.0.0.1:3000/analytics) to compare each shift from collection through crew checks, rendering and publication. Download the timing CSV or select the Board ready tile in Fleet plan. The 15-minute gate applies to a normal pre-shift run, including fallback. The multi-method research study is offline.
 
+## Run the shift from one screen
+
+Open the [Command center](https://focus-fgi.vercel.app/?cut=busy&view=command#outlook). Choose an MBU, superintendent position or team, then select the observation time. The opening assignments remain fixed. The latest closed score, current signals and forecast are distinct.
+
+- [Interventions](https://focus-fgi.vercel.app/?cut=busy&view=command&panel=interventions#outlook) shows who needs help, the SOI, assigned crew, contact and time to follow up. Open the SOI’s reason log or follow the same assignment to close.
+- [Job impact](https://focus-fgi.vercel.app/?cut=busy&view=command&panel=impact&trial=supplier-SIM-LONG#outlook) shows how using the original supplier ECD changes the verified fleet forecast. Each case is separate. An untested effect is unknown.
+- [Forecast risk](https://focus-fgi.vercel.app/?cut=busy&view=command&panel=risk&tail=A29#outlook) explains the finish range and which assumptions drive it. The scenario weights are illustrative.
+
+See the [shift guide](WORKSPACE.md#command-center) for a worked example. For integration, compare the [public and private contracts](https://focus-fgi.vercel.app/api-docs/#service-lab) and run the [isolated service tests](service_lab/README.md). The public exercise uses synthetic identities and a tab journal. The private rehearsal tests publication, shared feedback, read-only agents and recovery on one host.
+
 ## Learn one shift
 
 [Watch the narrated walkthrough](https://focus-fgi.vercel.app/walkthrough.html) · [Print the shift card](web/shift-card.pdf) · [Save the video QR code](web/video-qr.png)

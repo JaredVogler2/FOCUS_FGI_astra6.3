@@ -12,6 +12,10 @@ The root opens the Eastern heavy-shift example. On phones, **More** and the menu
 
 |Visit|What to check|
 |---|---|
+|`/?cut=busy&view=command#outlook`|Seven current follow-ups, latest original close, held-open fleet price, risk assumptions and whether coverage changed.|
+|`/?cut=busy&view=command&panel=interventions&trial=A14-0001#outlook`|Assigned crew, target time, synthetic support signal, suggested Fulfillment route and an editable empty report.|
+|`/?cut=busy&view=command&panel=impact&trial=supplier-SIM-LONG#outlook`|The original ECD adds 81,600 modeled fleet units to the tested alternative. No proposal changes today’s assignments.|
+|`/?cut=busy&view=command&panel=risk&tail=A29#outlook`|Nine illustrative joint paths, hold weight, P50 and P90. Change to the correction cutoff to see unknown fleet prices.|
 |`/?cut=busy#outlook`|Full projected fleet, lower and higher aircraft costs, the supplier warning and the frozen lead board|
 |`/?cut=busy&view=parts#outlook`|Feb 12 original ECD and Jan 23 scheduling date. Choose linked SOIs, inspect a job and go back.|
 |`/?cut=late&view=parts#outlook`|Jan 10 supplier revision, a separate overdue part and an unpriced aircraft|
@@ -124,6 +128,10 @@ done)
 The benchmark opens 21 distinct responses across seven ECD snapshots. Those responses must match the original release fingerprint. Eight concurrent readers then make 84 interleaved dispatch, protected-work and Assembly tracker requests. Every response must match its reference body and release header. Compare the median of the three per-trial `p95_ms` values. Keep `warmup_s` and peak worker memory separate. These local WSGI measurements exclude network and browser time. They do not measure solving a shift or a hosted service guarantee.
 
 ## Kiro transfer and Posit Connect rehearsal
+
+The [isolated private service](service_lab/README.md) is a synthetic reference implementation in the full source archive. The public web handler and the staged Connect review do not mount it. `web/api-docs/service-openapi.json` documents that separate service while `openapi.json` describes the demo. The two specifications travel together in the guide and API-only bundles. Do not substitute the private contract at the public base URL.
+
+Run `ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python -Bu check_decisions.py --connect` for the nested prefix and omit `--connect` for the root path. On an existing synthetic review, use `python -Bu check_decisions.py --url https://focus-fgi.vercel.app`. The script checks live decision links without submitting any reports. The offline Connect profile additionally compares all four panel payloads between simultaneous and serial reads. It excludes authentication, network transfer and presentation.
 
 The integration guide starts at `/guide/index.html`. The standalone HTTP, MCP and ACP reference is `/api-docs/index.html`. `python -S build_guide.py` renders the shared templates and data dictionary from the declared records, SQLite DDL, checked-in constraints and OpenAPI schema. Use `--check` to detect stale exports or unexpected public files. The build process reads only repository-owned synthetic contracts.
 

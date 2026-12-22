@@ -80,8 +80,15 @@ def exercise(browser, engine, width, url, full, unpacked, index="/index.html"):
         expect(page.locator(".record:visible")).to_have_count(len(catalog))
         capture("guide-catalog")
         page.locator('[data-pick="SQLite"]').click()
-        expect(page.locator(".record:visible")).to_have_count(8)
+        expect(page.locator(".record:visible")).to_have_count(12)
         expect(page.locator("#blocker-events")).to_be_visible()
+        for key in ("publications", "reason-events", "outbox", "access-log"):
+            expect(page.locator("#" + key)).to_be_visible()
+        expect(
+            page.locator(
+                ".record:visible:not(#publications,#reason-events,#outbox,#access-log)"
+            )
+        ).to_have_count(8)
         page.locator("#find").fill("ETRAC")
         expect(page.locator("#empty")).to_be_visible()
         page.locator("#clear").click()
@@ -181,6 +188,14 @@ def exercise(browser, engine, width, url, full, unpacked, index="/index.html"):
         page.locator("#get-outlook-runtime .src a").click()
         fit()
         capture("guide-api")
+        page.locator("#find").fill("/outlook/decisions")
+        expect(page.locator("#get-outlook-decisions")).to_be_visible()
+        page.locator("#get-outlook-decisions summary").click()
+        expect(page.locator("#get-outlook-decisions .inside")).to_contain_text("panel")
+        expect(page.locator("#service-lab")).to_be_visible()
+        if full:
+            download('a[href="service-openapi.json"]', "service-openapi.json")
+        fit()
         if not unpacked and full:
             download("header [download]", "api-docs.zip")
         assert not errors, errors
