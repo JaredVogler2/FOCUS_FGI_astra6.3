@@ -17,12 +17,12 @@ Choose **Practice a shift** to follow one job from dispatch to the next snapshot
 Try the [training opportunities](https://focus-fgi.vercel.app/?cut=busy&view=training#outlook) and [Quality and customer inspections](https://focus-fgi.vercel.app/?cut=busy&view=inspections#outlook) for the same opening shift. The hosted exercise keeps entries in one tab. Use [the shared local test](SHIFT_REVIEW.md#run-the-shared-test) to verify that teammates can see one another’s reports.
 
 <p>
-  <a href="https://focus-fgi.vercel.app/?cut=busy#outlook"><img src="evidence/mobile-outlook.png" width="30%" alt="50,000-job opening with the original supplier date, three-week cap and 390 frozen SOIs"></a>
+  <a href="https://focus-fgi.vercel.app/?cut=busy#outlook"><img src="evidence/mobile-outlook.png" width="30%" alt="Choose a role or practice the shift above the 390 frozen SOIs and three-week ECD cap"></a>
   <a href="https://focus-fgi.vercel.app/?cut=busy&amp;view=tracker&amp;scope=mbu%3AAssembly&amp;at=465&amp;queue=review#outlook"><img src="evidence/mobile-intervention.png" width="30%" alt="Intervention for a protected SOI with assigned mechanic and aircraft delay exposure"></a>
   <a href="https://focus-fgi.vercel.app/?cut=busy&amp;view=training#outlook"><img src="evidence/mobile-training.png" width="30%" alt="Seven seats with no qualified backup and possible certification opportunities"></a>
 </p>
 
-Select a screen to open the example. The first shows the frozen start, the second a lead’s review queue 15 minutes before close and the third potential training for the next three shifts. [See the mobile study](evidence/mobile-study.png) for the fleet-wide comparison.
+Select a screen to open the example. The first shows the role picker and frozen start, the second a lead’s review queue 15 minutes before close and the third potential training for the next three shifts. Use the role button to match the Lead or Training example. [See the mobile study](evidence/mobile-study.png) for the fleet-wide comparison.
 
 ## Integration and transfer
 
