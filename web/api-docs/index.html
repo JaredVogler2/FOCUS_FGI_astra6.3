@@ -22,6 +22,9 @@
 <div class="actions"><a class="primary" href="openapi.json" download>OpenAPI JSON ↓</a><a href="api-docs.zip" download>Standalone docs ↓</a><a href="#rest">Browse endpoints</a></div>
 <aside class="note"><h3>Static documentation · safe to open offline</h3>
 <p>Examples use the local synthetic service. This page sends no requests. The shipped specification describes the full application. Some preview deployments expose a smaller data set or withhold an unverified comparison. Check actual server capabilities and the release revision before relying on results.</p></aside>
+<details class="query" id="hosting"><summary>Which Posit Connect address should I call?</summary>
+<p>Use the direct Python API content address, including the full proxy path. For separate releases on one origin, the UI might be at <code>https://connect.example.org/site/fgi/</code> and the API base at <code>https://connect.example.org/site/fgi-api/</code>. The static documentation site serves no API. The combined demo calls its own content path.</p>
+<p>Start the private service rehearsal with <code>GET api/v1/status</code> relative to its API base. Confirm access to both items and pin the publication. The demo commands below use a different contract. See <code>POSIT_API_HANDOFF.md</code> in the full FGI source or Kiro kit for routing, identity and acceptance checks.</p></details>
 <h2 id="first-request">Your first read</h2>
 <p>Start <code>python workspace.py</code> from the reviewed application checkout. The local base is <code>http://127.0.0.1:3000</code>. On Connect, include the complete protected content prefix in the base address. The docs themselves can be hosted under a different address. The application serves the same contract at <code>GET /openapi.json</code>.</p>
 <div class="example"><div><span>Shell · the same forward timeline and cutoff</span><button type="button" data-copy>Copy</button></div>

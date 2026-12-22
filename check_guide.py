@@ -137,6 +137,38 @@ def exercise(browser, engine, width, url, full, unpacked, index="/index.html"):
             page.goto(root + "/" + stem + ".html")
             fit()
             assert page.locator("main h2").count() >= 3, stem
+            if stem == "handoff":
+                page.locator('#posit a[href="connect.html#split"]').click()
+                expect(page).to_have_url(root + "/connect.html#split")
+                expect(page.locator("#split")).to_be_in_viewport()
+                card = page.locator("#addresses .step:visible")
+                expect(card).to_have_count(1)
+                urls = card.locator("dd code").all_text_contents()
+                assert len(urls) == 3
+                assert page.evaluate(
+                    """([ui, api, status]) =>
+                    new URL(ui).origin === new URL(api).origin && ui !== api &&
+                    new URL('api/v1/status', api).href === status &&
+                    new URL('api/v1/status', ui).href !== status""",
+                    urls,
+                ), urls
+                capture("guide-addresses")
+                for label, suffix in (
+                    ("Two hosts", "/backend/api/v1/status"),
+                    ("One app", "/fgi/api/v1/outlook/dispatch?scene=busy"),
+                    ("Two paths", "/fgi-api/api/v1/status"),
+                ):
+                    button = page.get_by_role("button", name=label, exact=True)
+                    button.click()
+                    expect(button).to_have_attribute("aria-pressed", "true")
+                    expect(card).to_have_count(1)
+                    expect(card).to_contain_text(suffix)
+                    fit()
+                page.get_by_role("button", name="Two hosts", exact=True).click()
+                card.locator('a[href="#cors"]').click()
+                expect(page.locator("#cors p").first).to_be_visible()
+                expect(page.locator("#cors")).to_contain_text("CSRF")
+                page.goto(root + "/handoff.html")
             if stem == "ask-focus":
                 expect(page.locator("#llm")).to_contain_text("LLM_HANDOFF.md")
                 expect(page.locator("#llm")).to_contain_text(
@@ -155,6 +187,7 @@ def exercise(browser, engine, width, url, full, unpacked, index="/index.html"):
             page.evaluate(
                 "document.querySelectorAll('.record').forEach(d=>d.open=false)"
             )
+        expect(page.locator("#hosting")).to_contain_text("POSIT_API_HANDOFF.md")
         total = sum(k in v for v in schema()["paths"].values() for k in ("get", "post"))
         expect(page.locator(".record:visible")).to_have_count(total)
         page.locator('[data-filter="layer"]').select_option("POST")
@@ -204,7 +237,7 @@ def exercise(browser, engine, width, url, full, unpacked, index="/index.html"):
             engine,
             width,
             "isolated bundle" if unpacked else "served",
-            "guide, catalog, queries, steps, API",
+            "guide, catalog, queries, steps, Posit API paths, API",
             flush=True,
         )
     finally:

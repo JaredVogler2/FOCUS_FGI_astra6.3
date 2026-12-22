@@ -18,10 +18,51 @@
 <nav class="rail" aria-label="Chapters"><div class="eyebrow">Migration guide</div><a href="index.html"><span>01</span>Start here</a><a href="handoff.html"><span>02</span>Codex to Kiro</a><a href="catalog.html"><span>03</span>Data dictionary</a><a href="discovery.html"><span>04</span>Database discovery</a><a href="integration.html"><span>05</span>Replace the replay</a><a href="ask-focus.html"><span>06</span>Ask FOCUS</a><a href="connect.html" aria-current="page"><span>07</span>Posit Connect</a><a href="cutover.html"><span>08</span>Acceptance tests</a><a href="api.html"><span>09</span>API reference</a>
 <p class="rail-note">Synthetic examples only. This guide runs offline and has no database connection.</p><button type="button" class="print" data-print>Print this page</button></nav>
 <details class="mobile"><summary>Contents <span>Chapter 07 / 09</span></summary><nav aria-label="Mobile chapters"><a href="index.html"><span>01</span>Start here</a><a href="handoff.html"><span>02</span>Codex to Kiro</a><a href="catalog.html"><span>03</span>Data dictionary</a><a href="discovery.html"><span>04</span>Database discovery</a><a href="integration.html"><span>05</span>Replace the replay</a><a href="ask-focus.html"><span>06</span>Ask FOCUS</a><a href="connect.html" aria-current="page"><span>07</span>Posit Connect</a><a href="cutover.html"><span>08</span>Acceptance tests</a><a href="api.html"><span>09</span>API reference</a></nav></details>
-<main id="main"><div class="eyebrow">Chapter 07 / 09</div><h1>Host FGI on Posit Connect</h1><p class="lede">Start with static documentation and a read-only synthetic rehearsal. Keep acquisition, scheduling and verification in a separately controlled worker.</p>
-<div class="pills"><a href="#static">Static publishing</a><a href="#service">Web and API</a><a href="#private">Private architecture</a><a href="#checks">Server checks</a></div>
-<div class="decision"><h3>Good fit with three separate responsibilities</h3>
-<p>Serve the documentation as static HTML. Serve the application and API together behind the same protected content address where possible. Run acquisition, the solver, independent validation and publication in a controlled worker. Connect can serve the newest accepted result while the next run is being prepared.</p></div>
+<main id="main"><div class="eyebrow">Chapter 07 / 09</div><h1>Host FGI on Posit Connect</h1><p class="lede">Choose how the browser reaches the Python API. Check identity and release compatibility before connecting enterprise data.</p>
+<div class="pills"><a href="#split">Two addresses</a><a href="#publish-api">Publish the API</a><a href="#static">Static guides</a><a href="#service">Combined review</a><a href="#private">Architecture</a><a href="#checks">Server checks</a></div>
+<h2 id="split">Can the app and API have separate addresses?</h2>
+<p><strong>Yes.</strong> Start with two restricted Connect content items on the same HTTPS host and port. This gives the app and Python API independent releases while keeping browser calls on one origin. Confirm each viewer has access to both. Keep the scheduler on a separate worker.</p>
+<div class="walk" id="addresses">
+<div id="steps" aria-label="Compare hosting options" role="group"></div>
+<article class="step"><h3>Two paths</h3>
+<p><strong>Recommended for separate releases.</strong> These paths share a browser origin. No cross-origin permission is required. Confirm that the API sees the signed-in person and enforces their scope even when opened directly.</p>
+<dl><dt>App</dt><dd><code>https://connect.example.org<wbr>/site/fgi/</code></dd>
+<dt>Python API base</dt><dd><code>https://connect.example.org<wbr>/site/fgi-api/</code></dd>
+<dt>First private service read</dt><dd><code>https://connect.example.org<wbr>/site/fgi-api/api/v1/status</code></dd></dl>
+</article>
+<article class="step"><h3>Two hosts</h3>
+<p><strong>Prefer an authenticated gateway.</strong> The browser calls its own origin. A reviewed proxy or app backend forwards only approved routes to the other host, preserving the verified user and audience. Static HTML alone cannot do this.</p>
+<dl><dt>App</dt><dd><code>https://connect.example.org<wbr>/site/fgi/</code></dd>
+<dt>Browser calls</dt><dd><code>https://connect.example.org<wbr>/site/fgi/backend/api/v1/status</code></dd>
+<dt>Gateway calls</dt><dd><code>https://services.example.org<wbr>/site/fgi-api/api/v1/status</code></dd></dl>
+<p>For direct browser calls across origins, check <a href="#cors">CORS and session controls</a> first.</p>
+</article>
+<article class="step"><h3>One app</h3>
+<p><strong>Simplest combined deployment.</strong> One content item serves the pages and API. The synthetic <code>connect_review:app</code> uses this layout with relative links. It has no private status endpoint or production identity.</p>
+<dl><dt>App and API base</dt><dd><code>https://connect.example.org<wbr>/site/fgi/</code></dd>
+<dt>Example synthetic read</dt><dd><code>https://connect.example.org<wbr>/site/fgi/api/v1/outlook/dispatch?scene=busy</code></dd></dl>
+<p>Use the <a href="#stage">verified combined review</a> to exercise the demonstration under one prefix.</p>
+</article></div>
+<p>These examples are offline. Use the direct content URLs or approved vanity paths supplied by the administrator. Keep the proxy prefix and final slash. Compare the scheme, host and effective port after redirects. A difference in any one changes the origin. A different path alone does not.</p>
+<h3 id="publish-api">Publish the API before the app</h3>
+<ol>
+<li><strong>Prepare the private API.</strong> Start with <a href="api.html#service-lab">the private service contract</a> for status and dispatch. Replace synthetic grants, clocks, data and storage. Add authorized views for every required dashboard, board, export and agent. Use separate groups and credentials for each consumer. The <code>fgi-api-docs/</code> static site displays documentation only.</li>
+<li><strong>Stage the Python content item.</strong> Use a reviewed folder with an importable WSGI entry point and pinned dependencies. Check the manifest and role grants. Publish into restricted staging with the approved client. Check the API directly as an allowed and denied viewer before using it from the UI.</li>
+<li><strong>Configure one trusted service base.</strong> The current app sends <code>./api/v1/</code> to its own mount. Update <code>web/app.js</code>, <code>web/visits.js</code>, board and export links in <code>web/economics.js</code> and remaining API consumers in the private copy. Keep media and navigation on the UI host. Remove tab-only demo behavior for live work. Never accept a destination from a query parameter.</li>
+<li><strong>Publish a compatible UI.</strong> Use protected static content for direct authenticated calls, or a web backend if delegation is needed. Verify both access lists. Reject login HTML, expired or withdrawn boards and mixed revisions. Test a phone, a desktop, a stale tab and a rollback to a compatible pair. Measure the full first verified board including any proxy delay.</li>
+</ol>
+<div class="example"><div><span>Private WSGI template · local manifest only</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>posit connect write-manifest api --entrypoint fgi_api:app --python "$(command -v python)" fgi-api</code></pre></div>
+<p><code>fgi-api/</code> and <code>fgi_api:app</code> are proposed private names. The current review packager creates only the combined review and static guides. For an ASGI application, use the supported <code>fastapi</code> command family.</p>
+<div class="example"><div><span>Form the URL offline · no request</span><button type="button" data-copy>Copy</button></div>
+<pre tabindex="0"><code>const apiRoot = new URL("https://connect.example.org/site/fgi-api/");
+const statusURL = new URL("api/v1/status", apiRoot);</code></pre></div>
+<p>A leading slash on the route discards the API mount. Omitting the final slash on the base replaces the last path segment. Check the actual address in the browser network log.</p>
+<details class="query" id="cors"><summary>If the browser must call a different origin directly</summary>
+<p>Posit documents cross-origin resource sharing (CORS) as disabled by default. Prefer the gateway if the API cannot authenticate the end user. Before direct cross-origin use, confirm how broadly the administrator’s settings apply. Allow only the exact reviewed UI origin, methods and headers. Never use wildcard origins with credentials.</p>
+<p>Check <code>connect-src</code>, credentials mode, cookie policies and an <code>OPTIONS</code> preflight through the real proxy. Avoid duplicate response headers and preflight redirects. Require CSRF protection and explicit write permission. CORS never authorizes a user. Keep API keys out of the browser. Block access if the session is lost.</p></details>
+<aside class="decision"><h3>Give this to the Kiro team</h3>
+<p>Take <strong>POSIT_API_HANDOFF.md</strong> from the verified source root or <a href="kiro-kit.zip" download>download the Kiro kit</a>. It includes the publishing sequence, route inventory, identity rules and rollback tests. Use <code>prompts.md</code> to start with a design review. Keep internal URLs, keys and deployment IDs private.</p></aside>
 <p>These are deployment instructions for your authorized administrator. This project has no access to your Connect server. The public review uses synthetic data and temporary feedback. Successful local path tests do not prove your installed version, proxy, entitlement model, disk, drivers or worker capacity.</p>
 <h2 id="static">1. Publish the guides first</h2>
 <p>Use the <a href="guide-site.zip" download>static guide bundle</a> for the whole migration site or the <a href="api-docs.zip" download>API-only bundle</a> for a separate developer reference. Extract one bundle per directory. Each has an entry <code>index.html</code> and local assets. The reference needs no API connection. Online documentation updates require republishing the bundle from the new code version.</p>
@@ -111,6 +152,7 @@ posit connect deploy manifest -n approvedServer results/posit/fgi-review/manifes
 <li>Document support owners, logs, retention, escalation and the verified manual procedure. Obtain release approval separately.</li>
 </ol>
 <h3>Official Posit references</h3>
+<p><a href="https://docs.posit.co/connect/cookbook/vanities/">Vanity URLs</a> · <a href="https://docs.posit.co/connect/admin/appendix/advanced-user-group/#content-credentials">Credentials for content</a> · <a href="https://docs.posit.co/connect/admin/security/embedding-cors/#cors">Cross-origin access</a></p>
 <p><a href="https://docs.posit.co/connect/user/publishing-cli-html/">Static directories</a> · <a href="https://docs.posit.co/connect/user/publishing-cli-apps/">Python app entry points</a> · <a href="https://docs.posit.co/connect/user/flask/">WSGI and user identity</a> · <a href="https://docs.posit.co/connect/user/fastapi/">ASGI and proxy paths</a> · <a href="https://docs.posit.co/connect/user/content-home/">Content home storage</a> · <a href="https://docs.posit.co/connect/admin/process-management/">Process management</a></p>
 <footer><a href="ask-focus.html">← Ask FOCUS</a><a href="cutover.html">Acceptance tests →</a></footer><small>FOCUS FGI · Synthetic reference · No live data</small>
 </main></div>

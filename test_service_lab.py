@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from threading import Barrier
 from unittest import TestCase
 from unittest.mock import patch
+from urllib.parse import urljoin, urlsplit
 
 from etrac import stamp
 from forward_release import replay
@@ -569,6 +570,38 @@ class Rehearsal(TestCase):
         self.assertEqual(int(meta["Content-Length"]), len(result))
         self.assertNotIn("Access-Control-Allow-Origin", meta)
         return json.loads(result)
+
+    def test_separate_connect_api_mount(self):
+        """Exercise the handoff routes after a trusted host separates the mount."""
+        ui = "https://connect.example.org/site/fgi/"
+        root = "https://connect.example.org/site/fgi-api/"
+        mount = urlsplit(root).path.rstrip("/")
+
+        def get(route, expected=200, user="qa"):
+            target = urlsplit(urljoin(root, route))
+            self.assertEqual(target.netloc, urlsplit(ui).netloc)
+            self.assertTrue(target.path.startswith(mount + "/"))
+            return self.http(
+                expected, target.path[len(mount) :], user=user, SCRIPT_NAME=mount
+            )
+
+        status = "api/v1/status"
+        dispatch = "api/v1/outlook/dispatch"
+        self.assertNotEqual(urljoin(ui, status), urljoin(root, status))
+        get(status, 401, user=None)
+        get(dispatch, 403, user="unknown")
+        head = get(status)
+        self.assertEqual(head["status"], "current")
+        board = get(dispatch)
+        for field in ("publication", "plan_id", "revision", "forecast_revision"):
+            self.assertEqual(board[field], head[field])
+        rows = board["data"]["assignments"]
+        self.assertEqual(len(rows), 9)
+        self.assertEqual({r["team"] for r in rows}, {"qa"})
+        self.assertEqual(len(get(dispatch, user="manager")["data"]["assignments"]), 390)
+        worker.withdraw(self.store, self.model, head["publication"], self.clock)
+        self.assertEqual(get(status)["status"], "withdrawn")
+        get(dispatch, 503)
 
     def test_wsgi_grants_cannot_come_from_payload_or_browser_headers(self):
         for endpoint in ("/agents", "/ping", "/api/v1/status", "/api/v1/reasons"):

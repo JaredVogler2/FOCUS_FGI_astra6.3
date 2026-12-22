@@ -21,6 +21,10 @@ The last command should exit with code 1. The supplied worksheet has no approval
 
 No production configuration, drivers, work credentials or actual mappings are supplied. The application source is a separate transfer. Do not upload real records, metadata exports, query results or a populated worksheet to public services.
 
+## Hosting the app and API on Posit Connect
+
+Open [the address comparison](connect.html#split). Give [POSIT_API_HANDOFF.md](POSIT_API_HANDOFF.md) and the Posit section in [prompts.md](prompts.md) to Kiro. It covers two restricted content items, a single combined review and a gateway for separate hosts. The included API docs are static. Implement and test the protected Python service in the private checkout before switching the UI.
+
 ## Private Ask FOCUS handoff
 
 Give your coding agent `LLM_HANDOFF.md` with the matching source revision. Start with the two synthetic examples. The application answers them without an LLM. The first proposed model task is to recognize new wording for a read about a selected job or part.

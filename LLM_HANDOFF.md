@@ -105,6 +105,8 @@ Before combining reads, pin the active publication, authorized scope and source,
 
 ## Gateway checks
 
+For Posit Connect routing see [POSIT_API_HANDOFF.md](POSIT_API_HANDOFF.md). The browser calls the authorized FGI service. Only the private backend may call the model gateway. Preserve the viewer’s effective permissions across any proxy or agent hop.
+
 The term “OpenAI-compatible” describes a family of possible interfaces. Ask the internal platform team for the approved service contract, then record the answers in the **private** integration notes. No personal OpenAI subscription, public API key or external vector database is required by this design. The internal service may require its own credentials.
 
 | Confirm privately | Prove before enabling a model |

@@ -228,6 +228,7 @@ def render():
     kit = {
         **docs,
         "LLM_HANDOFF.md": (ROOT / "LLM_HANDOFF.md").read_bytes(),
+        "POSIT_API_HANDOFF.md": (ROOT / "POSIT_API_HANDOFF.md").read_bytes(),
         **{entry: (KIT / entry).read_bytes() for entry in EXTRA},
         **{f"sql/{n}.sql": (KIT / "sql" / (n + ".sql")).read_bytes() for n in QUERIES},
     }

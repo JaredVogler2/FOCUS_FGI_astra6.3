@@ -18,6 +18,10 @@ Use only the approved read-only metadata tools for the single agreed schema. Fin
 
 Review the owner-approved aggregate query template against the agreed scope and time boundary. Check for unbounded scans, fan-out, null masking, time-zone conversions, revision conflicts and suppressed future evidence. State the exact evidence needed. Do not execute until the approved tool and query scope are explicit.
 
+## Kiro IDE · Posit Connect hosting
+
+Read `POSIT_API_HANDOFF.md`, `connect.html#split` and `service-openapi.json`. From a full checkout use `web/guide/` for those last two files. Plan two restricted content items for the app and API under one HTTPS origin, with an authenticated gateway alternative. List which requests, board links, exports and agent tools need changes and compare them with the private route set. Describe identity on both hops, user and group access, customer redaction, the private WSGI or ASGI entry point and shared storage. Give an API-first release order, compatibility and rollback plan, tests for lost sessions, denied roles, nested paths and the 15-minute gate. Return a design and test plan only. Use placeholders. Do not publish, contact services or request secrets.
+
 ## Kiro IDE · one adapter
 
 Implement only the signed-off target transform and its tests in the approved private workspace. Use the agreed source snapshot, preserve identifiers, require complete history, validate counts and reject conflicting versions. Keep solver, hard rules, public fixture and workflow definitions unchanged. Produce a short diff summary and unresolved exceptions.

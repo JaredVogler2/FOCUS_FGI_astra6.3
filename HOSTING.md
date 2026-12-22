@@ -129,6 +129,8 @@ The benchmark opens 21 distinct responses across seven ECD snapshots. Those resp
 
 ## Kiro transfer and Posit Connect rehearsal
 
+For an independently deployed application and Python API, follow [POSIT_API_HANDOFF.md](POSIT_API_HANDOFF.md) and [the routing examples](web/guide/connect.html#split). Prefer two protected paths on the same origin when both can authenticate the viewer. The staged Python review uses one mount. Publishing the static API documentation separately does not create a second service.
+
 The [isolated private service](service_lab/README.md) is a synthetic reference implementation in the full source archive. The public web handler and the staged Connect review do not mount it. `web/api-docs/service-openapi.json` documents that separate service while `openapi.json` describes the demo. The two specifications travel together in the guide and API-only bundles. Do not substitute the private contract at the public base URL.
 
 Run `ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python -Bu check_decisions.py --connect` for the nested prefix and omit `--connect` for the root path. On an existing synthetic review, use `python -Bu check_decisions.py --url https://focus-fgi.vercel.app`. The script checks live decision links without submitting any reports. The offline Connect profile additionally compares all four panel payloads between simultaneous and serial reads. It excludes authentication, network transfer and presentation.

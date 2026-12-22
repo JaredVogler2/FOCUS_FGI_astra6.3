@@ -169,6 +169,26 @@ class Guide(unittest.TestCase):
                             z.read(entry), (build.KIT / entry).read_bytes()
                         )
 
+    def test_posit_handoff_follows_both_contracts(self):
+        # The private status read does not exist in the combined demo.
+        with ZipFile(BytesIO(self.files["guide/kiro-kit.zip"])) as kit:
+            brief = "POSIT_API_HANDOFF.md"
+            self.assertEqual(kit.read(brief), (build.ROOT / brief).read_bytes())
+            for name in ("README.md", "prompts.md", "handoff.html", "connect.html"):
+                self.assertIn(brief, kit.read(name).decode(), name)
+            self.assertIn("connect.html#split", kit.read("handoff.html").decode())
+            service = json.loads(kit.read("service-openapi.json"))["paths"]
+            demo = json.loads(kit.read("openapi.json"))["paths"]
+            self.assertIn("get", service["/api/v1/status"])
+            self.assertIn("get", service["/api/v1/outlook/dispatch"])
+            self.assertIn("get", demo["/api/v1/outlook/dispatch"])
+            self.assertNotIn("/api/v1/status", demo)
+            for name in ("board", "parts", "tracker", "runtime"):
+                path = "/api/v1/outlook/" + name
+                self.assertIn("get", demo[path])
+                self.assertNotIn(path, service)
+            self.assertIn(brief, self.files["api-docs/index.html"].decode())
+
     def test_rehearse_kit(self):
         with TemporaryDirectory() as d:
             with ZipFile(BytesIO(self.files["guide/kiro-kit.zip"])) as z:

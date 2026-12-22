@@ -47,7 +47,7 @@ PAGES = {
     "connect": (
         "Posit Connect",
         "Host FGI on Posit Connect",
-        "Start with static documentation and a read-only synthetic rehearsal. Keep acquisition, scheduling and verification in a separately controlled worker.",
+        "Choose how the browser reaches the Python API. Check identity and release compatibility before connecting enterprise data.",
     ),
     "cutover": (
         "Acceptance tests",
