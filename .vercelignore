@@ -1,4 +1,7 @@
 results/
+service_lab/
+decision_study.py
+decision_repair.py
 **/__pycache__/
 .venv/
 .env*

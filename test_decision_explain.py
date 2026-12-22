@@ -8,6 +8,12 @@ from forward_release import get
 
 
 class Evidence(TestCase):
+    def test_generic_questions_do_not_switch_timelines(self):
+        for q in ("What needs intervention?", "Cost of delay", "Forecast risk"):
+            self.assertIsNone(query(q, ""))
+            self.assertIsNone(query(q, "WO-4101"))
+            self.assertEqual(query(q, "outlook:busy")["section"], "command")
+
     def test_asof_and_zero_are_distinct_from_unknown(self):
         for at, expected in (
             (0, "0 act now"),

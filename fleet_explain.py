@@ -284,11 +284,7 @@ def query(question, context):
     forward = (
         bool(arrivals.INTENT.search(question))
         or (context.startswith("outlook:") and not INTENT.search(question))
-        or bool(
-            command
-            and not INTENT.search(question)
-            and not context.startswith("economics:")
-        )
+        or bool(not context and re.search(r"\bcommand cent(?:er|re)\b", question, re.I))
     )
     if not (forward or INTENT.search(question) or context.startswith("economics:")):
         return None
