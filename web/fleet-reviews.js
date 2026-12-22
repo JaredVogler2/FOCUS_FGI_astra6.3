@@ -142,7 +142,7 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
   const choice = (label, id, pairs, value) =>
     `<label>${esc(label)}<select id="${id}">${opts(pairs, value)}</select></label>`;
   let watching = false;
-  function entry() {
+  function entry(shortcut) {
     // The app helpers and hosted-mode flag are available only after boot.
     if (!watching && !reviewTab.enabled) {
       window.addEventListener("focus", checkShared);
@@ -163,7 +163,9 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
       needSearch = "";
     }
     pageAt = 0;
-    queueMicrotask(refresh);
+    const queue = shortcut === "team-queue";
+    if (queue) pick(current().scene);
+    queueMicrotask(() => refresh(false, queue));
     return '<section class="br" id="brView" aria-label="Blocker review"><p class="evHint" role="status">Checking frozen work and review history…</p></section>';
   }
   function pick(opening, job = "", followup = false) {
@@ -190,11 +192,12 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
     )
       refresh(true);
   }
-  async function refresh(background = false) {
+  async function refresh(background = false, queue = false) {
     const panel = $("#brView"),
       d = current(),
       order = ++step;
     if (!panel || !d) return;
+    if (!background) shiftStart.status("Team reasons", "Checking shift");
     const [level, unit] = selection.unit().split(":");
     panel.setAttribute("aria-busy", "true");
     // Do not allow a report or export against the previous opening or scope
@@ -227,6 +230,8 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
         return;
       currentOpening = info.opening;
       render(panel, info);
+      // A shortcut may select the waiting list. Never infer a reviewer.
+      if (queue && !drawer.open) $("#brGoQueue").click();
       if (selectedJob) {
         const key = selectedJob;
         selectedJob = "";
@@ -245,6 +250,7 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
             "Refresh failed. Check the shared log before reporting.";
         return;
       }
+      shiftStart.status("Team reasons", "Unavailable");
       panel.innerHTML = `<div class="evPanel brCard"><p role="alert">Reviews unavailable. ${esc(err.message)}</p>
         <button class="btn" id="brAgain">Show all FGI</button>
         ${reviewTab.enabled ? '<button class="btn" id="brClear">Reset this blocker trial</button>' : ""}</div>`;
@@ -274,6 +280,11 @@ function fleetReviews({ current, namespace, time, opts, selection }) {
         ]),
     );
     const waiting = live.cases.filter((c) => actions(c).length).length;
+    const opening = data.openings.find((s) => s.scene === data.opening);
+    shiftStart.status(
+      data.closed ? "Closed reasons" : "Open reasons",
+      date(opening.credit_date) + " · Shift " + opening.shift_number,
+    );
     const toggle = data.closed ? data.scene : data.openings.at(-2)?.scene;
     const m = data.miss_census;
     const shortcut = (id, label, n) =>

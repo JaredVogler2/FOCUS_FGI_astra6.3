@@ -15,7 +15,7 @@ Open [Team reasons on the heavy shift](https://focus-fgi.vercel.app/?cut=busy&vi
 
 ## Log a reason
 
-Open **More → Team reasons** or **Blockers**. Choose **Go to open shift** for current work. Select the organization and SOI, then choose **Log reason**. Mechanics select an assigned BEMSID. Leads and managers can add their own observations to the same report. The log records who observed the issue, the observation time and when it was reported.
+Open **Team reasons** from the tabs or the **More** menu. Choose **Go to open shift** for current work. Select the organization and SOI, then choose **Log reason**. Mechanics select an assigned BEMSID. Leads and managers can add their own observations to the same report. The log records who observed the issue, the observation time and when it was reported.
 
 For a missing link, enter the proposed predecessor. Select **Partial release** if one completed operation made work possible on the floor. The report stays in the log. An existing finish-to-start link still requires completion of the entire predecessor SOI and any required wait. The scheduler never treats a partial-operation note as completion.
 

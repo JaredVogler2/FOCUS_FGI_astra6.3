@@ -57,7 +57,7 @@ function arrivalView({ current, button, time, facts, org }) {
         ${metric("pending", "box", "Conditional", fmt(a.conditional_sois), "Forecast only")}
         ${metric("timing", "clock", "Board ready", d.board_s.toFixed(1) + "<em> s</em>", "Run times · Forecast " + d.forecast_s.toFixed(1) + " s")}
       </div>
-      ${partial ? `<div class="evWarn" role="status">${ico("alert", 18)}<span><strong>Total unknown.</strong> ${d.finished} finishes, ${d.priced} prices. ${button("Review missing rule", "gaps", "plain")}</span></div>` : ""}`;
+      ${partial ? `<div class="evWarn" role="status">${ico("alert", 18)}<span><strong>Fleet penalty · Total unknown.</strong> ${d.finished} finishes, ${d.priced} prices. ${button("Review missing rule", "gaps", "plain")}</span></div>` : ""}`;
   }
   function alert() {
     const a = now();
@@ -338,7 +338,7 @@ function arrivalView({ current, button, time, facts, org }) {
   function dock(view) {
     const actions = [
       ["planes", "Fleet", "plane"],
-      ["work", "Work", "list"],
+      ["work", "Work list", "list"],
       ["tracker", "Tracker", "trend"],
       ["results", "Results", "bars"],
     ];

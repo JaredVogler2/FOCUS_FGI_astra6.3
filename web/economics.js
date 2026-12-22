@@ -26,7 +26,7 @@ const fleetView = (() => {
     work: "Work list",
     parts: "Parts & holds",
     tracker: "Tracker",
-    blockers: "Blockers",
+    blockers: "Team reasons",
     results: "Results",
     people: "Crew",
     training: "Training",
@@ -185,12 +185,12 @@ const fleetView = (() => {
     current: () => scene,
   });
   const board = () =>
-    `<a class="btn primary" id="evBoard" target="_blank" rel="noopener" href="./api/v1/${namespace()}/board?scene=${scene}">${ico("list")} Open lead board ${ico("arrow", 16)}</a>`;
+    `<a class="btn primary" id="evBoard" target="_blank" rel="noopener" title="All FGI · Frozen assignments for the opening shift" href="./api/v1/${namespace()}/board?scene=${scene}">${ico("list")} Open lead board ${ico("arrow", 16)}</a>`;
   function top() {
     if (study.active()) return study.top();
     return `<button class="icon mobile" aria-label="Navigation" data-action="menu">${ico("menu")}</button>
-    <div class="evTop">${ico("plane", 20)} Synthetic fleet <span>· ${ahead() ? "Eastern plan" : "Arrivals-only study"}</span></div>
-    <div style="flex:1"></div>
+    <div id="shiftContext">Synthetic fleet</div>
+    ${shiftStart.switcher("top")}
     <button class="btn ask" data-action="econ:ask" id="evAsk" aria-label="Ask about this fleet">${ico("spark", 17)} Ask FOCUS</button>
     <button class="icon" data-action="econ:help" aria-label="Fleet guide">${ico("help", 21)}</button>`;
   }
@@ -277,16 +277,16 @@ const fleetView = (() => {
     ${tab("planes", ahead() ? "Fleet plan" : "Fleet decisions", "plane")}
     <a href="./api/v1/${mode}/board?scene=${scene}" id="fleetLead" target="_blank" rel="noopener" aria-label="Lead board, opens in new tab">${ico("list")}Lead board ${ico("external", 14)}</a>
     ${tab("work", "Work list", "search")}
-    ${tab("tracker", "Shift tracker", "trend")}
+    ${tab("tracker", "Tracker", "trend")}
     ${tab("blockers", "Team reasons", "flag")}
-    ${tab("results", "Performance", "bars")}
+    ${tab("results", "Results", "bars")}
     ${tab("people", "Crew", "person")}
     <div class="navgroup">Support</div>
     ${ahead() ? tab("parts", "Parts &amp; holds", "box") : ""}
     ${tab("inspections", "Quality", "shield")}
     <a href="./visits.html?cut=${scene}&amp;timeline=${mode}" id="fleetVisits" target="_blank" rel="noopener noreferrer" aria-label="Customer visits, opens in new tab">${ico("calendar")}Customer visits ${ico("external", 14)}</a>
     ${tab("training", "Certification &amp; training", "network")}
-    <div class="navgroup">Insights</div>
+    <div class="navgroup">Analysis &amp; timing</div>
     ${tab("evidence", "Plan evidence", "database")}
     <a href="${esc(studyTarget())}" id="schedulingStudy">${ico("bars")}Scheduling study</a>
     <a href="./analytics?cut=${scene}&amp;timeline=${mode}" id="runTimesLink">${ico("clock")}Run times</a>
@@ -351,9 +351,10 @@ const fleetView = (() => {
     if (!root || !d || scene !== d.scene) return;
     root.classList.toggle("fp", ahead());
     root.innerHTML = `<div class="evHeading">
-      <div><h1>${ahead() ? "Fleet plan" : "Fleet decisions"}</h1><p>${ico("calendar", 15)} ${time(d.cutoff)} ET · Credited ${date(d.credit_date)} · Shift ${d.shift_number}</p></div>
+      <div><h1></h1><p>${ico("calendar", 15)} <span><span class="rsOpen">Open plan · </span>${time(d.cutoff)} ET · Credited ${date(d.credit_date)} · Shift ${d.shift_number}</span></p></div>
       <div class="evActions"><select id="evCut" aria-label="Planning cutoff">${opts(cuts, scene)}</select>${board()}</div>
     </div>
+    ${ahead() ? '<section id="roleHome" aria-labelledby="roleTitle" hidden></section>' : ""}
     ${
       ahead()
         ? outlook.summary(reference, methods) + outlook.alert()
@@ -373,16 +374,40 @@ const fleetView = (() => {
     <footer class="evFoot"><span>${esc(d.label)} · Synthetic research only</span><span>Plan ${esc(d.plan_id.slice(0, 12))}</span></footer>`;
     body(false);
   }
-  function body(scroll = true) {
+  function body(scroll = true, shortcut = "") {
     const box = $("#evBody");
     if (!box || !data || data.scene !== scene) return;
     sequence++;
     for (const b of document.querySelectorAll(".evViews button"))
       b.setAttribute("aria-pressed", b.dataset.action === "econ:" + view);
     $("#ev").dataset.view = view;
+    $(".evHeading h1").textContent = ahead()
+      ? view === "planes"
+        ? "Fleet plan"
+        : views[view]
+      : "Fleet decisions";
+    $(".rsOpen").hidden = view !== "results" && view !== "blockers";
+    shiftStart.context(data, view, ahead(), time);
+    refreshStart();
     outlook.dock(view);
     fleetNavigation();
     const url = new URL(location.href);
+    // Only a fixed, synthetic lesson may prefill a search in its own tab.
+    // Discard the hint so it cannot follow the user to another cutoff or job.
+    if (
+      ahead() &&
+      scene === "busy" &&
+      unitKey === "fgi:" &&
+      url.searchParams.get("example") === "first-shift"
+    ) {
+      if (view === "work") {
+        reset();
+        queryText = firstShiftJob;
+        state = "Committed";
+      }
+      if (view === "tracker") shortcut = "first-shift";
+    }
+    url.searchParams.delete("example");
     if (view !== "training") url.searchParams.delete("window");
     if (view !== "tracker")
       for (const k of ["at", "queue"]) url.searchParams.delete(k);
@@ -425,9 +450,24 @@ const fleetView = (() => {
       results,
       people,
       evidence,
-    }[view]();
+    }[view](shortcut);
     labelTables();
     if (scroll) $(".evViews").scrollIntoView({ block: "nearest" });
+  }
+  function refreshStart() {
+    const box = $("#roleHome");
+    if (!box) return;
+    $("#ev").toggleAttribute("data-role-view", shiftStart.hasRole());
+    // A filtered landing page must wait for its verified organization totals.
+    box.hidden = view !== "planes" || !data || (unitKey !== "fgi:" && !org());
+    box.innerHTML = box.hidden
+      ? ""
+      : shiftStart.home(data, org(), unitKey, follow.reviewTime());
+    if (!box.hidden && unitKey !== "fgi:" && shiftStart.hasRole())
+      box.insertAdjacentHTML(
+        "beforeend",
+        '<p class="rsFleetNote">Fleet penalty, totals below and lead board cover all FGI.</p>',
+      );
   }
   function scopePicker(choices, allowed) {
     const s = org(),
@@ -740,6 +780,19 @@ const fleetView = (() => {
       )
         throw Error("The plan changed during this read.");
       visibleWork = results.items;
+      const workLabel =
+        state === "Committed"
+          ? "Frozen plan"
+          : ["Forecast", "Conditional"].includes(state)
+            ? "Forecast only"
+            : Object.hasOwn(focuses, state)
+              ? focuses[state]
+              : "Work list";
+      shiftStart.status(
+        workLabel,
+        date(data.credit_date) + " · Shift " + data.shift_number,
+        fleetScopeOptions(data.reporting.units)[unitKey],
+      );
       const rows = results.items.map(
         (
           x,
@@ -771,8 +824,10 @@ const fleetView = (() => {
         ${pager()}${table(["SOI", "Aircraft", "Start ET / blocker", "Crew", "Status"], rows)}${rows.length > 12 ? pager() : ""}`;
       labelTables();
     } catch (e) {
-      if (id === sequence && box.isConnected)
+      if (id === sequence && box.isConnected) {
+        shiftStart.status("Work list", "Unavailable");
         box.innerHTML = `<p class="evHint" role="alert">${esc(e.message)}</p>`;
+      }
     }
   }
   function crewDetail(job) {
@@ -975,22 +1030,22 @@ const fleetView = (() => {
   function help() {
     openPanel(
       "Fleet guide",
-      `<div class="evDetail">
-      ${ahead() ? "<h3>How do part dates work?</h3><p>ETRAC supplies a part, line, SOI and estimated arrival date (ECD). Open Parts &amp; holds for the original, the date used in scheduling and the booked SOI start. The planner uses at most three calendar weeks from the physical cutoff. An overdue ECD without an arrival stays flagged. The forecast uses the next available slot provisionally.</p><p>Actual arrival clears a part restriction. Hold releases need their own evidence. A conditional booking cannot be dispatched. Intrashift updates cannot rewrite a frozen list.</p>" : ""}
-      <h3>Read one cutoff at a time</h3><p>The Eastern experiment has seven consecutive shifts. Overnight starts at 22:00 and earns next-day reporting credit. Planning uses the local date at the instant work is frozen.</p>
-      <h3>Follow the fleet total</h3><p>Compare lower and higher penalties together. Select an aircraft to see both finishes, its 744 history and its penalty tiers. An unknown total remains unknown even when the priced subtotal falls.</p>
-      <h3>Compare two plans</h3><p>On Aircraft, change Compare with to see which releases moved and how their penalties changed. The board and selected cost stay fixed. Capacity search tests orders for the shared workforce. Closeout search tests nearby slots and qualified crew around aircraft release times. Both methods verify the full schedule before accepting a change.</p>
-      <h3>Check delay exposure</h3><p>Choose 8h delay exposure under Aircraft to price a slip in one release or handoff. Each row is a separate scenario. To review current work, open an aircraft and choose Limited slack. Use the Work list to check Protected and Unknown slack separately.</p>
-      <h3>Find an assignment</h3><p>Open the verified lead board to see the frozen SOIs, appointments, assigned crews and protections. In the work list, future bookings are provisional. Use the slash key to search.</p>
-      <h3>Choose an organization</h3><p>Task teams own work at the opening cutoff. Each synthetic shift shares one superintendent position across both MBUs. Select an MBU, position or team to narrow aircraft, SOIs, crew and part impacts. Related work may belong to another team. The board and total penalty always cover the full fleet. The Results view uses the roster at the time each shift opened.</p>
-      <h3>Check customer inspections</h3><p>Open Quality to see reserve replacement, real findings and the write-up gate on each line. Open the separate customer lookahead for appointment windows only. A forecast alone does not confirm a visit.</p>
-      <h3>Plan training</h3><p>Open Training to check which work packages have no qualified backup. Review the scope, isolated cost of an eight-hour delay and candidate BEMSIDs. Confirm eligibility, credentials, assessment and release time before acting. The review cannot change the schedule.</p>
-      <h3>Follow a shift</h3><p>Open Tracker to review the frozen list by team, BEMSID or SOI. Choose an observation time to see only reports available then. At Close, compare the same commitments to the next snapshot. Standard confirmations arrive together in this fixture.</p>
-      <h3>Log a reason</h3><p>Choose Blockers or Team reasons in Tracker. Select the opening shift, check team reports, and log what happened against the frozen SOI. Missing links go to Manufacturing engineering and Industrial engineering. Part shortages and searches go to Fulfillment. All three remain in the performance target. A partial release is evidence for review only. The scheduler keeps the full job prerequisite.</p>
-      <h3>Clear a review queue</h3><p>Use Go to open shift for work in progress or See last close for the most recent completed shift. Select Need a reason to find gaps. Choose a desk and Waiting for action to see its oldest open requests first. Export filtered queue includes every matching page. Pending reports include unacknowledged predecessor work.</p>
-      <h3>Read closed results</h3><p>Results compares each earlier frozen list against its next available snapshot. Group shifts by credited day, position, team or MBU. A partial period has no final score. Choose a shift to inspect the original tracker or board. These sparse synthetic postings cannot measure actual team productivity.</p>
-      <h3>Trace a dependency</h3><p>Choose an SOI in Work list or Tracker. Each linked predecessor or successor shows the relation, required crew, tool and parts at the planning cutoff.</p>
-      <h3>Check the evidence</h3><p>Review the matched methods, projection changes, crew opportunities and timing under Evidence. The other role views use a separate UTC exercise.</p>
+      `${shiftStart.guide(view, ahead())}<h3>More help</h3><div class="evDetail rsTopics">
+      ${ahead() ? "<details><summary>How do part dates work?</summary><p>ETRAC supplies a part, line, SOI and estimated arrival date (ECD). Open Parts &amp; holds for the original, the date used in scheduling and the booked SOI start. The planner uses at most three calendar weeks from the physical cutoff. An overdue ECD without an arrival stays flagged. The forecast uses the next available slot provisionally.</p><p>Actual arrival clears a part restriction. Hold releases need their own evidence. A conditional booking cannot be dispatched. Intrashift updates cannot rewrite a frozen list.</p></details>" : ""}
+      <details><summary>Read one cutoff at a time</summary><p>The Eastern experiment has seven consecutive shifts. Overnight starts at 22:00 and earns next-day reporting credit. Planning uses the local date at the instant work is frozen.</p></details>
+      <details><summary>Follow the fleet total</summary><p>Compare lower and higher penalties together. Select an aircraft to see both finishes, its 744 history and its penalty tiers. An unknown total remains unknown even when the priced subtotal falls.</p></details>
+      <details><summary>Compare two plans</summary><p>On Aircraft, change Compare with to see which releases moved and how their penalties changed. The board and selected cost stay fixed. Capacity search tests orders for the shared workforce. Closeout search tests nearby slots and qualified crew around aircraft release times. Both methods verify the full schedule before accepting a change.</p></details>
+      <details><summary>Check delay exposure</summary><p>Choose 8h delay exposure under Aircraft to price a slip in one release or handoff. Each row is a separate scenario. To review current work, open an aircraft and choose Limited slack. Use the Work list to check Protected and Unknown slack separately.</p></details>
+      <details><summary>Find an assignment</summary><p>Open the verified lead board to see the frozen SOIs, appointments, assigned crews and protections. In the work list, future bookings are provisional. Use the slash key to search.</p></details>
+      <details><summary>Choose an organization</summary><p>Task teams own work at the opening cutoff. Each synthetic shift shares one superintendent position across both MBUs. Select an MBU, position or team to narrow aircraft, SOIs, crew and part impacts. Related work may belong to another team. The board and total penalty always cover the full fleet. The Results view uses the roster at the time each shift opened.</p></details>
+      <details><summary>Check customer inspections</summary><p>Open Quality to see reserve replacement, real findings and the write-up gate on each line. Open the separate customer lookahead for appointment windows only. A forecast alone does not confirm a visit.</p></details>
+      <details><summary>Plan training</summary><p>Open Training to check which work packages have no qualified backup. Review the scope, isolated cost of an eight-hour delay and candidate BEMSIDs. Confirm eligibility, credentials, assessment and release time before acting. The review cannot change the schedule.</p></details>
+      <details><summary>Follow a shift</summary><p>Open Tracker to review the frozen list by team, BEMSID or SOI. Choose an observation time to see only reports available then. At Close, compare the same commitments to the next snapshot. Standard confirmations arrive together in this fixture.</p></details>
+      <details><summary>Log a reason</summary><p>Choose Team reasons. Select the opening shift, check team reports, and log what happened against the frozen SOI. Missing links go to Manufacturing engineering and Industrial engineering. Part shortages and searches go to Fulfillment. All three remain in the performance target. A partial release is evidence for review only. The scheduler keeps the full job prerequisite.</p></details>
+      <details><summary>Clear a review queue</summary><p>Use Go to open shift for work in progress or See last close for the most recent completed shift. Select Need a reason to find gaps. Choose a desk and Waiting for action to see its oldest open requests first. Export filtered queue includes every matching page. Pending reports include unacknowledged predecessor work.</p></details>
+      <details><summary>Read closed results</summary><p>Results compares each earlier frozen list against its next available snapshot. Group shifts by credited day, position, team or MBU. A partial period has no final score. Choose a shift to inspect the original tracker or board. These sparse synthetic postings cannot measure actual team productivity.</p></details>
+      <details><summary>Trace a dependency</summary><p>Choose an SOI in Work list or Tracker. Each linked predecessor or successor shows the relation, required crew, tool and parts at the planning cutoff.</p></details>
+      <details><summary>Check the evidence</summary><p>Review the matched methods, projection changes, crew opportunities and timing under Evidence. The other role views use a separate UTC exercise.</p></details>
     </div>`,
     );
   }
@@ -999,7 +1054,35 @@ const fleetView = (() => {
       "Ask FOCUS",
       `<p class="muted">${cuts[scene]} · ${time(data.cutoff)} ET · Synthetic fleet · Answers cover all teams</p>
       <div id="conversation"></div>
-      <div class="suggestions">${[...(ahead() ? ["Which ECD was capped?", "Which jobs depend on the valve?", "Part updates"] : []), "Run times for this shift", "Why this method?", "Compare fleet costs", "Missing coverage", "Crew preferences", "Training priorities", "Customer inspections", "Valid excuses", "Delay exposure", "Which part?", "Tracker at minute 360", "Shift close", "Closed results", "How much better?"].map((s) => act(s, "query:" + s, "btn")).join("")}</div>
+      <div class="suggestions">${shiftStart
+        .prompts(
+          [
+            ...(ahead()
+              ? [
+                  "Which ECD was capped?",
+                  "Which jobs depend on the valve?",
+                  "Part updates",
+                ]
+              : []),
+            "Run times for this shift",
+            "Why this method?",
+            "Compare fleet costs",
+            "Missing coverage",
+            "Crew preferences",
+            "Training priorities",
+            "Customer inspections",
+            "Valid excuses",
+            "Delay exposure",
+            "Which part?",
+            "Tracker at minute 360",
+            "Shift close",
+            "Closed results",
+            "How much better?",
+          ],
+          ahead(),
+        )
+        .map((s) => act(s, "query:" + s, "btn"))
+        .join("")}</div>
       <form id="ask"><div class="row"><input name="question" placeholder="How did A02 change?" required aria-label="Ask about work" maxlength="500"><button class="btn primary" aria-label="Send question">${ico("send")}</button></div><p class="error" role="alert"></p></form>`,
     );
     conversation();
@@ -1050,12 +1133,40 @@ const fleetView = (() => {
     start = 0;
     planeFilter = "";
   }
-  function action(key) {
+  function action(key, search = "") {
     if (key === "studyHelp") return study.help();
     if (key === "help") return help();
     if (key === "reload") return load();
     if (!data || scene !== data.scene) return;
     if (key === "ask") return ask();
+    if (key === "start") {
+      view = "planes";
+      body(false);
+      window.scrollTo(0, 0);
+      $("#roleTitle")?.focus({ preventScroll: true });
+      return;
+    }
+    const shortcuts = {
+      "review-queue": "tracker",
+      "latest-results": "results",
+      "team-queue": "blockers",
+      "coverage-gaps": "training",
+      "open-findings": "inspections",
+    };
+    if (Object.hasOwn(shortcuts, key)) {
+      view = shortcuts[key];
+      body(false, key);
+      focusTab();
+      return;
+    }
+    if (key === "exposure") {
+      view = "planes";
+      planeFilter = "exposure";
+      body(false);
+      $("#evBody").scrollIntoView({ block: "start" });
+      $("#evAircraftFilter")?.focus({ preventScroll: true });
+      return;
+    }
     if (key === "all-org") {
       rememberOrganization("fgi:");
       body(false);
@@ -1125,7 +1236,11 @@ const fleetView = (() => {
         state = "Conditional";
         if (key !== "pending") air = key.slice(8);
       }
-      if (key === "committed") state = "Committed";
+      if (key === "committed") {
+        state = "Committed";
+        queryText = search.trim();
+      }
+      if (Object.hasOwn(focuses, key)) state = key;
       if (key === "blocked") state = "Blocked";
       if (key === "impact" && data.impact?.active) {
         state = "Blocked";
@@ -1183,6 +1298,8 @@ const fleetView = (() => {
   });
   return {
     page: pageHtml,
+    refreshStart,
+    startTarget: () => fleetTarget("planes", "outlook"),
     top,
     action,
     filter,

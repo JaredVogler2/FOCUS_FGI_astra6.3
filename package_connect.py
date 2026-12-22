@@ -43,6 +43,7 @@ fleet-board.css fleet-board.js fleet-follow.js fleet-results.css fleet-results.j
 fleet-reviews.css fleet-reviews.js fleet-training.css fleet-training.js
 fleet-inspections.css fleet-inspections.js visits.html visits.js
 fleet-study.js icons.js index.html inspections.js management.js outlook.css outlook.js
+roles.css roles.js shift-practice.js
 preview.js style.css
 """.split()
 DOCS = "index.html guide.css guide.js openapi.json api-docs.zip".split()

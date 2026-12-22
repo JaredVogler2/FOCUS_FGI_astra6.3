@@ -26,9 +26,9 @@ function fleetResults({ current, time, opts, namespace, selection, reviews }) {
   let selected,
     filters,
     sequence = 0;
-  function results() {
+  function results(shortcut) {
     const d = current();
-    if (d.plan_id !== selected) {
+    if (d.plan_id !== selected || shortcut === "latest-results") {
       filters = { period: "shift", group: "team", level: "fgi", unit: "" };
       selected = d.plan_id;
     }
@@ -124,6 +124,11 @@ function fleetResults({ current, time, opts, namespace, selection, reviews }) {
     const alt =
       r.period !== "shift" && r.duty !== "all" ? " · Shift " + r.duty : "";
     const title = (r.unit ? name(r.unit) : "All FGI") + " · " + range + alt;
+    shiftStart.status(
+      "Results",
+      range + alt,
+      c.complete ? "Closed period" : "Partial period",
+    );
     const explanation = c.complete
       ? "No score for this selection. Check evidence and net planned minutes."
       : "A final score needs all " +
@@ -207,6 +212,7 @@ function fleetResults({ current, time, opts, namespace, selection, reviews }) {
   function present(box, data) {
     const r = data.results;
     if (!r) {
+      shiftStart.status("Results", "No close yet");
       box.innerHTML =
         '<div class="evPanel frEmpty"><h2>No closed shifts yet</h2><p>The next snapshot closes this frozen list. Choose a later planning cutoff to see the result, or open Tracker to check progress.</p></div>';
       return;
@@ -230,6 +236,7 @@ function fleetResults({ current, time, opts, namespace, selection, reviews }) {
       d = current(),
       id = ++sequence;
     if (!box || !d) return;
+    shiftStart.status("Results", "Checking period");
     const query = new URLSearchParams({
       scene: d.scene,
       ...(d.scene === "initial" ? {} : filters),
@@ -245,6 +252,7 @@ function fleetResults({ current, time, opts, namespace, selection, reviews }) {
         if (before.plan_id !== d.plan_id || before.revision !== d.revision)
           throw Error("Different closing snapshot.");
         if (!before.units.superintendent.includes(filters.unit)) {
+          shiftStart.status("Results", "No prior shift");
           box.innerHTML = `<div class="evPanel frEmpty"><h2>No closed shift for ${esc(filters.unit)}</h2><p>Choose a later cutoff to see this position, or review earlier shifts across FGI.</p><button class="btn">All FGI</button></div>`;
           box.querySelector("button").onclick = () => {
             selection.remember("fgi:");
@@ -295,6 +303,7 @@ function fleetResults({ current, time, opts, namespace, selection, reviews }) {
         box.querySelector(`[name="${focus}"]`)?.focus({ preventScroll: true });
     } catch (e) {
       if (id !== sequence || !box.isConnected) return;
+      shiftStart.status("Results", "Unavailable");
       box.innerHTML = `<div class="evPanel frEmpty" role="alert">Results unavailable. ${esc(e.message)} <button class="btn" type="button">Reset filters</button></div>`;
       box.querySelector("button").onclick = () => {
         filters = { period: "shift", group: "team", level: "fgi", unit: "" };

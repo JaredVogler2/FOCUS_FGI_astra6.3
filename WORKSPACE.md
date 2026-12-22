@@ -2,6 +2,42 @@
 
 Run `python workspace.py` with Python 3.12 and open [the local workspace](http://127.0.0.1:3000/). The default listener is local. This exercise uses only synthetic inputs. No live ETRAC, labor-clock, HR, maintenance or customer source is connected. Do not enter operational or personal data. A role view and an actor selector demonstrate workflows. There is no authentication, production authorization or external delivery.
 
+## Your first shift
+
+Open [Fleet plan](http://127.0.0.1:3000/?cut=busy#outlook). The hosted review opens here automatically. The local root also offers a separate UTC exercise. Use the **role button** at the top of the Eastern plan, or **All roles** on the welcome card. On a phone, the button shows **Role** or the current role. Changing it preserves your cutoff, organization, active page and tracker time. To see your shortcuts from another page, select **Fleet** on a phone, **Fleet plan** in the sidebar or **Go to my Fleet plan** in the role menu. **Clear role** brings back the welcome card.
+
+Start with **Practice a shift**. It follows one synthetic shop order identifier (SOI) on Jan 2, 2031. Each question shows evidence from the archived plan. Open its link in a new tab to see the same record in the full workspace. Your current shift and team stay in place. Practice answers are discarded when you leave the lesson. The question mark in the header gives help for the current page and role.
+
+|Eastern time|What to look for|What to do|
+|---|---|---|
+|06:00 opening|SOI `A00-0180` is committed to synthetic mechanic `SIM-P401` from 06:15 to 07:45. The assignment is protected.|Check the crew and time in Work list. For the full lead board, use **Show site times** if the rows show UTC.|
+|13:45 observation|Tracker shows **Due unconfirmed**.|Check with the crew and verify posting time. Use **Report a blocker** on the SOI if work stopped.|
+|14:00 close|The same assignment has a completion posted at close.|Compare the original time, crew and evidence. Posting time alone cannot tell you exactly when the job finished.|
+|14:00 next opening|Shift 2 opens. Results shows the closed Shift 1 plan.|Confirm the scope and coverage. This example earned 720 of 35,145 frozen standard minutes across FGI. The original score rounds to 2.0 out of 100. Sparse synthetic postings cannot measure individual productivity.|
+
+### What needs attention
+
+The first three actions depend on the role. The organization button beside the heading takes you to the MBU, superintendent position or team filter. The lead board, fleet cost and separate visit list always cover all FGI. Choose the desired shift and organization before acting. Use only synthetic IDs and notes.
+
+|View|First action|Check before acting|
+|---|---|---|
+|Lead|Check assignments|Compare the frozen count and protections. Review progress opens the tracker queue at the indicated time.|
+|Mechanic|Search committed work by BEMSID or SOI|Verify job, line, start and crew. An empty search lists all committed work in scope.|
+|Manager|Review progress|Check posting gaps first. All FGI shows the prior shift’s original score. Narrower groups open their own Results without inheriting that number. Compare reviewed scores by shift, day or range. The cost of an eight-hour slip applies to one aircraft at a time.|
+|Supply chain|Review part dates|Compare ETRAC, estimated arrival, scheduling date and actual arrival. Choose Fulfillment for missing kits or search time.|
+|Engineering|Review missing links|Choose the Manufacturing or Industrial Engineering desk. Both review missing precedence. A partial-release observation cannot unlock a successor.|
+|Quality|Inspect findings|Check the aircraft and line, real tags, outstanding write-up and revalidation gate.|
+|Training|Find coverage gaps|Inspect packages with no backup. Check the proposed person’s credentials before considering coverage.|
+|Support desk|Review team reports|Choose a review desk or work owner. Check evidence for the affected assignment.|
+|Customer liaison|Open Customer visits|Use the separate visit document. Distinguish a forecast window, a firm visit and an actual recorded inspection. This role is an internal view.|
+
+### Replace the picker when sign-in is available
+
+- `web/roles.js` selects shortcuts, help and the order of suggested Ask FOCUS questions. It stores just an allowed role key in `sessionStorage`, scoped to the mount path. Reloads in that tab retain the choice. If storage is blocked the choice lasts for the open page. Neither a query parameter nor a saved key grants access. The picker never supplies **Report as**, **Respond as**, a mechanic identity or a qualification. Clearing the role leaves the trial journals intact.
+- `web/shift-practice.js` reads checked synthetic observations and the adjacent score on demand. A changed opening, mismatched assignment or missing evidence stops the lesson. The fixed example filter is consumed once in its own tab. Keep this lesson on synthetic fixtures in a private implementation.
+- At the private boundary, obtain a verified identity and permitted role and organization combinations from the server. Show the picker only for authorized combinations. With one combination, use it directly. With none, show no operational data. Recheck identity, scope and write authority on every request, including exports, direct links, Ask FOCUS, MCP and ACP. Validate review separation independently of browser choices. Derive the actor from the authenticated request and record it with the decision.
+- Before switching identity or permissions, discard previous user data, drafts and pending replies. Test revoked roles, cross-team links, direct API calls, stale browser state and customer isolation. A shared public demo or a hidden navigation item cannot enforce a private access policy.
+
 ## Use the fleet plan
 
 Choose [Fleet plan](http://127.0.0.1:3000/?cut=busy#outlook) for the Eastern replay with projected material and hold dates. The [Parts view](http://127.0.0.1:3000/?cut=busy&view=parts#outlook) shows the original ECD alongside the scheduling date, affected SOI, line, supplier history, conditional successors and date needed for the booked slot. A **3-week cap** flag marks every shortened ECD. Select **View linked SOIs** to review each scheduled start, cross-aircraft dependency and outstanding material or hold. Each job appears once per impact. Open any job and return to the linked list. [Trace the example](FORWARD.md) across a revised estimate and an actual arrival.
@@ -11,7 +47,7 @@ Choose [Fleet plan](http://127.0.0.1:3000/?cut=busy#outlook) for the Eastern rep
 - **Managers** can open the [tracker](http://127.0.0.1:3000/?cut=busy&view=tracker#outlook) or [closed results](http://127.0.0.1:3000/?cut=recovery&view=results#outlook). Compare observations with the frozen opening list. During the shift, new estimates and completions are provisional. The next snapshot closes performance. Changes to forecast appointments never count as completed work.
 - **Ask FOCUS** about `Fleet plan busy ECD cap`, `Fleet plan late SIM-VALVE` or `Fleet plan removal part 0029`. The account of what was known belongs to the selected cutoff. No live ETRAC connection or production action is involved.
 
-On a phone, use **Fleet**, **Work**, **Tracker** and **Results** for the active Eastern plan. **More** opens the same menu as the desktop sidebar. From there, open **Team reasons**, **Quality**, **Customer visits**, **Certification & training** or **Run times**. The lead board and customer visits open separately for the current cutoff. The board contains all firm commitments. The restricted visit list contains only customer-facing windows. Read **Help & guide** for the active exercise.
+On a phone, use **Fleet**, **Work list**, **Tracker** and **Results** for the active Eastern plan. **More** opens the same menu as the desktop sidebar. From there, open **Team reasons**, **Quality**, **Customer visits**, **Certification & training** or **Run times**. The lead board and customer visits open separately for the current cutoff. The board contains all firm commitments. The restricted visit list contains only customer-facing windows. Read **Help & guide** for the active exercise.
 
 Switch between **ECD fleet plan** and **Arrivals-only study** to compare the same cutoff and reporting group under each material policy. Only the ECD plan has a Parts & holds view. Each timeline has its own plan IDs, frozen work and reason history. The separate **12-aircraft overview** runs on UTC.
 
@@ -90,7 +126,7 @@ Open [Certification & training](http://127.0.0.1:3000/?cut=busy&view=training#ou
 
 [Follow a missed assignment on a phone](SHIFT_REVIEW.md) from the mechanic’s observation through both engineering desks, Fulfillment and the next shift’s reconciliation.
 
-Choose [Blockers](http://127.0.0.1:3000/?cut=busy&view=blockers#outlook) on either fleet timeline. The cutoff at the top is the evidence horizon. The opening selector identifies the frozen plan to review. Select the current opening for an intrashift report or a closed opening to see confirmed outcomes. An SOI drawer for a committed operation can start a report.
+Choose [Team reasons](http://127.0.0.1:3000/?cut=busy&view=blockers#outlook) on either fleet timeline. The cutoff at the top is the evidence horizon. The opening selector identifies the frozen plan to review. Select the current opening for an intrashift report or a closed opening to see confirmed outcomes. An SOI drawer for a committed operation can start a report.
 
 - **Go to open shift** selects work in progress. **See last close** returns to the most recent outcome. The **Log reason** button shows the selected shift. Check the credited date and shift in the form. The shortcuts open reports for that shift, misses with no explanation, misses with only a predecessor signal, and pending actions across all visible shifts. The missed assignment list shows protected work first and then opening start time.
 - **Review queue** can show work waiting for a particular desk, completed responses or the full history. Waiting counts include outstanding upstream acknowledgments. A shared report counts once overall, even if both engineers still need to respond. Outstanding reports come first in the order received. **Export filtered queue** writes every matching page to CSV for the chosen organization, desk and action filter. Formula-like values and leading zeroes are prefixed with a single quote for spreadsheet safety. **Export reviews** preserves the original strings and all decision evidence in JSON. These are synthetic handoffs. Neither file instructs a scheduling or network change.
@@ -318,6 +354,9 @@ Install the pinned [fleet requirements](requirements-fleet.txt) and run `python 
 
 ```sh
 FGI_SCREENSHOTS=results/screens python check_ui.py
+python -B -S -m unittest -v test_first_shift
+ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_roles.py
+ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_roles.py --connect
 SCREENSHOTS=results/fleet-screens ENGINES=chromium,webkit,firefox python check_economics.py
 SCREENSHOTS=results/fleet-screens ENGINES=chromium,webkit,firefox python check_study.py
 SCREENSHOTS=results/fleet-screens ENGINES=chromium,webkit,firefox python check_fleet_results.py

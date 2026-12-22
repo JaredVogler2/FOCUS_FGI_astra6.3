@@ -51,7 +51,17 @@ function fleetFollow({
     }
     history.replaceState(null, "", url);
   }
-  function tracker() {
+  const reviewMinute = () => (current().plan_id === lastCut ? elapsed : 360);
+  function reviewTime() {
+    const at = reviewMinute();
+    return (
+      (at === 480 ? "Close" : "Review queue") +
+      " · " +
+      time(Date.parse(current().cutoff) + at * 60000) +
+      " ET"
+    );
+  }
+  function tracker(shortcut) {
     if (current().plan_id !== lastCut) {
       const params = new URL(location.href).searchParams;
       const valid = params.get("cut") === current().scene;
@@ -69,6 +79,12 @@ function fleetFollow({
       state = search = "";
       offset = 0;
     }
+    if (shortcut === "review-queue") {
+      state = "review";
+      search = "";
+      offset = 0;
+    }
+    if (shortcut === "first-shift") search = firstShiftJob;
     queueMicrotask(read);
     return `<section id="evTracker" class="evPanel" aria-label="Frozen shift tracker"></section>`;
   }
@@ -77,6 +93,7 @@ function fleetFollow({
       id = ++serial,
       d = current();
     if (!box || !d) return;
+    shiftStart.status("Tracker", "Checking observation");
     const q = new URLSearchParams({ scene: d.scene, elapsed });
     const [level, unit] = scope.split(":");
     if (scope !== "fgi:") {
@@ -103,6 +120,7 @@ function fleetFollow({
       if (focus) box.querySelector(focus)?.focus({ preventScroll: true });
     } catch (err) {
       if (serial === id && box.isConnected) {
+        shiftStart.status("Tracker", "Unavailable");
         box.innerHTML = `<div class="evHint" role="alert">Shift observations unavailable. ${esc(err.message)} <button class="btn">Retry</button> <button class="btn" id="evAll">Reset filters</button></div>`;
         box.querySelector("button").onclick = () => read();
         box.querySelector("#evAll").onclick = () => {
@@ -140,6 +158,11 @@ function fleetFollow({
     const scopes = fleetScopeOptions(r.units);
     if (!Object.hasOwn(scopes, scope))
       throw Error("Unavailable reporting unit.");
+    shiftStart.status(
+      r.closed ? "Shift close" : "In progress",
+      time(r.asof) + " ET",
+      "Shift " + r.shift_number + " · " + scopes[scope],
+    );
     box.innerHTML = `<div class="evSection"><div><h2>${r.closed ? "Shift close" : "Intrashift tracker"}</h2>
       <p>${time(r.asof)} ET · ${esc(scopes[scope])} · ${r.planned} frozen SOIs</p></div>
       ${badge(r.closed ? "Adjacent snapshot" : "Provisional", r.closed ? "green" : "blue")}</div>
@@ -386,5 +409,5 @@ function fleetFollow({
         box.textContent = "Evidence unavailable. " + err.message;
     }
   }
-  return { tracker, link, open, matches };
+  return { tracker, reviewTime, link, open, matches };
 }

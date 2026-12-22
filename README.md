@@ -4,6 +4,12 @@ FOCUS FGI builds a verified next-shift work list and a separate fleet forecast u
 
 Open [Run times](http://127.0.0.1:3000/analytics) to compare each shift from collection through crew checks, rendering and publication. Download the timing CSV or select the Board ready tile in Fleet plan. The 15-minute gate applies to a normal pre-shift run, including fallback. The multi-method research study is offline.
 
+## Learn one shift
+
+Open the [synthetic Fleet plan](https://focus-fgi.vercel.app/?cut=busy#outlook). Choose **Lead**, **Mechanic**, **Manager** or **All roles**. Use the role button at the top to switch or clear your choice. This changes shortcuts and guidance in this tab. It grants no permissions.
+
+Choose **Practice a shift** to follow one job from dispatch to the next snapshot. Each step opens its evidence in a separate tab. Try **Mechanic** with the example BEMSID `SIM-P401`, then switch to **Lead** and check the same assignment. The [first-shift guide](WORKSPACE.md#your-first-shift) covers all nine views and the future sign-in boundary.
+
 ## What to check on a phone
 
 [Follow a missed SOI through the shift](SHIFT_REVIEW.md) or open [Team reasons](https://focus-fgi.vercel.app/?cut=busy&view=blockers#outlook). Mechanics, leads and managers can log observations against the frozen assignment. A missing network link goes to Manufacturing Engineering and Industrial Engineering. A missing part or time spent searching goes to Fulfillment. These reports leave the score unchanged. A partial release stays in the log. Every finish-to-start link still requires the full predecessor SOI.

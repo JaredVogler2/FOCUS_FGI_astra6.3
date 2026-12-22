@@ -74,12 +74,12 @@ function fleetTraining({ current, namespace, selection, time, opts, button }) {
   const gapInfo =
     "One seat is one assigned role on one SOI. Backup means a qualified substitute or a two-way exchange at the same time. Protected work, paired observations and lead or mentor duties stay fixed.";
 
-  function entry() {
-    queueMicrotask(read);
+  function entry(shortcut) {
+    queueMicrotask(() => read(shortcut === "coverage-gaps" ? "gap" : "all"));
     return '<section class="tn" id="tnView" aria-label="Certification and training"><p class="evPanel evHint" role="status">Checking coverage against the verified roster…</p></section>';
   }
 
-  async function read() {
+  async function read(initial = "all") {
     const root = $("#tnView"),
       d = current(),
       id = ++latest;
@@ -120,7 +120,7 @@ function fleetTraining({ current, namespace, selection, time, opts, button }) {
       selected = 0;
       search = "";
       offset = 0;
-      mode = "all";
+      mode = initial;
       render(root);
     } catch (err) {
       if (!root.isConnected || latest !== id) return;
@@ -146,7 +146,7 @@ function fleetTraining({ current, namespace, selection, time, opts, button }) {
       <div class="tnFilters">
         ${choice("Organization", "tnUnit", fleetScopeOptions(d.units), d.level + ":" + d.unit)}
         ${choice("Look ahead", "tnWindow", windows, horizon)}
-        ${choice("Packages", "tnShow", { all: "All packages", gap: "No backup", courses: "Training options", critical: "Limited slack" }, "all")}
+        ${choice("Packages", "tnShow", { all: "All packages", gap: "No backup", courses: "Training options", critical: "Limited slack" }, mode)}
         <label>Find a match<input type="search" id="tnFind" placeholder="BEMSID, SOI or certificate" maxlength="96" autocomplete="off"></label>
       </div>
       <div class="evPanel tnStats">

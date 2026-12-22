@@ -1,0 +1,641 @@
+/* Internal shift shortcuts. The verified board and visit document are separate. */
+.rsSwitch,
+.rsPractice,
+.rsUnit,
+.rsPopular button,
+.rsTry,
+.rsReturn,
+.rsTools,
+.rsBar,
+.rsBar > div,
+.rsWelcome,
+.rsPopular,
+.rsCard,
+.rsChoices button,
+.rsFind label,
+#shiftContext,
+.rsDone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rsSwitch,
+.rsPractice,
+.rsPopular button,
+.rsUnit {
+  background: white;
+  border: 1px solid #d3deec;
+  border-radius: 9px;
+  color: #244467;
+  min-height: 39px;
+  padding: 7px 11px;
+  justify-content: center;
+  font-size: 13px;
+}
+.rsSwitch:hover,
+.rsCard:hover,
+.rsPractice:hover,
+.rsChoices button:hover,
+.rsPopular button:hover {
+  background: #f4f8ff;
+  border-color: #91b3ec;
+  filter: none;
+}
+.rsShort {
+  display: none;
+}
+#shiftContext {
+  flex: 1;
+  min-width: 0;
+  gap: 13px;
+}
+.rsSim,
+.rsEyebrow {
+  color: #34628b;
+  text-transform: uppercase;
+  font-weight: 650;
+  font-size: 10.5px;
+  letter-spacing: 1px;
+}
+.rsSim {
+  padding: 5px 8px;
+  background: #edf4fb;
+  border-radius: 6px;
+}
+.rsWhen {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+.rsWhen small,
+.rsNote {
+  color: #50647e;
+}
+.rsNote {
+  border-left: 1px solid #d3deec;
+  padding-left: 13px;
+  font-size: 13px;
+}
+.rsWhen b,
+.rsWhen small {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#nav .rsSwitch {
+  width: 100%;
+  margin-top: 7px;
+  border-color: #344c6b;
+  background: #182c47;
+  color: white;
+  justify-content: flex-start;
+  min-height: 44px;
+}
+#nav .rsSwitch svg:last-child {
+  margin-left: auto;
+}
+#nav .rsSwitch:hover,
+#nav .refLinks summary:hover {
+  background: #233c5d;
+}
+#nav .refLinks summary {
+  font-size: 13px;
+  color: #bccce2;
+  padding: 12px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+#nav .refLinks summary::after {
+  content: "+";
+  margin-left: auto;
+  font-size: 16px;
+}
+#nav .refLinks[open] summary::after {
+  content: "−";
+}
+#nav .refLinks a {
+  padding-left: 24px;
+  font-size: 13px;
+}
+/* A first visit never covers the board with a modal. */
+#roleHome {
+  margin-bottom: 18px;
+}
+.rsFleetNote {
+  font-size: 12.5px;
+  color: #49607c;
+  margin-top: 8px;
+}
+#ev[data-role-view]:not([data-view="planes"]) .fpSnapshot,
+#ev[data-role-view]:not([data-view="planes"], [data-view="parts"]) .fpSignal {
+  display: none;
+}
+.rsTopics details {
+  border-top: 1px solid var(--line);
+}
+.rsTopics summary {
+  padding-block: 13px;
+  color: #21456d;
+  cursor: pointer;
+}
+.rsWelcome,
+.rsBar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.rsWelcome {
+  padding: 15px 19px;
+  border: 1px solid #c8dcf6;
+  background: linear-gradient(105deg, #e6f1ff 0%, #f1f7ff 64%, #fff);
+  border-radius: 14px;
+}
+.rsWelcome p,
+.rsCard small,
+.rsChoices small {
+  font-size: 13px;
+  color: #49607c;
+  margin-top: 3px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.rsPractice,
+.rsTry {
+  color: #1758c8;
+  font-weight: 600;
+}
+.rsPractice {
+  border-color: transparent;
+  background: transparent;
+}
+.rsPractice:hover {
+  background: #eaf2ff;
+}
+.rsPopular button {
+  font-size: 13px;
+}
+.rsPopular svg,
+.rsChoices svg:first-child,
+.rsCard svg:first-child {
+  color: #2161ce;
+}
+.rsBar > div {
+  flex-wrap: wrap;
+  gap: 4px 13px;
+}
+.rsBar {
+  margin-bottom: 8px;
+}
+.rsUnit {
+  background: #e4edf9;
+  border-color: transparent;
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.rsUnit:hover {
+  background: #d6e7ff;
+}
+.rsCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.rsCard,
+.rsFind,
+.rsChoices button {
+  background: white;
+  border: 1px solid #d3deec;
+  border-radius: 12px;
+  padding: 14px 15px;
+  text-align: left;
+  gap: 13px;
+  min-width: 0;
+}
+.rsCard:first-child,
+.rsFind {
+  background: linear-gradient(112deg, #e5f1ff, #f2f7ff);
+  border-color: #bdd6fa;
+}
+.rsCard:first-child:hover {
+  background: #dcecff;
+}
+.rsCard span,
+.rsChoices span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rsCard b,
+.rsChoices b {
+  font-weight: 650;
+  color: #183658;
+  font-size: 15px;
+}
+.rsCard svg:last-child,
+.rsChoices svg:last-child {
+  color: #577394;
+}
+.rsFind {
+  margin: 0;
+  gap: 0;
+  padding: 9px 12px 12px;
+}
+.rsFind label {
+  font-size: 13px;
+  font-weight: 650;
+  color: #244467;
+  margin-bottom: 5px;
+}
+.rsFind > div {
+  display: flex;
+}
+.rsFind input {
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+  background: white;
+  padding: 6px 11px;
+  border: 1px solid #b8cfe9;
+  border-radius: 8px 0 0 8px;
+}
+.rsFind button {
+  background: #205ad2;
+  color: white;
+  min-width: 45px;
+  border-radius: 0 8px 8px 0;
+  min-height: 38px;
+}
+#roleTitle:focus:not(:focus-visible),
+#rsLesson h3:focus:not(:focus-visible) {
+  outline: 0;
+}
+#evBody {
+  scroll-margin-top: 80px;
+}
+.rsPicker p:first-child {
+  margin-top: 0;
+  color: #445977;
+}
+.rsReturn {
+  margin-bottom: 12px;
+}
+.rsTools {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rsChoices {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.rsChoices button {
+  padding: 11px 14px;
+}
+.rsChoices button[aria-pressed="true"] {
+  border-color: #3376de;
+  background: #eaf4ff;
+}
+.rsChoices button[aria-pressed="true"] svg:last-child {
+  color: #1857b9;
+}
+.rsGuide {
+  padding: 16px;
+  margin-bottom: 22px;
+  border-radius: 13px;
+  background: #eef5ff;
+}
+.rsGuide h3:not(:first-child) {
+  margin-top: 14px;
+}
+.rsGuide .rsPractice {
+  padding-left: 0;
+}
+/* Practice uses the same keyboard and scrolling panel as job details. */
+.rsSteps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 22px;
+}
+.rsSteps span {
+  border-top: 4px solid var(--line);
+  padding-top: 7px;
+  color: #53657c;
+  font-size: 13px;
+  font-weight: 600;
+}
+.rsSteps [aria-current] {
+  border-color: var(--blue);
+  color: #2058c2;
+}
+.rsSteps .rsPast {
+  border-color: var(--green);
+  color: #07644e;
+}
+#rsLesson h3 {
+  font-size: 20px;
+  margin: 6px 0 10px;
+  letter-spacing: -0.4px;
+}
+.rsTicket {
+  margin: 12px 0;
+  display: grid;
+  gap: 6px;
+  border-radius: 12px;
+  padding: 15px;
+  background: #f2f6fb;
+  color: #314964;
+  font-size: 13px;
+}
+.rsTicket > div {
+  display: flex;
+  padding: 4px 0;
+  border: 0;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px;
+}
+.rsTicket dd {
+  margin: 0;
+  font-weight: 600;
+  color: #203952;
+}
+.rsTicket > div:first-child {
+  font-weight: 600;
+  border-bottom: 1px solid #d7e1ec;
+  padding-bottom: 9px;
+  margin-bottom: 3px;
+}
+.rsTicket > div:first-child dd {
+  color: #1558bf;
+}
+.rsTry {
+  font-size: 13px;
+  min-height: 36px;
+  width: fit-content;
+}
+.rsTry:hover {
+  text-decoration: underline;
+}
+#rsLesson p {
+  margin: 10px 0 1px;
+}
+.rsQuiz {
+  display: grid;
+  gap: 8px;
+  padding-top: 17px;
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.rsQuiz button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 45px;
+  gap: 9px;
+  text-align: left;
+  padding: 10px 13px;
+  border: 1px solid #d2deee;
+  border-radius: 8px;
+}
+.rsQuiz button:hover {
+  background: #f5f8fc;
+}
+#rsFeedback:not(:empty) {
+  padding: 12px;
+  margin-top: 12px;
+  border-radius: 9px;
+  line-height: 1.5;
+  font-size: 13px;
+}
+.rsQuiz [aria-pressed="true"].rsRight,
+#rsFeedback.rsRight,
+.rsDone {
+  background: #e4f7f0;
+  color: #035e45;
+  border-color: #6aaf98;
+}
+.rsQuiz [aria-pressed="true"].rsWrong,
+#rsFeedback.rsWrong {
+  background: #fff2dc;
+  color: #814007;
+  border-color: #c68a46;
+}
+#rsLesson .rsTools {
+  padding-top: 18px;
+}
+.rsDone {
+  padding: 12px 16px;
+  border-radius: 9px;
+}
+@media (max-width: 1200px) {
+  .rsWelcome {
+    gap: 10px;
+    padding: 14px;
+  }
+  .rsPopular button {
+    padding-inline: 9px;
+  }
+  .rsNote {
+    display: none;
+  }
+  .rsCard {
+    padding: 12px;
+    gap: 9px;
+  }
+}
+@media (max-width: 930px) {
+  .rsWelcome > div:first-child {
+    flex: 1;
+  }
+  .rsWelcome .rsPractice {
+    order: 1;
+  }
+  .rsPopular {
+    width: 100%;
+    order: 2;
+  }
+  .rsPopular button {
+    flex: 1;
+  }
+  .rsCard small {
+    font-size: 12.5px;
+  }
+  .rsCard {
+    gap: 8px;
+    padding: 11px;
+  }
+  .rsCard svg:first-child {
+    display: none;
+  }
+}
+@media (max-width: 710px) {
+  #top:has(#shiftContext) {
+    gap: 6px;
+    padding-inline: max(7px, env(safe-area-inset-left))
+      max(7px, env(safe-area-inset-right));
+  }
+  #shiftContext {
+    gap: 6px;
+  }
+  .rsWhen {
+    font-size: 13px;
+  }
+  .rsWhen small {
+    font-size: 11.5px;
+  }
+  .rsSwitch,
+  .rsPractice,
+  .rsPopular button,
+  .rsFind button {
+    min-height: 44px;
+  }
+  .rsPractice {
+    font-size: 12px;
+    padding: 6px 4px;
+    gap: 5px;
+  }
+  .rsSwitch {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+  #top .rsSwitch > span:not(.rsShort),
+  #top .rsSwitch svg:first-child {
+    display: none;
+  }
+  #top .rsShort {
+    display: block;
+  }
+  .rsWelcome {
+    padding: 10px 12px;
+    gap: 5px 8px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .rsWelcome p {
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  .rsPopular {
+    gap: 5px;
+    grid-column: 1 / -1;
+    margin-top: 6px;
+  }
+  .rsPopular button {
+    font-size: 12px;
+    padding-inline: 5px;
+    white-space: nowrap;
+  }
+  .rsPopular svg {
+    display: none;
+  }
+  #roleHome {
+    margin-bottom: 13px;
+  }
+  #roleTitle {
+    font-size: 16px;
+  }
+  .rsBar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 3px;
+    margin-bottom: 7px;
+  }
+  .rsBar > div {
+    display: contents;
+  }
+  .rsBar .rsUnit {
+    grid-row: 2;
+    justify-self: start;
+    min-height: 35px;
+  }
+  .rsBar .rsPractice {
+    grid-row: 2;
+    justify-self: end;
+  }
+  .rsBar h2 {
+    grid-column: 1/-1;
+  }
+  .rsCards {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .rsCard {
+    padding: 10px 12px;
+    gap: 12px;
+  }
+  .rsCard svg:first-child {
+    display: block;
+  }
+  .rsCard b {
+    font-size: 14px;
+  }
+  .rsCard small {
+    margin-top: 1px;
+  }
+  #ev.fp .evViews button {
+    white-space: normal;
+    line-height: 1.15;
+  }
+}
+@media (max-width: 530px) {
+  .rsSim {
+    display: none;
+  }
+  .rsWhen b::before {
+    content: "SIM ";
+    color: #3b658b;
+    font-size: 9px;
+    letter-spacing: 0.3px;
+  }
+  .rsWhen b {
+    font-size: 12px;
+  }
+  #top .rsSwitch {
+    font-size: 12px;
+  }
+  .rsGuide {
+    padding: 13px;
+  }
+}
+@media (max-width: 375px) {
+  .rsWhen b {
+    white-space: normal;
+    line-height: 1.1;
+  }
+  .rsWelcome {
+    padding: 9px;
+    gap: 3px;
+  }
+  .rsWelcome .rsPractice svg {
+    display: none;
+  }
+  .rsPopular button {
+    font-size: 11.5px;
+  }
+  #top:has(#shiftContext) {
+    gap: 3px;
+    padding-inline: 4px;
+  }
+  #top .rsSwitch {
+    padding-inline: 6px;
+    gap: 3px;
+  }
+  .rsSteps span {
+    font-size: 12px;
+  }
+  #ev.fp .evViews button {
+    font-size: 11.5px;
+  }
+}
+@media print {
+  #roleHome,
+  .rsSwitch {
+    display: none !important;
+  }
+}

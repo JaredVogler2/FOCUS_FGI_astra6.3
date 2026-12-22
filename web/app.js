@@ -174,6 +174,7 @@ function chrome() {
       .join("");
   $("#nav").innerHTML =
     `<div class="logo"><svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><path d="M1 6h32l-5 6H9z" fill="#eff7ff"/><path d="M5 15h21l-5 6H12z" fill="#6cb7ff"/><path d="M9 24h10l-5 6z" fill="#3980ff"/></svg>FOCUS <small>FGI</small></div>` +
+    (isFleet(page) && !study ? "" : shiftStart.switcher("nav")) +
     (isFleet(page) && !study
       ? '<nav id="evNav" aria-label="Selected fleet"><div class="navgroup">Checking fleet…</div></nav>'
       : group("Operations", [
@@ -203,12 +204,13 @@ function chrome() {
         ]) +
         `<a href="./?study=all#outlook" id="schedulingStudy" ${study ? 'aria-current="page" class="active"' : ""}>${ico("bars")}Scheduling study</a>
     <a href="./analytics" id="runTimesLink">${ico("clock")}Run times</a>`) +
-    `<a href="./guide/index.html" id="integrationGuide">${ico("help")}Integration guide</a>` +
-    `<a href="./api-docs/index.html" id="apiDocs">${ico("box")}API reference</a>` +
+    `<details class="refLinks"><summary>${ico("database")}Developer guides</summary>
+     <a href="./guide/index.html" id="integrationGuide">${ico("help")}Integration guide</a>
+     <a href="./api-docs/index.html" id="apiDocs">${ico("box")}API reference</a></details>` +
     (isFleet(page) && !study
-      ? `<div class="navgroup">Role exercise · UTC</div><a id="roleEntry" href="#overview">${ico("grid")}12-aircraft overview</a>`
+      ? `<div class="navgroup">Separate demo · UTC</div><a id="roleEntry" href="#overview">${ico("grid")}12-aircraft overview</a>`
       : "") +
-    `<div class="navfoot">${act("Help & guide", "help", "navbtn", "help")}<div class="profile">${avatar("Morgan Reed")}<div>Morgan Reed<small>Operations lead</small></div></div></div>`;
+    `<div class="navfoot">${act("Help & guide", "help", "navbtn", "help")}${isFleet(page) && !study ? shiftStart.switcher("nav") : ""}</div>`;
   $("#nav").scrollTop = 0;
   phoneBar();
   if (isFleet(page)) {
@@ -974,7 +976,8 @@ function showScore() {
 function showHelp() {
   openPanel(
     "Workspace guide",
-    `<h3>Start with your role</h3><p>Leads use Dispatch to see the next shift. Mechanics use My work to check their crew and report issues. Quality checks inspection gates. Supply chain traces shortages. Engineering reviews feedback and requests details.</p>
+    `<h3>Start with your role</h3><p>This separate exercise uses UTC. For role shortcuts and the guided shift, use the <a class="plain" href="./?cut=busy#outlook">Eastern Fleet plan ${ico("arrow", 16)}</a></p>
+ <p>Leads use Dispatch to see the next shift. Mechanics use My work to check their crew and report issues. Quality checks inspection gates. Supply chain traces shortages. Engineering reviews feedback and requests details.</p>
  <h3>Who owns this work?</h3><p>Choose Organization to see an MBU, a superintendent position or one team. Tap a name in the path to broaden or narrow the view. The selection follows you across role views and shifts. Job exports use the same filters. Related operations and whole-aircraft forecasts stay visible for context. The large fleet replay has a separate roster.</p>
  <h3>How do customer inspections work?</h3><p>Choose Inspections for a separate synthetic work list. Actual findings consume the estimate one at a time. Only an explicit completion of the write-up releases unused estimates. Resolve the tags and pass revalidation before closing the baseline SOI. Only dispatched SOIs earn completion credit.</p>
  <h3>What am I looking at?</h3><p>${helpShift} The clock is fixed to a synthetic shift. “This shift” is a verified booking, not evidence of completion. “Forecast” is future work. “Blocked” means unplaced.</p>
@@ -1491,7 +1494,10 @@ document.addEventListener("click", async (e) => {
     e.button === 0
   ) {
     e.preventDefault();
-    return fleetView.action(section.dataset.fleetTab);
+    const tab = section.dataset.fleetTab;
+    return fleetView.action(
+      page === "outlook" && tab === "planes" ? "start" : tab,
+    );
   }
   if (e.target === drawer || e.target === finder) {
     const r = e.target.getBoundingClientRect();
@@ -1585,12 +1591,15 @@ document.addEventListener("submit", async (e) => {
   const form = e.target,
     p = Object.fromEntries(new FormData(form));
   const button = form.querySelector("button");
+  if (form.id === "rsFind")
+    return fleetView.action("committed", $("#rsQuery").value);
   if (form.id === "fleetFilter") return fleetView.filter(p);
   if (form.id === "replay") {
     ref.q = p.q.trim();
     ref.offset = 0;
     return render();
   }
+  if (!["ask", "handoff", "report", "reply"].includes(form.id)) return;
   button.disabled = true;
   try {
     if (form.id === "ask") return await query(p.question);

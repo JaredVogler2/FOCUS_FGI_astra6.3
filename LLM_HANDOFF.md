@@ -87,6 +87,8 @@ Go back to `busy`. The February estimate must reappear with no knowledge of the 
 
 ### Changes the private UI needs
 
+The synthetic role picker in `web/roles.js` changes the landing shortcuts, help and order of suggested questions. Treat the choice as untrusted display state. Never use it as identity, permission, review authority or scope for model context. When sign-in exists, populate available views from the verified server session. Resolve every evidence request under the caller’s current permissions, including follow-ups. Test that changing a browser value cannot reveal another team’s records or approve a report.
+
 Today the fleet drawer warns that answers cover all teams. Keep private chat off until scope is enforced on the server. In the private client, show the active team or higher-level unit, plan cutoff and observation time beside the question. Make the selected task or impact visible and removable. Have the server issue a short-lived reference to that selection. Send it as a separately validated request field and update the private API contract. Never append an authorization instruction to the question.
 
 For “Has it arrived yet?” after a blocker explanation, offer the permitted part link. Use that explicit selection for the follow-up. If more than one impact is possible, offer only authorized choices. Cancel pending replies when switching a shift, team, task or plan. On mobile, put the status, next check and evidence link above the longer explanation. Make the original ECD and cap accessible by touch and keyboard.

@@ -34,7 +34,11 @@ function fleetInspections({
       ),
     );
 
-  function entry() {
+  function entry(shortcut) {
+    if (shortcut === "open-findings") {
+      aircraft = search = "";
+      mode = "issues";
+    }
     queueMicrotask(read);
     return '<section class="fq" id="fqPanel" aria-label="Fleet customer inspections"><p class="evHint evPanel" role="status">Checking inspection records and the frozen board…</p></section>';
   }

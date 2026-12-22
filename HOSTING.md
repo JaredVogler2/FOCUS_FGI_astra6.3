@@ -4,6 +4,8 @@ The hosted application presents verified synthetic replays. It has no operationa
 
 ## What to try
 
+Choose a role on the [Fleet plan](https://focus-fgi.vercel.app/?cut=busy#outlook) and open **Practice a shift**. The [role guide](WORKSPACE.md#your-first-shift) explains how to change or clear the view. The picker is temporary personalization. It never authenticates a visitor, gives review authority or restricts access to internal routes. Keep this deployment synthetic.
+
 The root opens the Eastern heavy-shift example. On phones, **More** and the menu button open links for the selected fleet. Change the cutoff and check the lead board, Quality, customer visits and Run times against it. **Team reasons** and **Performance** follow the selected reporting group. Use **12-aircraft overview** to open the separate UTC role exercise.
 
 |Visit|What to check|
@@ -42,6 +44,8 @@ An empty hosted tab starts without downloading two blank logs. A returning tab r
 ```sh
 python -S -m unittest -q test_hosted
 ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_hosted.py
+ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_roles.py
+ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_roles.py --connect
 ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_blockers.py --shared
 ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_training.py
 ENGINES=chromium,webkit,firefox WIDTHS=320,390,768,1440 python check_fleet_inspections.py --connect
