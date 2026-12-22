@@ -8,6 +8,8 @@ Scan the [shift card](web/shift-card.pdf) or choose **Watch video** on the welco
 
 Use the chapter selector under the video or tap a title to jump. **Transcript** shows the spoken instructions even if playback is unavailable. **Open Fleet plan** opens a fresh tab for the example.
 
+The 18 chapters run 11 minutes and 17 seconds. For the five new chapters, select **Command center** at the top of the video page. On any of the four Command center panels, use the question mark and **Watch this chapter**. The link carries only a chapter name. Your selected job, team, filter and notes stay in the application.
+
 |Start|What to try on your screen|
 |---|---|
 |[0:00](https://focus-fgi.vercel.app/walkthrough.html#start)|Choose a role and find its shortcuts.|
@@ -20,9 +22,14 @@ Use the chapter selector under the video or tap a title to jump. **Transcript** 
 |[3:33](https://focus-fgi.vercel.app/walkthrough.html#results)|Check which shift closed and calculate its score from standard minutes.|
 |[4:18](https://focus-fgi.vercel.app/walkthrough.html#risk)|Read fleet exposure and distinguish modeled cost from a shift score.|
 |[4:44](https://focus-fgi.vercel.app/walkthrough.html#parts)|Trace an ETRAC to the affected jobs. Compare the supplier date with the capped date.|
-|[5:12](https://focus-fgi.vercel.app/walkthrough.html#quality)|Distinguish inspection reserves, actual findings and customer visits.|
-|[5:51](https://focus-fgi.vercel.app/walkthrough.html#training)|Review scarce credentials and possible training.|
-|[6:12](https://focus-fgi.vercel.app/walkthrough.html#help)|Use Ask FOCUS, check run times and start a practice shift.|
+|[5:20](https://focus-fgi.vercel.app/walkthrough.html#command)|Set the organization and time. Compare active requests with status checks and the last closed score.|
+|[5:54](https://focus-fgi.vercel.app/walkthrough.html#actions)|Open A14-0001. Check the missing kit, contact, response deadline and full predecessor requirement.|
+|[6:47](https://focus-fgi.vercel.app/walkthrough.html#impact)|Trace the next handoff. Compare the valve’s supplier date and planning date in a separate case.|
+|[7:37](https://focus-fgi.vercel.app/walkthrough.html#confidence)|Read A29’s P50 and P90. Ask about interventions and see why the next fleet cost is unknown.|
+|[8:44](https://focus-fgi.vercel.app/walkthrough.html#integrations)|Find the REST endpoint, MCP tool and synchronous ACP guide. Identify the separate private rehearsal.|
+|[9:39](https://focus-fgi.vercel.app/walkthrough.html#quality)|Distinguish inspection reserves, actual findings and customer visits.|
+|[10:19](https://focus-fgi.vercel.app/walkthrough.html#training)|Review scarce credentials and possible training.|
+|[10:40](https://focus-fgi.vercel.app/walkthrough.html#help)|Use Ask FOCUS, check run times and start a practice shift.|
 
 Open [Fleet plan](http://127.0.0.1:3000/?cut=busy#outlook). The hosted review opens here automatically. The local root also offers a separate UTC exercise. Use the **role button** at the top of the Eastern plan, or **All roles** on the welcome card. On a phone, the button shows **Role** or the current role. Changing it preserves your cutoff, organization, active page and tracker time. To see your shortcuts from another page, select **Fleet** on a phone, **Fleet plan** in the sidebar or **Go to my Fleet plan** in the role menu. **Clear role** brings back the welcome card.
 

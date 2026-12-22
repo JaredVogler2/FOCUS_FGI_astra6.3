@@ -110,7 +110,7 @@ class Walkthrough(unittest.TestCase):
         # 96, 150 and 300 dpi. Repeat those scans before changing either file.
         self.assertEqual(
             hashlib.sha256(card).hexdigest(),
-            "393a5f4accaeb197d81a7d108274472bf26f2d54003004ddfc965c0e3173a8ca",
+            "b6bbee1c937648465611651a1acffcccfbe1ece45c77808cf0d5795df2a827b4",
         )
         self.assertEqual(
             hashlib.sha256((WEB / "video-qr.png").read_bytes()).hexdigest(),
@@ -120,12 +120,20 @@ class Walkthrough(unittest.TestCase):
     def test_chapters_transcript_and_timed_captions_agree(self):
         page = Lesson()
         page.feed((WEB / "walkthrough.html").read_text())
-        self.assertEqual(len(page.chapters), 13)
-        self.assertEqual(len(set(url for url, _ in page.chapters)), 13)
-        self.assertEqual(len(page.paragraphs), 13)
+        self.assertEqual(
+            [link for link, _ in page.chapters],
+            [
+                "#" + key
+                for key in (
+                    "start scope board mechanic reasons desks tracker results risk parts "
+                    "command actions impact confidence integrations quality training help"
+                ).split()
+            ],
+        )
+        self.assertEqual(len(page.paragraphs), 18)
         vtt = (WEB / "walkthrough.vtt").read_text().strip().split("\n\n")
         self.assertEqual(vtt[0], "WEBVTT")
-        self.assertEqual(len(vtt) - 1, 93)
+        self.assertEqual(len(vtt) - 1, 155)
         cues = {}
         end = 0
         for i, block in enumerate(vtt[1:], 1):
@@ -136,7 +144,7 @@ class Walkthrough(unittest.TestCase):
             self.assertGreater(stop, start)
             cues[start] = " ".join(body)
             end = stop
-        self.assertEqual(end, 407960)
+        self.assertEqual(end, 676600)
         starts = [x for _, x in page.chapters] + [end]
         self.assertEqual(starts[0], 0)
         for first, last, wording in zip(starts, starts[1:], page.paragraphs):
@@ -147,13 +155,104 @@ class Walkthrough(unittest.TestCase):
         self.assertIn(("#tracker", 174600), page.chapters)
         self.assertIn(("#parts", 284000), page.chapters)
 
+    def test_new_chapters_follow_published_decisions(self):
+        # A working player with a stale lesson is still a failed release.
+        from decision_service import get
+        from forward_release import replay
+
+        page = Lesson()
+        page.feed((WEB / "walkthrough.html").read_text())
+        card = (WEB / "shift-card.pdf").read_bytes()
+        words = {
+            link: " ".join(paragraph.split())
+            for (link, _), paragraph in zip(page.chapters, page.paragraphs, strict=True)
+        }
+        source = replay()
+        now = get(source, "busy", elapsed=360)
+        kit = now["priority"][0]
+        self.assertEqual(kit["job"], "A14-0001")
+        self.assertEqual(kit["scenario"], "handoff-A14-0002-A14-0001")
+        self.assertEqual(kit["response_minutes"], -2)
+        self.assertEqual(kit["remaining"], 60)
+        supplier = now["biggest"][0]
+        self.assertEqual(supplier["case"], "supplier-SIM-LONG")
+        valve = next(x for x in now["risk"]["aircraft"] if x["aircraft"] == "A29")
+        self.assertEqual(valve["p90_slip"], (5 * 24 + 16) * 60)
+        next_cut = get(source, "late")["fleet"]["history"][-1]
+        self.assertIsNone(next_cut["total"])
+        self.assertEqual(next_cut["unknown"], ["A26"])
+        self.assertIn("67,350 units is the minimum", words["#parts"])
+        checks = {
+            "#command": (
+                320200,
+                [
+                    "noon Eastern",
+                    "MBU",
+                    str(now["scores"][-1]["score"]),
+                    str(now["selection"]["counts"]["check"]) + " status checks",
+                ],
+            ),
+            "#actions": (
+                353800,
+                [
+                    kit["owner"],
+                    kit["bemsids"][0],
+                    "11:58",
+                    "full predecessor SOI",
+                    "no score relief",
+                ],
+            ),
+            "#impact": (
+                407480,
+                [
+                    "A14-0002",
+                    f"{kit['delta']:,}",
+                    f"{supplier['delta']:,}",
+                    "assignments stay fixed",
+                ],
+            ),
+            "#confidence": (
+                456800,
+                [
+                    "P50",
+                    "P90",
+                    "synthetic",
+                    f"{valve['hold_pct']} percent",
+                    "five days and sixteen hours",
+                    "A26",
+                    "Unknown",
+                ],
+            ),
+            "#integrations": (
+                523840,
+                [
+                    "REST endpoints",
+                    "fleet_decisions",
+                    "MCP",
+                    "ACP",
+                    "local rehearsal",
+                    "withdrawn",
+                    "no permissions",
+                ],
+            ),
+        }
+        for link, (start, terms) in checks.items():
+            with self.subTest(chapter=link):
+                self.assertIn((link, start), page.chapters)
+                self.assertIn(
+                    ("https://focus-fgi.vercel.app/walkthrough.html" + link).encode(),
+                    card,
+                )
+                for term in terms:
+                    self.assertIn(term, words[link])
+
     def test_pinned_movie_has_fast_start(self):
         # No media decoder is needed on an offline machine. check_walkthrough.py
         # separately verifies actual playback, seeking and the last frame.
         with self.clip.open("rb") as source:
             self.assertEqual(
                 hashlib.file_digest(source, "sha256").hexdigest(),
-                "03238735a27584d469cb9260db9117595c7da3a3ccc5fe4a260119560b54c9e8",
+                "97c32a7b9162f177b5f8cae78769fc462b3124ed834cfbb79a16a3b186fe4a9a",
             )
         with self.clip.open("rb") as source:
             head = source.read(65536)

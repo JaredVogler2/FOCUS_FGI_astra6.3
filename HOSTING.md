@@ -4,7 +4,7 @@ The hosted application presents verified synthetic replays. It has no operationa
 
 ## What to try
 
-The [6:48 video](https://focus-fgi.vercel.app/walkthrough.html) follows the heavy shift, then uses the next cutoff to find the final score. **Fleet guide → Video QR code & shift card** displays a code to scan at a desktop. The [printable card](web/shift-card.pdf) also works as a clickable PDF.
+The [11:17 walkthrough](https://focus-fgi.vercel.app/walkthrough.html) follows the heavy shift through close. Its [Command center section](https://focus-fgi.vercel.app/walkthrough.html#command) begins at 5:20 and the [integration chapter](https://focus-fgi.vercel.app/walkthrough.html#integrations) begins at 8:44. **Fleet guide → Video QR code & shift card** displays the code at a desktop. The [printable card](web/shift-card.pdf) includes the same QR and five clickable chapter links.
 
 Choose a role on the [Fleet plan](https://focus-fgi.vercel.app/?cut=busy#outlook) and open **Practice a shift**. The [role guide](WORKSPACE.md#your-first-shift) explains how to change or clear the view. The picker is temporary personalization. It never authenticates a visitor, gives review authority or restricts access to internal routes. Keep this deployment synthetic.
 

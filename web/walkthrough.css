@@ -298,6 +298,40 @@ h1 {
   line-height: 1.54;
   max-width: 51ch;
 }
+.quick {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.quick a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 13px;
+  gap: 9px;
+  border-radius: 9px;
+  color: #144fae;
+  background: #e7f0ff;
+  font-size: 14px;
+  font-weight: 650;
+}
+.quick a:hover {
+  background: #d9e8ff;
+}
+.quick span {
+  color: #425e82;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.fresh {
+  font-size: 11px;
+  font-weight: 700;
+  color: #08624f;
+  padding: 2px 7px;
+  background: #dbf5ed;
+  border-radius: 6px;
+}
 #chapters {
   grid-area: chapters;
   min-width: 0;
@@ -490,6 +524,15 @@ aside p {
   .intro p {
     display: none;
   }
+  .quick {
+    justify-content: center;
+    margin: 8px 0 -6px;
+  }
+  .quick a {
+    padding: 0 9px;
+    gap: 6px;
+    font-size: 13px;
+  }
   .controls {
     margin-top: 12px;
     gap: 1px;
@@ -518,6 +561,10 @@ aside p {
   }
 }
 @media (max-width: 360px) {
+  .quick a {
+    padding: 0 7px;
+    font-size: 12px;
+  }
   .bar,
   main {
     width: calc(100% - 24px);

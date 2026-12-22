@@ -10,7 +10,7 @@
     <meta name="theme-color" content="#0d2746" />
     <meta
       name="description"
-      content="Follow a protected job from dispatch through close in the synthetic FOCUS FGI workspace. Phone walkthrough with narration, captions and chapter links."
+      content="Learn a shift in FOCUS FGI. Follow assignments, interventions and costs in the Command center. Includes forecast risk, API and agent guides, narration and captions."
     />
     <title>Your first shift · FOCUS FGI</title>
     <link rel="stylesheet" href="./walkthrough.css" />
@@ -40,14 +40,18 @@
     <main>
       <div class="intro">
         <div class="kicker">
-          Video guide <i></i> 6:48 <i></i> Synthetic data
+          18 chapters <i></i> 11:17 <i></i> Synthetic data
         </div>
         <h1>Your first shift</h1>
         <p>
-          A protected job is past due. Follow <b>A00-0180</b> from the lead
-          board to the next snapshot. Find the mechanic, check the delay and see
-          what counted at close.
+          Follow <b>A00-0180</b> from dispatch to close. Then use the Command
+          center to find a missing kit, check its cost and see which aircraft
+          are at risk.
         </p>
+        <div class="quick" aria-label="Jump to a chapter" role="group" hidden>
+          <a href="#command">Command center <span>5:20</span></a>
+          <a href="#integrations">API guide <span>8:44</span></a>
+        </div>
       </div>
       <section class="player" aria-label="Narrated phone walkthrough">
         <div class="stage">
@@ -321,35 +325,156 @@
             <p class="words">
               Switch to Supply chain and tap Review part dates. Match the ETRAC
               to the part, line number, and affected SOI. The valve's original
-              ECD is February 12. The three-week cap uses January 23. An
-              estimate cannot confirm arrival. Tap View linked SOIs. Nine jobs
-              depend on the valve. The first is directly affected. Check each
-              successor for other holds. Here an open review also blocks work.
+              ECD is February 12. The three-week cap uses January 23. For A29
+              alone, 67,350 units is the minimum extra cost if that date holds.
+              An estimate cannot confirm arrival. Tap View linked SOIs. Nine
+              jobs depend on the valve. The first is directly affected. Check
+              each successor for other holds. Here an open review also blocks
+              work.
             </p>
           </li>
           <li>
-            <a class="cue" data-seconds="312.04" href="#quality">
-              <span class="time">5:12</span>
+            <a class="cue" data-seconds="320.2" href="#command">
+              <span class="time">5:20</span>
+              <span class="title">Open the Command center</span
+              ><span class="fresh">New</span>
+              <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
+                <path d="M5 3l7 5-7 5Z" />
+              </svg>
+            </a>
+            <p class="words">
+              Back on Fleet plan, scroll past the shortcuts and tap Command
+              center. On Heavy changes, set Observation to noon Eastern.
+              Organization narrows the list by MBU, superintendent position, or
+              team. Quality has nine assignments. The fleet penalty still
+              includes all aircraft. Choose All FGI again. The 4.8 score belongs
+              to the last closed shift. Five jobs need help now. Two more may
+              run late. The 362 status checks are separate. Confirm progress
+              before calling a miss.
+            </p>
+          </li>
+          <li>
+            <a class="cue" data-seconds="353.8" href="#actions">
+              <span class="time">5:54</span>
+              <span class="title">Act on a missing kit</span
+              ><span class="fresh">New</span>
+              <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
+                <path d="M5 3l7 5-7 5Z" />
+              </svg>
+            </a>
+            <p class="words">
+              Under Who needs help, tap the missing kit on A14. Actions opens
+              with just that job. On a larger screen, look for Interventions.
+              Call Fulfillment. Confirm when the kit will reach the work area.
+              Check with the assigned mechanic, SIM-P461. The team saw the issue
+              at 11:35 and logged it at 11:38. Follow-up was due at 11:58. The
+              job itself is due at one. The kit is only one issue. Confirm the
+              full predecessor SOI before starting. Tap Log a reason to document
+              the delay. Confirm the SOI and category. Add what you saw before
+              sending. This report goes to Fulfillment. A missing kit gives no
+              score relief. To check the cost, return to Fleet and reopen
+              Command center. Select the same kit request. Under Evidence and
+              follow-up, tap Tested handoff.
+            </p>
+          </li>
+          <li>
+            <a class="cue" data-seconds="407.48" href="#impact">
+              <span class="time">6:47</span>
+              <span class="title">Price a delayed handoff</span
+              ><span class="fresh">New</span>
+              <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
+                <path d="M5 3l7 5-7 5Z" />
+              </svg>
+            </a>
+            <p class="words">
+              Impact tests a one-shift delay to the next job, A14-0002. That
+              delay adds 12,900 synthetic units across the fleet. Compare both
+              forecasts. The aircraft finishes ten hours and 45 minutes later.
+              The checker verified the full schedule. The original assignments
+              stay fixed. Tap Impact to see the other cases. Read each case
+              separately. Adding the costs could count the same delay twice.
+              Find the valve on A29. Compare January 23 with the supplier's
+              February 12. After rescheduling, the cost increase for the whole
+              fleet is 81,600 units. A29 would finish on February 13 instead of
+              February 7. Tap Forecast risk to see how sensitive that finish is.
+            </p>
+          </li>
+          <li>
+            <a class="cue" data-seconds="456.8" href="#confidence">
+              <span class="time">7:37</span>
+              <span class="title">Read forecast risk</span
+              ><span class="fresh">New</span>
+              <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
+                <path d="M5 3l7 5-7 5Z" />
+              </svg>
+            </a>
+            <p class="words">
+              Risk combines nine scenarios. Each one covers the whole fleet.
+              Open How to read P50 and P90. P50 covers at least half the
+              scenario weight. P90 covers at least 90 percent. These weights are
+              synthetic. Real forecasts need checks against actual outcomes.
+              Close the explanation. The aircraft filter carried A29 over from
+              Impact. A29 meets its original finish date in 32 percent of the
+              weighted outcomes. Its P90 finish is five days and sixteen hours
+              later. Look at the biggest delays. Both use the original supplier
+              dates. Use Tested jobs to check the affected work before calling
+              the supplier. For a shift summary, tap the Ask FOCUS sparkle.
+              Choose Interventions at minute 360. That's noon on this shift.
+              Check the answer against the source. This response covers all
+              teams. Close Ask FOCUS. Return to Overview and choose Late
+              corrections. The next snapshot is missing a penalty input for A26.
+              Unknown means we can't quote the fleet cost. Never treat it as
+              zero.
+            </p>
+          </li>
+          <li>
+            <a class="cue" data-seconds="523.84" href="#integrations">
+              <span class="time">8:44</span>
+              <span class="title">Find the API and agent guides</span
+              ><span class="fresh">New</span>
+              <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
+                <path d="M5 3l7 5-7 5Z" />
+              </svg>
+            </a>
+            <p class="words">
+              Connecting another application? On your phone, open More. Expand
+              Developer guides. Tap API reference. Open Contents at the top.
+              Choose REST endpoints. Search for outlook slash decisions. Open
+              the matching request for the four Command center views. Match the
+              plan and forecast revisions before combining results. Return to
+              Contents. Choose MCP and ACP. Expand the MCP tools list. The
+              fleet_decisions tool lets an assistant read the same evidence. The
+              ACP guide answers one request at a time. It can't change the plan.
+              In Contents, choose Private service. This separate contract
+              describes a local rehearsal with synthetic identities. Check
+              status first. A withdrawn or expired plan cannot authorize
+              dispatch. The server limits each caller's access. Choosing a role
+              grants no permissions.
+            </p>
+          </li>
+          <li>
+            <a class="cue" data-seconds="579.16" href="#quality">
+              <span class="time">9:39</span>
               <span class="title">Check inspections</span>
               <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
                 <path d="M5 3l7 5-7 5Z" />
               </svg>
             </a>
             <p class="words">
-              In Quality, tap Inspect findings. Filter to aircraft A06 and
-              confirm the line. Twelve findings have replaced twelve estimates.
-              Eighteen remain in reserve. Write-up is still open. Expand
-              Findings and baseline SOI. An explicit write-up completion
-              releases unused reserve. Resolve the actual findings before
-              revalidation and final sign-off. For a customer conversation,
-              choose Customer liaison and open Customer visits. Select the
-              aircraft and visit status in this separate view. The initial
-              inspection is recorded. Revalidation is still a forecast.
+              Back on Heavy changes, choose Quality and tap Inspect findings.
+              Filter to aircraft A06 and confirm the line. Twelve findings have
+              replaced twelve estimates. Eighteen remain in reserve. Write-up is
+              still open. Expand Findings and baseline SOI. An explicit write-up
+              completion releases unused reserve. Resolve the actual findings
+              before revalidation and final sign-off. For a customer
+              conversation, choose Customer liaison and open Customer visits.
+              Select the aircraft and visit status in this separate view. The
+              initial inspection is recorded. Revalidation is still a forecast.
             </p>
           </li>
           <li>
-            <a class="cue" data-seconds="350.84" href="#training">
-              <span class="time">5:51</span>
+            <a class="cue" data-seconds="619.48" href="#training">
+              <span class="time">10:19</span>
               <span class="title">Find training opportunities</span>
               <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
                 <path d="M5 3l7 5-7 5Z" />
@@ -364,8 +489,8 @@
             </p>
           </li>
           <li>
-            <a class="cue" data-seconds="371.52" href="#help">
-              <span class="time">6:12</span>
+            <a class="cue" data-seconds="640.16" href="#help">
+              <span class="time">10:40</span>
               <span class="title">Get help and practice</span>
               <svg aria-hidden="true" class="playArrow" viewBox="0 0 16 16">
                 <path d="M5 3l7 5-7 5Z" />
@@ -398,7 +523,7 @@
               >Video QR code <span>PNG</span></a
             >
             <a href="./walkthrough.mp4" download="FOCUS-FGI-first-shift.mp4"
-              >Video <span>MP4 · 21.3 MB</span></a
+              >Video <span>MP4 · 35.5 MB</span></a
             >
             <a href="./walkthrough.vtt" download="FOCUS-FGI-captions.vtt"
               >Captions <span>VTT</span></a

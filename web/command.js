@@ -654,6 +654,13 @@ function fleetCommand({
     page,
     select,
     observation: () => at,
+    chapter: () =>
+      ({
+        overview: "command",
+        interventions: "actions",
+        impact: "impact",
+        risk: "confidence",
+      })[panel],
     suggestion: (job) => suggestions.get(job) ?? null,
   };
 }

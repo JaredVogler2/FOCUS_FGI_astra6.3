@@ -139,15 +139,26 @@
     if (i >= 0) seek(i, false);
     else if (selected < 0) active(0);
   }
-  for (const [i, link] of links.entries()) {
-    const label = link.querySelector(".title").textContent;
-    picker.add(new Option(`${i + 1}. ${label}`, String(i)));
+  function bindChapter(link, i) {
     link.addEventListener("click", (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       seek(i, true);
     });
   }
+  for (const [i, link] of links.entries()) {
+    const label = link.querySelector(".title").textContent;
+    picker.add(new Option(`${i + 1}. ${label}`, String(i)));
+    bindChapter(link, i);
+  }
+  const quick = document.querySelector(".quick");
+  for (const link of quick.querySelectorAll("a")) {
+    bindChapter(
+      link,
+      links.findIndex((cue) => cue.hash === link.hash),
+    );
+  }
+  quick.hidden = false;
   video.addEventListener("loadedmetadata", () => {
     if (pending !== null) seek(pending, false);
   });

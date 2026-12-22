@@ -20,7 +20,9 @@ See the [shift guide](WORKSPACE.md#command-center) for a worked example. For int
 
 <a href="https://focus-fgi.vercel.app/walkthrough.html"><img src="web/video-qr.png" width="164" height="164" alt="Scan to watch the public synthetic walkthrough"></a>
 
-Tap **Play walkthrough** to follow a protected job from assignment through shift close in 6 minutes 48 seconds. The 13 chapters include English captions and a transcript. Jump to [Check progress](https://focus-fgi.vercel.app/walkthrough.html#tracker), [Read the final score](https://focus-fgi.vercel.app/walkthrough.html#results) or [Trace a late part](https://focus-fgi.vercel.app/walkthrough.html#parts).
+Tap **Play walkthrough** to follow a protected job from assignment through shift close. The 11-minute, 17-second recording has 18 chapters with English narration, on-screen captions and a transcript. Jump to [Check progress](https://focus-fgi.vercel.app/walkthrough.html#tracker), [Read the final score](https://focus-fgi.vercel.app/walkthrough.html#results) or [Trace a late part](https://focus-fgi.vercel.app/walkthrough.html#parts).
+
+Already familiar with the shift? Start at [5:20 in the Command center](https://focus-fgi.vercel.app/walkthrough.html#command). Follow a [missing kit](https://focus-fgi.vercel.app/walkthrough.html#actions) to Fulfillment, [compare a delayed handoff](https://focus-fgi.vercel.app/walkthrough.html#impact), [read the forecast range](https://focus-fgi.vercel.app/walkthrough.html#confidence) or [find the REST, MCP and ACP guides](https://focus-fgi.vercel.app/walkthrough.html#integrations). The last example shows the documentation for the separate private rehearsal. There is no live private service on the public site.
 
 Open the [synthetic Fleet plan](https://focus-fgi.vercel.app/?cut=busy#outlook). Choose **Lead**, **Mechanic**, **Manager** or **All roles**. Use the role button at the top to switch or clear your choice. This changes shortcuts and guidance in this tab. It grants no permissions.
 

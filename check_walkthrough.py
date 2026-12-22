@@ -113,8 +113,10 @@ def exercise(browser, engine, width, url, timeline):
         expect(loc("#startFilm")).to_be_visible()
         expect(loc("#startFilm")).to_have_text("Play walkthrough")
         expect(loc("#alert")).to_be_hidden()
-        expect(loc(".cue")).to_have_count(13)
-        expect(loc("#pick option")).to_have_count(13)
+        expect(loc(".cue")).to_have_count(18)
+        expect(loc("#pick option")).to_have_count(18)
+        expect(loc(".fresh")).to_have_count(5)
+        expect(loc(".kicker")).to_contain_text("11:17")
         expect(loc(".words").first).to_be_hidden()
         expect(loc("#previous")).to_be_disabled()
         expect(loc(".open")).to_have_attribute("href", "./?cut=busy#outlook")
@@ -126,7 +128,7 @@ def exercise(browser, engine, width, url, timeline):
         click(loc("#startFilm"))
         ready(0)
         assert movie.evaluate(
-            "m=>m.controls && !document.fullscreenElement && !m.muted && Math.abs(m.duration-407.96)<.05"
+            "m=>m.controls && !document.fullscreenElement && !m.muted && Math.abs(m.duration-676.6)<.05"
         )
         expect(movie).to_be_in_viewport(ratio=0.99)
         if not phone:
@@ -140,8 +142,8 @@ def exercise(browser, engine, width, url, timeline):
             ready(at)
             assert page.url == source + key
             expect(loc(".cue[aria-current]")).to_have_attribute("href", key)
-            if key == "#parts":
-                screen("parts")
+            if key in ("#parts", "#command", "#impact", "#integrations"):
+                screen(key[1:])
         expect(loc("#next")).to_be_disabled()
         click(loc("#previous"))
         ready(chapters[-2][1])
@@ -156,7 +158,18 @@ def exercise(browser, engine, width, url, timeline):
         expect(loc(".words").first).to_be_visible()
         expect(loc("#segments")).to_contain_text("SIM-P401")
         expect(loc("#segments")).to_contain_text("35,145")
+        expect(loc("#segments")).to_contain_text("12,900")
+        expect(loc("#segments")).to_contain_text("fleet_decisions")
         screen("transcript")
+        for hash_value in ("#command", "#integrations"):
+            jump = loc(f'.quick a[href="{hash_value}"]')
+            expect(jump).to_be_visible()
+            row = loc(f'.cue[href="{hash_value}"]')
+            expect(jump).to_contain_text(row.locator(".time").inner_text())
+            click(jump)
+            ready(dict(chapters)[hash_value])
+            expect(row).to_have_attribute("aria-current", "step")
+            assert page.url == source + hash_value
         click(loc('.cue[href="#tracker"]'))
         ready(chapters[6][1])
         assert page.url.endswith("#tracker")
@@ -168,6 +181,19 @@ def exercise(browser, engine, width, url, timeline):
         ready(chapters[6][1])
         expect(loc("#alert")).to_be_hidden()
         assert not errors, errors
+        if width == 390:
+            # Opening the new link from Help must select the right chapter
+            # without a play gesture or any dispatch identifiers in the URL.
+            for hash_value, at in chapters[10:15]:
+                page.goto("about:blank")
+                page.goto(source + hash_value, wait_until="domcontentloaded")
+                expect(loc("#startFilm")).to_have_text("Play chapter")
+                expect(movie).to_have_js_property("paused", True)
+                expect(loc(".cue[aria-current]")).to_have_attribute("href", hash_value)
+                click(loc("#startFilm"))
+                ready(at)
+                assert page.url == source + hash_value
+            assert not any(path.startswith("api/") for path in seen), seen
         if width == 390 and url.startswith("http://127.0.0.1"):
             # After the real playback checks, simulate a buffered decoder stuck
             # on a chapter's first frame. Restore the native properties as soon
@@ -212,13 +238,15 @@ def exercise(browser, engine, width, url, timeline):
             expect(loc(".words").first).to_be_visible()
             expect(loc("#startFilm")).to_be_hidden()
             expect(loc("#segments")).to_contain_text("Fulfillment")
+            click(loc('.cue[href="#confidence"]'))
+            expect(loc('.cue[href="#confidence"] + .words')).to_be_in_viewport()
             screen("no-media")
         assert not errors, errors
         print(
             "PASS",
             engine,
             width,
-            "13 chapters, playback, seeking, end and replay, transcript and direct link",
+            "18 chapters, playback, seeking, end and replay, transcript and direct links",
             flush=True,
         )
     finally:

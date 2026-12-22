@@ -1051,7 +1051,7 @@ const fleetView = (() => {
   function help() {
     openPanel(
       "Fleet guide",
-      `${shiftStart.guide(view, ahead())}<h3>More help</h3><div class="evDetail rsTopics">
+      `${shiftStart.guide(view, ahead(), view === "command" ? command.chapter() : "")}<h3>More help</h3><div class="evDetail rsTopics">
       ${ahead() ? "<details><summary>How do part dates work?</summary><p>ETRAC supplies a part, line, SOI and estimated arrival date (ECD). Open Parts &amp; holds for the original, the date used in scheduling and the booked SOI start. The planner uses at most three calendar weeks from the physical cutoff. An overdue ECD without an arrival stays flagged. The forecast uses the next available slot provisionally.</p><p>Actual arrival clears a part restriction. Hold releases need their own evidence. A conditional booking cannot be dispatched. Intrashift updates cannot rewrite a frozen list.</p></details>" : ""}
       <details><summary>Read one cutoff at a time</summary><p>The Eastern experiment has seven consecutive shifts. Overnight starts at 22:00 and earns next-day reporting credit. Planning uses the local date at the instant work is frozen.</p></details>
       <details><summary>Follow the fleet total</summary><p>Compare lower and higher penalties together. Select an aircraft to see both finishes, its 744 history and its penalty tiers. An unknown total remains unknown even when the priced subtotal falls.</p></details>

@@ -59,6 +59,17 @@ def exercise(browser, engine, width, url, timeline):
         click("#cmdNav [data-cmd-panel=" + tab + "]")
         done(tab)
 
+    def check_help(chapter):
+        before = page.url
+        click("#top [aria-label='Fleet guide']")
+        link = loc(".rsGuide .rsFilm")
+        expect(link).to_have_attribute("href", "./walkthrough.html#" + chapter)
+        expect(link).to_have_attribute("target", "_blank")
+        expect(link).to_contain_text("Watch this chapter")
+        click("#drawer [data-action=close]")
+        expect(loc("#drawer")).to_be_hidden()
+        assert page.url == before
+
     def done(tab):
         expect(loc("#cmdNav [data-cmd-panel=" + tab + "]")).to_have_attribute(
             "aria-pressed", "true"
@@ -92,6 +103,7 @@ def exercise(browser, engine, width, url, timeline):
         see(".cmExposure", "+12,900 fleet units")
         expect(loc("#cmdAt")).to_have_value("360")
         capture("overview", top=True)
+        check_help("command")
         # One click from the priority list opens the corresponding assignment.
         key = loc(".cmRow").first.get_attribute("data-trial")
         click(".cmRow")
@@ -102,6 +114,7 @@ def exercise(browser, engine, width, url, timeline):
         see(".cmItem", "Fulfillment")
         see(".cmItem", "Verified slack")
         capture("detail")
+        check_help("actions")
         click(".cmItem .cmSOI")
         see("#drawer", key)
         page.keyboard.press("Escape")
@@ -185,6 +198,7 @@ def exercise(browser, engine, width, url, timeline):
         see(".cmScenario", "Feb 12")
         see(".cmScenario", "SIM-VALVE")
         capture("impact", top=True)
+        check_help("impact")
         click(".cmItem [data-action^='econ:linked-']")
         see("#fpLinked", "SIM-LONG")
         page.keyboard.press("Escape")
@@ -206,6 +220,7 @@ def exercise(browser, engine, width, url, timeline):
         loc("#cmdPlane").select_option("A29")
         expect(loc(".cmRiskRow")).to_have_count(1)
         capture("risk", top=True)
+        check_help("confidence")
         page.reload()
         done("risk")
         expect(loc("#cmdPlane")).to_have_value("A29")
