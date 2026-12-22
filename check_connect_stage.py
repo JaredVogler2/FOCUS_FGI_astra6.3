@@ -118,6 +118,15 @@ def timeline(app, name, model, expected):
             )
         if scene == "busy":
             require(data["open"] == expected, "Wrong synthetic study size")
+            if name == "outlook":
+                for panel in ("overview", "interventions", "impact", "risk"):
+                    decision = read("/decisions" + query + "&panel=" + panel)
+                    require(
+                        decision["plan_id"] == data["plan_id"]
+                        and decision["selection"]["commitments"] == data["next_shift"]
+                        and decision["study"]["available"] is True,
+                        "Incomplete command view",
+                    )
             qa = read("/forecast" + query + "&level=team&unit=qa")
             work = read("/forecast" + query + "&level=team&unit=work")
             require(

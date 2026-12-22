@@ -46,6 +46,10 @@ async def check():
                     )
                 )
                 for prompt, expected in [
+                    ("Fleet plan busy job impact SIM-LONG", "+81,600 fleet units"),
+                    ("Fleet plan busy forecast risk A29", "32% of scenario weight"),
+                    ("Fleet plan busy interventions minute 465", "1 act now"),
+                    ("Fleet plan late forecast risk", "P90 unknown"),
                     ("Fleet plan busy ECD cap", "2031-01-23 06:00 ET"),
                     ("Fleet plan busy scarce certifications", "no qualified backup"),
                     ("Fleet plan busy valid excuses", "Fulfillment"),

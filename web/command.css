@@ -1,0 +1,1262 @@
+/* Decision support has its own shallow navigation and retains the shared cutoff. */
+#ev[data-view="command"] :is(#cmdNormal, #cmdLaunch, .evViews) {
+  display: none;
+}
+#cmdLaunch {
+  display: none;
+}
+#ev[data-view="planes"] #cmdLaunch,
+#ev[data-view="parts"] #cmdLaunch {
+  display: flex;
+  align-items: center;
+  margin: 0 0 12px;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+#cmdLaunch button {
+  min-height: 42px;
+  color: #305273;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+#cmdLaunch button:first-child {
+  color: #144dbb;
+  font-weight: 700;
+  margin-right: auto;
+}
+#cmdLaunch button:hover,
+.cm .plain:hover {
+  text-decoration: underline;
+}
+.cm {
+  --dim: #536580;
+  --navy: #102f50;
+  --tint: #eaf1ff;
+  font-size: 14px;
+  line-height: 1.45;
+  min-width: 0;
+  scroll-margin-top: 76px;
+  color: var(--ink);
+}
+.cm * {
+  min-width: 0;
+}
+.cm :where(input, select, button, summary, a) {
+  touch-action: manipulation;
+}
+.cm :is(button, select, input, a, summary):focus-visible,
+#cmdLaunch button:focus-visible {
+  outline: 3px solid #4180e0;
+  outline-offset: 2px;
+}
+.cm :where(summary, button, select) {
+  cursor: pointer;
+}
+.cm :where(select, input) {
+  color: #152e4c;
+  background-color: white;
+  font-weight: 550;
+  height: 43px;
+  min-height: 43px;
+  border: 1px solid #cdd8e7;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 14px;
+  width: 100%;
+  max-width: 100%;
+}
+.cm select {
+  padding-right: 32px;
+}
+.cm label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--dim);
+  font-weight: 600;
+}
+.cm small,
+.cmSub,
+.cmItem p,
+.cm details p,
+.cmBottom,
+.cmLoading,
+.cmEmpty {
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.cm .plain {
+  font-size: 13px;
+  font-weight: 630;
+  color: #164fbb;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: normal;
+  text-align: left;
+}
+.cm :is(.cmSOI, .cmPlane) {
+  font-variant-numeric: tabular-nums;
+  min-height: 35px;
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.cm .cmPlane {
+  color: #294971;
+}
+.cm .cmRed {
+  color: #ac3b29;
+}
+.cm .cmGreen {
+  color: #006848;
+}
+.cm b,
+.cm strong {
+  font-weight: 680;
+}
+.cm h2 {
+  font-size: 18px;
+  letter-spacing: -0.36px;
+  line-height: 1.36;
+  font-weight: 670;
+}
+.cm h3 {
+  font-size: 15px;
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-weight: 660;
+  line-height: 1.45;
+}
+.cmControls,
+.cmSelects,
+#cmdNav,
+.cmMeta,
+.cmBottom,
+.cmMeta > span,
+.cmBottom > span,
+.cmTitle,
+.cmBottomLine,
+.cmLine,
+.cmLine > span,
+.cmLinks,
+.cmFilters,
+.cmFacets,
+.cmPages,
+.cmNote,
+.cmChange,
+.cmAssignment,
+.cmProtect,
+.cmWatch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cmControls,
+.cmMeta,
+.cmTitle,
+.cmLine,
+.cmBottomLine,
+.cmChange,
+.cmWatch {
+  justify-content: space-between;
+}
+.cmControls {
+  align-items: flex-end;
+  gap: 10px 18px;
+}
+.cmSelects {
+  flex: 1 1 340px;
+  max-width: 460px;
+  flex-wrap: nowrap;
+}
+.cmSelects label {
+  flex: 1;
+}
+.cmSelects label:last-child {
+  flex: 1.2;
+}
+#cmdNav {
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid #dce5f2;
+  background: #e8eef7;
+  border-radius: 11px;
+}
+#cmdNav button {
+  color: #435c7c;
+  min-height: 39px;
+  padding: 5px 13px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+#cmdNav button[aria-pressed="true"] {
+  color: #134ab3;
+  background: #fff;
+  font-weight: 700;
+  box-shadow: 0 1px 4px #17345822;
+}
+.cmMeta {
+  font-size: 12.5px;
+  color: var(--dim);
+  margin: 14px 0 15px;
+  gap: 5px 14px;
+}
+.cmMeta > span,
+.cmBottom > span {
+  gap: 5px;
+}
+.cmMeta b,
+.cmOver {
+  letter-spacing: 0.05px;
+}
+.cmMeta b {
+  color: #253f5e;
+}
+.cmKpis,
+.cmGrid,
+.cmFacts,
+.cmRiskTop,
+.cmPaths > div,
+.cmRiskLine,
+.cmHistory > div,
+.cmBarPoint,
+.cmCauses,
+.cmActionDetail {
+  display: grid;
+  gap: 14px;
+}
+.cmKpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 15px;
+}
+.cmKpi,
+.cmCard {
+  background: white;
+  border: 1px solid #dce4ee;
+  border-radius: 14px;
+  box-shadow: 0 2px 4px #23344403;
+}
+.cmKpi {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  text-align: left;
+  gap: 6px;
+  padding: 16px 18px;
+  color: var(--ink);
+}
+.cmKpi > span {
+  font-size: 13px;
+  color: var(--dim);
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.cmKpi > span:first-child {
+  font-weight: 650;
+  color: #344d70;
+}
+.cmKpi > span:last-child {
+  font-size: 12px;
+  font-weight: 480;
+  margin-top: auto;
+}
+.cmKpi > strong {
+  font-size: clamp(25px, 2.1vw, 34px);
+  letter-spacing: -1px;
+  line-height: 1.28;
+  font-weight: 680;
+}
+.cmKpi small {
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.cmKpi.cmPrimary,
+.cmRiskTop {
+  background: linear-gradient(112deg, #102c4d, #134769);
+  border-color: #194268;
+  color: white;
+}
+.cmPrimary > span:first-child,
+.cmPrimary > span:last-child,
+.cmPrimary small,
+.cmRiskTop small,
+.cmRiskTop p {
+  color: #deecfa;
+}
+.cmPrimary > span:first-child svg {
+  color: #72e6cd;
+}
+.cmKpi:hover {
+  border-color: #9cb7df;
+}
+.cmGrid {
+  grid-template-columns: minmax(0, 1.27fr) minmax(0, 1fr);
+  align-items: stretch;
+}
+.cmCard {
+  padding: 18px 21px;
+  overflow-wrap: anywhere;
+}
+.cmTitle {
+  margin: 0 0 5px;
+  gap: 1px 15px;
+}
+.cmTitle .plain {
+  min-height: 32px;
+}
+.cmSub {
+  margin: 4px 0 13px;
+}
+.cmDivider {
+  margin: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.cmBottomLine {
+  margin-top: 14px;
+}
+.cmAction {
+  display: flex;
+  flex-direction: column;
+}
+.cmAction .cmBottomLine {
+  margin-top: auto;
+  padding-top: 13px;
+}
+.cmTag,
+.cmCapped {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 9px;
+  line-height: 1.4;
+  font-size: 11.5px;
+  border-radius: 6px;
+  color: #245186;
+  background: #eaf2ff;
+  font-weight: 675;
+  white-space: nowrap;
+}
+.cm-act {
+  color: #9e3327;
+  background: #ffebe6;
+}
+.cm-watch,
+.cmCapped,
+.cm-handoff {
+  color: #875105;
+  background: #fff0d6;
+}
+.cm-check {
+  background: #eaf1ff;
+  color: #284f92;
+}
+.cm-done {
+  color: #006248;
+  background: #dcf6ee;
+}
+.cm-monitor {
+  color: #435570;
+  background: #edf2f7;
+}
+.cmRow,
+.cmCaseLink {
+  display: flex;
+  text-align: left;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink);
+  padding: 13px 0;
+  border-top: 1px solid #e7edf4;
+}
+.cmFirst {
+  display: flex;
+  align-items: center;
+  gap: 4px 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.cmFirst small,
+.cmCaseLink small {
+  display: block;
+  font-weight: 440;
+  font-size: 13px;
+  flex-basis: 100%;
+}
+.cmFirst b {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.cmWhen,
+.cmCaseLink strong {
+  font-size: 12px;
+  color: #284775;
+  flex: none;
+  font-weight: 610;
+}
+.cmCaseLink strong {
+  color: #ab3f28;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.cmCaseLink span,
+.cmRow .cmFirst {
+  flex: 1;
+}
+.cmWatch {
+  width: 100%;
+  min-height: 41px;
+  font-size: 13px;
+  padding-block: 4px;
+}
+.cmWatch b {
+  color: #1e51ab;
+}
+.cmWatch span {
+  color: var(--dim);
+  margin-right: auto;
+}
+.cmRow:hover,
+.cmCaseLink:hover,
+.cmWatch:hover {
+  background: #f3f7fd;
+}
+.cm :where(details) {
+  font-size: 13px;
+}
+.cm summary {
+  color: #254774;
+  font-weight: 615;
+  padding: 10px 0;
+}
+.cm summary:hover {
+  color: #174da8;
+}
+.cm summary::marker {
+  color: #537198;
+}
+.cm summary small {
+  font-weight: 500;
+  margin-left: 10px;
+}
+.cm details p {
+  margin: 5px 0 9px;
+}
+.cmMovement,
+.cmHistory > div,
+.cmChange {
+  border-top: 1px solid var(--line);
+}
+.cmChange span {
+  color: var(--dim);
+  text-align: center;
+}
+.cmGuide.cmCard {
+  padding-block: 9px;
+  margin-top: 15px;
+}
+.cmGuide:not(.cmCard),
+.cmAssumptions {
+  border-radius: 9px;
+  background: #f3f7fc;
+  padding: 2px 12px;
+  margin: 0 0 12px;
+}
+.cmClosed {
+  display: grid;
+  gap: 6px;
+}
+.cmBarPoint {
+  grid-template-columns: auto 1fr 45px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--dim);
+}
+.cmBarPoint b {
+  text-align: right;
+}
+.cmBarPoint.latest {
+  color: var(--navy);
+}
+.cmMeter {
+  height: 7px;
+  width: 100%;
+  background: #e8eff6;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.cmMeter i {
+  height: 100%;
+  display: block;
+  background: #4378d9;
+  border-radius: 4px;
+}
+.cmBottom {
+  align-items: center;
+  gap: 6px 18px;
+  margin-top: 12px;
+  justify-content: space-between;
+}
+.cmBottom .plain,
+.cmBottom summary {
+  font-size: 12px;
+}
+.cmBottom details[open] {
+  flex-basis: 100%;
+}
+.cmBottom dl {
+  display: grid;
+  gap: 6px;
+}
+.cmBottom dd {
+  margin: 0;
+  word-break: break-all;
+  font-family: ui-monospace, monospace;
+}
+.cmBottom dt {
+  font-weight: 620;
+}
+.cmLoading,
+.cmEmpty {
+  padding: 18px 13px;
+  border: 1px dashed #cfdae8;
+  border-radius: 10px;
+  background: #f8fafe;
+  margin: 8px 0;
+}
+.cmNote {
+  color: #305077;
+  background: #edf5ff;
+  border-radius: 9px;
+  padding: 11px 13px;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  margin: 10px 0;
+  font-size: 13px;
+}
+.cmNote svg {
+  margin-top: 1px;
+}
+.cmWarn {
+  color: #76470c;
+  background: #fff1d7;
+}
+.cmFilters {
+  align-items: flex-end;
+  gap: 10px;
+}
+.cmFilters form {
+  flex: 1;
+  max-width: 430px;
+}
+.cmFilters form > div {
+  display: flex;
+  margin-top: 4px;
+}
+.cmFilters input {
+  border-radius: 9px 0 0 9px;
+}
+.cmFilters button[type="submit"] {
+  color: #fff;
+  background: #1b55bc;
+  border-radius: 0 9px 9px 0;
+  padding: 0 14px;
+}
+.cmAir {
+  width: 175px;
+}
+.cmFacets {
+  margin: 13px 0 0;
+  gap: 6px;
+}
+.cmFacets button {
+  font-size: 13px;
+  font-weight: 560;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  color: #355274;
+  padding: 6px 11px;
+  min-height: 38px;
+}
+.cmFacets button span {
+  font-size: 12px;
+  opacity: 0.88;
+  margin-left: 3px;
+}
+.cmFacets button[aria-pressed="true"] {
+  color: white;
+  background: var(--navy);
+  border-color: var(--navy);
+}
+.cmPages {
+  justify-content: flex-end;
+  padding: 11px 0;
+  color: var(--dim);
+  font-size: 13px;
+}
+.cmPages .btn {
+  min-height: 36px;
+}
+.cmPages > span:first-child {
+  margin-right: auto;
+}
+#cmdList {
+  scroll-margin: 72px 0 0;
+}
+#cmdList:focus,
+#cmdBody:focus {
+  outline: none;
+}
+.cmItem {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.cmItem:last-child {
+  padding-bottom: 0;
+}
+.cmLine {
+  margin-bottom: 6px;
+}
+.cmLine > span {
+  gap: 3px 10px;
+}
+.cmLine > b {
+  font-size: 13px;
+}
+.cmLine > strong {
+  font-size: 19px;
+  letter-spacing: -0.35px;
+}
+.cmProtect {
+  font-size: 12px;
+  color: var(--dim);
+  gap: 3px;
+}
+.cmActionDetail {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 10px 22px;
+  margin-bottom: 9px;
+}
+.cmActionDetail > div:last-child {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+.cmAssignment {
+  font-size: 13px;
+  color: #384e6c;
+  overflow-wrap: anywhere;
+}
+.cmLinks {
+  gap: 7px 13px;
+  margin-top: 10px;
+}
+.cmLinks .btn {
+  font-size: 13px;
+}
+.cmFacts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: #f3f7fc;
+  border-radius: 10px;
+  gap: 12px;
+  padding: 14px;
+  margin: 2px 0 9px;
+}
+.cmFacts b,
+.cmRiskLine small,
+.cmPaths small,
+.cmRiskTop small {
+  display: block;
+}
+.cmFacts small {
+  font-size: 12px;
+}
+.cmItem details > p {
+  line-height: 1.65;
+}
+.cmPart {
+  background: #f7f9fc;
+  color: #485f7a;
+  border-radius: 9px;
+  margin: 9px 0 0;
+  font-size: 13px;
+  padding: 11px 13px;
+}
+.cmPart b {
+  color: var(--navy);
+}
+.cmPart .cmCapped {
+  color: #7b4c0c;
+}
+.cmHistory > div,
+.cmPaths > div {
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: center;
+  padding: 9px 0;
+}
+.cmCauses {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  margin: 8px 0;
+}
+.cmCauses > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+}
+.cmCauses small {
+  font-size: 12px;
+}
+.cmHistory strong,
+.cmPaths strong {
+  text-align: right;
+}
+.cmPaths > div {
+  grid-template-columns: 50px 1fr auto;
+  border-top: 1px solid var(--line);
+}
+.cmPaths small {
+  font-weight: 430;
+  font-size: 12px;
+}
+.cmRiskTop {
+  grid-template-columns: minmax(210px, 1.65fr) repeat(3, 1fr);
+  align-items: center;
+  border-radius: 13px;
+  gap: 22px;
+  padding: 22px 23px;
+}
+.cmOver {
+  font-size: 11px;
+  color: #afe8ed;
+  letter-spacing: 1.2px;
+  font-weight: 670;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.cmRiskTop h2 {
+  font-size: 22px;
+}
+.cmRiskTop p {
+  font-size: 13px;
+  margin-top: 4px;
+}
+.cmRiskTop strong {
+  font-size: clamp(20px, 1.95vw, 31px);
+  display: block;
+  margin-block: 4px;
+  letter-spacing: -0.65px;
+}
+.cmAssumptions {
+  background: white;
+  margin: 11px 0;
+  padding: 4px 17px;
+}
+.cmRiskLine {
+  grid-template-columns: 1fr 1.05fr repeat(3, 1.25fr) 0.82fr;
+  align-items: center;
+  gap: 14px;
+}
+.cmRiskLine b {
+  font-size: 13px;
+}
+.cmRiskLine small {
+  font-size: 12px;
+}
+.cmRiskLine .cmMeter {
+  margin-top: 5px;
+  max-width: 107px;
+}
+.cmRiskLine .cmPlane {
+  min-height: 28px;
+}
+.cmRiskRow {
+  padding: 16px 0 7px;
+  border-top: 1px solid var(--line);
+}
+.cmRiskRow details .cmPaths {
+  max-width: 685px;
+}
+.cmRiskRows {
+  margin-top: 11px;
+}
+
+@media (max-width: 1200px) {
+  .cmControls {
+    align-items: flex-end;
+  }
+  #cmdNav button {
+    padding-inline: 10px;
+  }
+  .cmKpi,
+  .cmCard {
+    padding: 14px;
+  }
+  .cmKpis,
+  .cmGrid {
+    gap: 10px;
+  }
+  .cmRow {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .cmWhen {
+    font-size: 12px;
+  }
+  .cmRiskTop {
+    gap: 13px;
+  }
+}
+@media (max-width: 1080px) {
+  .cmRiskLine {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .cmControls > #cmdNav {
+    flex: 1 0 auto;
+  }
+  #cmdNav button {
+    flex: auto;
+  }
+  .cmSelects {
+    max-width: unset;
+  }
+  .cmControls {
+    row-gap: 6px;
+  }
+  .cmGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cmRow .cmFirst {
+    flex-basis: 100%;
+  }
+  .cmRow .cmWhen {
+    margin: 1px 0;
+  }
+  .cmRiskTop {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .cmRiskTop > div:first-child {
+    grid-column: 1/-1;
+  }
+  .cmTitle {
+    gap: 4px;
+  }
+  .cmKpi {
+    padding: 13px;
+    gap: 5px;
+  }
+  .cmKpi > strong {
+    font-size: 24px;
+  }
+  .cmKpi > span:first-child {
+    font-size: 12px;
+  }
+  .cmActionDetail {
+    gap: 12px;
+  }
+}
+@media (max-width: 810px) {
+  .cmKpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cmKpi {
+    padding: 13px 15px;
+  }
+  .cmKpi > strong {
+    font-size: 26px;
+  }
+  .cm .plain,
+  .cm summary {
+    min-height: 41px;
+  }
+  .cmKpis {
+    margin-bottom: 10px;
+  }
+  .cmFirst small,
+  .cmCaseLink small {
+    font-size: 12.5px;
+  }
+  .cmCard {
+    padding: 15px;
+  }
+  .cmFacets button {
+    min-height: 40px;
+  }
+  .cmChange span {
+    font-size: 12px;
+  }
+  .cm h2 {
+    font-size: 17px;
+  }
+  .cmBottom {
+    gap: 1px 9px;
+  }
+  .cmCauses {
+    grid-template-columns: 1fr;
+  }
+  .cmControls {
+    row-gap: 8px;
+  }
+}
+@media (max-width: 680px) {
+  #cmdLaunch button {
+    display: none;
+  }
+  #cmdLaunch button:first-child {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    background: #ebf3ff;
+    border: 1px solid #ccdffb;
+    border-radius: 9px;
+    min-height: 44px;
+  }
+  #ev[data-view="planes"] #cmdLaunch,
+  #ev[data-view="parts"] #cmdLaunch {
+    margin-bottom: 9px;
+    border: 0;
+  }
+  .cm {
+    scroll-margin-top: 66px;
+  }
+  .cmGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cmControls > #cmdNav {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+    flex-basis: 100%;
+    padding: 3px;
+  }
+  #cmdNav button {
+    min-height: 42px;
+    font-size: 13.5px;
+    padding: 4px 3px;
+  }
+  .cmControls .cmSelects label:last-child {
+    flex: 1;
+  }
+  .cm label {
+    font-size: 12px;
+  }
+  .cm :is(select, input) {
+    font-size: 16px;
+    height: 44px;
+    padding-left: 8px;
+  }
+  .cmSelects label select {
+    font-size: 14px;
+    padding: 0 22px 0 8px;
+    background-position: right 5px center;
+  }
+  .cmMeta {
+    margin: 10px 0;
+    gap: 1px;
+  }
+  .cmMeta span {
+    font-size: 12px;
+  }
+  .cmKpis,
+  .cmGrid {
+    gap: 8px;
+  }
+  .cmKpi {
+    padding: 11px;
+    gap: 4px;
+    min-height: 99px;
+    border-radius: 11px;
+  }
+  .cmKpi > strong {
+    font-size: clamp(20px, 5.9vw, 25px);
+    letter-spacing: -0.6px;
+  }
+  .cmKpi > span:first-child {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .cmKpi > span:last-child {
+    font-size: 11.5px;
+  }
+  .cmCard {
+    padding: 13px 14px;
+    border-radius: 12px;
+  }
+  .cmTitle {
+    gap: 0 6px;
+  }
+  .cmRow {
+    padding: 12px 0;
+    gap: 2px;
+  }
+  .cmTitle .plain {
+    min-height: 39px;
+  }
+  .cmBottomLine {
+    gap: 7px;
+  }
+  .cmFirst small,
+  .cmCaseLink small {
+    font-size: 13px;
+  }
+  .cmAssignment {
+    gap: 5px;
+  }
+  .cmLine {
+    gap: 2px 8px;
+  }
+  .cmLine > span {
+    gap: 0 8px;
+  }
+  .cmActionDetail {
+    grid-template-columns: 1fr;
+  }
+  .cmActionDetail > div:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 6px;
+  }
+  .cmActionDetail > div:last-child > small:last-child {
+    flex-basis: 100%;
+  }
+  .cmFacts {
+    grid-template-columns: 1fr 1fr;
+    padding: 11px;
+    gap: 12px 7px;
+  }
+  .cmHistory > div,
+  .cmPaths > div {
+    gap: 8px;
+  }
+  .cmPaths > div {
+    grid-template-columns: 36px 1fr auto;
+  }
+  .cmGuide:not(.cmCard),
+  .cmAssumptions {
+    padding: 3px 10px;
+  }
+  .cmFilters form {
+    flex: 1 0 100%;
+    max-width: none;
+  }
+  .cmFilters {
+    gap: 6px 14px;
+  }
+  .cmFilters .cmAir {
+    flex: 1;
+  }
+  .cmFacets button {
+    font-size: 12.5px;
+    min-height: 41px;
+    padding: 5px 9px;
+  }
+  .cmRiskLine {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .cmRiskLine .cmPlane {
+    min-height: 36px;
+  }
+  .cmRiskTop {
+    grid-template-columns: repeat(2, 1fr);
+    padding: 16px;
+    gap: 10px 13px;
+  }
+  .cmRiskTop > div:nth-child(2) {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 3px 8px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid #53728c;
+    padding-bottom: 4px;
+  }
+  .cmRiskTop strong {
+    font-size: 22px;
+  }
+  .cmRiskTop > div:nth-child(2) strong {
+    order: -1;
+  }
+  .cmRiskTop small {
+    font-size: 12px;
+  }
+  .cmRiskTop p {
+    font-size: 13px;
+  }
+  .cmRiskRow {
+    padding-top: 12px;
+  }
+  .cmRiskRow summary {
+    margin-top: 5px;
+  }
+  .cmBottom {
+    padding: 0 3px;
+    font-size: 12px;
+  }
+  .cmBottom span {
+    width: 100%;
+  }
+  .cmWatch {
+    min-height: 44px;
+  }
+}
+@media (max-width: 370px) {
+  .cmKpi {
+    padding: 10px 8px;
+  }
+  .cmKpi > span:first-child svg {
+    display: none;
+  }
+  .cmKpi > span:last-child {
+    font-size: 11px;
+  }
+  .cmTitle .plain {
+    font-size: 12.5px;
+  }
+  .cmTitle {
+    align-items: baseline;
+  }
+  .cmCard {
+    padding: 11px;
+  }
+  .cmFacets {
+    gap: 4px;
+  }
+  .cmSelects {
+    gap: 5px;
+  }
+  .cmSelects label select {
+    font-size: 13px;
+  }
+  .cmRiskTop {
+    padding: 14px;
+  }
+  .cmRiskLine small {
+    font-size: 11.5px;
+  }
+  .cmRiskLine b {
+    font-size: 12.5px;
+  }
+  .cmLine > span {
+    gap: 0 5px;
+  }
+  .cmTag {
+    padding: 4px 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm * {
+    transition: none !important;
+  }
+}
+
+.cm .cmSmall {
+  display: none;
+}
+.cm .info {
+  min-width: 19px;
+  min-height: 21px;
+}
+.cm .info::after {
+  inset: -4px;
+}
+.cm .cmMeta > span:last-child,
+.cm .cmTitle:has(.info) {
+  padding-right: 5px;
+}
+.cm .cmFilters form {
+  margin: 0;
+  gap: 0;
+}
+@media (max-width: 680px) {
+  #ev[data-view="command"] .evHeading h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #ev[data-view="command"] .evHeading p {
+    margin-top: 0;
+  }
+  #ev[data-view="command"] .evHeading {
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+  .cm .cmSmall {
+    display: inline;
+  }
+  .cm .cmWide,
+  .cm .cmRiskTop .cmWide {
+    display: none;
+  }
+  .cmControls > #cmdNav {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+  }
+  #cmdNav button {
+    font-size: 13px;
+  }
+  .cmMeta {
+    margin: 7px 0;
+  }
+  .cmMeta span {
+    font-size: 11.75px;
+  }
+  .cmMeta > span {
+    gap: 3px;
+  }
+  .cm .cmFilters {
+    gap: 5px 8px;
+  }
+  .cm .cmFilters form {
+    flex: 1 1 56%;
+  }
+  .cm .cmFilters .cmAir {
+    flex: 1 1 36%;
+    width: 100%;
+  }
+  .cm .cmFilters .cmAir select,
+  .cm .cmFilters form input {
+    font-size: 14px;
+  }
+  .cm .cmFilters label {
+    font-size: 11.5px;
+  }
+  .cm .cmFilters button[type="submit"] {
+    padding: 0 10px;
+  }
+  .cm .cmFilters > .plain {
+    min-height: 34px;
+  }
+  .cm .cmFacets {
+    margin-top: 7px;
+    gap: 4px;
+  }
+  .cm .cmFacets button {
+    padding: 5px 7px;
+  }
+  .cm .cmList .cmSub {
+    margin-bottom: 7px;
+  }
+}
+@media (max-width: 370px) {
+  #cmdNav button {
+    font-size: 12px;
+  }
+  .cmMeta span {
+    font-size: 11.2px;
+  }
+}

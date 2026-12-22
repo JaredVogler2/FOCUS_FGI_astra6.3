@@ -389,7 +389,7 @@ def check(app):
     if validator("get", "inspections/customer").is_valid(inspections):
         raise ValueError("Customer inspection projection leaked a crew")
     print(
-        f"PASS {checked_responses} serialized responses across {len(SHIFTS)} shifts and twenty-one rejected mutations"
+        f"PASS {checked_responses} serialized responses across {len(SHIFTS)} shifts and twenty-five rejected mutations"
     )
 
 

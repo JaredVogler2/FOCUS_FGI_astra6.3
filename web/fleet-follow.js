@@ -180,6 +180,7 @@ function fleetFollow({
       </dl>
       <div class="evTrackNote"><div><b>${r.to_review} to review.</b> ${rule} ${r.has_following ? "" : "No following cutoff is available."}
       Position and MBU are synthetic. Posting gaps alone cannot measure productivity.</div>
+      ${namespace() === "outlook" ? button("Interventions", "cmd-interventions", "btn", "grid") : ""}
       ${button("Team reasons", r.closed ? "close-reasons" : "cases-" + r.scene, "btn", "flag")}
       <button class="btn" id="evReview">${state === "review" ? "Show all" : "Review queue"}</button></div>
       ${outlook.live(r)}
@@ -409,5 +410,13 @@ function fleetFollow({
         box.textContent = "Evidence unavailable. " + err.message;
     }
   }
-  return { tracker, reviewTime, link, open, matches };
+  function setMinute(at) {
+    if (!moments.includes(at) && at !== 480) return;
+    lastCut = current().plan_id;
+    elapsed = at;
+    state = search = "";
+    offset = 0;
+    scope = selection.unit();
+  }
+  return { tracker, reviewTime, reviewMinute, setMinute, link, open, matches };
 }

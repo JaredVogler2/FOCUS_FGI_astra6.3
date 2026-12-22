@@ -170,6 +170,11 @@ async def check():
         )
         forward = await tool("fleet_plan", scene="busy")
         command = await tool("fleet_decisions", scene="busy", panel="overview")
+        guide = await tool(
+            "ask_focus", question="Fleet plan busy interventions minute 360"
+        )
+        assert guide["decision_revision"] == command["study"]["revision"]
+        assert guide["asof"] == command["asof"] and "5 act now" in guide["answer"]
         assert (
             command["plan_id"] == forward["plan_id"]
             and command["selection"]["commitments"] == 390

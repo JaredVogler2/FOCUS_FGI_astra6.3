@@ -8,6 +8,9 @@
 curl -fsS "$BASE/api/v1/outlook?scene=busy"
 curl -fsS "$BASE/api/v1/outlook/dispatch?scene=busy"
 curl -fsS "$BASE/api/v1/outlook/parts?scene=busy"
+curl -fsS "$BASE/api/v1/outlook/decisions?scene=busy&amp;panel=interventions&amp;elapsed=360&amp;filter=act"
+curl -fsS "$BASE/api/v1/outlook/decisions?scene=busy&amp;panel=impact&amp;filter=supplier"
+curl -fsS "$BASE/api/v1/outlook/decisions?scene=busy&amp;panel=risk&amp;aircraft=A29"
 curl -fsS "$BASE/api/v1/outlook/job?scene=busy&amp;key=A13-0141"
 curl -fsS "$BASE/api/v1/outlook/runtime?scene=busy"</code></pre></div>
 <p>Pin <code>scene</code> explicitly. Compare revision, cutoff, plan ID and forecast revision before combining responses. Match the availability revision on the forward timeline. A customer projection and a verified lead board support different audiences. A conditional forecast row is never a dispatch instruction.</p>
@@ -29,6 +32,13 @@ for field in ("plan_id", "forecast_revision", "availability_revision"):
     if not plan.get(field) or plan[field] != job.get(field):
         raise ValueError("Mismatched publication")
 print(job["node"]["state"])</code></pre></div></details>
+<h3>Read the command center</h3>
+<p><code>outlook/decisions</code> and the read-only MCP tool <code>fleet_decisions</code> use the ECD timeline. Expect <code>contract=fgi-decisions-v1</code>. Check the source, plan, forecast, availability and study revisions before using a cached result. The price comparison always covers the full eligible fleet. The organizational filter changes the displayed workload.</p>
+<ul><li><b>overview</b> returns closed scores known at the observation time, the current action list, comparison summaries and aircraft movements. A change of population withholds the fleet trend difference.</li>
+<li><b>interventions</b> accepts an elapsed minute from 0 to 479 or 480 with an adjacent close. Filter by <code>act</code>, <code>watch</code>, <code>check</code>, <code>handoff</code>, <code>monitor</code> or <code>done</code>. Support observations are synthetic signals. They cannot release jobs or excuse misses.</li>
+<li><b>impact</b> compares one tested forecast change to the same verified opening. Filter by <code>job</code>, <code>assembly</code>, <code>quality</code>, <code>handoff</code>, <code>part</code>, <code>expedite</code> or <code>supplier</code>. A positive delta means a higher modeled cost. Each comparison stands alone. Never add these results. Search with <code>q</code> and continue both list panels using <code>page.next_offset</code> until null.</li>
+<li><b>risk</b> supplies the synthetic path weights behind whole-fleet cost and per-aircraft finish percentiles. Hold compares against the current forecast. On time compares against the configured 744 penalty clock. A null cost stays unknown. <code>study.available=false</code> withholds estimates.</li></ul>
+<p>Try the same facts over synchronous ACP by asking “Fleet plan busy interventions minute 465”, “Fleet plan busy job impact SIM-LONG” or “Fleet plan busy forecast risk A29”. The public guide answers for all FGI, with no live source or model call.</p>
 <h3>Choose the correct data set</h3>
 <table><thead><tr><th>Route family</th><th>Meaning</th></tr></thead><tbody>
 <tr><th><code>outlook</code></th><td>Forward planning with supplier estimates, actual arrivals and separate firm assignments. Use for future part projections.</td></tr>

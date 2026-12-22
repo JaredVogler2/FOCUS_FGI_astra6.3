@@ -688,6 +688,18 @@ class App:
                 + result["revision"]
                 + " "
                 + " ".join(result["links"])
+                + (
+                    (
+                        "\nDecision study "
+                        + result["decision_revision"]
+                        + " · forecast "
+                        + result["forecast_revision"]
+                        + " · as of "
+                        + result["asof"]
+                    )
+                    if result.get("decision_revision")
+                    else ""
+                )
             )
             return dict(
                 run_id=str(uuid4()),

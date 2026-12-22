@@ -40,7 +40,8 @@ class Inventory(unittest.TestCase):
                 f"evidence/shift-views/{timeline}-{scene}.json.gz"
                 for scene in transfer.SCENES
                 for timeline in ("economics", "outlook")
-            },
+            }
+            | {f"evidence/decisions/{scene}.json.gz" for scene in transfer.SCENES},
         )
         self.assertFalse(
             any(

@@ -10,6 +10,7 @@ USES = {
     "economics": "Read the arrivals-only control with its own pricing, revision and coverage.",
     "economics/study": "Compare measured methods on matched cases. Keep differently priced aircraft sets separate.",
     "outlook": "Read the ECD-based fleet outlook. Keep the forecast and accepted board distinct.",
+    "outlook/decisions": "Read the ECD command center. Choose overview, interventions, impact or risk. Match the plan, forecast and study revisions. The elapsed minute affects observations only. An organization filter cannot reprice the fleet. Follow page.next_offset. Never add separate job effects.",
     "outlook/study": "Compare six ECD scheduling methods at matched fleet cutoffs. Only fully priced forecasts enter the mean. Partial rows show same-aircraft subtotals. A null timing means the selected workloads did not include that kind of run. The refresh experiment always uses Replication A.",
     "outlook/parts": "Inspect original ECDs, used dates, actual arrivals and projected effects. Supply an impact ID for the affected network. Level and unit filter linked SOIs after tracing dependencies. Availability retains the full material history. An impact without matching SOIs has a null effect.",
     "reference": "Browse the older synthetic reference replay. Optional evidence must be attached for some samples.",

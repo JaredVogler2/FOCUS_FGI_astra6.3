@@ -22,6 +22,7 @@ const fleetView = (() => {
   const namespace = () => (page === "outlook" ? "outlook" : "economics");
   const ahead = () => namespace() === "outlook";
   const views = {
+    command: "Command center",
     planes: "Aircraft",
     work: "Work list",
     parts: "Parts & holds",
@@ -165,6 +166,16 @@ const fleetView = (() => {
     opts,
     selection,
   });
+  const command = fleetCommand({
+    current: () => data,
+    button,
+    time,
+    opts,
+    sign,
+    selection,
+    follow,
+    cuts,
+  });
   const results = fleetResults({
     reviews,
     current: () => data,
@@ -215,7 +226,7 @@ const fleetView = (() => {
       data = null;
       stream = namespace();
     }
-    if (!ahead() && view === "parts") view = "planes";
+    if (!ahead() && ["parts", "command"].includes(view)) view = "planes";
     if (study.active()) return study.page();
     fleetNavigation();
     outlook.dock(view);
@@ -272,9 +283,10 @@ const fleetView = (() => {
       return `<a href="${esc(fleetTarget(key))}" data-fleet-tab="${key}" ${key === "training" ? 'id="trainingLink"' : ""} ${view === key ? 'aria-current="page" class="active"' : ""}>${ico(icon)}${label}</a>`;
     }
     const cross = ahead() ? "economics" : "outlook";
-    const counter = view === "parts" ? "planes" : view;
+    const counter = ["parts", "command"].includes(view) ? "planes" : view;
     nav.innerHTML = `<div class="navgroup">${ahead() ? "Operations · ET" : "Arrivals only · ET"}</div>
     ${tab("planes", ahead() ? "Fleet plan" : "Fleet decisions", "plane")}
+    ${ahead() ? tab("command", "Command center", "grid") : ""}
     <a href="./api/v1/${mode}/board?scene=${scene}" id="fleetLead" target="_blank" rel="noopener" aria-label="Lead board, opens in new tab">${ico("list")}Lead board ${ico("external", 14)}</a>
     ${tab("work", "Work list", "search")}
     ${tab("tracker", "Tracker", "trend")}
@@ -357,14 +369,18 @@ const fleetView = (() => {
     ${ahead() ? '<section id="roleHome" aria-labelledby="roleTitle" hidden></section>' : ""}
     ${
       ahead()
-        ? outlook.summary(reference, methods) + outlook.alert()
+        ? `<div id="cmdLaunch"><button data-action="econ:command">${ico("grid", 17)} Command center ${ico("right", 15)}</button>
+           <button data-action="econ:cmd-interventions">Interventions</button>
+           <button data-action="econ:cmd-impact">Job impact</button>
+           <button data-action="econ:cmd-risk">Forecast risk</button></div>
+           <div id="cmdNormal">${outlook.summary(reference, methods)}${outlook.alert()}</div>`
         : `<div class="evPortal"><span>${ico("box", 18)} This control waits for actual arrivals.</span><a class="plain" id="switchPlan" href="${esc(fleetTarget(view, "outlook"))}">Use the ECD-based fleet plan ${ico("arrow", 15)}</a></div>
     <div class="evOverview">${headline()}${tiles()}</div>`
     }
     <div class="evViews" role="group" aria-label="Fleet sections">${Object.entries(
       views,
     )
-      .filter(([key]) => ahead() || key !== "parts")
+      .filter(([key]) => key !== "command" && (ahead() || key !== "parts"))
       .map(
         ([key, text]) =>
           `<button data-action="econ:${key}" aria-pressed="${view === key}">${text}</button>`,
@@ -409,8 +425,12 @@ const fleetView = (() => {
     }
     url.searchParams.delete("example");
     if (view !== "training") url.searchParams.delete("window");
-    if (view !== "tracker")
+    if (view !== "tracker" && view !== "command")
       for (const k of ["at", "queue"]) url.searchParams.delete(k);
+    if (view !== "command")
+      for (const key of ["panel", "tier", "tail", "trial", "from"])
+        url.searchParams.delete(key);
+    if (view === "command") url.searchParams.delete("queue");
     if (unitKey === "fgi:") url.searchParams.delete("scope");
     else url.searchParams.set("scope", unitKey);
     url.searchParams.set("cut", scene);
@@ -441,6 +461,7 @@ const fleetView = (() => {
     }
     box.innerHTML = {
       planes,
+      command: command.page,
       work,
       parts: outlook.parts,
       tracker: follow.tracker,
@@ -1059,6 +1080,12 @@ const fleetView = (() => {
           [
             ...(ahead()
               ? [
+                  "Interventions at minute " +
+                    (view === "command"
+                      ? command.observation()
+                      : follow.reviewMinute()),
+                  "Job impact",
+                  "Forecast risk",
                   "Which ECD was capped?",
                   "Which jobs depend on the valve?",
                   "Part updates",
@@ -1094,20 +1121,39 @@ const fleetView = (() => {
       return `<a href="./?cut=${encodeURIComponent(cut)}#${response.source === "outlook" ? "outlook" : "economics"}" class="plain">Open measured cutoff ${ico("arrow", 15)}</a>`;
     if (response.study_revision)
       return `<a href="${esc(studyTarget())}" class="plain">Open scheduling study ${ico("arrow", 15)}</a>`;
+    const decision = new URLSearchParams({
+      cut: scene,
+      view: "command",
+      panel: response.decision_panel || "overview",
+    });
+    if (response.observation_minute != null)
+      decision.set(
+        "at",
+        response.observation_minute === 480
+          ? "close"
+          : String(response.observation_minute),
+      );
     const section =
-      response.section === "training"
-        ? button("Review training", "training", "btn")
-        : response.section === "inspections"
-          ? button("Open Quality", "inspections", "btn")
-          : response.section === "blockers"
-            ? button("Open team reason log", "blockers", "btn")
-            : "";
+      response.section === "command"
+        ? `<a class="btn" href="./?${esc(decision.toString())}#outlook">Open command center ${ico("arrow", 15)}</a>`
+        : response.section === "training"
+          ? button("Review training", "training", "btn")
+          : response.section === "inspections"
+            ? button("Open Quality", "inspections", "btn")
+            : response.section === "blockers"
+              ? button("Open team reason log", "blockers", "btn")
+              : "";
     const jobs = (response.jobs || [])
       .map((k) => follow.link({ job: k }))
       .join("");
     return `<div class="suggestions">${section}${response.links.map((k) => button(esc(k), "inspect-" + k)).join("")}${jobs}</div>`;
   }
   function focusTab() {
+    if (view === "command") {
+      window.scrollTo(0, 0);
+      $("#cmdNav [aria-pressed=true]")?.focus({ preventScroll: true });
+      return;
+    }
     const nav = $(".evViews");
     if (ahead() && innerWidth <= 700) {
       window.scrollTo(0, 0);
@@ -1139,6 +1185,18 @@ const fleetView = (() => {
     if (key === "reload") return load();
     if (!data || scene !== data.scene) return;
     if (key === "ask") return ask();
+    if (ahead() && (key === "command" || key.startsWith("cmd-"))) {
+      if (drawer.open) drawer.close();
+      const at = view === "tracker" ? follow.reviewMinute() : undefined;
+      view = "command";
+      command.select(key === "command" ? "overview" : key.slice(4), at);
+      body(false);
+      focusTab();
+      return;
+    }
+    if (key === "command" && !ahead()) return;
+    if (view === "command" && key === "tracker")
+      follow.setMinute(command.observation());
     if (key === "start") {
       view = "planes";
       body(false);
@@ -1178,10 +1236,10 @@ const fleetView = (() => {
       return location.assign(
         "./analytics?cut=" + scene + "&timeline=" + namespace(),
       );
-    if (key === "close-reasons") {
+    if (key === "close-reasons" || key === "close-results") {
       const control = $("#evCut");
       if (control.selectedIndex + 1 < control.options.length) {
-        view = "blockers";
+        view = key === "close-results" ? "results" : "blockers";
         control.selectedIndex++;
         control.dispatchEvent(new Event("change", { bubbles: true }));
       }
@@ -1272,7 +1330,7 @@ const fleetView = (() => {
       reset();
       if (
         !["results", "blockers", "training", "inspections"].includes(view) &&
-        !(ahead() && view === "parts")
+        !(ahead() && ["parts", "command"].includes(view))
       )
         view = "planes";
       chat = [];
@@ -1280,6 +1338,13 @@ const fleetView = (() => {
       data = null;
       const url = new URL(location.href);
       url.searchParams.set("cut", scene);
+      if (view === "command") {
+        url.searchParams.delete("tail");
+        url.searchParams.delete("trial");
+        url.searchParams.delete("from");
+        if (scene === "recovery" && url.searchParams.get("at") === "close")
+          url.searchParams.delete("at");
+      }
       history.replaceState(null, "", url);
       render();
     }
@@ -1306,5 +1371,15 @@ const fleetView = (() => {
     links,
     find,
     context: () => namespace() + ":" + scene,
+    question: (text) =>
+      ahead() &&
+      view === "command" &&
+      /\b(interventions?|who needs help|intervene|command cent(?:er|re))\b/i.test(
+        text,
+      ) &&
+      !/\b(minute|close|cutoff|scene|outlook|plan|replay)\b/i.test(text) &&
+      text.length < 480
+        ? text + " at minute " + command.observation()
+        : text,
   };
 })();

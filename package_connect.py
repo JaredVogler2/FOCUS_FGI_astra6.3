@@ -22,7 +22,7 @@ HERE = Path(__file__).resolve().parent
 # Positive lists, including the sources checked by both frozen implementation IDs.
 MODULES = """
 audit_fleet audit_report benchmark check_inspection_scale check_readiness
-connect_review contracts demo_shifts etrac experience experience_benchmark fgi_scope
+connect_review contracts decision_contract decision_data decision_service decision_explain interventions demo_shifts etrac experience experience_benchmark fgi_scope
 fleet_baseline fleet_beam fleet_benchmark fleet_board fleet_bound fleet_cases fleet_claims
 fleet_certificate fleet_closeout_audit fleet_cost fleet_crew fleet_cycle fleet_deadlines
 fleet_decision fleet_dispatch fleet_evaluation fleet_exchange fleet_explain fleet_follow
@@ -39,6 +39,7 @@ shift_cycle verify whole_soi workforce workload worklog workspace
 """.split()
 WEB = """
 analytics.css analytics.html analytics.js app.js economics.css economics.js
+command.css command.js
 fleet-board.css fleet-board.js fleet-follow.js fleet-results.css fleet-results.js
 fleet-reviews.css fleet-reviews.js fleet-training.css fleet-training.js
 fleet-inspections.css fleet-inspections.js visits.html visits.js
@@ -94,6 +95,7 @@ def allowlist():
             )
         ),
         *("evidence/job-network/" + s + ".jsonl.gz" for s in SCENES),
+        *("evidence/decisions/" + s + ".json.gz" for s in SCENES),
         "evidence/shift-views/inventory.json",
         *(
             f"evidence/shift-views/{policy}-{scene}.json.gz"

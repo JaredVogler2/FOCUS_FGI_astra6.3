@@ -1206,7 +1206,7 @@ async function query(q) {
     )
       context = "";
     const r = await api("ask", {
-      question: q,
+      question: isFleet(page) ? fleetView.question(q) : q,
       context: isFleet(page) ? fleetView.context() : context,
       ...(withObservations() ? { elapsed } : {}),
     });

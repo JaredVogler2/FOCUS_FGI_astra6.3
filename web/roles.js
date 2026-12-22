@@ -174,6 +174,7 @@ const shiftStart = (() => {
   }
   function context(d, view, ahead, time) {
     const label = {
+      command: "Command center",
       planes: "Plan & forecast",
       work: "Work list",
       people: "Frozen crew",
@@ -354,6 +355,10 @@ const shiftStart = (() => {
   }
 
   const guides = {
+    command: [
+      "Decide where to intervene",
+      "Start with Act now. Check the reporting time and contact the owner. Verify status means evidence is incomplete. The latest closed score is separate from this shift’s progress. Job impact shows individual fleet comparisons. Forecast risk uses synthetic scenarios.",
+    ],
     planes: [
       "Read the opening plan",
       "Frozen SOIs are assigned for this shift. Conditional work still needs a part or clearance. The fleet penalty and lead board cover all FGI, even when Organization narrows the work list.",

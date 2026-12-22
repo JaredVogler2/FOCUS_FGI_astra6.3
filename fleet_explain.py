@@ -2,6 +2,7 @@
 
 import re
 
+import decision_explain
 import forward_explain as arrivals
 from fleet_release import replay
 from fleet_source import SCENES
@@ -279,8 +280,15 @@ def observations(model, scene, question):
 
 def query(question, context):
     """An explicit request enters a separate synthetic timeline."""
-    forward = bool(arrivals.INTENT.search(question)) or (
-        context.startswith("outlook:") and not INTENT.search(question)
+    command = decision_explain.INTENT.search(question)
+    forward = (
+        bool(arrivals.INTENT.search(question))
+        or (context.startswith("outlook:") and not INTENT.search(question))
+        or bool(
+            command
+            and not INTENT.search(question)
+            and not context.startswith("economics:")
+        )
     )
     if not (forward or INTENT.search(question) or context.startswith("economics:")):
         return None
@@ -323,7 +331,11 @@ def query(question, context):
 
     match = ID.search(question)
     plane = {a["aircraft"]: a for a in view["aircraft"]}
-    if re.search(
+    if forward and command:
+        text, links, jobs, asof, extra = decision_explain.explain(
+            model, scene, question, match
+        )
+    elif re.search(
         r"\b(customer inspections?|inspection visits?|ci (?:rework|tags?|findings?|checks?)|write[- ]?up|revalidat(?:e|ion)|check-\d+)\b",
         question,
         re.I,
