@@ -67,6 +67,9 @@ MAPPING = (
     "exception",
 )
 EXTRA = (
+    "ask_focus_eval.py",
+    "ask_focus_eval.json",
+    "ask_focus_intent.schema.json",
     "prove_history.py",
     "match_catalog.py",
     "check_mapping.py",
@@ -222,6 +225,7 @@ def render():
     }
     kit = {
         **docs,
+        "LLM_HANDOFF.md": (ROOT / "LLM_HANDOFF.md").read_bytes(),
         **{entry: (KIT / entry).read_bytes() for entry in EXTRA},
         **{f"sql/{n}.sql": (KIT / "sql" / (n + ".sql")).read_bytes() for n in QUERIES},
     }

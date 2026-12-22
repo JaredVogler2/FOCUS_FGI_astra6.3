@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "intent": {
+      "type": "string",
+      "enum": ["job_blocker", "part_timing", "clarify", "unsupported"]
+    }
+  },
+  "required": ["intent"],
+  "additionalProperties": false
+}

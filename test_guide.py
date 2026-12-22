@@ -139,8 +139,25 @@ class Guide(unittest.TestCase):
                     )
                     self.assertEqual(
                         {n for n in z.namelist() if n.endswith(".py")},
-                        {"prove_history.py", "match_catalog.py", "check_mapping.py"},
+                        {
+                            "prove_history.py",
+                            "match_catalog.py",
+                            "check_mapping.py",
+                            "ask_focus_eval.py",
+                        },
                     )
+                    self.assertEqual(
+                        z.read("LLM_HANDOFF.md"),
+                        (build.ROOT / "LLM_HANDOFF.md").read_bytes(),
+                    )
+                    for entry in (
+                        "ask_focus_eval.py",
+                        "ask_focus_eval.json",
+                        "ask_focus_intent.schema.json",
+                    ):
+                        self.assertEqual(
+                            z.read(entry), (build.KIT / entry).read_bytes()
+                        )
 
     def test_rehearse_kit(self):
         with TemporaryDirectory() as d:
@@ -153,6 +170,10 @@ class Guide(unittest.TestCase):
                 )
 
             self.assertEqual(run(["prove_history.py"]).count("PASS"), 6)
+            prompts = run(["-I", "-B", "ask_focus_eval.py", "--export"]).splitlines()
+            self.assertEqual(len(prompts), 20)
+            for row in prompts:
+                self.assertEqual(set(json.loads(row)), {"case_id", "messages"})
             ranked = list(
                 csv.DictReader(
                     StringIO(

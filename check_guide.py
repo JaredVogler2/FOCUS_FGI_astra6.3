@@ -130,6 +130,13 @@ def exercise(browser, engine, width, url, full, unpacked, index="/index.html"):
             page.goto(root + "/" + stem + ".html")
             fit()
             assert page.locator("main h2").count() >= 3, stem
+            if stem == "ask-focus":
+                expect(page.locator("#llm")).to_contain_text("LLM_HANDOFF.md")
+                expect(page.locator("#llm")).to_contain_text(
+                    "ask_focus_eval.py --export"
+                )
+                if not unpacked and full:
+                    download("#llm a[download]", "kiro-kit.zip")
             if full:
                 page.evaluate(
                     "document.querySelectorAll('main details').forEach(d=>d.open=true)"

@@ -21,6 +21,12 @@ The last command should exit with code 1. The supplied worksheet has no approval
 
 No production configuration, drivers, work credentials or actual mappings are supplied. The application source is a separate transfer. Do not upload real records, metadata exports, query results or a populated worksheet to public services.
 
+## Private Ask FOCUS handoff
+
+Give your coding agent `LLM_HANDOFF.md` with the matching source revision. Start with the two synthetic examples. The application answers them without an LLM. The first proposed model task is to recognize new wording for a read about a selected job or part.
+
+Run `python -I -S -B ask_focus_eval.py --export` here to inspect 20 synthetic requests. Keep `ask_focus_intent.schema.json` and `ask_focus_eval.json` beside the script. The case file includes expected labels. Only the exported messages belong in a private model request. Follow the handoff for scoring, access tests and rollout. This kit never contacts a model.
+
 ## Full source rehearsal
 
 The kit is a documentation and discovery package. For the database-to-dispatch rehearsal, use the separately approved full source ZIP for the exact reviewed commit. Follow handoff.html#import to verify the copy. From that verified source root, run `python -X utf8 -B -S -m migration.replay_slice` with Python 3.12 and IANA time zones. Compare the three synthetic shifts with integration.html#slice before private mapping begins.
